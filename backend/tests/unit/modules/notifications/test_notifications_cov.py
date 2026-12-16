@@ -735,18 +735,18 @@ async def test_resolve_applicant_none_email_not_added() -> None:
     assert out == []
 
 
-async def test_resolve_gremium_invalid_uuid_returns_empty() -> None:
+async def test_resolve_team_invalid_uuid_returns_empty() -> None:
     out = await RecipientResolver(cast(AsyncSession, FakeSession())).resolve(
-        [{"kind": "gremium", "ref": "not-a-uuid"}]
+        [{"kind": "team", "ref": "not-a-uuid"}]
     )
     assert out == []
 
 
-async def test_resolve_gremium_valid() -> None:
+async def test_resolve_team_valid() -> None:
     gid = str(uuid.uuid4())
     session = FakeSession(scalars=[["m@x.de", None]])
     out = await RecipientResolver(cast(AsyncSession, session)).resolve(
-        [{"kind": "gremium", "ref": gid}]
+        [{"kind": "team", "ref": gid}]
     )
     assert out == ["m@x.de"]
 
@@ -810,7 +810,7 @@ async def test_resolve_explicit_now_passed(monkeypatch: pytest.MonkeyPatch) -> N
     assert out == ["r@x.de"]
 
 
-async def test_actionable_vote_state_without_gremium_returns_empty() -> None:
+async def test_actionable_vote_state_without_team_returns_empty() -> None:
     from app.modules.flow.models import State
 
     state = State(kind="vote", config={})
@@ -922,7 +922,7 @@ async def test_auto_mailer_meeting_created_sends(
 ) -> None:
     """Send the meeting mail with the builtin template.
 
-    The scalars feed the gremium name, the gremium members, the preference filter (no
+    The scalars feed the team name, the team members, the preference filter (no
     opt-out) and the template lookup (no database template).
     """
     from app.modules.meetings.models import Meeting
@@ -931,7 +931,7 @@ async def test_auto_mailer_meeting_created_sends(
     mid = uuid.uuid4()
     meeting = Meeting(
         id=mid,
-        gremium_id=gid,
+        team_id=gid,
         title="Plenum",
         date=datetime(2026, 6, 16, tzinfo=UTC).date(),
         start_time=datetime(2026, 6, 16, 18, 0, tzinfo=UTC).time(),
@@ -971,7 +971,7 @@ async def test_auto_mailer_meeting_created_no_date_no_time(
 
     gid = uuid.uuid4()
     mid = uuid.uuid4()
-    meeting = Meeting(id=mid, gremium_id=gid, title="Plenum", date=None, start_time=None)
+    meeting = Meeting(id=mid, team_id=gid, title="Plenum", date=None, start_time=None)
     session = FakeSession(
         scalar=[None],
         scalars=[["m@x.de"], [], []],
@@ -1010,7 +1010,7 @@ async def test_auto_mailer_delegation_granted(
         email="d@x.de",
         meeting_title="Sitzung 1",
         meeting_date="16.06.2026",
-        gremium_name="AStA",
+        team_name="AStA",
         delegator_name="Max",
         voting=True,
     )
@@ -1031,7 +1031,7 @@ async def test_auto_mailer_delegation_revoked(
         email="d@x.de",
         meeting_title="Sitzung 2",
         meeting_date=None,
-        gremium_name=None,
+        team_name=None,
         delegator_name=None,
         voting=False,
     )
@@ -1055,7 +1055,7 @@ async def test_auto_mailer_delegation_no_email_skips(
         email=None,
         meeting_title="X",
         meeting_date=None,
-        gremium_name=None,
+        team_name=None,
         delegator_name=None,
         voting=False,
     )
@@ -1075,7 +1075,7 @@ async def test_auto_mailer_delegation_swallows_exception(
         email="d@x.de",
         meeting_title="X",
         meeting_date=None,
-        gremium_name=None,
+        team_name=None,
         delegator_name=None,
         voting=False,
     )

@@ -66,10 +66,10 @@ async def _seed(session: AsyncSession) -> tuple[ApplicationType, dict[str, State
     The guard of review → voting needs the role treasurer, which the manager lacks. The pass
     and fail branches are the vote outcomes that fire_branch fires on vote close.
     """
-    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
-        gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
+        team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
     )
     session.add(app_type)
     await session.commit()

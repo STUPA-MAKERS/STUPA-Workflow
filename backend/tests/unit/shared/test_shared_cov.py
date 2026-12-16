@@ -65,7 +65,7 @@ def _node(
         {
             "id": uuid4(),
             "parentId": None,
-            "gremiumId": None,
+            "teamId": None,
             "key": name,
             "pathKey": path_key or f"VS-{name}",
             "name": name,
@@ -95,7 +95,7 @@ def _list_item(**kw: Any) -> ApplicationListItem:
         typeId=uuid4(),
         title="Antrag",
         state=None,
-        gremiumId=None,
+        teamId=None,
         amount=Decimal("12.50"),
         currency="EUR",
         createdAt=datetime(2026, 6, 1, 9, 30),
@@ -219,13 +219,11 @@ def test_budget_workbook_duplicate_labels_get_unique_sheets() -> None:
 def test_applications_workbook_full_row() -> None:
     item = _list_item(
         state=_state({"de": "Prüfung", "en": "Review"}),
-        gremiumId=uuid4(),
+        teamId=uuid4(),
     )
     type_names = {item.type_id: "Finanzantrag"}
-    gremium_names = {item.gremium_id: "StuPa"}
-    data = xlsx.build_applications_workbook(
-        [item], type_names=type_names, gremium_names=gremium_names
-    )
+    team_names = {item.team_id: "StuPa"}
+    data = xlsx.build_applications_workbook([item], type_names=type_names, team_names=team_names)
     wb = _load(data)
     assert wb.sheetnames == ["Anträge"]
     ws = wb["Anträge"]
@@ -247,14 +245,14 @@ def test_applications_workbook_approved_amount_only_when_approved() -> None:
         _list_item(state=_state({"de": "Bewilligt"}, approved=True)),
         _list_item(state=_state({"de": "Prüfung"}), approvedAmount="10.00"),
     ]
-    ws = _load(xlsx.build_applications_workbook(items, type_names={}, gremium_names={}))["Anträge"]
+    ws = _load(xlsx.build_applications_workbook(items, type_names={}, team_names={}))["Anträge"]
     assert [ws.cell(row=r, column=6).value for r in (2, 3, 4)] == [10.0, 12.5, None]
 
 
 def test_applications_workbook_locale_label_fallbacks() -> None:
     """Fall back from the missing locale to de and then to en."""
     only_en = _list_item(state=_state({"en": "Approved"}))
-    data = xlsx.build_applications_workbook([only_en], type_names={}, gremium_names={}, locale="fr")
+    data = xlsx.build_applications_workbook([only_en], type_names={}, team_names={}, locale="fr")
     ws = _load(data)["Anträge"]
     assert ws.cell(row=2, column=3).value == "Approved"
 
@@ -262,15 +260,15 @@ def test_applications_workbook_locale_label_fallbacks() -> None:
 def test_applications_workbook_empty_label_dict() -> None:
     """Write an empty label when no locale matches."""
     blank = _list_item(state=_state({}))
-    data = xlsx.build_applications_workbook([blank], type_names={}, gremium_names={})
+    data = xlsx.build_applications_workbook([blank], type_names={}, team_names={})
     ws = _load(data)["Anträge"]
     assert ws.cell(row=2, column=3).value is None or ws.cell(row=2, column=3).value == ""
 
 
-def test_applications_workbook_no_state_no_gremium_no_title() -> None:
-    """Write empty cells for a None title, an empty gremium and a None state."""
-    item = _list_item(state=None, gremiumId=None, title=None, amount=None, currency=None)
-    data = xlsx.build_applications_workbook([item], type_names={}, gremium_names={})
+def test_applications_workbook_no_state_no_team_no_title() -> None:
+    """Write empty cells for a None title, an empty team and a None state."""
+    item = _list_item(state=None, teamId=None, title=None, amount=None, currency=None)
+    data = xlsx.build_applications_workbook([item], type_names={}, team_names={})
     ws = _load(data)["Anträge"]
     assert ws.cell(row=2, column=1).value is None or ws.cell(row=2, column=1).value == ""
     assert ws.cell(row=2, column=4).value is None or ws.cell(row=2, column=4).value == ""

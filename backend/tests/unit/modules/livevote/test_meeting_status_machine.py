@@ -136,7 +136,7 @@ def _admin() -> Principal:
 
 
 def _meeting(status: str = "planned") -> Meeting:
-    m = Meeting(gremium_id=uuid4(), title="GV")
+    m = Meeting(team_id=uuid4(), title="GV")
     m.id = uuid4()
     m.status = status
     m.date = date(2026, 6, 20)
@@ -381,7 +381,7 @@ def test_patch_rejects_a_null_title() -> None:
 
 
 def test_create_strips_and_checks_the_title() -> None:
-    body = {"gremiumId": str(uuid4()), "date": "2026-06-20", "startTime": "18:00"}
+    body = {"teamId": str(uuid4()), "date": "2026-06-20", "startTime": "18:00"}
     assert MeetingCreate.model_validate({**body, "title": " GV "}).title == "GV"
     with pytest.raises(ValidationError):
         MeetingCreate.model_validate({**body, "title": "  "})
@@ -407,13 +407,13 @@ async def test_create_is_audited(audit: list[dict[str, Any]]) -> None:
     gid = uuid4()
     svc = MeetingService(_Session())  # type: ignore[arg-type]
     out = await svc.create(
-        MeetingCreate(gremiumId=gid, title="GV", date=date(2026, 6, 20), startTime=time(18, 0)),
+        MeetingCreate(teamId=gid, title="GV", date=date(2026, 6, 20), startTime=time(18, 0)),
         _admin(),
     )
     [entry] = audit
     assert entry["action"].value == "meeting_create"
     assert entry["target_id"] == str(out.id)
-    assert entry["data"]["gremiumId"] == str(gid)
+    assert entry["data"]["teamId"] == str(gid)
     assert entry["data"]["status"] == "planned"
     assert entry["data"]["date"] == "2026-06-20"
     assert entry["data"]["title"] == "GV"
@@ -517,7 +517,7 @@ async def test_create_public_meeting_gets_a_code(
     svc = MeetingService(_Session())  # type: ignore[arg-type]
     out = await svc.create(
         MeetingCreate(
-            gremiumId=uuid4(),
+            teamId=uuid4(),
             title="GV",
             date=date(2026, 6, 20),
             startTime=time(18, 0),

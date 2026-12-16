@@ -35,7 +35,7 @@ VID = uuid4()
 def _protocol(**over: Any) -> Protocol:
     proto = Protocol(
         meeting_id=MID,
-        gremium_id=GID,
+        team_id=GID,
         markdown=over.pop("markdown", "# Body"),
         status=over.pop("status", "draft"),
         cd_variant=over.pop("cd_variant", "stupa"),
@@ -47,10 +47,10 @@ def _protocol(**over: Any) -> Protocol:
 
 
 def _meeting() -> SimpleNamespace:
-    return SimpleNamespace(id=MID, gremium_id=GID, title="StuPa-Sitzung", date=date(2026, 6, 12))
+    return SimpleNamespace(id=MID, team_id=GID, title="StuPa-Sitzung", date=date(2026, 6, 12))
 
 
-def _gremium(cd_variant: str = "stupa", recipients: list[str] | None = None) -> SimpleNamespace:
+def _team(cd_variant: str = "stupa", recipients: list[str] | None = None) -> SimpleNamespace:
     return SimpleNamespace(
         id=GID,
         name="STUPA",
@@ -62,15 +62,15 @@ def _gremium(cd_variant: str = "stupa", recipients: list[str] | None = None) -> 
 
 
 def _real_meeting() -> Meeting:
-    meeting = Meeting(gremium_id=GID, title="StuPa-Sitzung", date=date(2026, 6, 12))
+    meeting = Meeting(team_id=GID, title="StuPa-Sitzung", date=date(2026, 6, 12))
     meeting.id = MID
     return meeting
 
 
-def _real_gremium() -> Team:
-    gremium = Team(name="StuPa", slug="stupa")
-    gremium.id = GID
-    return gremium
+def _real_team() -> Team:
+    team = Team(name="StuPa", slug="stupa")
+    team.id = GID
+    return team
 
 
 def _vote(**over: Any) -> SimpleNamespace:
@@ -105,12 +105,12 @@ def _service(session: Any, **infra: Any) -> ProtocolService:
     return ProtocolService(session, settings=get_settings(), **infra)
 
 
-def test_insert_values_inherits_cd_variant_and_gremium() -> None:
+def test_insert_values_inherits_cd_variant_and_team() -> None:
     meeting = _real_meeting()
     values = ProtocolService._insert_values(meeting, "asta", "p1")
     assert values == {
         "meeting_id": MID,
-        "gremium_id": GID,
+        "team_id": GID,
         "markdown": "",
         "status": "draft",
         "author": "p1",
@@ -118,9 +118,9 @@ def test_insert_values_inherits_cd_variant_and_gremium() -> None:
     }
 
 
-def test_insert_values_without_gremium_has_null_variant() -> None:
+def test_insert_values_without_team_has_null_variant() -> None:
     values = ProtocolService._insert_values(_real_meeting(), None, None)
-    assert values["cd_variant"] is None and values["gremium_id"] == GID
+    assert values["cd_variant"] is None and values["team_id"] == GID
 
 
 async def test_get_or_create_new_reselects_after_insert() -> None:
@@ -131,7 +131,7 @@ async def test_get_or_create_new_reselects_after_insert() -> None:
     """
     created = _protocol(markdown="", status="draft")
     session = FakeSession(
-        store={MID: _real_meeting(), GID: _real_gremium()},
+        store={MID: _real_meeting(), GID: _real_team()},
         results=[result(), result(), result(created)],
     )
     out = await _service(session).get_or_create(MID, author="p1")
@@ -156,7 +156,7 @@ async def test_get_or_create_concurrent_insert_reselects_winner() -> None:
     """
     winner = _protocol(markdown="# vom Parallel-Request")
     session = FakeSession(
-        store={MID: _real_meeting(), GID: _real_gremium()},
+        store={MID: _real_meeting(), GID: _real_team()},
         results=[result(), result(), result(winner)],
     )
     out = await _service(session).get_or_create(MID)
@@ -167,7 +167,7 @@ async def test_get_or_create_blocked_before_start() -> None:
     """Before the start (`planned`) no protocol appears. Only the start creates it."""
     meeting = _real_meeting()
     meeting.status = "planned"
-    session = FakeSession(store={MID: meeting, GID: _real_gremium()}, results=[result()])
+    session = FakeSession(store={MID: meeting, GID: _real_team()}, results=[result()])
     with pytest.raises(ConflictError):
         await _service(session).get_or_create(MID)
     assert session.committed == 0
@@ -185,7 +185,7 @@ async def test_get_or_create_vanished_after_insert_404() -> None:
     The fake session serves no existing row, the insert, and an empty re-select.
     """
     session = FakeSession(
-        store={MID: _real_meeting(), GID: _real_gremium()},
+        store={MID: _real_meeting(), GID: _real_team()},
         results=[result(), result(), result()],
     )
     with pytest.raises(NotFoundError):
@@ -284,7 +284,7 @@ async def test_finalize_renders_and_stores_without_a_mail(
     proto = _protocol()
     mail = FakeMailQueue()
     session = FakeSession(
-        store={MID: _meeting(), GID: _gremium("stupa")},
+        store={MID: _meeting(), GID: _team("stupa")},
         results=[result(proto), result(), result(), result("a@x.de", "b@x.de"), result()],
     )
     out = await _service(session, storage=FakeStorage(), mail_queue=mail).finalize(PID, now=NOW)
@@ -299,7 +299,7 @@ async def test_finalize_renders_and_stores_without_a_mail(
 
 
 async def test_send_without_a_recipient_marks_no_send(_no_audit: list[dict[str, Any]]) -> None:
-    """A Gremium without a recipient: the send answers 409, and the protocol is not sent."""
+    """A Team without a recipient: the send answers 409, and the protocol is not sent."""
     proto = _protocol(status="final", finalized_at=NOW)
     with pytest.raises(ConflictError) as err:
         await _send(proto, ())
@@ -315,11 +315,11 @@ async def test_protocol_mail_links_the_public_version_when_public() -> None:
     it can open.
     """
     proto = _protocol(status="final", public_withheld=False, public_content={"tops": []})
-    gremium = _gremium("stupa")
-    gremium.protocols_public = True
+    team = _team("stupa")
+    team.protocols_public = True
     mail = FakeMailQueue()
     session = FakeSession(
-        store={MID: _meeting(), GID: gremium},
+        store={MID: _meeting(), GID: team},
     )
     await _service(session, mail_queue=mail)._send(proto, None, ["a@x.de"], queue=mail, at=NOW)
 
@@ -334,7 +334,7 @@ async def test_a_second_send_goes_out_again() -> None:
     proto = _protocol(status="final")
     mail = FakeMailQueue()
     session = FakeSession(
-        store={MID: _meeting(), GID: _gremium("stupa")},
+        store={MID: _meeting(), GID: _team("stupa")},
     )
     svc = _service(session, mail_queue=mail)
     await svc._send(proto, None, ["a@x.de"], queue=mail, at=NOW)
@@ -346,11 +346,11 @@ async def test_a_second_send_goes_out_again() -> None:
 async def test_protocol_mail_hides_a_withheld_public_version() -> None:
     """A held-back protocol is not public, so the mail names no public version."""
     proto = _protocol(status="final", public_withheld=True, public_content={"tops": []})
-    gremium = _gremium("stupa")
-    gremium.protocols_public = True
+    team = _team("stupa")
+    team.protocols_public = True
     mail = FakeMailQueue()
     session = FakeSession(
-        store={MID: _meeting(), GID: gremium},
+        store={MID: _meeting(), GID: team},
     )
     await _service(session, mail_queue=mail)._send(proto, None, ["a@x.de"], queue=mail, at=NOW)
 
@@ -360,14 +360,14 @@ async def test_protocol_mail_hides_a_withheld_public_version() -> None:
 async def test_finalize_without_storage_degrades(_no_audit: list[dict[str, Any]]) -> None:
     """Without storage the render is skipped, and the send refuses: no PDF is stored."""
     proto = _protocol()
-    session = FakeSession(store={MID: _meeting(), GID: _gremium()}, results=[result(proto)])
+    session = FakeSession(store={MID: _meeting(), GID: _team()}, results=[result(proto)])
     out = await _service(session, storage=None, printer=echo_printer()).finalize(PID, now=NOW)
     assert out.status == "final"
     assert out.pdf_url is None
     assert proto.pdf_storage_key is None
     mail = FakeMailQueue()
     session = FakeSession(
-        store={MID: _meeting(), GID: _gremium("stupa")},
+        store={MID: _meeting(), GID: _team("stupa")},
         results=[result(proto), result("a@x.de"), result()],
     )
     with pytest.raises(ConflictError) as caught:
@@ -395,7 +395,7 @@ async def test_finalize_render_error_raises_503(monkeypatch: pytest.MonkeyPatch)
     """A render error gives 503, and the draft stays."""
     FakeProtocolRender(error=ServiceUnavailableError("down")).install(monkeypatch)
     proto = _protocol()
-    session = FakeSession(store={MID: _meeting(), GID: _gremium()}, results=[result(proto)])
+    session = FakeSession(store={MID: _meeting(), GID: _team()}, results=[result(proto)])
     with pytest.raises(ServiceUnavailableError):
         await _service(session, storage=FakeStorage()).finalize(PID, now=NOW)
     assert proto.status == "draft"
@@ -407,7 +407,7 @@ async def test_finalize_no_recipients_skips_mail(monkeypatch: pytest.MonkeyPatch
     proto = _protocol()
     mail = FakeMailQueue()
     session = FakeSession(
-        store={MID: _meeting(), GID: _gremium()},
+        store={MID: _meeting(), GID: _team()},
         results=[result(proto), result()],
     )
     out = await _service(
@@ -420,7 +420,7 @@ async def test_finalize_no_recipients_skips_mail(monkeypatch: pytest.MonkeyPatch
 async def test_send_members_receive_without_extra_recipients(
     _no_audit: list[dict[str, Any]],
 ) -> None:
-    """A Gremium without extra recipients still sends to the Gremium members.
+    """A Team without extra recipients still sends to the Team members.
 
     The members are always the base of the recipient union.
     """
@@ -432,7 +432,7 @@ async def test_send_members_receive_without_extra_recipients(
 async def test_finalize_without_mail_queue_skips_send(monkeypatch: pytest.MonkeyPatch) -> None:
     FakeProtocolRender().install(monkeypatch)
     proto = _protocol()
-    session = FakeSession(store={MID: _meeting(), GID: _gremium()}, results=[result(proto)])
+    session = FakeSession(store={MID: _meeting(), GID: _team()}, results=[result(proto)])
     out = await _service(
         session, storage=FakeStorage(), printer=echo_printer(), mail_queue=None
     ).finalize(PID, now=NOW)
@@ -441,8 +441,8 @@ async def test_finalize_without_mail_queue_skips_send(monkeypatch: pytest.Monkey
 
 
 async def test_send_deduplicates_the_extra_recipients(_no_audit: list[dict[str, Any]]) -> None:
-    gremium = _gremium(recipients=["a@x", "b@x", "b@x", "c@x"])
-    _count, _out, mail = await _send(_protocol(status="final"), (), gremium=gremium)
+    team = _team(recipients=["a@x", "b@x", "b@x", "c@x"])
+    _count, _out, mail = await _send(_protocol(status="final"), (), team=team)
     assert mail.sent[0].to == ("a@x", "b@x", "c@x")
 
 
@@ -479,7 +479,7 @@ async def test_get_pdf_bytes_404_without_storage() -> None:
 
 
 def _closed_meeting(status: str = "closed") -> SimpleNamespace:
-    return SimpleNamespace(id=MID, gremium_id=GID, status=status)
+    return SimpleNamespace(id=MID, team_id=GID, status=status)
 
 
 async def test_start_finalize_marks_rendering_and_audits(
@@ -505,7 +505,7 @@ async def test_start_finalize_marks_rendering_and_audits(
     assert entry["target_id"] == str(PID)
     assert entry["data"] == {
         "meetingId": str(MID),
-        "gremiumId": str(GID),
+        "teamId": str(GID),
         "publicWithheld": False,
     }
 
@@ -570,7 +570,7 @@ async def test_finalize_from_rendering_completes(monkeypatch: pytest.MonkeyPatch
     FakeProtocolRender().install(monkeypatch)
     proto = _protocol(status="rendering")
     session = FakeSession(
-        store={MID: _meeting(), GID: _gremium()},
+        store={MID: _meeting(), GID: _team()},
         results=[result(proto), result(), result(), result("a@x.de"), result()],
     )
     out = await _service(
@@ -582,13 +582,13 @@ async def test_finalize_from_rendering_completes(monkeypatch: pytest.MonkeyPatch
 async def test_send_recipients_union_members_plus_maillist(
     _no_audit: list[dict[str, Any]],
 ) -> None:
-    """The extra recipients of the Gremium extend the member list.
+    """The extra recipients of the Team extend the member list.
 
     The result is a deduplicated union. The extra addresses never replace the members.
     The extra recipients repeat a member address.
     """
-    gremium = _gremium(recipients=["extra@y.de", "member@x.de"])
-    _count, _out, mail = await _send(_protocol(status="final"), ("member@x.de",), gremium=gremium)
+    team = _team(recipients=["extra@y.de", "member@x.de"])
+    _count, _out, mail = await _send(_protocol(status="final"), ("member@x.de",), team=team)
     assert len(mail.sent) == 1
     assert mail.sent[0].to == ("member@x.de", "extra@y.de")
 
@@ -619,7 +619,7 @@ async def test_delete_protocol_draft_ok() -> None:
     entries = [o for o in session.added if isinstance(o, AuditEntry)]
     assert [e.action for e in entries] == ["protocol_delete"]
     assert entries[0].target_type == "protocol"
-    assert entries[0].data == {"meetingId": str(MID), "gremiumId": str(GID)}
+    assert entries[0].data == {"meetingId": str(MID), "teamId": str(GID)}
 
 
 async def test_delete_protocol_final_conflict() -> None:
@@ -647,7 +647,7 @@ async def _send(
     *,
     storage: FakeStorage | None = None,
     mail: FakeMailQueue | None = None,
-    gremium: SimpleNamespace | None = None,
+    team: SimpleNamespace | None = None,
 ) -> tuple[int, Any, FakeMailQueue]:
     """Send a final protocol through a fake session: `_get`, the members, the preferences.
 
@@ -660,7 +660,7 @@ async def _send(
         proto.pdf_storage_key = key
         storage.blobs[key] = b"%PDF"
     session = FakeSession(
-        store={MID: _meeting(), GID: gremium or _gremium("stupa")},
+        store={MID: _meeting(), GID: team or _team("stupa")},
         results=[result(proto), result(*members), result()],
     )
     count, out = await _service(session, storage=storage, mail_queue=queue).send(
@@ -686,7 +686,7 @@ async def test_send_mails_the_stored_pdf(_no_audit: list[dict[str, Any]]) -> Non
 
     The PDF travels as an attachment, because a link to the API needs a login and a
     meeting right, which the recipients do not have. The mail links the meeting page,
-    which holds the protocol, and names no public version for a Gremium that does not
+    which holds the protocol, and names no public version for a Team that does not
     publish its protocols.
     """
     key = protocol_storage_key(PID)
@@ -708,7 +708,7 @@ async def test_send_mails_the_stored_pdf(_no_audit: list[dict[str, Any]]) -> Non
     assert "/protocols/" not in mail.sent[0].text
     [entry] = _no_audit
     assert entry["action"].value == "protocol_send"
-    assert entry["data"] == {"meetingId": str(MID), "gremiumId": str(GID), "recipients": 2}
+    assert entry["data"] == {"meetingId": str(MID), "teamId": str(GID), "recipients": 2}
 
 
 async def test_send_of_a_draft_is_refused(_no_audit: list[dict[str, Any]]) -> None:
@@ -743,7 +743,7 @@ async def test_send_mails_the_public_pdf_of_a_non_public_meeting(
     )
     queue = FakeMailQueue()
     session = FakeSession(
-        store={MID: _meeting(), GID: _gremium("stupa")},
+        store={MID: _meeting(), GID: _team("stupa")},
         results=[result(proto), result("a@x.de"), result()],
     )
     session.scalar_results = [["meetings"], 1]

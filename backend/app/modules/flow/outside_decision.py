@@ -1,6 +1,6 @@
-"""A decision that a Gremium made outside the platform (spec 001600, 001601, 001602, 001603).
+"""A decision that a Team made outside the platform (spec 001600, 001601, 001602, 001603).
 
-A Gremium can decide an application in a meeting without a vote on the platform. A
+A Team can decide an application in a meeting without a vote on the platform. A
 person with `application.record_decision` then records the decision on the application
 in its vote state: the result, the date of the meeting and the Team, and optionally
 the counts and a link to a meeting of the platform. The result fires the `pass` or the
@@ -44,7 +44,7 @@ MAX_COUNT = 10000
 CODE_NOT_VOTE_STATE = "not_in_vote_state"
 CODE_NO_BRANCH = "no_branch"
 CODE_DATE = "decision_date_invalid"
-CODE_GREMIUM = "gremium_unknown"
+CODE_TEAM = "team_unknown"
 CODE_MEETING = "meeting_unknown"
 
 OutsideResult = Literal["passed", "failed"]
@@ -56,7 +56,7 @@ class OutsideDecisionIn(FrozenStrictCamelModel, frozen=True):
     Attributes:
         result: `passed` fires the `pass` branch, `failed` the `fail` branch.
         meeting_date: The date of the meeting, not later than today.
-        gremium_id: The Gremium that decided.
+        team_id: The Team that decided.
         yes, no, abstain: The optional counts of the votes.
         meeting_id: An optional meeting of the platform, for the link of the timeline.
         decision: The approved amount and the conditions. A `pass` branch into an
@@ -65,7 +65,7 @@ class OutsideDecisionIn(FrozenStrictCamelModel, frozen=True):
 
     result: OutsideResult
     meeting_date: date = Field(alias="meetingDate")
-    gremium_id: UUID = Field(alias="gremiumId")
+    team_id: UUID = Field(alias="teamId")
     yes: int | None = Field(default=None, ge=0, le=MAX_COUNT)
     no: int | None = Field(default=None, ge=0, le=MAX_COUNT)
     abstain: int | None = Field(default=None, ge=0, le=MAX_COUNT)
@@ -77,7 +77,7 @@ class OutsideDecisionIn(FrozenStrictCamelModel, frozen=True):
         return {
             "result": self.result,
             "meetingDate": self.meeting_date.isoformat(),
-            "gremiumId": str(self.gremium_id),
+            "teamId": str(self.team_id),
             "yes": self.yes,
             "no": self.no,
             "abstain": self.abstain,
@@ -119,7 +119,7 @@ async def record_outside_decision(
         ConflictError: The application is not in a vote state (`not_in_vote_state`),
             the state has no such branch (`no_branch`), the guard fails or a
             concurrent change won (409).
-        ValidationProblem: a meeting date after today, an unknown Gremium or meeting,
+        ValidationProblem: a meeting date after today, an unknown Team or meeting,
             or a missing or bad approved amount (422).
     """
     session = flow.session
@@ -138,11 +138,11 @@ async def record_outside_decision(
         await session.scalar(
             select(Team.id)
             .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-            .where(Team.id == payload.gremium_id)
+            .where(Team.id == payload.team_id)
         )
         is None
     ):
-        raise _problem(CODE_GREMIUM, "gremiumId", "The Gremium is unknown.")
+        raise _problem(CODE_TEAM, "teamId", "The Team is unknown.")
     if payload.meeting_id is not None:
         await _check_meeting(flow, payload.meeting_id, principal)
     target = await session.get(State, transition.to_state_id)

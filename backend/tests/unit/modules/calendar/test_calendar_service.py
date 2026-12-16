@@ -64,10 +64,10 @@ def _teams(monkeypatch: pytest.MonkeyPatch, ids: set[uuid.UUID]) -> None:
     async def _ids(_db: object, _sub: str) -> set[uuid.UUID]:
         return ids
 
-    monkeypatch.setattr(service, "gremium_reader_ids", _ids)
+    monkeypatch.setattr(service, "team_member_ids", _ids)
 
 
-async def test_member_meetings_no_gremien(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_member_meetings_no_teams(monkeypatch: pytest.MonkeyPatch) -> None:
     """Return an empty list when the principal is a member of no team."""
     _teams(monkeypatch, set())
     assert await service.member_meetings(fake_session(), "u1") == []

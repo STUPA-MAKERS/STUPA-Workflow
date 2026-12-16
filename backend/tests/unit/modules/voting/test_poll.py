@@ -401,14 +401,14 @@ def _create_body(**over: Any) -> PollCreate:
 
 @pytest.fixture
 def manage(monkeypatch: pytest.MonkeyPatch) -> set[UUID]:
-    """Stub the gremium ids where the principal holds ``vote.manage``."""
+    """Stub the team ids where the principal holds ``vote.manage``."""
     ids: set[UUID] = {GID}
 
     async def _ids_for(_s: Any, _p: Principal, perm: str, _now: object = None) -> set[UUID]:
         assert perm == "vote.manage"
         return ids
 
-    monkeypatch.setattr(policy, "held_gremium_ids", _ids_for)
+    monkeypatch.setattr(policy, "held_team_ids", _ids_for)
     return ids
 
 
@@ -460,7 +460,7 @@ _OUT: dict[str, Any] = {
 }
 
 
-async def test_create_poll_as_admin_needs_no_gremium_right() -> None:
+async def test_create_poll_as_admin_needs_no_team_right() -> None:
     db = fake_session()
     db.scalar_results = [GID]
     admin = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
@@ -468,7 +468,7 @@ async def test_create_poll_as_admin_needs_no_gremium_right() -> None:
     assert out.status == "draft"
 
 
-async def test_create_poll_in_an_unknown_gremium_422(manage: set[UUID]) -> None:
+async def test_create_poll_in_an_unknown_team_422(manage: set[UUID]) -> None:
     with pytest.raises(ValidationProblem) as err:
         await PollService(VotingService(fake_session())).create(
             _create_body(), Principal(sub="mgr"), now=NOW
@@ -510,7 +510,7 @@ async def test_create_poll_with_bad_options_422(manage: set[UUID]) -> None:
     assert err.value.code == "poll_invalid"
 
 
-async def test_open_gremium_poll_audits_the_kind() -> None:
+async def test_open_team_poll_audits_the_kind() -> None:
     vote = _pvote(status="draft")
     db = fake_session(result(vote))
     out = await VotingService(db).open(vote.id, now=NOW, actor="mgr")
@@ -521,7 +521,7 @@ async def test_open_gremium_poll_audits_the_kind() -> None:
 
 
 @pytest.mark.parametrize("closes_at", [None, NOW + timedelta(minutes=10)])
-async def test_open_gremium_poll_needs_its_end_ahead(closes_at: Any) -> None:
+async def test_open_team_poll_needs_its_end_ahead(closes_at: Any) -> None:
     vote = _pvote(status="draft", closes_at=closes_at)
     with pytest.raises(ValidationProblem) as err:
         await VotingService(fake_session(result(vote))).open(vote.id, now=NOW)
@@ -536,7 +536,7 @@ async def test_open_check_skips_a_meeting_poll_and_a_motion() -> None:
 
 
 @pytest.mark.usefixtures("_patch_flow")
-async def test_close_gremium_poll_stores_the_result() -> None:
+async def test_close_team_poll_stores_the_result() -> None:
     vote = _pvote(config=_pcfg("multi"))
     db = fake_session(result(vote), result('["o1","o2"]', '["o2"]', "[]"))
     out = await VotingService(db).close(vote.id, _voter(), now=NOW)

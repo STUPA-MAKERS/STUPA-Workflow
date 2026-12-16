@@ -26,8 +26,8 @@ from app.modules.calendar.public import (
     FeedCache,
     PublicAppointmentOut,
     PublicCalendarService,
-    PublicGremiumOut,
     PublicMeetingOut,
+    PublicTeamOut,
     RedisFeedCache,
 )
 from app.modules.calendar.schemas import EntriesOut
@@ -62,20 +62,20 @@ def get_public_feed_cache(request: Request, settings: SettingsDep) -> FeedCache:
 
 ServiceDep = Annotated[PublicCalendarService, Depends(get_public_calendar_service)]
 FeedCacheDep = Annotated[FeedCache, Depends(get_public_feed_cache)]
-GremiumQuery = Annotated[list[UUID] | None, Query(alias="gremium", max_length=50)]
+TeamQuery = Annotated[list[UUID] | None, Query(alias="team", max_length=50)]
 #: No control characters: a NUL byte would make Postgres fail on the LIKE pattern.
 SearchQuery = Annotated[str, Query(max_length=100, pattern=r"^[^\x00-\x1f\x7f]*$")]
 
 
 @router.get(
-    "/calendar/committees",
-    response_model=tuple[PublicGremiumOut, ...],
+    "/calendar/teams",
+    response_model=tuple[PublicTeamOut, ...],
     dependencies=[_LIMIT],
     responses=_errors(429),
 )
-async def public_calendar_gremien(service: ServiceDep) -> tuple[PublicGremiumOut, ...]:
-    """List the Gremien whose meetings are public, for the filter of the page."""
-    return await service.gremien()
+async def public_calendar_teams(service: ServiceDep) -> tuple[PublicTeamOut, ...]:
+    """List the Teams whose meetings are public, for the filter of the page."""
+    return await service.teams()
 
 
 @router.get(
@@ -88,16 +88,16 @@ async def public_calendar_entries(
     service: ServiceDep,
     start: Annotated[date, Query(alias="from")],
     end: Annotated[date, Query(alias="to")],
-    gremium: GremiumQuery = None,
+    team: TeamQuery = None,
 ) -> EntriesOut:
     """List the public entries with a day between ``from`` and ``to``.
 
-    The entries are the public Termine and the meetings of the Gremien with public
-    protocols. A filter by Gremium keeps only the meetings of these Gremien.
+    The entries are the public Termine and the meetings of the Teams with public
+    protocols. A filter by Team keeps only the meetings of these Teams.
     """
     if end < start or end - start > MAX_SPAN:
         raise ValidationProblem("The span is not valid.", code="calendar_span")
-    return EntriesOut(items=await service.between(start, end, tuple(gremium or ())))
+    return EntriesOut(items=await service.between(start, end, tuple(team or ())))
 
 
 @router.get(
@@ -133,7 +133,7 @@ async def public_calendar_appointment(
 async def public_calendar_meeting(meeting_id: UUID, service: ServiceDep) -> PublicMeetingOut:
     """Return the public fields of one meeting.
 
-    404 for a meeting of a Gremium that does not publish its protocols.
+    404 for a meeting of a Team that does not publish its protocols.
     """
     return await service.meeting(meeting_id)
 

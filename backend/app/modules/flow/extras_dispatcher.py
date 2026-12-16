@@ -1,25 +1,25 @@
 """Flow action handlers for the agenda and the cost-center actions.
 
 `addToNextSession` appends the application as an agenda item to the earliest meeting of
-the given Gremium that is still `planned` and whose date is today or later in local time.
-Without a `gremiumId` the handler takes the Gremium of the vote
-(`application.vote_gremium_id`, set by the engine before the commit). A live or closed
+the given Team that is still `planned` and whose date is today or later in local time.
+Without a `teamId` the handler takes the Team of the vote
+(`application.vote_team_id`, set by the engine before the commit). A live or closed
 meeting never gets the item. If no such meeting exists, the handler logs the case and
 skips the action. `assignBudget` attaches a cost center. It derives the current fiscal
 year of the top-level node: the single active open year, or of several the one that
 contains today. `assignBudgetFromField` does the
-same with the cost center id that a form field holds. `assignBudgetFromApplicantGremium`
-takes the single cost center whose own deciding Gremium is a Gremium of the applicant.
+same with the cost center id that a form field holds. `assignBudgetFromApplicantTeam`
+takes the single cost center whose own deciding Team is a Team of the applicant.
 `assignBudgetFromMap` maps the value of a form field to a cost center. The cost center of
 `assignBudget`, of a row of `assignBudgetFromMap` and the `parentId` of
-`assignBudgetFromApplicantGremium` are stored cost centres: each use takes the cost center
+`assignBudgetFromApplicantTeam` are stored cost centres: each use takes the cost center
 that the stored one stands for in the current fiscal year (spec 003287). A cost-center action
 that assigns nothing writes the cause in the timeline of the application
 (`ApplicationBudgetSkip`), apart from an application that already has the cost center and an
 application of a type without money. No cost-center
 action assigns a cost center to an application of a type without money (`has_budget`
 false, spec 001033), and no cost-center action changes the cost center while the
-application sits in a vote state whose Gremium comes from the cost center.
+application sits in a vote state whose Team comes from the cost center.
 The dispatcher logs an error of a single action and never propagates it. A failed action
 must not roll back the committed state change.
 """
@@ -42,9 +42,9 @@ from app.modules.audit.service import record as audit_record
 from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.budget.tree_models import Budget, FiscalYear
 from app.modules.budget.tree_rules import _SEP, fiscal_year_display
-from app.modules.flow.context import committee_ids_for_sub
+from app.modules.flow.context import team_ids_for_sub
 from app.modules.flow.dispatch import DispatchedAction
-from app.modules.flow.vote_gremium import fill_snapshot, in_budget_vote_state
+from app.modules.flow.vote_team import fill_snapshot, in_budget_vote_state
 from app.modules.meetings.agenda_service import AgendaService
 from app.modules.meetings.models import Meeting
 from app.settings import get_settings
@@ -101,7 +101,7 @@ class FlowExtrasActionDispatcher:
     """`ActionDispatcher` for the budget and agenda actions.
 
     It handles `addToNextSession`, `assignBudget`, `assignBudgetFromField`,
-    `assignBudgetFromApplicantGremium` and `assignBudgetFromMap`. Every other action type is
+    `assignBudgetFromApplicantTeam` and `assignBudgetFromMap`. Every other action type is
     a no-op.
     """
 
@@ -122,8 +122,8 @@ class FlowExtrasActionDispatcher:
                         await self._assign_budget(action)
                     case "assignBudgetFromField":
                         await self._assign_budget_from_field(action)
-                    case "assignBudgetFromApplicantGremium":
-                        await self._assign_budget_from_applicant_gremium(action)
+                    case "assignBudgetFromApplicantTeam":
+                        await self._assign_budget_from_applicant_team(action)
                     case "assignBudgetFromMap":
                         await self._assign_budget_from_map(action)
                     case _:
@@ -136,7 +136,7 @@ class FlowExtrasActionDispatcher:
                 )
 
     async def _add_to_next_session(self, action: DispatchedAction) -> None:
-        """Append the application to the next planned meeting of the agenda Gremium.
+        """Append the application to the next planned meeting of the agenda Team.
 
         `Meeting.date` is a local calendar day, so the method compares it with the local date.
         Only a `planned` meeting takes a new agenda item. A live or closed meeting of today is
@@ -144,13 +144,13 @@ class FlowExtrasActionDispatcher:
         """
         today = datetime.now(ZoneInfo(get_settings().local_timezone)).date()
         async with self.sessionmaker() as session:
-            gremium_id = await self._agenda_gremium(session, action)
-            if gremium_id is None:
+            team_id = await self._agenda_team(session, action)
+            if team_id is None:
                 return
             meeting = await session.scalar(
                 select(Meeting)
                 .where(
-                    Meeting.gremium_id == gremium_id,
+                    Meeting.team_id == team_id,
                     Meeting.date.is_not(None),
                     Meeting.date >= today,
                     Meeting.status == "planned",
@@ -160,8 +160,8 @@ class FlowExtrasActionDispatcher:
             )
             if meeting is None:
                 logger.warning(
-                    "addToNextSession: no upcoming meeting for gremium %s — skipped",
-                    gremium_id,
+                    "addToNextSession: no upcoming meeting for team %s — skipped",
+                    team_id,
                 )
                 return
             try:
@@ -175,38 +175,38 @@ class FlowExtrasActionDispatcher:
                 )
 
     @staticmethod
-    async def _agenda_gremium(session: AsyncSession, action: DispatchedAction) -> UUID | None:
-        """Return the Gremium of an `addToNextSession` action, or `None` to skip it.
+    async def _agenda_team(session: AsyncSession, action: DispatchedAction) -> UUID | None:
+        """Return the Team of an `addToNextSession` action, or `None` to skip it.
 
-        An explicit `gremiumId` wins. Without one the action takes the snapshot
-        `application.vote_gremium_id`: the engine set it in the transaction of the
+        An explicit `teamId` wins. Without one the action takes the snapshot
+        `application.vote_team_id`: the engine set it in the transaction of the
         state change, before this post-commit dispatch.
         """
-        if "gremiumId" not in action.params:
-            gremium_id = await session.scalar(
-                select(Application.vote_gremium_id).where(Application.id == action.application_id)
+        if "teamId" not in action.params:
+            team_id = await session.scalar(
+                select(Application.vote_team_id).where(Application.id == action.application_id)
             )
-            if gremium_id is None:
+            if team_id is None:
                 logger.warning(
-                    "addToNextSession: application %s has no vote Gremium — skipped",
+                    "addToNextSession: application %s has no vote Team — skipped",
                     action.application_id,
                 )
-            return gremium_id
-        gremium_ref = action.params.get("gremiumId")
-        if not gremium_ref:
-            logger.warning("addToNextSession with an empty 'gremiumId' — skipped")
+            return team_id
+        team_ref = action.params.get("teamId")
+        if not team_ref:
+            logger.warning("addToNextSession with an empty 'teamId' — skipped")
             return None
         try:
-            return UUID(str(gremium_ref))
+            return UUID(str(team_ref))
         except ValueError:
-            logger.warning("addToNextSession invalid gremiumId %r — skipped", gremium_ref)
+            logger.warning("addToNextSession invalid teamId %r — skipped", team_ref)
             return None
 
-    async def _assign_budget_from_applicant_gremium(self, action: DispatchedAction) -> None:
-        """Assign the single cost center that a Gremium of the applicant decides on.
+    async def _assign_budget_from_applicant_team(self, action: DispatchedAction) -> None:
+        """Assign the single cost center that a Team of the applicant decides on.
 
-        The candidates are the active nodes whose OWN `decision_gremium_id` (not an
-        inherited one) is a Gremium where the applicant is a member now. An optional
+        The candidates are the active nodes whose OWN `decision_team_id` (not an
+        inherited one) is a Team where the applicant is a member now. An optional
         `parentId` limits the search to that node and its subtree: a stored cost centre,
         so the search takes the node that it stands for in the current fiscal year (spec
         003287). Exactly one candidate gets assigned. Zero or several candidates assign
@@ -218,30 +218,29 @@ class FlowExtrasActionDispatcher:
             app = await session.get(Application, action.application_id)
             if app is None:
                 logger.warning(
-                    "assignBudgetFromApplicantGremium: application %s missing — skipped",
+                    "assignBudgetFromApplicantTeam: application %s missing — skipped",
                     action.application_id,
                 )
                 return
-            outcome = await _without_money(session, app) or await self._from_applicant_gremium(
+            outcome = await _without_money(session, app) or await self._from_applicant_team(
                 session, app, parent_ref
             )
             await self._finish(session, app, action.type, outcome)
 
-    async def _from_applicant_gremium(
+    async def _from_applicant_team(
         self, session: AsyncSession, app: Application, parent_ref: object
     ) -> Skip | None:
-        gremien = await _applicant_gremien(session, app.created_by)
-        if not gremien:
+        teams = await _applicant_teams(session, app.created_by)
+        if not teams:
             logger.info(
-                "assignBudgetFromApplicantGremium: applicant of %s has no Gremium — "
-                "nothing assigned",
+                "assignBudgetFromApplicantTeam: applicant of %s has no Team — nothing assigned",
                 app.id,
             )
-            return Skip("no_gremium")
+            return Skip("no_team")
         parent = await self._stored_now(session, parent_ref) if parent_ref else None
         if isinstance(parent, Skip):
             logger.warning(
-                "assignBudgetFromApplicantGremium: parent %r does not resolve (%s) — skipped",
+                "assignBudgetFromApplicantTeam: parent %r does not resolve (%s) — skipped",
                 parent_ref,
                 parent.reason,
             )
@@ -257,18 +256,18 @@ class FlowExtrasActionDispatcher:
             else ()
         )
         stmt = select(Budget.id).where(
-            Budget.active.is_(True), Budget.decision_gremium_id.in_(gremien), *subtree
+            Budget.active.is_(True), Budget.decision_team_id.in_(teams), *subtree
         )
         matches = list((await session.scalars(stmt)).all())
         if len(matches) != 1:
             logger.info(
-                "assignBudgetFromApplicantGremium: %d matching cost centers for "
+                "assignBudgetFromApplicantTeam: %d matching cost centers for "
                 "application %s — nothing assigned",
                 len(matches),
                 app.id,
             )
             return Skip("no_match" if not matches else "several")
-        return await self._assign_node(session, app, matches[0], source="flow:applicantGremium")
+        return await self._assign_node(session, app, matches[0], source="flow:applicantTeam")
 
     async def _assign_budget_from_map(self, action: DispatchedAction) -> None:
         """Assign the cost center that `map` gives for the value of a form field.
@@ -365,7 +364,7 @@ class FlowExtrasActionDispatcher:
     async def _assign_budget_from_field(self, action: DispatchedAction) -> None:
         """Assign the cost center that a form field holds.
 
-        The field is a picker such as `gremium_select` or `budget_select`. One dynamic
+        The field is a picker such as `team_select` or `budget_select`. One dynamic
         pick replaces many fixed triage edges in the flow graph.
 
         The applicant controls the field value, so the handler accepts only the set that
@@ -429,8 +428,8 @@ class FlowExtrasActionDispatcher:
 
         The method locks and re-reads the row. A concurrent state change into a vote state then
         waits for this commit, or this read sees it. The method skips the change while the
-        deciding Gremium of the running vote comes from the current cost center
-        (`application.vote_gremium_id`), and when the fiscal year is closed, because a closed
+        deciding Team of the running vote comes from the current cost center
+        (`application.vote_team_id`), and when the fiscal year is closed, because a closed
         fiscal year is frozen. The manual route gives 409 in both cases. It sets the current fiscal
         year, and it skips the change when the budget has no current year that a booking can
         take (`BudgetTreeService.choosable_years`, spec 000879). The audit entry
@@ -450,7 +449,7 @@ class FlowExtrasActionDispatcher:
         await session.get(Application, app.id, with_for_update=True, populate_existing=True)
         if await in_budget_vote_state(session, app):
             logger.warning(
-                "assignBudget: application %s is in a vote whose Gremium comes from "
+                "assignBudget: application %s is in a vote whose Team comes from "
                 "the cost center — no change",
                 app.id,
             )
@@ -555,9 +554,9 @@ async def _is_internal(session: AsyncSession, node: Budget, seen: frozenset[UUID
     return parent is not None and await _is_internal(session, parent, seen | {node.id})
 
 
-async def _applicant_gremien(session: AsyncSession, sub: str | None) -> list[UUID]:
-    """Return the Gremien where the applicant is a member now (as `applicantCommitteeIs`)."""
-    return [UUID(g) for g in await committee_ids_for_sub(session, sub)]
+async def _applicant_teams(session: AsyncSession, sub: str | None) -> list[UUID]:
+    """Return the Teams where the applicant is a member now (as `applicantTeamIs`)."""
+    return [UUID(g) for g in await team_ids_for_sub(session, sub)]
 
 
 def _parse_budget_uuid(label: str, ref: object) -> UUID | None:

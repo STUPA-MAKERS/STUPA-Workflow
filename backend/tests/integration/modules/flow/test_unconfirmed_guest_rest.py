@@ -107,11 +107,9 @@ async def _seed(maker: async_sessionmaker[AsyncSession], *, automatic: bool) -> 
     """
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = await add_meeting_team(session, name="G", slug=f"g-{tag}")
+        team = await add_meeting_team(session, name="G", slug=f"g-{tag}")
         await session.flush()
-        app_type = ApplicationType(
-            gremium_id=gremium.id, key=f"t-{tag}", name_i18n={}, has_budget=False
-        )
+        app_type = ApplicationType(team_id=team.id, key=f"t-{tag}", name_i18n={}, has_budget=False)
         session.add(app_type)
         await session.commit()
         await FormVersionWriter(session).create_form_version(

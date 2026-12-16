@@ -29,7 +29,7 @@ from app.modules.auth import oauth, oauth_service, sessions
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.oauth_models import OAuthToken
 from app.modules.auth.oauth_service import IssuedTokens
-from app.modules.gremien.gremium_roles import active_gremium_roles
+from app.modules.teams.held_roles import active_team_roles
 from app.settings import Settings
 from app.shared.errors import BadRequestError, ForbiddenError, NotFoundError, ProblemDetail
 from app.shared.schemas import FrozenModel
@@ -300,8 +300,8 @@ async def consent_request(
     The response holds the client, the requested scopes and the selectable lifetimes. It
     also marks the scopes that the user holds. That mark is a UX hint only, because
     the server caps the permissions at runtime. An admin holds all of them. A key
-    counts when the user holds it globally OR through a gremium role in any gremium;
-    otherwise a gremium chair would see ``meetings:write`` as not held. An opt-in scope
+    counts when the user holds it globally OR through a team role in any team;
+    otherwise a team chair would see ``meetings:write`` as not held. An opt-in scope
     (``paperless:use``) shows only when the user holds it, and ``optIn`` tells the page to
     start it unticked (spec 002920).
     """
@@ -314,16 +314,16 @@ async def consent_request(
     if tx is None:
         raise BadRequestError("Invalid or expired OAuth transaction.")
     requested = oauth.parse_scope(tx["scope"])
-    gremium_perms = {
+    team_perms = {
         p
-        for _, role in await active_gremium_roles(db, principal.sub)
+        for _, role in await active_team_roles(db, principal.sub)
         for p in (role.permissions or [])
     }
     held = {
         s
         for s in requested
         if s in oauth.OPEN_SCOPES
-        or any(principal.has(p) or p in gremium_perms for p in oauth.SCOPES.get(s, frozenset()))
+        or any(principal.has(p) or p in team_perms for p in oauth.SCOPES.get(s, frozenset()))
     }
     return {
         "clientId": tx["client_id"],

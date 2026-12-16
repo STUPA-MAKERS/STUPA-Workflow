@@ -10,7 +10,7 @@ permission gets 403. The read view resolves actor subs, target ids and ``data``
 UUIDs to display names on the server.
 
 WARNING: ``audit.read`` is a GLOBAL platform-wide read permission with no Team
-scope. The resolved log exposes PII across all Gremien. Grant it to the ``admin``
+scope. The resolved log exposes PII across all Teams. Grant it to the ``admin``
 role only. There is no "scoped" auditing.
 """
 

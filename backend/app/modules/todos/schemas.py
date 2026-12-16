@@ -26,7 +26,7 @@ TodoLinkKind = Literal[
     "protocol",
     "vote",
     "appointment",
-    "gremium",
+    "team",
     "invoice",
     "expense",
     "order",
@@ -67,14 +67,12 @@ class TodoBoardSummary(FrozenCamelModel, frozen=True):
     kind: TodoBoardKind
     #: The own team of a team board (spec 003067), else null.
     team_id: UUID | None = Field(default=None, serialization_alias="teamId")
-    #: The Gremium of the own team when that team is inherent, else null.
-    gremium_id: UUID | None = Field(default=None, serialization_alias="gremiumId")
     can_write: bool = Field(default=True, serialization_alias="canWrite")
     can_configure: bool = Field(default=False, serialization_alias="canConfigure")
     open_count: int = Field(default=0, serialization_alias="openCount")
-    #: The gremien whose meetings take a card of the board (spec 001069).
-    agenda_gremium_ids: tuple[UUID, ...] = Field(
-        default_factory=tuple, serialization_alias="agendaGremiumIds"
+    #: The teams whose meetings take a card of the board (spec 001069).
+    agenda_team_ids: tuple[UUID, ...] = Field(
+        default_factory=tuple, serialization_alias="agendaTeamIds"
     )
 
 
@@ -217,8 +215,6 @@ class TodoBoardOut(FrozenCamelModel, frozen=True):
     kind: TodoBoardKind
     #: The own team of a team board (spec 003067), else null.
     team_id: UUID | None = Field(default=None, serialization_alias="teamId")
-    #: The Gremium of the own team when that team is inherent, else null.
-    gremium_id: UUID | None = Field(default=None, serialization_alias="gremiumId")
     archive_after_days: int | None = Field(default=None, serialization_alias="archiveAfterDays")
     can_write: bool = Field(default=True, serialization_alias="canWrite")
     can_configure: bool = Field(default=False, serialization_alias="canConfigure")
@@ -228,9 +224,9 @@ class TodoBoardOut(FrozenCamelModel, frozen=True):
     archived_count: int = Field(default=0, serialization_alias="archivedCount")
     #: The team of the board is archived: the board is read-only (spec 003568).
     archived: bool = False
-    #: The gremien whose meetings take a card of the board (spec 001069).
-    agenda_gremium_ids: tuple[UUID, ...] = Field(
-        default_factory=tuple, serialization_alias="agendaGremiumIds"
+    #: The teams whose meetings take a card of the board (spec 001069).
+    agenda_team_ids: tuple[UUID, ...] = Field(
+        default_factory=tuple, serialization_alias="agendaTeamIds"
     )
 
 
@@ -337,8 +333,6 @@ class TodoAssignedBoard(FrozenCamelModel, frozen=True):
     kind: TodoBoardKind
     #: The own team of a team board (spec 003067), else null.
     team_id: UUID | None = Field(default=None, serialization_alias="teamId")
-    #: The Gremium of the own team when that team is inherent, else null.
-    gremium_id: UUID | None = Field(default=None, serialization_alias="gremiumId")
     can_write: bool = Field(default=True, serialization_alias="canWrite")
     columns: tuple[TodoColumnOut, ...] = Field(default_factory=tuple)
     labels: list[TodoLabelOut] = Field(default_factory=list)
@@ -406,13 +400,13 @@ class BoardPatch(FrozenStrictCamelModel, frozen=True):
 class EntryTeamOption(FrozenCamelModel, frozen=True):
     """A team that the shared picker offers (spec 003071).
 
-    ``gremiumId`` and ``logoUrl`` belong to an inherent team, ``parentName`` to a
+    ``teamId`` and ``logoUrl`` belong to an inherent team, ``parentName`` to a
     sub-team.
     """
 
     id: UUID
     name: str
-    gremium_id: UUID | None = Field(default=None, serialization_alias="gremiumId")
+    team_id: UUID | None = Field(default=None, serialization_alias="teamId")
     parent_name: str | None = Field(default=None, serialization_alias="parentName")
     logo_url: str | None = Field(default=None, serialization_alias="logoUrl")
 

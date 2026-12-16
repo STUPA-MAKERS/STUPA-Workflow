@@ -1,7 +1,7 @@
 """A circular decision shows in the list of decisions and in no protocol (spec 000949).
 
 Real Postgres: the protocol assembly holds no circular vote, and the list of public
-decisions reads the closed circular votes of the gremien with public protocols.
+decisions reads the closed circular votes of the teams with public protocols.
 """
 
 from __future__ import annotations
@@ -38,17 +38,17 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _gremium(session: AsyncSession) -> Team:
-    gremium = await add_meeting_team(session, name="AStA", slug=f"g-{uuid.uuid4()}")
+async def _team(session: AsyncSession) -> Team:
+    team = await add_meeting_team(session, name="AStA", slug=f"g-{uuid.uuid4()}")
     await session.flush()
-    return gremium
+    return team
 
 
 async def _meeting(
-    session: AsyncSession, gremium: Team, title: str, started_at: datetime | None
+    session: AsyncSession, team: Team, title: str, started_at: datetime | None
 ) -> Meeting:
     meeting = Meeting(
-        gremium_id=gremium.id,
+        team_id=team.id,
         title=title,
         status="planned" if started_at is None else "closed",
         started_at=started_at,
@@ -60,7 +60,7 @@ async def _meeting(
 
 async def _circular(
     session: AsyncSession,
-    gremium: Team,
+    team: Team,
     question: str,
     closed_at: datetime | None,
     *,
@@ -71,7 +71,7 @@ async def _circular(
     vote = Vote(
         application_id=None,
         kind="circular",
-        eligible_group=str(gremium.id),
+        eligible_group=str(team.id),
         config=circular_config().model_dump(mode="json", by_alias=True),
         status=status,
         result=result,
@@ -87,9 +87,7 @@ async def _circular(
 
 
 async def _protocol(session: AsyncSession, meeting: Meeting) -> Protocol:
-    protocol = Protocol(
-        meeting_id=meeting.id, gremium_id=meeting.gremium_id, markdown="", status="draft"
-    )
+    protocol = Protocol(meeting_id=meeting.id, team_id=meeting.team_id, markdown="", status="draft")
     session.add(protocol)
     await session.commit()
     return protocol
@@ -97,11 +95,11 @@ async def _protocol(session: AsyncSession, meeting: Meeting) -> Protocol:
 
 async def test_a_protocol_lists_no_circular_vote(session: AsyncSession) -> None:
     """(spec 000949): no variant of a protocol holds a circular vote."""
-    gremium = await _gremium(session)
-    await _meeting(session, gremium, "Sitzung 1", T0)
-    meeting = await _meeting(session, gremium, "Sitzung 2", T0 + timedelta(days=14))
+    team = await _team(session)
+    await _meeting(session, team, "Sitzung 1", T0)
+    meeting = await _meeting(session, team, "Sitzung 2", T0 + timedelta(days=14))
     session.add(MeetingAgendaItem(meeting_id=meeting.id, position=1, title="Berichte"))
-    await _circular(session, gremium, "Lastenanhänger beschaffen", T0 + timedelta(days=5), yes=3)
+    await _circular(session, team, "Lastenanhänger beschaffen", T0 + timedelta(days=5), yes=3)
     protocol = await _protocol(session, meeting)
 
     svc = ProtocolService(session)
@@ -112,27 +110,27 @@ async def test_a_protocol_lists_no_circular_vote(session: AsyncSession) -> None:
         assert "Umlaufverfahren" not in document
 
 
-async def test_the_public_decisions_hold_the_circular_votes_of_a_public_gremium(
+async def test_the_public_decisions_hold_the_circular_votes_of_a_public_team(
     session: AsyncSession,
 ) -> None:
-    """(spec 000949): a closed circular vote of a public Gremium is public.
+    """(spec 000949): a closed circular vote of a public Team is public.
 
-    The vote of a Gremium without public protocols and the vote that an objection
+    The vote of a Team without public protocols and the vote that an objection
     cancelled stay out. The newest close comes first.
     """
-    gremium = await _gremium(session)
-    settings = await session.get(TeamMeetingSettings, gremium.id)
+    team = await _team(session)
+    settings = await session.get(TeamMeetingSettings, team.id)
     assert settings is not None
     settings.protocols_public = True
-    internal = await _gremium(session)
-    await _circular(session, gremium, "Lastenanhänger beschaffen", T0 + timedelta(days=5), yes=3)
+    internal = await _team(session)
+    await _circular(session, team, "Lastenanhänger beschaffen", T0 + timedelta(days=5), yes=3)
     await _circular(
-        session, gremium, "Gutachten beauftragen", T0 + timedelta(days=6), result="rejected"
+        session, team, "Gutachten beauftragen", T0 + timedelta(days=6), result="rejected"
     )
     await _circular(
-        session, gremium, "Mit Widerspruch", T0 + timedelta(days=4), status="cancelled", result=None
+        session, team, "Mit Widerspruch", T0 + timedelta(days=4), status="cancelled", result=None
     )
-    await _circular(session, internal, "Internes Gremium", T0 + timedelta(days=5))
+    await _circular(session, internal, "Internes Team", T0 + timedelta(days=5))
     await session.commit()
 
     service = PublicProtocolService(session)
@@ -150,6 +148,6 @@ async def test_the_public_decisions_hold_the_circular_votes_of_a_public_gremium(
     assert passed.counts == {"yes": 3, "no": 0, "abstain": 0}
     assert (passed.protocol_id, passed.meeting_title) == (None, None)
     other = await list_public_decisions(
-        service, PublicFilter(gremium_ids=(internal.id,)), limit=20, offset=0
+        service, PublicFilter(team_ids=(internal.id,)), limit=20, offset=0
     )
     assert other.items == []

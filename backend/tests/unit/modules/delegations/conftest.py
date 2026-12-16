@@ -5,7 +5,7 @@ helpers read the substitute memberships of the team model. The fake session of t
 answers each `execute` from a queue, so the fixture puts helpers in place that
 read one queued result each, as the former inline pool queries did. The pool
 seat lookup (`pool_seat_for`) finds no seat, and the teams of the caller
-(`gremium_member_ids`) come from one queued result; `test_pool_seat.py` covers it.
+(`team_member_ids`) come from one queued result; `test_pool_seat.py` covers it.
 `tests/unit/modules/delegations/test_pool.py` covers the real helpers.
 """
 
@@ -37,6 +37,6 @@ async def _no_seat(*_args: Any, **_kw: Any) -> None:
 @pytest.fixture(autouse=True)
 def _queued_pool(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(service_mod, "substitutes_for", _one_queued_set)
-    monkeypatch.setattr(service_mod, "substitute_gremien_for_sub", _one_queued_set)
+    monkeypatch.setattr(service_mod, "substitute_teams_for_sub", _one_queued_set)
     monkeypatch.setattr(service_mod, "pool_seat_for", _no_seat)
-    monkeypatch.setattr(service_mod, "gremium_member_ids", _queued_member_ids)
+    monkeypatch.setattr(service_mod, "team_member_ids", _queued_member_ids)

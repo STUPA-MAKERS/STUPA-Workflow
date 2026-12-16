@@ -4,9 +4,9 @@ An unexcused absence is an attendance record with the status ``absent`` in a clo
 meeting of a kind of the setting ``attendanceKinds`` (spec 003285). A member who
 transferred the vote for the meeting is not absent.
 A meeting without a record of the member does not count: only the meeting lead sets
-``absent``, so a person who joined the Gremium later has no absence in an older meeting.
+``absent``, so a person who joined the Team later has no absence in an older meeting.
 
-A term (Amtszeit) starts on the first day of ``termStartMonth`` of the Gremium and runs
+A term (Amtszeit) starts on the first day of ``termStartMonth`` of the Team and runs
 one year (spec 000948).
 """
 
@@ -49,7 +49,7 @@ class AbsenceNotice:
         return self.count >= self.limit
 
 
-def unexcused(gremium_id: UUID, first: date, end: date) -> tuple[ColumnElement[bool], ...]:
+def unexcused(team_id: UUID, first: date, end: date) -> tuple[ColumnElement[bool], ...]:
     """Return the conditions of an unexcused absence in ``[first, end)``.
 
     They filter a join of ``meeting_attendance`` and ``meeting``.
@@ -60,7 +60,7 @@ def unexcused(gremium_id: UUID, first: date, end: date) -> tuple[ColumnElement[b
         MeetingDelegation.delegate_voting.is_(True),
     )
     return (
-        Meeting.gremium_id == gremium_id,
+        Meeting.team_id == team_id,
         Meeting.status == "closed",
         counted_kind(),
         Meeting.date >= first,
@@ -71,24 +71,22 @@ def unexcused(gremium_id: UUID, first: date, end: date) -> tuple[ColumnElement[b
 
 
 async def unexcused_counts(
-    session: AsyncSession, gremium_id: UUID, first: date, end: date
+    session: AsyncSession, team_id: UUID, first: date, end: date
 ) -> dict[UUID, int]:
     """Return the number of unexcused absences per principal in ``[first, end)``."""
     rows = await session.execute(
         select(MeetingAttendance.principal_id, func.count())
         .join(Meeting, Meeting.id == MeetingAttendance.meeting_id)
-        .where(*unexcused(gremium_id, first, end))
+        .where(*unexcused(team_id, first, end))
         .group_by(MeetingAttendance.principal_id)
     )
     return {pid: int(n) for pid, n in rows.all()}
 
 
-async def gremium_term_month(session: AsyncSession, gremium_id: UUID) -> int:
-    """Return the month in which a term of the Gremium starts."""
+async def team_term_month(session: AsyncSession, team_id: UUID) -> int:
+    """Return the month in which a term of the Team starts."""
     stored = await session.scalar(
-        select(TeamMeetingSettings.term_start_month).where(
-            TeamMeetingSettings.team_id == gremium_id
-        )
+        select(TeamMeetingSettings.term_start_month).where(TeamMeetingSettings.team_id == team_id)
     )
     return DEFAULT_TERM_START_MONTH if stored is None else int(stored)
 
@@ -105,8 +103,8 @@ async def absence_notices(
     kinds = settings.attendance_kinds or list(DEFAULT_ATTENDANCE_KINDS)
     if meeting.status != "closed" or meeting.kind not in kinds or meeting.date is None:
         return []
-    first = term_start(meeting.date, await gremium_term_month(session, meeting.gremium_id))
-    conditions = unexcused(meeting.gremium_id, first, term_end(first))
+    first = term_start(meeting.date, await team_term_month(session, meeting.team_id))
+    conditions = unexcused(meeting.team_id, first, term_end(first))
     here = (
         await session.execute(
             select(MeetingAttendance.principal_id)
@@ -117,7 +115,7 @@ async def absence_notices(
     absent_here = frozenset(here.all())
     if not absent_here:
         return []
-    counts = await unexcused_counts(session, meeting.gremium_id, first, term_end(first))
+    counts = await unexcused_counts(session, meeting.team_id, first, term_end(first))
     limit = settings.absence_limit
     due = {pid: n for pid, n in counts.items() if pid in absent_here and n in (limit - 1, limit)}
     if not due:
@@ -134,14 +132,14 @@ async def absence_notices(
     return sorted(notices, key=lambda n: (n.name.casefold(), str(n.principal_id)))
 
 
-async def manager_emails(session: AsyncSession, gremium_id: UUID) -> list[str]:
-    """Return the addresses of the persons with ``session.manage`` in the Gremium."""
+async def manager_emails(session: AsyncSession, team_id: UUID) -> list[str]:
+    """Return the addresses of the persons with ``session.manage`` in the Team."""
     rows = (
         await session.execute(
             select(PrincipalRow.email).where(
                 PrincipalRow.id.in_(
                     holders.permission_holder_ids_stmt(
-                        MANAGE_PERMISSION, gremium_id, through_root=False
+                        MANAGE_PERMISSION, team_id, through_root=False
                     )
                 ),
                 PrincipalRow.email.is_not(None),

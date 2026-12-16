@@ -27,7 +27,7 @@ GID = uuid4()
 
 
 def _protocol(status: str = "rendering") -> Protocol:
-    proto = Protocol(meeting_id=MID, gremium_id=GID, markdown="# Body", status=status)
+    proto = Protocol(meeting_id=MID, team_id=GID, markdown="# Body", status=status)
     proto.id = PID
     return proto
 
@@ -122,7 +122,7 @@ async def test_backfill_job_reports_and_retries(monkeypatch: pytest.MonkeyPatch)
 
     outcome = BackfillResult(done=2)
 
-    async def _backfill(self: ProtocolService, gremium_id: object) -> BackfillResult:
+    async def _backfill(self: ProtocolService, team_id: object) -> BackfillResult:
         return outcome
 
     monkeypatch.setattr(ProtocolService, "backfill_public", _backfill)
@@ -137,8 +137,8 @@ async def test_backfill_job_reports_and_retries(monkeypatch: pytest.MonkeyPatch)
     assert await backfill_public_protocols(ctx, gid) == "done=1 transient=1 failed=0"
 
 
-async def test_heal_job_runs_the_backfill_per_gremium(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Run the backfill for each gremium; one failing gremium does not stop the loop."""
+async def test_heal_job_runs_the_backfill_per_team(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run the backfill for each team; one failing team does not stop the loop."""
     from app.modules.protocol.service import BackfillResult, ProtocolService
     from worker.protocol import heal_public_protocols
 
@@ -148,25 +148,25 @@ async def test_heal_job_runs_the_backfill_per_gremium(monkeypatch: pytest.Monkey
     g3 = uuid4()
 
     async def _backfill(
-        self: ProtocolService, gremium_id: object, *, retry_failed: bool = True
+        self: ProtocolService, team_id: object, *, retry_failed: bool = True
     ) -> BackfillResult:
         assert retry_failed is False
-        seen.append(gremium_id)
-        if gremium_id == g3:
+        seen.append(team_id)
+        if team_id == g3:
             raise RuntimeError("db hiccup")
-        return BackfillResult(done=1) if gremium_id == g1 else BackfillResult(failed=1)
+        return BackfillResult(done=1) if team_id == g1 else BackfillResult(failed=1)
 
     async def _three(self: ProtocolService) -> list[object]:
         return [g1, g3, g2]
 
-    monkeypatch.setattr(ProtocolService, "gremien_missing_public", _three)
+    monkeypatch.setattr(ProtocolService, "teams_missing_public", _three)
     monkeypatch.setattr(ProtocolService, "backfill_public", _backfill)
     ctx = _ctx(FakeSession(), storage=FakeStorage())
-    assert await heal_public_protocols(ctx) == "gremien=3 done=1 failed=2"
+    assert await heal_public_protocols(ctx) == "teams=3 done=1 failed=2"
     assert seen == [g1, g3, g2]
 
     async def _none(self: ProtocolService) -> list[object]:
         return []
 
-    monkeypatch.setattr(ProtocolService, "gremien_missing_public", _none)
-    assert await heal_public_protocols(ctx) == "gremien=0 done=0 failed=0"
+    monkeypatch.setattr(ProtocolService, "teams_missing_public", _none)
+    assert await heal_public_protocols(ctx) == "teams=0 done=0 failed=0"

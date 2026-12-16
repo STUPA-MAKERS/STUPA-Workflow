@@ -54,8 +54,8 @@ EXCEPTIONS: tuple[DriftException, ...] = (
         "they need the `gin_trgm_ops` operator class of the `pg_trgm` extension.",
     ),
     DriftException(
-        "database has index budget.ix_budget_view_gremium_id",
-        "The migration that adds `view_gremium_id` creates this index with raw DDL, "
+        "database has index budget.ix_budget_view_team_id",
+        "The migration that adds `view_team_id` creates this index with raw DDL, "
         "and the model column carries no `index=True`.",
     ),
     DriftException(

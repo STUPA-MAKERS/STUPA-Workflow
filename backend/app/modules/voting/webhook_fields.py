@@ -2,8 +2,8 @@
 
 The service calls `emit_vote_event` in the transaction of the open or the close
 ((spec 002410), 002417). `counts` holds the totals of the options only,
-never a ballot, because every vote is secret. The Gremium of the vote is the Gremium whose
-id is the `eligible_group`; another group key gives no Gremium.
+never a ballot, because every vote is secret. The Team of the vote is the Team whose
+id is the `eligible_group`; another group key gives no Team.
 """
 
 from __future__ import annotations
@@ -46,18 +46,18 @@ async def emit_vote_event(
     Returns:
         The number of new deliveries.
     """
-    gremium = await session.scalar(
+    team = await session.scalar(
         select(Team)
         .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
         .where(cast(Team.id, String) == vote.eligible_group)
     )
-    gremium_ref = {"id": str(getattr(gremium, "id", "")), "name": getattr(gremium, "name", "")}
+    team_ref = {"id": str(getattr(team, "id", "")), "name": getattr(team, "name", "")}
 
     async def fields() -> Mapping[str, Any]:
         return {
             "question": vote.question,
             "kind": vote.kind,
-            "gremium": gremium_ref if gremium is not None else None,
+            "team": team_ref if team is not None else None,
             "meetingId": _str(vote.meeting_id),
             "applicationId": _str(vote.application_id),
             "closesAt": _iso(vote.closes_at),
@@ -72,6 +72,6 @@ async def emit_vote_event(
             name=name,
             ids={"voteId": vote.id},
             fields=fields,
-            gremium_id=getattr(gremium, "id", None),
+            team_id=getattr(team, "id", None),
         ),
     )

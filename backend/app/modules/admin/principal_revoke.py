@@ -27,9 +27,9 @@ from app.modules.admin.schemas import (
 )
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import AuditService
+from app.modules.auth.membership_sync import sync_principal_memberships
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.sessions import end_principal_sessions
-from app.modules.gremien.membership_sync import sync_principal_memberships
 from app.modules.teams.holders import local_today, valid_on
 from app.modules.teams.models import Membership, Role, Team
 from app.shared.errors import ConflictError, NotFoundError

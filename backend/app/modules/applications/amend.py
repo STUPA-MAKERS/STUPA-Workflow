@@ -48,7 +48,7 @@ BERLIN = ZoneInfo("Europe/Berlin")
 CODE_NOT_APPROVED = "application_not_approved"
 CODE_UNCHANGED = "approval_unchanged"
 CODE_DATE = "decision_date_invalid"
-CODE_GREMIUM = "gremium_unknown"
+CODE_TEAM = "team_unknown"
 
 
 class AmendIn(FrozenStrictCamelModel, frozen=True):
@@ -61,14 +61,14 @@ class AmendIn(FrozenStrictCamelModel, frozen=True):
         reason: Why the amount changes, 10 to 2000 characters after the trim.
         decision_date: The date of the decision that allows the change, not later
             than today.
-        gremium_id: The Gremium of that decision.
+        team_id: The Team of that decision.
     """
 
     approved_amount: Decimal = Field(alias="approvedAmount", allow_inf_nan=False)
     conditions: list[str] | None = None
     reason: str
     decision_date: date = Field(alias="decisionDate")
-    gremium_id: UUID = Field(alias="gremiumId")
+    team_id: UUID = Field(alias="teamId")
 
     @field_validator("reason")
     @classmethod
@@ -145,7 +145,7 @@ async def amend_approved_amount(
         ConflictError: The application is not in an approved state (409
             `application_not_approved`).
         ValidationProblem: see `check_amendment`, or an unknown Team
-            (`gremium_unknown`), 422.
+            (`team_unknown`), 422.
     """
     app = await session.get(Application, application_id)
     if app is None:
@@ -168,10 +168,10 @@ async def amend_approved_amount(
     known = await session.scalar(
         select(Team.id)
         .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-        .where(Team.id == payload.gremium_id)
+        .where(Team.id == payload.team_id)
     )
     if known is None:
-        raise _problem(CODE_GREMIUM, "gremiumId", "The Gremium is unknown.")
+        raise _problem(CODE_TEAM, "teamId", "The Team is unknown.")
     conditions = old_conditions if payload.conditions is None else list(payload.conditions)
     row = await record_decision(
         session,
@@ -184,7 +184,7 @@ async def amend_approved_amount(
         amendment=Amendment(
             reason=payload.reason,
             basis_date=payload.decision_date,
-            basis_gremium_id=payload.gremium_id,
+            basis_team_id=payload.team_id,
             previous_conditions=tuple(old_conditions),
         ),
     )

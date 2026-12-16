@@ -51,24 +51,24 @@ MeetingLocation = Annotated[
 class MeetingCreate(FrozenCamelModel, frozen=True):
     """``POST /api/meetings`` — create a meeting (status ``planned``)."""
 
-    gremium_id: UUID = Field(alias="gremiumId")
+    team_id: UUID = Field(alias="teamId")
     title: MeetingTitle
     date: _date
     start_time: _time = Field(alias="startTime")
     #: Without an end time the iCal feed assumes a duration of one hour.
     end_time: _time | None = Field(default=None, alias="endTime")
-    #: The protokollant must be a member of the Gremium.
+    #: The protokollant must be a member of the Team.
     protokollant_id: UUID | None = Field(default=None, alias="protokollantId")
     kind: MeetingKind = "ordinary"
     #: The first meeting of a Wiederholungssitzung: an earlier meeting of the same
-    #: Gremium. A meeting of the kind ``repeat`` needs it (422); each other kind
+    #: Team. A meeting of the kind ``repeat`` needs it (422); each other kind
     #: stores none.
     repeat_of_id: UUID | None = Field(default=None, alias="repeatOfId")
     #: The place as free text. An empty text means no place.
     location: MeetingLocation | None = None
     form: MeetingForm = "presence"
     #: Public participation with the QR code, and what the admitted guests do. Without
-    #: a mode the guests vote where the Gremium allows it, and only watch elsewhere.
+    #: a mode the guests vote where the Team allows it, and only watch elsewhere.
     public_join: bool = Field(default=False, alias="publicJoin")
     guests_mode: GuestsMode | None = Field(default=None, alias="guestsMode")
 
@@ -244,8 +244,8 @@ class MeetingOut(FrozenCamelModel, frozen=True):
     """Meeting state (``GET /api/meetings/{id}``)."""
 
     id: UUID
-    gremium_id: UUID = Field(alias="gremiumId")
-    gremium_name: str | None = Field(default=None, alias="gremiumName")
+    team_id: UUID = Field(alias="teamId")
+    team_name: str | None = Field(default=None, alias="teamName")
     title: str
     date: _date | None = None
     start_time: _time | None = Field(default=None, alias="startTime")
@@ -289,7 +289,7 @@ class MeetingOut(FrozenCamelModel, frozen=True):
     can_manage_votes: bool = Field(default=False, alias="canManageVotes")
     can_vote: bool = Field(default=False, alias="canVote")
     #: The principal may finalize and send the protocol: the write access plus the
-    #: gremium permission ``protocol.finalize``.
+    #: team permission ``protocol.finalize``.
     can_finalize: bool = Field(default=False, alias="canFinalize")
     #: The principal may delete the meeting: ``canManage``, and for a meeting with a
     #: final protocol also the global ``meeting.delete_finalized``. An open vote still
@@ -319,7 +319,7 @@ class MeetingOut(FrozenCamelModel, frozen=True):
     present_count: int | None = Field(default=None, alias="presentCount")
     eligible_count: int | None = Field(default=None, alias="eligibleCount")
     present_seats: int = Field(default=0, alias="presentSeats")
-    #: The Gremium lets admitted guests vote: its switch is on and it has no quorum, or
+    #: The Team lets admitted guests vote: its switch is on and it has no quorum, or
     #: the setting ``guestsWatchWithQuorum`` is off. When this is false the guests only
     #: watch, and the mode control is locked.
     guests_vote_allowed: bool = Field(default=False, alias="guestsVoteAllowed")
@@ -344,14 +344,14 @@ class MeetingPage(FrozenCamelModel, frozen=True):
     next_cursor: str | None = Field(default=None, alias="nextCursor")
 
 
-class MeetingGremiumOut(FrozenCamelModel, frozen=True):
-    """Gremium (id and name) for the meeting-overview filter.
+class MeetingTeamOut(FrozenCamelModel, frozen=True):
+    """Team (id and name) for the meeting-overview filter.
 
-    The source is visibility, not membership. A Gremium appears exactly when the
+    The source is visibility, not membership. A Team appears exactly when the
     principal can read at least one meeting there. A pool substitute or a
-    delegation recipient without a membership can therefore filter their Gremium. A
-    member of a Gremium without meetings does not get the entry. ``logo_url`` is the
-    square logo of the Gremium for the shared picker (spec github.com/STUPA-MAKERS/ui-kit:001074),
+    delegation recipient without a membership can therefore filter their Team. A
+    member of a Team without meetings does not get the entry. ``logo_url`` is the
+    square logo of the Team for the shared picker (spec github.com/STUPA-MAKERS/ui-kit:001074),
     else null.
     """
 
@@ -492,7 +492,7 @@ class MeetingVoteBody(FrozenCamelModel, frozen=True):
     def _no_quorum(cls, data: object) -> object:
         """Refuse a quorum in percent on one vote (spec 000935)."""
         if isinstance(data, dict) and ({"quorumPercent", "quorum_percent"} & data.keys()):
-            raise ValueError("a vote takes its quorum from the Gremium")
+            raise ValueError("a vote takes its quorum from the Team")
         return data
 
     @model_validator(mode="after")
@@ -710,9 +710,9 @@ class JoinTargetOut(FrozenCamelModel, frozen=True):
 
 
 class MeetingDefaultsOut(FrozenCamelModel, frozen=True):
-    """``GET /committees/{id}/meeting-defaults`` — what a new meeting of the gremium allows."""
+    """``GET /teams/{id}/meeting-defaults`` — what a new meeting of the team allows."""
 
-    #: Admitted guests may vote: the switch of the Gremium is on and it has no quorum, or
+    #: Admitted guests may vote: the switch of the Team is on and it has no quorum, or
     #: the setting ``guestsWatchWithQuorum`` is off.
     guests_vote_allowed: bool = Field(alias="guestsVoteAllowed")
     quorum_percent: int | None = Field(default=None, alias="quorumPercent")

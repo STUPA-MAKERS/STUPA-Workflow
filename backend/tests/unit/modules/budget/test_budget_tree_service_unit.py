@@ -41,7 +41,7 @@ def _budget(
     id=None,
     parent_id=None,
     path_key="VS",
-    gremium_id=None,
+    team_id=None,
     key="VS",
     name="N",
     fiscal_start_month=1,
@@ -49,7 +49,7 @@ def _budget(
 ):
     b = Budget(
         parent_id=parent_id,
-        gremium_id=gremium_id,
+        team_id=team_id,
         key=key,
         path_key=path_key,
         name=name,
@@ -96,43 +96,43 @@ async def test_create_node_invalid_key() -> None:
         await svc.create_node(BudgetNodeCreate(key="VS-800", name="x"))
 
 
-async def test_create_top_level_without_gremium_ok() -> None:
-    """A top-level node needs no gremiumId, because a budget does not belong to a Gremium.
+async def test_create_top_level_without_team_ok() -> None:
+    """A top-level node needs no teamId, because a budget does not belong to a Team.
 
-    The fake session serves only the sibling check, no Gremium lookup.
+    The fake session serves only the sibling check, no Team lookup.
     """
     sess = fake_session(result())
     svc = BudgetTreeService(sess)
     out = await svc.create_node(BudgetNodeCreate(key="VS", name="VS-Mittel"))
-    assert out.path_key == "VS" and out.gremium_id is None
+    assert out.path_key == "VS" and out.team_id is None
 
 
-async def test_create_top_level_gremium_not_found() -> None:
-    """An unknown gremiumId on a top-level node gives 404."""
+async def test_create_top_level_team_not_found() -> None:
+    """An unknown teamId on a top-level node gives 404."""
     svc = BudgetTreeService(fake_session(result()))
     with pytest.raises(NotFoundError):
-        await svc.create_node(BudgetNodeCreate(key="VS", name="x", gremiumId=uuid.uuid4()))
+        await svc.create_node(BudgetNodeCreate(key="VS", name="x", teamId=uuid.uuid4()))
 
 
 async def test_create_top_level_ok() -> None:
-    """A top-level node with a known Gremium and no sibling is created."""
+    """A top-level node with a known Team and no sibling is created."""
     g = Team(name="G", slug="g")
     g.id = uuid.uuid4()
     sess = fake_session(result(g), result())
     svc = BudgetTreeService(sess)
-    out = await svc.create_node(BudgetNodeCreate(key="VS", name="VS-Mittel", gremiumId=g.id))
-    assert out.path_key == "VS" and out.gremium_id == g.id
+    out = await svc.create_node(BudgetNodeCreate(key="VS", name="VS-Mittel", teamId=g.id))
+    assert out.path_key == "VS" and out.team_id == g.id
     assert sess.committed == 1
 
 
-async def test_create_child_inherits_gremium_and_path() -> None:
-    """A child inherits the Gremium and the path prefix of its parent."""
+async def test_create_child_inherits_team_and_path() -> None:
+    """A child inherits the Team and the path prefix of its parent."""
     g = uuid.uuid4()
-    parent = _budget(path_key="VS", gremium_id=g)
+    parent = _budget(path_key="VS", team_id=g)
     sess = fake_session(result(parent), result())
     svc = BudgetTreeService(sess)
     out = await svc.create_node(BudgetNodeCreate(key="800", name="Dezentral", parentId=parent.id))
-    assert out.path_key == "VS-800" and out.gremium_id == g
+    assert out.path_key == "VS-800" and out.team_id == g
 
 
 async def test_create_child_parent_not_found() -> None:
@@ -142,7 +142,7 @@ async def test_create_child_parent_not_found() -> None:
 
 
 async def test_create_node_duplicate_key() -> None:
-    parent = _budget(path_key="VS", gremium_id=uuid.uuid4())
+    parent = _budget(path_key="VS", team_id=uuid.uuid4())
     existing = _budget(path_key="VS-800", parent_id=parent.id, key="800")
     sess = fake_session(result(parent), result(existing))
     svc = BudgetTreeService(sess)
@@ -630,7 +630,7 @@ async def test_get_tree_assembles() -> None:
     """
     g = uuid.uuid4()
     fy_id = uuid.uuid4()
-    top = _budget(id=uuid.uuid4(), path_key="VS", gremium_id=g, key="VS")
+    top = _budget(id=uuid.uuid4(), path_key="VS", team_id=g, key="VS")
     alloc = _alloc(budget_id=top.id, fy_id=fy_id, allocated="1000")
     sess = fake_session(
         result(top),
@@ -657,7 +657,7 @@ async def test_get_tree_assembles() -> None:
 async def test_get_tree_binds_the_approved_amount() -> None:
     """An approved application binds its approved amount, not the requested one."""
     fy_id = uuid.uuid4()
-    top = _budget(id=uuid.uuid4(), path_key="VS", gremium_id=uuid.uuid4(), key="VS")
+    top = _budget(id=uuid.uuid4(), path_key="VS", team_id=uuid.uuid4(), key="VS")
     alloc = _alloc(budget_id=top.id, fy_id=fy_id, allocated="1000")
     sess = fake_session(
         result(top),
@@ -682,7 +682,7 @@ async def test_get_tree_rolls_up_standalone_expenses() -> None:
     """
     g = uuid.uuid4()
     fy_id = uuid.uuid4()
-    top = _budget(id=uuid.uuid4(), path_key="VS", gremium_id=g, key="VS")
+    top = _budget(id=uuid.uuid4(), path_key="VS", team_id=g, key="VS")
     alloc = _alloc(budget_id=top.id, fy_id=fy_id, allocated="1000")
     sess = fake_session(
         result(top),

@@ -134,7 +134,7 @@ class Settings(BaseSettings):
     Sessions and cookies:
         The cookies are HttpOnly, Secure and SameSite=Lax. The principal session asks
         the IdP again after `session_revalidate_hours` (refresh token grant). The
-        check refreshes the groups, the gremium memberships and the active flag, and
+        check refreshes the groups, the team memberships and the active flag, and
         it ends the session when the IdP refuses the token, so it bounds how long a
         removed group or a disabled account keeps its rights. When the IdP is
         unreachable, the session stays open for `session_revalidate_grace_hours`
@@ -229,7 +229,7 @@ class Settings(BaseSettings):
         the key comes from `session_secret`.
 
     Delegation:
-        The gremium flag `allow_vote_delegation` alone switches vote delegation; no
+        The team flag `allow_vote_delegation` alone switches vote delegation; no
         server setting does. `local_timezone`
         is the zone of the naive `meeting.date` and `start_time` and the basis of the
         delegation deadline.

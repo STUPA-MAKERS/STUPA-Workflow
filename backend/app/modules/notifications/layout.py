@@ -60,9 +60,8 @@ _REASONS: dict[str, dict[str, str]] = {
     },
     "protocol": {
         "de": "Sie erhalten diese E-Mail, weil ein Sitzungsprotokoll Ihres "
-        "Gremiums finalisiert wurde.",
-        "en": "You are receiving this email because a meeting protocol of "
-        "your committee was finalized.",
+        "Teams finalisiert wurde.",
+        "en": "You are receiving this email because a meeting protocol of your team was finalized.",
     },
     "task": {
         "de": "Sie erhalten diese E-Mail, weil ein Antrag einen Schritt "
@@ -72,9 +71,9 @@ _REASONS: dict[str, dict[str, str]] = {
     },
     "meeting": {
         "de": "Sie erhalten diese E-Mail, weil eine Sitzung eines Ihrer "
-        "Gremien angesetzt oder geändert wurde.",
+        "Teams angesetzt oder geändert wurde.",
         "en": "You are receiving this email because a meeting of one of "
-        "your committees was scheduled or changed.",
+        "your teams was scheduled or changed.",
     },
     "delegation": {
         "de": "Sie erhalten diese E-Mail, weil eine Stimm-Delegation "
@@ -82,9 +81,9 @@ _REASONS: dict[str, dict[str, str]] = {
         "en": "You are receiving this email because a vote delegation that "
         "concerns you was granted or revoked.",
     },
-    "gremium_message": {
-        "de": "Sie erhalten diese E-Mail, weil Sie Mitglied in diesem Gremium sind.",
-        "en": "You are receiving this email because you are a member of this committee.",
+    "team_message": {
+        "de": "Sie erhalten diese E-Mail, weil Sie Mitglied in diesem Team sind.",
+        "en": "You are receiving this email because you are a member of this team.",
     },
     "appointment": {
         "de": "Sie erhalten diese E-Mail, weil Sie zu einem Termin eingeladen sind.",
@@ -113,23 +112,23 @@ _REASONS: dict[str, dict[str, str]] = {
         "en": "You are receiving this email because your application is not submitted yet.",
     },
     "poll_started": {
-        "de": "Sie erhalten diese E-Mail, weil Sie in diesem Gremium abstimmen dürfen.",
-        "en": "You are receiving this email because you vote in this committee.",
+        "de": "Sie erhalten diese E-Mail, weil Sie in diesem Team abstimmen dürfen.",
+        "en": "You are receiving this email because you vote in this team.",
     },
     "poll_reminder": {
-        "de": "Sie erhalten diese E-Mail, weil Sie in diesem Gremium abstimmen dürfen "
+        "de": "Sie erhalten diese E-Mail, weil Sie in diesem Team abstimmen dürfen "
         "und noch nicht geantwortet haben.",
-        "en": "You are receiving this email because you vote in this committee and "
+        "en": "You are receiving this email because you vote in this team and "
         "have not answered yet.",
     },
     "circular_open": {
-        "de": "Sie erhalten diese E-Mail, weil Sie in diesem Gremium stimmberechtigt sind.",
-        "en": "You are receiving this email because you have a vote in this committee.",
+        "de": "Sie erhalten diese E-Mail, weil Sie in diesem Team stimmberechtigt sind.",
+        "en": "You are receiving this email because you have a vote in this team.",
     },
     "circular_reminder": {
-        "de": "Sie erhalten diese E-Mail, weil Sie in diesem Gremium stimmberechtigt sind "
+        "de": "Sie erhalten diese E-Mail, weil Sie in diesem Team stimmberechtigt sind "
         "und noch nicht abgestimmt haben.",
-        "en": "You are receiving this email because you have a vote in this committee "
+        "en": "You are receiving this email because you have a vote in this team "
         "and have not cast a ballot yet.",
     },
     "mention": {

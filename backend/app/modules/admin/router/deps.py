@@ -26,7 +26,7 @@ def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
 def get_config_service(session: DbSession, request: Request) -> ConfigService:
     """Build the config service.
 
-    The storage removes the file objects of the to-do comments of a deleted gremium.
+    The storage removes the file objects of the to-do comments of a deleted team.
     Without MinIO only the rows go.
     """
     return ConfigService(session, storage=getattr(request.app.state, "object_storage", None))
@@ -93,7 +93,7 @@ DelegationMailerDep = Annotated[DelegationMailer, Depends(get_delegation_mailer)
 _enforce_cd_logo_body = body_cap("attachment_max_bytes")
 
 
-GremienAdmin = Annotated[Principal, Depends(require_principal("admin.teams"))]
+TeamsAdmin = Annotated[Principal, Depends(require_principal("admin.teams"))]
 
 
 TypesAdmin = Annotated[Principal, Depends(require_principal("admin.types"))]
@@ -127,7 +127,7 @@ MergeAdmin = Annotated[Principal, Depends(require_principal("admin.users.merge")
 
 
 #: Revoke the rights of a person ("Rechte entziehen"). A separate key, because it
-#: clears whole Gremien, the pool entries and the delegations of planned meetings. No
+#: clears whole Teams, the pool entries and the delegations of planned meetings. No
 #: OAuth scope carries it, so it is a web-only action.
 RevokeAdmin = Annotated[Principal, Depends(require_principal("admin.users.revoke_groups"))]
 
@@ -154,7 +154,7 @@ _ALL_ADMIN_AREAS = (
 )
 
 
-_GREMIEN = Depends(require_principal("admin.teams"))
+_TEAMS = Depends(require_principal("admin.teams"))
 
 
 _TYPES = Depends(require_principal("admin.types"))
@@ -175,7 +175,7 @@ _WEBHOOK = Depends(require_principal("webhook.manage"))
 _CD_VARIANTS = Depends(require_principal("admin.cd_variants"))
 
 
-#: The gremien page needs the CD-variant list as a dropdown source.
+#: The teams page needs the CD-variant list as a dropdown source.
 _CD_VARIANT_OPTIONS = Depends(require_any_permission("admin.teams", "admin.cd_variants"))
 
 

@@ -1,6 +1,6 @@
 """Haushaltsplan API router, principal-only and fail-closed.
 
-A read follows the read rule of the cost center: the full budget view or the gremium
+A read follows the read rule of the cost center: the full budget view or the team
 scope of the top-level node. Each write needs ``budget.structure``. A write in a
 closed fiscal year gives 409 ``fiscal_year_closed``. The service methods do not
 commit, so each write route commits after the method returns.
@@ -413,7 +413,7 @@ async def pass_next_plan_step(
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def request_plan_step(version_id: UUID, service: ServiceDep) -> PlanOut:
-    """Ask the Gremium of the next step for its decision.
+    """Ask the Team of the next step for its decision.
 
     The request creates no vote. The step waits for a meeting of the Team, which
     takes the plan as an agenda item and votes on it. An accepted vote passes the step.

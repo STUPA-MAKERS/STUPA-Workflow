@@ -59,7 +59,7 @@ async def test_finalize_only_after_the_close_and_only_once(
     assert entries[0].actor == ADMIN_SUB
     assert entries[0].data == {
         "meetingId": str(s.meeting_id),
-        "gremiumId": str(s.gremium_id),
+        "teamId": str(s.team_id),
         "publicWithheld": False,
     }
 

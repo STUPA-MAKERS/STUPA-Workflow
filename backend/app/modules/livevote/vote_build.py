@@ -55,13 +55,13 @@ async def build_meeting_vote(
 
     The admitted guests vote by default in a meeting where guests vote, on a public
     item, and never in an election unless the lead switches them on. On the item of a
-    Haushaltsplan only the members vote, with the quorum of the Gremium and the rule of
+    Haushaltsplan only the members vote, with the quorum of the Team and the rule of
     the setting ``planVoteRule`` (spec 000899). An election
     takes the rule ``members_majority`` for one seat (spec 000912), and
     every other rule of the body means the relative majority. A vote with
     guests and a poll have no quorum; without an explicit percent the vote inherits
-    the percent quorum of the Gremium. A vote without guests also takes the least number
-    of present persons of the Gremium. A members rule has no guest ballots: the server
+    the percent quorum of the Team. A vote without guests also takes the least number
+    of present persons of the Team. A members rule has no guest ballots: the server
     refuses an explicit ``guestsVote`` and leaves the default off.
 
     Raises:
@@ -106,7 +106,7 @@ async def build_meeting_vote(
         )
     if of_plan and payload.guests_vote:
         raise ValidationProblem(
-            "Only the members of the Gremium decide on a Haushaltsplan.",
+            "Only the members of the Team decide on a Haushaltsplan.",
             code="guests_vote_unavailable",
             errors=[{"field": "guestsVote", "msg": "an agenda item of a plan"}],
         )
@@ -161,7 +161,7 @@ async def build_meeting_vote(
         )
     return VoteCreateInternal(
         config=_vote_config(payload, config_data, election=election, guests_vote=guests_vote),
-        eligibleGroup=meeting.gremium_id,
+        eligibleGroup=meeting.team_id,
         question=payload.question,
         eligibleCount=await eligible_count(service, meeting, guests_vote=guests_vote),
         proposal=payload.proposal,

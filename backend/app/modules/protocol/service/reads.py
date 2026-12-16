@@ -20,8 +20,8 @@ class ReadOps(ProtocolServiceBase):
     async def authorize_write_meeting(self, meeting_id: UUID, principal: Principal) -> None:
         """Check the write access to the protocol of a meeting (create or load).
 
-        One of these rights is enough: the admin role, the Gremium permission
-        `session.manage`, the assigned protokollant role, or a Gremium role with
+        One of these rights is enough: the admin role, the Team permission
+        `session.manage`, the assigned protokollant role, or a Team role with
         `protocol.write`. The rule is the same as `can_write`.
 
         Raises:
@@ -54,8 +54,8 @@ class ReadOps(ProtocolServiceBase):
     async def authorize_finalize(self, protocol_id: UUID, principal: Principal) -> None:
         """Check the right to finalize and send a protocol.
 
-        The caller needs the write access AND the Gremium permission
-        `protocol.finalize` in the Gremium of the meeting (or the admin role). This
+        The caller needs the write access AND the Team permission
+        `protocol.finalize` in the Team of the meeting (or the admin role). This
         rule is stricter than the rule for a draft write. `MeetingService.can_finalize`
         holds the rule, so the `canFinalize` flag of the meeting agrees with it.
 

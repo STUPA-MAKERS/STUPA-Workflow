@@ -1,6 +1,6 @@
 """Seed helpers for the vote lifecycle tests (real Postgres).
 
-`seed_vote_flow` builds one gremium, one application type with an active form and one
+`seed_vote_flow` builds one team, one application type with an active form and one
 flow: `review` -> `voting` (a vote state) with the exits `pass` -> `approved`,
 `fail` -> `rejected` and the manual exit `abort` -> `review`. The application starts in
 `voting`. A test can give the `pass` exit a guard or drop the `fail` exit.
@@ -37,7 +37,7 @@ from tests._support.teams_db import add_meeting_team
 class VoteFlow:
     """Ids of the seeded rows. The ids stay valid after a rollback expires the ORM rows."""
 
-    gremium_id: uuid.UUID
+    team_id: uuid.UUID
     app_id: uuid.UUID
     states: dict[str, uuid.UUID]
     transitions: dict[str, uuid.UUID]
@@ -50,17 +50,15 @@ async def seed_vote_flow(
     with_fail: bool = True,
     start: str = "voting",
 ) -> VoteFlow:
-    """Seed a gremium, a vote flow and an application in the start state.
+    """Seed a team, a vote flow and an application in the start state.
 
-    The application carries the vote Gremium snapshot that the flow engine sets on entry
+    The application carries the vote Team snapshot that the flow engine sets on entry
     into a vote state.
     """
     tag = uuid.uuid4().hex[:8]
-    gremium = await add_meeting_team(session, name="G", slug=f"g-{tag}")
+    team = await add_meeting_team(session, name="G", slug=f"g-{tag}")
     await session.flush()
-    app_type = ApplicationType(
-        gremium_id=gremium.id, key=f"t-{tag}", name_i18n={}, has_budget=False
-    )
+    app_type = ApplicationType(team_id=team.id, key=f"t-{tag}", name_i18n={}, has_budget=False)
     session.add(app_type)
     await session.commit()
     await FormVersionWriter(session).create_form_version(
@@ -84,7 +82,7 @@ async def seed_vote_flow(
             label_i18n={},
             edit_allowed=False,
             kind="vote",
-            config={"gremiumId": str(gremium.id)},
+            config={"teamId": str(team.id)},
         ),
         "approved": State(
             flow_version_id=flow.id, key="approved", label_i18n={}, edit_allowed=False
@@ -143,18 +141,18 @@ async def seed_vote_flow(
     row = await session.get(Application, app.id)
     assert row is not None
     row.current_state_id = states[start].id
-    row.vote_gremium_id = gremium.id if states[start].kind == "vote" else None
+    row.vote_team_id = team.id if states[start].kind == "vote" else None
     await session.commit()
     return VoteFlow(
-        gremium_id=gremium.id,
+        team_id=team.id,
         app_id=app.id,
         states={k: v.id for k, v in states.items()},
         transitions={k: v.id for k, v in transitions.items()},
     )
 
 
-async def add_meeting(session: AsyncSession, gremium_id: uuid.UUID) -> uuid.UUID:
-    meeting = Meeting(gremium_id=gremium_id, title="Sitzung", status="live")
+async def add_meeting(session: AsyncSession, team_id: uuid.UUID) -> uuid.UUID:
+    meeting = Meeting(team_id=team_id, title="Sitzung", status="live")
     session.add(meeting)
     await session.commit()
     return meeting.id
@@ -176,7 +174,7 @@ async def add_vote(
     vote = Vote(
         application_id=flow.app_id,
         meeting_id=meeting_id,
-        eligible_group=str(flow.gremium_id),
+        eligible_group=str(flow.team_id),
         config=config,
         eligible_count=3,
         status=status,
@@ -189,8 +187,8 @@ async def add_vote(
 
 
 def voter(sub: str, flow: VoteFlow) -> Principal:
-    """A voter with the gremium `vote.cast` in the gremium of the flow."""
-    return Principal(sub=sub, groups={vote_group_key(flow.gremium_id)})
+    """A voter with the team `vote.cast` in the team of the flow."""
+    return Principal(sub=sub, groups={vote_group_key(flow.team_id)})
 
 
 def manager() -> Principal:

@@ -1,10 +1,9 @@
 """Routes of the teams under ``/api/teams`` (F/collaboration/teams/003074).
 
 Every route needs a signed-in person. A team reads for ``team.view`` in it and for
-``admin.teams`` (spec 003574). The rights of a write are object rules of the team
-(``TeamService``): ``team.create`` for a team at the top, a manager of the parent for a
-child team, ``admin.teams`` for the parent of a team, the archive and the delete, a
-manager of the team for the rest. The router commits.
+``admin.teams`` (spec 003574). Only ``admin.teams`` makes, changes, archives and deletes
+a team (spec 003565, 003583, 003566, 003567, 003569); ``TeamService`` checks it. The
+Info tab saves with ``info.write`` in the team (spec 001011). The router commits.
 """
 
 from __future__ import annotations
@@ -15,7 +14,6 @@ from fastapi import APIRouter, Depends, Response, status
 
 from app.deps import DbSession, Principal, require_principal
 from app.feature_gate import INFO_ON, TeamId
-from app.modules.gremien_overview.schemas import GremiumInfoIn, GremiumInfoOut
 from app.modules.team_pages.info import TeamInfoService
 from app.modules.team_pages.schemas import (
     TeamCreate,
@@ -24,6 +22,7 @@ from app.modules.team_pages.schemas import (
     TeamPatch,
 )
 from app.modules.team_pages.service import TeamService
+from app.modules.team_pages.tab_schemas import TeamInfoIn, TeamInfoOut
 from app.shared.errors import ProblemDetail
 
 router = APIRouter(prefix="/teams", tags=["teams"])
@@ -53,7 +52,7 @@ async def list_teams(principal: ReaderDep, db: DbSession, archived: bool = False
     responses=_errors(401, 403, 404, 422),
 )
 async def create_team(payload: TeamCreate, principal: ReaderDep, db: DbSession) -> TeamDetailOut:
-    """Create a free team; the creator becomes its manager (spec 003065)."""
+    """Make a team with its roles and its board; nobody becomes a member (spec 003545)."""
     out = await TeamService(db).create(payload, principal)
     await db.commit()
     return out
@@ -61,7 +60,7 @@ async def create_team(payload: TeamCreate, principal: ReaderDep, db: DbSession) 
 
 @router.get("/{team_id}", response_model=TeamDetailOut, responses=_errors(401, 404))
 async def get_team(team_id: TeamId, principal: ReaderDep, db: DbSession) -> TeamDetailOut:
-    """A team with its sub-teams, and its members for a member or a manager."""
+    """A team with its sub-teams; the members come from ``/teams/{id}/members``."""
     return await TeamService(db).detail(team_id, principal)
 
 
@@ -71,7 +70,7 @@ async def get_team(team_id: TeamId, principal: ReaderDep, db: DbSession) -> Team
 async def patch_team(
     team_id: TeamId, payload: TeamPatch, principal: ReaderDep, db: DbSession
 ) -> TeamDetailOut:
-    """Rename a free team or move a team under another parent."""
+    """Change the name, the parent, the features, the language or the CD variant."""
     out = await TeamService(db).patch(team_id, payload, principal)
     await db.commit()
     return out
@@ -112,33 +111,33 @@ async def unarchive_team(team_id: TeamId, principal: ReaderDep, db: DbSession) -
 
 @router.get(
     "/{team_id}/info",
-    response_model=GremiumInfoOut,
-    responses=_errors(401, 403, 404),
+    response_model=TeamInfoOut,
+    responses=_errors(401, 404),
     dependencies=[INFO_ON],
 )
-async def read_team_info(team_id: TeamId, principal: ReaderDep, db: DbSession) -> GremiumInfoOut:
-    """Give the Info tab of a free team: the Markdown text, the links and ``canEdit``.
+async def read_team_info(team_id: TeamId, principal: ReaderDep, db: DbSession) -> TeamInfoOut:
+    """Give the Info tab of a team: the Markdown text, the links and ``canEdit``.
 
-    A member or a manager reads it (403 else). An inherent team gives 404: its Team
-    carries the Info. A team without a saved Info gives the empty Info with version 0.
+    Each person who reads the team reads it (404 else). A team without a saved Info
+    gives the empty Info with version 0.
     """
     return await TeamInfoService(db).read_info(team_id, principal)
 
 
 @router.put(
     "/{team_id}/info",
-    response_model=GremiumInfoOut,
+    response_model=TeamInfoOut,
     responses=_errors(401, 403, 404, 409, 422),
     dependencies=[INFO_ON],
 )
 async def save_team_info(
-    team_id: TeamId, body: GremiumInfoIn, principal: ReaderDep, db: DbSession
-) -> GremiumInfoOut:
-    """Save the text and the links of the Info tab of a free team together.
+    team_id: TeamId, body: TeamInfoIn, principal: ReaderDep, db: DbSession
+) -> TeamInfoOut:
+    """Save the text and the links of the Info tab of a team together.
 
-    Only a manager of the team saves (403 ``team_manage_required``). ``version`` is the
-    version that the editor read: another version gives 409 ``team_info_version_conflict``.
-    The save writes a ``team_info_update`` audit entry.
+    Only a holder of ``info.write`` in the team saves (403). ``version`` is the version
+    that the editor read: another version gives 409 ``team_info_version_conflict``. The
+    save writes a ``team_info_update`` audit entry.
     """
     saved = await TeamInfoService(db).save_info(team_id, principal, body)
     await db.commit()

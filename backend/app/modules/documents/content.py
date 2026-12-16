@@ -62,7 +62,7 @@ class DecisionView:
         approved_amount: The approved amount, or `None` for "as requested".
         conditions: The conditions of the decision, in order.
         decided_at: When the decision was made.
-        gremium_name: The Gremium whose vote made the decision, else `None`.
+        team_name: The Team whose vote made the decision, else `None`.
         result: ``passed`` or ``rejected`` for a decision by a vote, else `None`.
         approved: The decision approves the Antrag, so it has an approved amount.
     """
@@ -70,7 +70,7 @@ class DecisionView:
     approved_amount: Decimal | None
     conditions: Sequence[str]
     decided_at: datetime
-    gremium_name: str | None = None
+    team_name: str | None = None
     result: str | None = None
     approved: bool = True
 
@@ -82,7 +82,7 @@ class ApplicationDoc:
     Attributes:
         title: The title of the Antrag (the system title of the form).
         type_name: The name of the Antragsart.
-        gremium_name: The Gremium of the Antrag: the correspondent (spec 003325).
+        team_name: The Team of the Antrag: the correspondent (spec 003325).
         state_label: The current status, or `None` to leave it out (the protocol Anlage).
         received_on: The date of receipt.
         applicant: The name of the applicant, or `None`.
@@ -104,7 +104,7 @@ class ApplicationDoc:
 
     title: str
     type_name: str | None
-    gremium_name: str | None
+    team_name: str | None
     state_label: str | None
     received_on: date | None
     applicant: str | None
@@ -221,7 +221,7 @@ def format_answer(texts: Texts, fdef: FormFieldDef, value: object, currency: str
             return format_day(value) if isinstance(value, str) else _plain(texts, value)
         case "daterange":
             return _daterange(texts, value)
-        case "select" | "gremium_select" | "budget_select":
+        case "select" | "team_select" | "budget_select":
             return _option(texts, fdef, value)
         case "multiselect":
             items = value if isinstance(value, list) else [value]
@@ -400,7 +400,7 @@ def _decision(doc: ApplicationDoc, texts: Texts) -> list[Section]:
         else format_money(decision.approved_amount, doc.currency, LANG)
     )
     rows = [
-        ("gremium", decision.gremium_name),
+        ("team", decision.team_name),
         ("decidedAt", format_day(decision.decided_at.date())),
         ("result", _t(texts, decision.result) if decision.result else None),
         ("approvedAmount", amount if decision.approved else None),

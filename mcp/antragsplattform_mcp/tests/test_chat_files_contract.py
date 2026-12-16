@@ -293,7 +293,7 @@ class _Result:
 
 
 class _Db:
-    """No creator, no Gremium membership, no deleted note."""
+    """No creator, no Team membership, no deleted note."""
 
     async def scalar(self, *_a: object, **_k: object) -> None:
         return None

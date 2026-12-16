@@ -152,10 +152,10 @@ async def render_protocol(ctx: dict[str, Any], protocol_id: str) -> str:
     return "final"
 
 
-async def backfill_public_protocols(ctx: dict[str, Any], gremium_id: str) -> str:
-    """Build the missing public versions of the final protocols of a gremium.
+async def backfill_public_protocols(ctx: dict[str, Any], team_id: str) -> str:
+    """Build the missing public versions of the final protocols of a team.
 
-    The admin router enqueues the job when a gremium switches `protocols_public` on.
+    The admin router enqueues the job when a team switches `protocols_public` on.
     A protocol that hit a transient error (service 5xx, transport, storage) makes the
     job retry with a linear backoff up to `pdf_max_tries`. A permanent error of one
     protocol does not retry: that protocol stays hidden.
@@ -166,68 +166,68 @@ async def backfill_public_protocols(ctx: dict[str, Any], gremium_id: str) -> str
     settings: Settings = ctx["settings"]
     maker = _sessionmaker(ctx)
     async with maker() as session:
-        result = await _service(ctx, session).backfill_public(UUID(gremium_id))
+        result = await _service(ctx, session).backfill_public(UUID(team_id))
     summary = f"done={result.done} transient={result.transient} failed={result.failed}"
     if result.transient:
         job_try = int(ctx.get("job_try", 1))
         if job_try < settings.pdf_max_tries:
             defer = settings.pdf_retry_backoff_seconds * job_try
             logger.warning(
-                "public backfill incomplete (try=%s, retry in %ss, gremium=%s): %s",
+                "public backfill incomplete (try=%s, retry in %ss, team=%s): %s",
                 job_try,
                 defer,
-                gremium_id,
+                team_id,
                 summary,
             )
             raise Retry(defer=defer)
         logger.error(
-            "public backfill gave up after %s tries (gremium=%s): %s",
+            "public backfill gave up after %s tries (team=%s): %s",
             job_try,
-            gremium_id,
+            team_id,
             summary,
         )
     return summary
 
 
 async def heal_public_protocols(ctx: dict[str, Any]) -> str:
-    """Build the missing public versions of all public gremien (hourly cron).
+    """Build the missing public versions of all public teams (hourly cron).
 
     A backfill job can fail (Redis down at enqueue time, a render error that ran out
-    of tries) or race with a finalize. This job finds every public gremium with a
+    of tries) or race with a finalize. This job finds every public team with a
     final, not held back protocol without its public version and runs the backfill
-    for it. Errors of one gremium only log.
+    for it. Errors of one team only log.
 
     Returns:
-        A short summary: `"gremien=<n> done=<n> failed=<n>"`, or `"off"` while
+        A short summary: `"teams=<n> done=<n> failed=<n>"`, or `"off"` while
         `Sitzungen` is off.
     """
     maker = _sessionmaker(ctx)
     if not await job_feature_on(maker, Feature.MEETINGS):
         return "off"
     async with maker() as session:
-        gremien = await _service(ctx, session).gremien_missing_public()
-    outcomes = [await _heal_one(ctx, maker, gremium_id) for gremium_id in gremien]
+        teams = await _service(ctx, session).teams_missing_public()
+    outcomes = [await _heal_one(ctx, maker, team_id) for team_id in teams]
     done = sum(d for d, _ in outcomes)
     failed = sum(f for _, f in outcomes)
     if failed:
         logger.warning("public heal left %s protocols without a public version", failed)
-    return f"gremien={len(gremien)} done={done} failed={failed}"
+    return f"teams={len(teams)} done={done} failed={failed}"
 
 
 async def _heal_one(
-    ctx: dict[str, Any], maker: async_sessionmaker[AsyncSession], gremium_id: UUID
+    ctx: dict[str, Any], maker: async_sessionmaker[AsyncSession], team_id: UUID
 ) -> tuple[int, int]:
-    """Run the backfill of one gremium in its own session.
+    """Run the backfill of one team in its own session.
 
     Returns:
-        The count of built and of failed public versions. An error of the gremium counts
-        as one failure and only logs, so the other gremien still heal.
+        The count of built and of failed public versions. An error of the team counts
+        as one failure and only logs, so the other teams still heal.
     """
     try:
         async with maker() as session:
-            result = await _service(ctx, session).backfill_public(gremium_id, retry_failed=False)
+            result = await _service(ctx, session).backfill_public(team_id, retry_failed=False)
     except Exception:
-        logger.exception("public heal failed (gremium=%s)", gremium_id)
+        logger.exception("public heal failed (team=%s)", team_id)
         return (0, 1)
     return (result.done, result.transient + result.failed)
 

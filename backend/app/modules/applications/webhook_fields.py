@@ -60,7 +60,7 @@ async def _state_ref(session: AsyncSession, state_id: UUID | None) -> dict[str, 
 async def application_fields(session: AsyncSession, app: Application) -> dict[str, Any]:
     """Return every catalog field of an Antrag event."""
     app_type = await session.get(ApplicationType, app.type_id)
-    gremium = None if app.gremium_id is None else await meeting_team(session, app.gremium_id)
+    team = None if app.team_id is None else await meeting_team(session, app.team_id)
     applicant = await session.scalar(
         select(Applicant).where(Applicant.application_id == app.id).limit(1)
     )
@@ -70,7 +70,7 @@ async def application_fields(session: AsyncSession, app: Application) -> dict[st
         "type": None
         if app_type is None
         else ref(app_type.id, label_of(app_type.name_i18n, app_type.key)),
-        "gremium": None if gremium is None else ref(gremium.id, gremium.name),
+        "team": None if team is None else ref(team.id, team.name),
         "status": await _state_ref(session, app.current_state_id),
         "amount": money(app.amount),
         "currency": app.currency,
@@ -108,7 +108,7 @@ async def emit_application_event(
             name=name,
             ids={"applicationId": app.id, **(ids or {})},
             fields=fields,
-            gremium_id=app.gremium_id,
+            team_id=app.team_id,
             type_id=app.type_id,
             state_key=state_key,
         ),

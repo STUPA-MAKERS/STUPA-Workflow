@@ -1,7 +1,7 @@
 """Unit tests without a DB: the held team roles and the site-config service.
 
 These tests add the service branches that the other suites leave open. They cover the
-Gremium role CRUD with its conflict, not-found, forced-role and in-use blocks. They cover
+Team role CRUD with its conflict, not-found, forced-role and in-use blocks. They cover
 the idempotent forced-role backfill and the membership validation. They cover the pure
 helpers ``_iso``, ``_sanitize_perms`` and ``_role_out``. They also cover
 the site-config read, save, public and manifest paths with the fallback names.
@@ -21,16 +21,15 @@ import pytest
 from app.modules.admin.page_head import DEFAULT_APP_NAME, DEFAULT_APP_SHORT_NAME
 from app.modules.admin.site_config_service import SiteConfigService
 from app.modules.audit.actions import AuditAction
-from app.modules.gremien.gremium_roles import (
-    active_gremium_roles,
-    gremium_ids_with_permission,
-    gremium_member_ids,
-    gremium_reader_ids,
-)
 from app.modules.site_config.branding import Branding
 from app.modules.site_config.models import SiteConfigVersion
 from app.modules.site_config.reads import branding_of
 from app.modules.teams import holders
+from app.modules.teams.held_roles import (
+    active_team_roles,
+    team_ids_with_permission,
+    team_member_ids,
+)
 from app.modules.teams.models import Role
 from tests._support.auth_fakes import fake_session, result
 
@@ -48,7 +47,7 @@ def _id_on_flush(db) -> None:
     db.flush = _flush
 
 
-async def test_active_gremium_roles_and_permission_helpers(
+async def test_active_team_roles_and_permission_helpers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Read the held team roles and the permission helpers on top of them (spec 003522).
@@ -78,21 +77,21 @@ async def test_active_gremium_roles_and_permission_helpers(
     monkeypatch.setattr(holders, "held_roles", held)
     monkeypatch.setattr(holders, "role_permissions", perms)
     db = fake_session()
-    pairs = await active_gremium_roles(db, "sub-1")
+    pairs = await active_team_roles(db, "sub-1")
     assert [(t, r.key) for t, r in pairs] == [(gid, "vorstand")]
     assert "session.manage" in pairs[0][1].permissions
-    assert await gremium_ids_with_permission(db, "sub-1", "session.manage") == {gid}
-    assert await gremium_ids_with_permission(db, "sub-1", "protocol.write") == set()
-    assert await gremium_member_ids(db, "sub-1") == {gid}
-    assert await gremium_reader_ids(db, "sub-1") == {gid}
+    assert await team_ids_with_permission(db, "sub-1", "session.manage") == {gid}
+    assert await team_ids_with_permission(db, "sub-1", "protocol.write") == set()
+    assert await team_member_ids(db, "sub-1") == {gid}
+    assert await team_member_ids(db, "sub-1") == {gid}
 
 
-async def test_active_gremium_roles_without_account(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_active_team_roles_without_account(monkeypatch: pytest.MonkeyPatch) -> None:
     async def none(_s: object, _sub: str) -> None:
         return None
 
     monkeypatch.setattr(holders, "account_id_of_sub", none)
-    assert await active_gremium_roles(fake_session(), "nobody") == []
+    assert await active_team_roles(fake_session(), "nobody") == []
 
 
 def _scv(version: int, *, active: bool, branding=None) -> SiteConfigVersion:

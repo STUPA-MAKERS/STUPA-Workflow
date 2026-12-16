@@ -66,7 +66,7 @@ def db(*results: FakeResult, scalars: list[Any] | None = None) -> Any:
 def meeting(**over: Any) -> SimpleNamespace:
     base: dict[str, Any] = {
         "id": MID,
-        "gremium_id": GID,
+        "team_id": GID,
         "title": "7. Sitzung",
         "date": None,
         "start_time": None,
@@ -349,7 +349,7 @@ async def test_meeting_by_code_and_head() -> None:
         await GuestService(db(result())).meeting_by_code("zzz")
     assert unknown.value.code == "join_code_unknown"
     head = await GuestService(db(result(meeting()), scalars=["Fachschaft"])).head("7kq-4mp")
-    assert head.code == "7KQ4MP" and head.gremium_name == "Fachschaft"
+    assert head.code == "7KQ4MP" and head.team_name == "Fachschaft"
 
 
 async def test_member_meeting_id() -> None:

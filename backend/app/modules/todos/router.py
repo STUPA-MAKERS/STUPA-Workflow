@@ -167,14 +167,14 @@ def _matches(header: str | None, etag: str) -> bool:
 async def list_boards(
     service: ServiceDep,
     principal: Member,
-    gremium_id: Annotated[UUID | None, Query(alias="gremiumId")] = None,
+    team_id: Annotated[UUID | None, Query(alias="teamId")] = None,
 ) -> list[TodoBoardSummary]:
     """List the readable boards: personal, then the team boards by name.
 
     The first call creates the personal board "Meine To-Dos". A new board is a team
     (spec 003586): ``POST /api/teams``.
     """
-    return await service.list_boards(principal, gremium_id=gremium_id)
+    return await service.list_boards(principal, team_id=team_id)
 
 
 @router.get("/entry-options", response_model=EntryOptionsOut, responses=_errors(401))

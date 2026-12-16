@@ -7,8 +7,8 @@ principals that `resolve_app_read` admits with ``can_see_internal``:
 
 1. the active holders of ``application.read`` or ``application.read_all``
    (``permission_holders``: role assignments, OIDC group mappings, the admin role);
-2. the active members of the committee Gremien of the application
-   (`committee_gremium_ids`: the budget view Gremien, the vote Team, the Gremien
+2. the active members of the team Teams of the application
+   (`actor_team_ids`: the budget view Teams, the vote Team, the Teams
    of the meetings that voted on it), because a member reads through the Team
    read scope;
 3. the creator (``created_by``), but only while the creator holds
@@ -31,7 +31,7 @@ from app.modules.applications.access import (
     MEMBER_PERMISSIONS,
     READ_ALL_PERMISSION,
     READ_PERMISSION,
-    committee_gremium_ids,
+    actor_team_ids,
 )
 from app.modules.applications.models import Application
 from app.modules.auth.models import Principal as PrincipalRow
@@ -41,14 +41,14 @@ from app.modules.teams import holders
 Row = tuple[UUID, str | None, str | None]
 
 
-async def _committee_members(session: AsyncSession, gremien: set[UUID]) -> list[Row]:
-    """Return the active members (any role) of the Gremien."""
-    if not gremien:
+async def _team_members(session: AsyncSession, teams: set[UUID]) -> list[Row]:
+    """Return the active members (any role) of the Teams."""
+    if not teams:
         return []
     rows = (
         await session.execute(
             select(PrincipalRow.id, PrincipalRow.display_name, PrincipalRow.email).where(
-                PrincipalRow.id.in_(holders.member_ids_stmt(gremien))
+                PrincipalRow.id.in_(holders.member_ids_stmt(teams))
             )
         )
     ).all()
@@ -80,8 +80,8 @@ async def mentionable_people(session: AsyncSession, application_id: UUID) -> lis
     """
     readers = await permission_holders(session, READ_PERMISSION)
     all_readers = await permission_holders(session, READ_ALL_PERMISSION)
-    gremien = await committee_gremium_ids(session, application_id)
-    members = await _committee_members(session, gremien)
+    teams = await actor_team_ids(session, application_id)
+    members = await _team_members(session, teams)
     creator = await _creator_as_member(session, application_id)
     refs = (
         (pid, person_of(pid, name, email))

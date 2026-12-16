@@ -94,7 +94,7 @@ class AttachmentService(FilesService):
 
         The frontend uses this for the panel after a reload.
 
-        A read by a principal or a member of the Gremium passes
+        A read by a principal or a member of the Team passes
         ``allow_unconfirmed=False``. The method then hides the attachments of an
         unconfirmed guest submission with a 404. This mirrors the list semantics.
 
@@ -123,7 +123,7 @@ class AttachmentService(FilesService):
         cannot reach such a URL. The ``/download`` endpoint streams the bytes from the
         server through nginx under ``/api/`` instead.
 
-        A read by a principal or a member of the Gremium passes
+        A read by a principal or a member of the Team passes
         ``allow_unconfirmed=False``. An unconfirmed guest submission then gives 404,
         which mirrors the list semantics. The visibility gate runs BEFORE the quarantine
         gates. A hidden application must not shine through as existing over 409, 410
@@ -148,7 +148,7 @@ class AttachmentService(FilesService):
         the stream starts. The method opens the storage connection eagerly, so a
         transient error still surfaces as 503 before the response header goes out.
 
-        A read by a principal or a member of the Gremium passes
+        A read by a principal or a member of the Team passes
         ``allow_unconfirmed=False``. An unconfirmed guest submission then gives 404,
         which mirrors the list semantics.
 

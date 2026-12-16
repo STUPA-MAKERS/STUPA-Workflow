@@ -3,7 +3,7 @@
 The create of a meeting vote and the open of a prepared draft run the same checks. A
 draft can wait a long time, also in a planned meeting, so its open runs them again
 against the current state: the meeting must be live, the application must still be in
-a vote state that the Gremium of the meeting decides, a vote with guests needs a
+a vote state that the Team of the meeting decides, a vote with guests needs a
 meeting where guests vote and a public agenda item, and the quorum denominator comes
 from the current roster. Both open routes call ``draft_open_checks``: the route of the
 meeting and the generic ``POST /votes/{id}/open``, so neither opens a draft without
@@ -97,9 +97,9 @@ async def draft_open_checks(
 async def _refresh_quorum(
     service: MeetingService, meeting: MeetingOut, vote_id: UUID, *, guests_vote: bool
 ) -> None:
-    """Write the quorum of the Gremium of today into an opening draft.
+    """Write the quorum of the Team of today into an opening draft.
 
-    A draft can wait while the meeting changes its kind or the Gremium its quorum.
+    A draft can wait while the meeting changes its kind or the Team its quorum.
     The open of the vote commits the change.
     """
     row = await service.session.get(Vote, vote_id)
@@ -157,13 +157,13 @@ async def assert_application_votable(
 
     An application vote fires the pass or fail branch of the current state on close.
     If the application is not in a vote state, nobody can close the vote, and the cast
-    ballots are lost. Only the Gremium that decides the current vote state votes: a
+    ballots are lost. Only the Team that decides the current vote state votes: a
     stale agenda item (the application left the state and came back for another
     Team) must not let this meeting decide.
 
     Raises:
         ConflictError: The application is not in a vote state (``conflict``), or the
-            Gremium of the meeting does not decide it (``vote_gremium_mismatch``).
+            Team of the meeting does not decide it (``vote_team_mismatch``).
     """
     if await service.application_state_kind(application_id) != "vote":
         raise ConflictError(
@@ -171,10 +171,10 @@ async def assert_application_votable(
             "decision state before opening the vote.",
             code="application_not_in_vote_state",
         )
-    if await service.application_vote_gremium(application_id) != meeting.gremium_id:
+    if await service.application_vote_team(application_id) != meeting.team_id:
         raise ConflictError(
-            "The Gremium of this meeting does not decide the current vote of the application.",
-            code="vote_gremium_mismatch",
+            "The Team of this meeting does not decide the current vote of the application.",
+            code="vote_team_mismatch",
         )
 
 
@@ -188,7 +188,7 @@ async def eligible_count(service: MeetingService, meeting: MeetingOut, *, guests
     """
     if guests_vote:
         return await service.present_member_count(meeting.id) + meeting.admitted_guests
-    return await service.vote_eligible_count(meeting.gremium_id)
+    return await service.vote_eligible_count(meeting.team_id)
 
 
 QUORUM_KEYS = ("quorum", "quorumBasis", "quorumMinPresent")
@@ -197,7 +197,7 @@ QUORUM_KEYS = ("quorum", "quorumBasis", "quorumMinPresent")
 async def quorum_rules(
     service: MeetingService, meeting: MeetingOut, *, guests_vote: bool, poll: bool
 ) -> dict[str, object]:
-    """Return the quorum keys of a vote of this meeting, from its Gremium now.
+    """Return the quorum keys of a vote of this meeting, from its Team now.
 
     A poll has no quorum. A vote with guests has no percent and no least number, and
     counts the present persons as each other meeting vote. The create of a vote and
@@ -209,7 +209,7 @@ async def quorum_rules(
     if guests_vote:
         return {"quorumBasis": "present"}
     percent = await _default_quorum_percent(service, meeting)
-    min_present = await service.gremium_quorum_min_present(meeting.gremium_id)
+    min_present = await service.team_quorum_min_present(meeting.team_id)
     return {
         **({} if percent is None else {"quorum": {"type": "percent", "value": percent}}),
         "quorumBasis": "present",
@@ -220,14 +220,12 @@ async def quorum_rules(
 async def _default_quorum_percent(service: MeetingService, meeting: MeetingOut) -> int | None:
     """Return the quorum that a vote of this meeting starts with.
 
-    A Wiederholungssitzung (kind ``repeat``) uses the repeat quorum of its Gremium.
-    Without that value, and in every other meeting, the quorum of the Gremium applies.
+    A Wiederholungssitzung (kind ``repeat``) uses the repeat quorum of its Team.
+    Without that value, and in every other meeting, the quorum of the Team applies.
     """
     repeat = (
-        await service.gremium_repeat_quorum_percent(meeting.gremium_id)
+        await service.team_repeat_quorum_percent(meeting.team_id)
         if meeting.kind == "repeat"
         else None
     )
-    return (
-        repeat if repeat is not None else await service.gremium_quorum_percent(meeting.gremium_id)
-    )
+    return repeat if repeat is not None else await service.team_quorum_percent(meeting.team_id)

@@ -2,7 +2,7 @@
 
 The right is `application.read`, `application.read_all` or admin. The applicant
 (magic link) and the logged-in creator read the own data. A member who reads only
-through the Gremium read scope gets the detail and the version history without the
+through the Team read scope gets the detail and the version history without the
 `isPII` fields and without the applicant block. An editor with `application.manage`
 alone cannot see them either, so the patch keeps their stored values. The XLSX export
 holds no form field value at all. The search finds no application by a hidden value.
@@ -115,12 +115,12 @@ async def test_reader_with_the_right_sees_pii(
     assert versions[1]["changedKeys"] == ["iban", "note"]
 
 
-async def test_committee_reader_gets_no_pii(
+async def test_team_reader_gets_no_pii(
     migrated: tuple[str, str],
     maker: async_sessionmaker[AsyncSession],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Hide the PII from a Gremium member who reads through the view cost center.
+    """Hide the PII from a Team member who reads through the view cost center.
 
     The client hides exactly the ``hiddenKeys`` fields in the edit form.
     """
@@ -263,7 +263,7 @@ async def test_search_finds_no_application_by_a_hidden_pii_value(
 ) -> None:
     """The search is no oracle for a PII value.
 
-    A Gremium reader without the PII right finds the application by its title, but
+    A Team reader without the PII right finds the application by its title, but
     not by its IBAN. The reader with the right and the creator find it by both.
     """
     seed, app_id = await _world(maker)
@@ -437,7 +437,7 @@ def _attachment_codes(api: FastAPI, ids: tuple[uuid.UUID, ...]) -> list[tuple[in
         ]
 
 
-async def test_committee_reader_gets_no_pii_attachment(
+async def test_team_reader_gets_no_pii_attachment(
     migrated: tuple[str, str],
     maker: async_sessionmaker[AsyncSession],
     monkeypatch: pytest.MonkeyPatch,

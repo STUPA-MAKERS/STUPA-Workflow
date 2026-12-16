@@ -101,6 +101,7 @@ from app.modules.applications.models import (
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.models import AuditEntry, AuditVerification
 from app.modules.audit.service import AuditService
+from app.modules.auth.membership_sync import sync_principal_memberships
 from app.modules.auth.models import AuthSession, LoginSettings
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.oauth_models import OAuthAuthorizationCode, OAuthToken
@@ -114,7 +115,6 @@ from app.modules.delegations.models import MeetingDelegation
 from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.events.models import Event
 from app.modules.forms.models import FormVersion
-from app.modules.gremien.membership_sync import sync_principal_memberships
 from app.modules.meetings.models import (
     Meeting,
     MeetingAttendance,
@@ -325,10 +325,10 @@ class _Tally:
 
 
 def _permission_out(key: str, names: Mapping[UUID, str]) -> MergePermissionOut:
-    """Turn one effective right (``key`` or ``key@<gremium id>``) into its preview entry."""
+    """Turn one effective right (``key`` or ``key@<team id>``) into its preview entry."""
     match key.split("@", 1):
-        case [perm, gremium_id]:
-            return MergePermissionOut(key=perm, gremium=names.get(UUID(gremium_id)))
+        case [perm, team_id]:
+            return MergePermissionOut(key=perm, team=names.get(UUID(team_id)))
         case _:
             return MergePermissionOut(key="admin" if key == ALL_RIGHTS else key)
 
@@ -451,7 +451,7 @@ class PrincipalMergeService:
     async def _effective(self, row: PrincipalRow | None, now: datetime) -> frozenset[str]:
         """Return the effective rights of a principal as the RBAC resolver sees them today.
 
-        A global permission is its key. A gremium permission is ``key@<gremium id>``.
+        A global permission is its key. A team permission is ``key@<team id>``.
         The ``admin`` role holds every right and gives the single key ``*``.
         """
         if row is None:
@@ -459,10 +459,10 @@ class PrincipalMergeService:
         principal = await resolve_principal(self.session, row, now)
         if "admin" in principal.roles:
             return frozenset({ALL_RIGHTS})
-        gremium_keys = frozenset(
+        team_keys = frozenset(
             f"{p}@{team_id}" for team_id, perms in principal.team_permissions.items() for p in perms
         )
-        return frozenset(principal.permissions) | gremium_keys
+        return frozenset(principal.permissions) | team_keys
 
     async def _privileges(
         self, source: PrincipalRow, target: PrincipalRow, actor: str
@@ -470,7 +470,7 @@ class PrincipalMergeService:
         """Return the rights of the source that the target lacks, and whether the actor holds them.
 
         Returns:
-            The extra rights (sorted, with the gremium name), and True when the acting
+            The extra rights (sorted, with the team name), and True when the acting
             admin holds every one of them (or there is none).
         """
         now = datetime.now(UTC)
@@ -484,17 +484,15 @@ class PrincipalMergeService:
         actor_row = await self.session.scalar(select(PrincipalRow).where(PrincipalRow.sub == actor))
         have_actor = await self._effective(actor_row, now)
         covered = ALL_RIGHTS in have_actor or set(extra) <= have_actor
-        gremium_ids = {UUID(k.split("@", 1)[1]) for k in extra if "@" in k}
-        names = await self._gremium_names(gremium_ids)
+        team_ids = {UUID(k.split("@", 1)[1]) for k in extra if "@" in k}
+        names = await self._team_names(team_ids)
         return [_permission_out(key, names) for key in extra], covered
 
-    async def _gremium_names(self, gremium_ids: set[UUID]) -> dict[UUID, str]:
-        """Return the name of each gremium. No id means no query."""
-        if not gremium_ids:
+    async def _team_names(self, team_ids: set[UUID]) -> dict[UUID, str]:
+        """Return the name of each team. No id means no query."""
+        if not team_ids:
             return {}
-        rows = await self.session.execute(
-            select(Team.id, Team.name).where(Team.id.in_(gremium_ids))
-        )
+        rows = await self.session.execute(select(Team.id, Team.name).where(Team.id.in_(team_ids)))
         return {tid: name or "" for tid, name in rows.tuples()}
 
     async def _conflicts(
@@ -1125,7 +1123,7 @@ def _sqlstate(exc: DBAPIError) -> str | None:
 
 
 def _permission_label(p: MergePermissionOut) -> str:
-    return f"{p.key} ({p.gremium})" if p.gremium else p.key
+    return f"{p.key} ({p.team})" if p.team else p.key
 
 
 def _conflict_error(conflicts: Sequence[MergeConflictOut]) -> ConflictError:

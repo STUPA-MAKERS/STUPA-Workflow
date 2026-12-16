@@ -46,15 +46,15 @@ def planned_start_utc(meeting: Meeting, tz_name: str) -> datetime | None:
     return local.replace(tzinfo=ZoneInfo(tz_name)).astimezone(UTC)
 
 
-def roster_filter(gremium_id: UUID, *, meeting_id: UUID | None = None) -> ColumnElement[bool]:
+def roster_filter(team_id: UUID, *, meeting_id: UUID | None = None) -> ColumnElement[bool]:
     """Return the WHERE clause on `principal.id` that selects the roster.
 
-    Each member of the Gremium counts. With `meeting_id`, each principal with an
+    Each member of the Team counts. With `meeting_id`, each principal with an
     attendance record for the meeting and each delegate with the voting right in it
     count too. The clause uses `IN` subqueries, so a single query gives each principal
     once.
     """
-    members = holders.member_ids_stmt([gremium_id], substitutes=False)
+    members = holders.member_ids_stmt([team_id], substitutes=False)
     recorded = (
         ()
         if meeting_id is None
@@ -77,4 +77,4 @@ def roster_filter(gremium_id: UUID, *, meeting_id: UUID | None = None) -> Column
 
 def meeting_roster_filter(meeting: Meeting) -> ColumnElement[bool]:
     """Return the roster clause of one meeting: members, recorded principals, delegates."""
-    return roster_filter(meeting.gremium_id, meeting_id=meeting.id)
+    return roster_filter(meeting.team_id, meeting_id=meeting.id)

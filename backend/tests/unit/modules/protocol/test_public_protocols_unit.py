@@ -76,8 +76,8 @@ def _rows(
         date=_date(2026, 9, 29) if day is None else day,
         created_at=datetime(2026, 9, 1, tzinfo=UTC),
     )
-    gremium = SimpleNamespace(id=GID, name="Fachschaft Informatik", slug=slug, default_lang="en")
-    return protocol, meeting, gremium
+    team = SimpleNamespace(id=GID, name="Fachschaft Informatik", slug=slug, default_lang="en")
+    return protocol, meeting, team
 
 
 class _Result:
@@ -178,7 +178,7 @@ async def test_list_protocols_maps_rows_and_filters() -> None:
     session = _Session([[_rows()]], scalars=[1])
     svc = PublicProtocolService(session, storage=_Storage())  # type: ignore[arg-type]
     page = await svc.list_protocols(
-        PublicFilter(gremium_ids=(GID,), semester="ss-2026", year=2026, q="50%_x"),
+        PublicFilter(team_ids=(GID,), semester="ss-2026", year=2026, q="50%_x"),
         limit=10,
         offset=0,
     )
@@ -198,7 +198,7 @@ async def test_visible_rows_keep_the_fail_closed_rule() -> None:
     """The rows behind the public decisions use the visibility rule of the list."""
     session = _Session([[_rows()]])
     svc = PublicProtocolService(session)  # type: ignore[arg-type]
-    rows = await svc.visible_rows(PublicFilter(gremium_ids=(GID,)))
+    rows = await svc.visible_rows(PublicFilter(team_ids=(GID,)))
     assert rows[0][0].id == PID
     sql = " ".join(session.statements)
     assert "protocols_public IS true" in sql
@@ -215,7 +215,7 @@ async def test_list_protocols_without_storage_has_no_pdf() -> None:
     assert page.items[0].has_pdf is False
 
 
-async def test_list_gremien_and_semesters() -> None:
+async def test_list_teams_and_semesters() -> None:
     session = _Session(
         [
             [(GID, "AStA", "asta", 3, _date(2026, 11, 5))],
@@ -223,9 +223,9 @@ async def test_list_gremien_and_semesters() -> None:
         ]
     )
     svc = PublicProtocolService(session)  # type: ignore[arg-type]
-    gremien = await svc.list_gremien()
-    assert gremien[0].protocol_count == 3
-    assert gremien[0].latest_date == _date(2026, 11, 5)
+    teams = await svc.list_teams()
+    assert teams[0].protocol_count == 3
+    assert teams[0].latest_date == _date(2026, 11, 5)
     semesters = await svc.list_semesters(PublicFilter(semester="ws-2026"))
     assert [(s.key, s.count) for s in semesters] == [("ws-2026", 2), ("ss-2026", 1)]
 
@@ -271,9 +271,9 @@ class _FakeService:
     def __init__(self) -> None:
         self.filters: list[PublicFilter] = []
 
-    async def list_gremien(self) -> list[pub.PublicGremiumOut]:
+    async def list_teams(self) -> list[pub.PublicTeamOut]:
         return [
-            pub.PublicGremiumOut(
+            pub.PublicTeamOut(
                 id=GID, name="AStA", slug="asta", protocolCount=1, latestDate=_date(2026, 9, 29)
             )
         ]
@@ -311,12 +311,12 @@ def test_router_lists_with_filters_and_noindex(
     http, fake = client
     res = http.get(
         "/api/public/protocols",
-        params={"gremium": [str(GID)], "semester": "ws-2026", "year": 2026, "q": "  Haus  "},
+        params={"team": [str(GID)], "semester": "ws-2026", "year": 2026, "q": "  Haus  "},
     )
     assert res.status_code == 200
     assert res.headers["X-Robots-Tag"] == "noindex"
     assert fake.filters[-1] == PublicFilter(
-        gremium_ids=(GID,), semester="ws-2026", year=2026, q="Haus"
+        team_ids=(GID,), semester="ws-2026", year=2026, q="Haus"
     )
     http.get("/api/public/protocols", params={"q": "   "})
     assert fake.filters[-1].q is None
@@ -328,9 +328,9 @@ def test_router_lists_with_filters_and_noindex(
     assert http.get("/api/public/protocols", params={"limit": 51}).status_code == 422
     sem = http.get("/api/public/protocols/semesters", params={"q": "a"})
     assert sem.json() == [{"key": "ws-2026", "count": 1}]
-    gremien = http.get("/api/public/committees")
-    assert gremien.json()[0]["protocolCount"] == 1
-    assert gremien.headers["X-Robots-Tag"] == "noindex"
+    teams = http.get("/api/public/teams")
+    assert teams.json()[0]["protocolCount"] == 1
+    assert teams.headers["X-Robots-Tag"] == "noindex"
 
 
 def test_router_detail_404_and_pdf(client: tuple[TestClient, _FakeService]) -> None:
@@ -387,13 +387,13 @@ def test_unhandled_error_on_a_public_route_keeps_noindex() -> None:
     app: FastAPI = create_app(get_settings())
 
     class _Broken(_FakeService):
-        async def list_gremien(self) -> list[pub.PublicGremiumOut]:
+        async def list_teams(self) -> list[pub.PublicTeamOut]:
             raise RuntimeError("db down")
 
     app.dependency_overrides[get_public_protocol_service] = _Broken
     app.dependency_overrides[antiabuse.get_rate_limiter] = InMemoryRateLimiter
     http = TestClient(app, raise_server_exceptions=False)
-    res = http.get("/api/public/committees")
+    res = http.get("/api/public/teams")
     assert res.status_code == 500
     assert res.headers["X-Robots-Tag"] == "noindex"
     assert res.headers["content-type"].startswith("application/problem+json")

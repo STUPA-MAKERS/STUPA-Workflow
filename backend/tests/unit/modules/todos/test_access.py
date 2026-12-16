@@ -180,25 +180,18 @@ async def test_members_are_the_owner_or_the_readers_of_the_team() -> None:
     assert await access.member_ids(board(team_id=None)) == set()
 
 
-async def test_agenda_gremien_need_the_feature_meetings(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Only the Gremium of a team with ``meetings`` on takes a card (spec 003585)."""
-    gremium = uuid.UUID(int=31)
-
-    async def _gremien(_session: Any, teams: Any) -> dict[uuid.UUID, uuid.UUID]:
-        return dict.fromkeys((t for t in teams if t == G1), gremium)
+async def test_agenda_teams_need_the_feature_meetings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Only a team with ``meetings`` on takes a card on its own agenda (spec 003585)."""
 
     async def _on(_session: Any, team: uuid.UUID, _feature: str) -> bool:
         return team in {G1, G2}
 
-    monkeypatch.setattr(access_mod, "gremien_of_teams", _gremien)
     monkeypatch.setattr(access_mod.features, "is_on", _on)
     access = BoardAccess(ScriptedSession())  # type: ignore[arg-type]
-    assert await access.agenda_gremien(board(team_id=G1)) == {gremium}
-    assert await access.agenda_gremien(board(team_id=G2)) == set()
-    assert await access.agenda_gremien(board(team_id=OFF)) == set()
-    assert await access.agenda_gremien(board(**_PERSONAL_MINE)) == set()
-    assert await access.gremium_of(board(team_id=G1)) == gremium
-    assert await access.gremium_of(board(**_PERSONAL_MINE)) is None
+    assert await access.agenda_teams(board(team_id=G1)) == {G1}
+    assert await access.agenda_teams(board(team_id=G2)) == {G2}
+    assert await access.agenda_teams(board(team_id=OFF)) == set()
+    assert await access.agenda_teams(board(**_PERSONAL_MINE)) == set()
 
 
 def test_the_token_gate_lets_every_read_key_through() -> None:

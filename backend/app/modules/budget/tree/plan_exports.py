@@ -179,31 +179,29 @@ class PlanExportOps(PlanOps, TreeViewOps):
         ).all()
         return [(version, fy, top) for version, fy, top in rows]
 
-    async def plan_budget_ids(self, gremium_id: UUID) -> frozenset[UUID]:
-        """Return the budgets with a plan that this Gremium decides in a step (spec 000876)."""
+    async def plan_budget_ids(self, team_id: UUID) -> frozenset[UUID]:
+        """Return the budgets with a plan that this Team decides in a step (spec 000876)."""
         return frozenset(
             await self.session.scalars(
                 select(BudgetPlanStep.budget_id)
                 .join(Budget, Budget.id == BudgetPlanStep.budget_id)
-                .where(BudgetPlanStep.gremium_id == gremium_id, Budget.plan_enabled.is_(True))
+                .where(BudgetPlanStep.team_id == team_id, Budget.plan_enabled.is_(True))
             )
         )
 
     async def reading_plans(
-        self, gremium_id: UUID, member_gremium_ids: set[UUID] | None
+        self, team_id: UUID, member_team_ids: set[UUID] | None
     ) -> list[WaitingPlanOut]:
-        """List the drafts that an agenda of this Gremium can take for a reading (spec 000876).
+        """List the drafts that an agenda of this Team can take for a reading (spec 000876).
 
-        These are the drafts of the budgets whose plan the Gremium decides in a step.
-        ``member_gremium_ids`` is ``None`` for a person with the full view of the
-        budgets. Any other person gets the drafts of the budgets that the Gremien give
+        These are the drafts of the budgets whose plan the Team decides in a step.
+        ``member_team_ids`` is ``None`` for a person with the full view of the
+        budgets. Any other person gets the drafts of the budgets that the Teams give
         a view of.
         """
-        decided = await self.plan_budget_ids(gremium_id)
+        decided = await self.plan_budget_ids(team_id)
         visible = (
-            None
-            if member_gremium_ids is None
-            else await self.visible_budget_ids(member_gremium_ids)
+            None if member_team_ids is None else await self.visible_budget_ids(member_team_ids)
         )
         return [
             self._reading_out(version, fy, top)
@@ -212,13 +210,13 @@ class PlanExportOps(PlanOps, TreeViewOps):
         ]
 
     async def reading_plan(
-        self, version_id: UUID, gremium_id: UUID, member_gremium_ids: set[UUID] | None
+        self, version_id: UUID, team_id: UUID, member_team_ids: set[UUID] | None
     ) -> WaitingPlanOut | None:
-        """Return a draft that this person can put on an agenda of this Gremium for a reading.
+        """Return a draft that this person can put on an agenda of this Team for a reading.
 
         Returns:
             The draft, or ``None`` when the version is no draft of an open year, or the
-            Gremium decides the plan of its budget in no step.
+            Team decides the plan of its budget in no step.
 
         Raises:
             ForbiddenError: The person cannot read the budget of the draft (403).
@@ -227,10 +225,10 @@ class PlanExportOps(PlanOps, TreeViewOps):
         if not found:
             return None
         version, fy, top = found[0]
-        if top.id not in await self.plan_budget_ids(gremium_id):
+        if top.id not in await self.plan_budget_ids(team_id):
             return None
-        if member_gremium_ids is not None and top.id not in await self.visible_budget_ids(
-            member_gremium_ids
+        if member_team_ids is not None and top.id not in await self.visible_budget_ids(
+            member_team_ids
         ):
             raise ForbiddenError("no access to this cost centre")
         return self._reading_out(version, fy, top)

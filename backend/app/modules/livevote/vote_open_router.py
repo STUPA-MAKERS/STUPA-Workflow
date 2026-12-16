@@ -46,14 +46,14 @@ async def open_vote(
 ) -> VoteOut:
     """Open a vote and move it from ``draft`` to ``open``.
 
-    Gremium-scoped manage right. The call returns 409 when the vote is not
+    Team-scoped manage right. The call returns 409 when the vote is not
     ``draft``. If a meeting holds the vote, the publisher broadcasts ``vote_opened``
     on the live-vote channel. Without a meeting the broadcast is a no-op.
 
     A meeting vote runs the checks of the open route of the meeting first
     (``livevote.vote_open``): a prepared draft can wait while the state changes, and
     this route must not open it around them. The quorum denominator then comes from
-    the current roster. A poll of a Gremium opens only with its end at least one hour
+    the current roster. A poll of a Team opens only with its end at least one hour
     ahead (422 ``closes_at_too_soon``) and sends ``poll_started``.
 
     The route is in `livevote`, because it runs the checks of a meeting, and `voting`

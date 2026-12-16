@@ -2,8 +2,8 @@
 
 `eval_guard` is a pure function over a `GuardContext` (`app.shared.guards`). This module
 fills that context from the application, the triggering principal, and derived facts.
-The facts are actor roles and Gremien (manual transitions only), applicant roles and
-Gremien, budget fit, the Gremium of the current vote, whether the cost center has a
+The facts are actor roles and Teams (manual transitions only), applicant roles and
+Teams, budget fit, the Team of the current vote, whether the cost center has a
 deciding Team, and form field values and types for `compare`.
 """
 
@@ -20,7 +20,7 @@ from app.modules.application_types.models import ApplicationType
 from app.modules.applications.decision import committed_amount
 from app.modules.applications.models import Application
 from app.modules.auth.principal import Principal
-from app.modules.budget.decision import effective_decision_gremium
+from app.modules.budget.decision import effective_decision_team
 from app.modules.budget.tree.stored import StoredOps
 from app.modules.budget.tree_models import Budget, BudgetAllocation, BudgetExpense, FiscalYear
 from app.modules.files.models import Attachment
@@ -45,8 +45,8 @@ def _compare_type(field_type: str) -> str:
     return _FIELD_TYPE_MAP.get(field_type, "text")
 
 
-async def committee_ids_for_sub(session: AsyncSession, sub: str | None) -> frozenset[str]:
-    """Return the Gremium ids where `sub` is a member."""
+async def team_ids_for_sub(session: AsyncSession, sub: str | None) -> frozenset[str]:
+    """Return the Team ids where `sub` is a member."""
     if not sub:
         return frozenset()
     account = await holders.account_id_of_sub(session, sub)
@@ -206,7 +206,7 @@ async def build_base_context(
     them per actor with `with_actor`.
     """
     applicant_roles = await holders.role_refs_of_sub(session, app.created_by)
-    applicant_committees = await committee_ids_for_sub(session, app.created_by)
+    applicant_teams = await team_ids_for_sub(session, app.created_by)
     application_type_key = await _application_type_key(session, app)
     has_attachment = await _has_attachment(session, app)
     data: dict[str, Any] = app.data if isinstance(app.data, dict) else {}
@@ -216,16 +216,16 @@ async def build_base_context(
     return GuardContext(
         manual=manual,
         applicant_roles=applicant_roles,
-        applicant_committees=applicant_committees,
+        applicant_teams=applicant_teams,
         budget_id=str(app.budget_id) if app.budget_id is not None else None,
         budget_fits=await _budget_fits(session, app),
         application_type_key=application_type_key,
         has_attachment=has_attachment,
         field_values=field_values,
         field_types=field_types,
-        vote_gremium_id=(str(app.vote_gremium_id) if app.vote_gremium_id is not None else None),
-        budget_has_decision_gremium=(
-            await effective_decision_gremium(session, app.budget_id) is not None
+        vote_team_id=(str(app.vote_team_id) if app.vote_team_id is not None else None),
+        budget_has_decision_team=(
+            await effective_decision_team(session, app.budget_id) is not None
         ),
         budget_aliases=await _budget_aliases(session, app),
     )
@@ -235,7 +235,7 @@ def with_actor(
     ctx: GuardContext,
     *,
     roles: frozenset[str],
-    committees: frozenset[str],
+    teams: frozenset[str],
     is_applicant: bool,
 ) -> GuardContext:
     """Overlay the actor facts on a base context (pure, no I/O).
@@ -247,13 +247,13 @@ def with_actor(
         return replace(
             ctx,
             roles=frozenset(),
-            actor_committees=frozenset(),
+            actor_teams=frozenset(),
             actor_is_applicant=False,
         )
     return replace(
         ctx,
         roles=roles,
-        actor_committees=committees,
+        actor_teams=teams,
         actor_is_applicant=is_applicant,
     )
 
@@ -272,9 +272,7 @@ async def build_context(
     `created_by` says. The link holder is the applicant for exactly this application.
     """
     base = await build_base_context(session, app, manual=manual)
-    actor_committees = (
-        await committee_ids_for_sub(session, principal.sub) if manual else frozenset()
-    )
+    actor_teams = await team_ids_for_sub(session, principal.sub) if manual else frozenset()
     return with_actor(
         base,
         roles=(
@@ -282,7 +280,7 @@ async def build_context(
             if manual
             else frozenset(principal.roles)
         ),
-        committees=actor_committees,
+        teams=actor_teams,
         is_applicant=as_applicant
         or (app.created_by is not None and principal.sub == app.created_by),
     )

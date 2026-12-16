@@ -2,7 +2,7 @@
 
 Permission scope:
 
-1. A tree read needs ``budget.view`` or the gremium scope.
+1. A tree read needs ``budget.view`` or the team scope.
 2. A structure change (node, fiscal year, allocation) needs
    ``budget.structure``.
 3. A booking or a transfer moves money and needs ``budget.book``.
@@ -121,39 +121,39 @@ ServiceDep = Annotated[BudgetTreeService, Depends(get_budget_tree_service)]
 
 
 #: Global full view of the budget tab: `access.BUDGET_READ_PERMISSIONS`. Each of them
-#: shows ALL nodes. Without one of them the gremium scope (view_gremium_id) applies.
+#: shows ALL nodes. Without one of them the team scope (view_team_id) applies.
 _has_full_view = has_budget_read
 
 
-async def _member_gremium_ids(service: BudgetTreeService, sub: str) -> set[UUID]:
-    from app.modules.gremien.gremium_roles import gremium_reader_ids
+async def _member_team_ids(service: BudgetTreeService, sub: str) -> set[UUID]:
+    from app.modules.teams.held_roles import team_member_ids
 
-    return await gremium_reader_ids(service.session, sub)
+    return await team_member_ids(service.session, sub)
 
 
 async def _require_node_view(
     service: BudgetTreeService, principal: Principal, budget_id: UUID
 ) -> None:
-    """Require the full view, or a node in a subtree of a Gremium of the principal.
+    """Require the full view, or a node in a subtree of a Team of the principal.
 
-    The Gremien are the memberships and the substitute pools (`gremium_reader_ids`).
+    The Teams are the memberships and the substitute pools (`team_member_ids`).
 
     Raises:
-        ForbiddenError: The principal has neither the full view nor the gremium
+        ForbiddenError: The principal has neither the full view nor the team
             scope on this node.
     """
     if _has_full_view(principal):
         return
-    member = await _member_gremium_ids(service, principal.sub)
+    member = await _member_team_ids(service, principal.sub)
     if not await service.can_view_node(budget_id, member):
         raise ForbiddenError("no access to this cost centre")
 
 
 async def _booking_scope(service: BudgetTreeService, principal: Principal) -> set[UUID] | None:
-    """Return the gremium scope for linked bookings, or ``None`` for the full view."""
+    """Return the team scope for linked bookings, or ``None`` for the full view."""
     if _has_full_view(principal):
         return None
-    return await _member_gremium_ids(service, principal.sub)
+    return await _member_team_ids(service, principal.sub)
 
 
 @router.get(
@@ -164,20 +164,20 @@ async def _booking_scope(service: BudgetTreeService, principal: Principal) -> se
 async def list_budget_tree(
     service: ServiceDep,
     principal: Annotated[Principal, Depends(require_principal())],
-    gremium_id: Annotated[UUID | None, Query(alias="gremium")] = None,
+    team_id: Annotated[UUID | None, Query(alias="team")] = None,
 ) -> list[BudgetTreeNodeOut]:
     """Cost-center tree with allocated, committed and available per fiscal year.
 
     Each node also carries its ``pathKey``. ``budget.view``,
     ``budget.structure`` or ``budget.book`` give the full view. Without one of
-    them the gremium scope applies. The response then holds only the subtrees
-    whose ``viewGremiumId`` matches a member Team, and it returns them as
+    them the team scope applies. The response then holds only the subtrees
+    whose ``viewTeamId`` matches a member Team, and it returns them as
     roots. A principal with neither gets an empty list.
     """
     if _has_full_view(principal):
-        return await service.get_tree(gremium_id=gremium_id)
-    member = await _member_gremium_ids(service, principal.sub)
-    return await service.get_tree(gremium_id=gremium_id, visible_gremium_ids=member)
+        return await service.get_tree(team_id=team_id)
+    member = await _member_team_ids(service, principal.sub)
+    return await service.get_tree(team_id=team_id, visible_team_ids=member)
 
 
 def _find_subtree(roots: Sequence[BudgetTreeNodeOut], node_id: UUID) -> BudgetTreeNodeOut | None:
@@ -193,19 +193,19 @@ def _find_subtree(roots: Sequence[BudgetTreeNodeOut], node_id: UUID) -> BudgetTr
 async def export_budget_xlsx(
     service: ServiceDep,
     principal: Annotated[Principal, Depends(require_principal(EXPORT_PERMISSION))],
-    gremium_id: Annotated[UUID | None, Query(alias="gremium")] = None,
+    team_id: Annotated[UUID | None, Query(alias="team")] = None,
     node_id: Annotated[UUID | None, Query(alias="node")] = None,
     fiscal_year_id: Annotated[UUID | None, Query(alias="fiscalYear")] = None,
 ) -> Response:
     """Export the budget tree as ``.xlsx``, filtered like the dashboard.
 
-    ``gremium``, ``node`` and ``fiscalYear`` mirror the active dashboard
+    ``team``, ``node`` and ``fiscalYear`` mirror the active dashboard
     filters. ``node`` selects a subtree and exports that node and its subtree
     only.
     """
     from app.shared.xlsx import XLSX_MEDIA_TYPE, build_budget_workbook
 
-    tree = await service.get_tree(gremium_id=gremium_id)
+    tree = await service.get_tree(team_id=team_id)
     sub = _find_subtree(tree, node_id) if node_id is not None else None
     roots = tree if node_id is None else ([sub] if sub is not None else [])
     labels = await service.fiscal_year_label_map()
@@ -217,7 +217,7 @@ async def export_budget_xlsx(
         target_type="export",
         target_id="budget.xlsx",
         data={
-            "gremium_id": str(gremium_id) if gremium_id else None,
+            "team_id": str(team_id) if team_id else None,
             "node_id": str(node_id) if node_id else None,
             "fiscal_year_id": str(fiscal_year_id) if fiscal_year_id else None,
         },
@@ -238,7 +238,7 @@ async def export_budget_xlsx(
     responses=_errors(400, 401, 403, 404, 409, 422),
 )
 async def create_budget_node(payload: BudgetNodeCreate, service: ServiceDep) -> BudgetNodeOut:
-    """Create a cost center: a top level with ``gremiumId``, a child with ``parentId``."""
+    """Create a cost center: a top level with ``teamId``, a child with ``parentId``."""
     return await service.create_node(payload)
 
 
@@ -320,7 +320,7 @@ async def list_budget_applications(
     """List the applications of this cost center and of its subtree.
 
     The ``fiscalYear`` filter is optional. The caller needs the full view or the
-    gremium scope on the node.
+    team scope on the node.
     """
     await _require_node_view(service, principal, budget_id)
     return await service.list_applications(budget_id, fiscal_year_id)
@@ -340,7 +340,7 @@ async def list_budget_expenses(
     """List the standalone expenses of this cost center and of its subtree.
 
     The ``fiscalYear`` filter is optional. The caller needs the full view or the
-    gremium scope on the node.
+    team scope on the node.
     """
     await _require_node_view(service, principal, budget_id)
     return await service.list_expenses(budget_id, fiscal_year_id)
@@ -696,7 +696,7 @@ async def list_invoices(
         issue_to=issue_to,
         due_from=due_from,
         due_to=due_to,
-        visible_gremium_ids=await _booking_scope(service, principal),
+        visible_team_ids=await _booking_scope(service, principal),
         limit=limit,
         offset=offset,
     )
@@ -715,7 +715,7 @@ async def get_invoice(
 ) -> InvoiceOut:
     """Read one invoice with the bookings on visible cost centres."""
     return await service.get_invoice(
-        invoice_id, visible_gremium_ids=await _booking_scope(service, principal)
+        invoice_id, visible_team_ids=await _booking_scope(service, principal)
     )
 
 
@@ -857,13 +857,11 @@ async def list_budget_years(
     force. `late` adds the past years that are not closed: the form of a booking and
     of a transfer asks for them, the assignment of an Antrag does not. The full view
     gives every budget. Without it the list holds the budgets with a cost center that
-    a Gremium of the principal reads.
+    a Team of the principal reads.
     """
     if _has_full_view(principal):
         return await service.choosable_pairs(None, late=late)
-    return await service.choosable_pairs(
-        await _member_gremium_ids(service, principal.sub), late=late
-    )
+    return await service.choosable_pairs(await _member_team_ids(service, principal.sub), late=late)
 
 
 @router.get(
@@ -880,7 +878,7 @@ async def list_fiscal_years(
 
     Any node is allowed. A node below the top level resolves to its top-level
     ancestor, because a scoped root is often a sub cost center. The caller
-    needs the full view or the gremium scope on the node.
+    needs the full view or the team scope on the node.
     """
     await _require_node_view(service, principal, budget_id)
     return await service.list_fiscal_years(budget_id)

@@ -39,7 +39,7 @@ class MeetingMailer:
     async def meeting_created(
         self, settings: Settings, meeting_id: uuid.UUID, pool: object
     ) -> None:
-        """Mail a new meeting to the members of its Gremium; log a failure."""
+        """Mail a new meeting to the members of its Team; log a failure."""
         try:
             await self._meeting_created(settings, meeting_id, pool)
         except Exception:
@@ -58,13 +58,13 @@ class MeetingMailer:
             meeting = await session.get(Meeting, meeting_id)
             if meeting is None:
                 return
-            gremium_name = await session.scalar(
+            team_name = await session.scalar(
                 select(Team.name)
                 .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-                .where(Team.id == meeting.gremium_id)
+                .where(Team.id == meeting.team_id)
             )
             recipients = await RecipientResolver(session).resolve(
-                [{"kind": "gremium", "ref": str(meeting.gremium_id)}]
+                [{"kind": "team", "ref": str(meeting.team_id)}]
             )
             service = NotificationService(session, queue=queue, settings=settings)
             await service.send_kind_mail(
@@ -80,7 +80,7 @@ class MeetingMailer:
                     "meetingTime": meeting.start_time.strftime("%H:%M")
                     if meeting.start_time
                     else "",
-                    "gremiumName": gremium_name or "",
+                    "teamName": team_name or "",
                 },
                 idempotency_parts=("meeting_created", str(meeting.id)),
                 link=meeting_link(settings, meeting.id),
@@ -106,13 +106,13 @@ class MeetingMailer:
             if meeting is None:
                 return
             notices = await absence_notices(session, meeting, await load_meeting_settings(session))
-            recipients = await manager_emails(session, meeting.gremium_id) if notices else []
+            recipients = await manager_emails(session, meeting.team_id) if notices else []
             if not recipients:
                 return
-            gremium_name = await session.scalar(
+            team_name = await session.scalar(
                 select(Team.name)
                 .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-                .where(Team.id == meeting.gremium_id)
+                .where(Team.id == meeting.team_id)
             )
             service = NotificationService(session, queue=queue, settings=settings)
             for notice in notices:
@@ -126,7 +126,7 @@ class MeetingMailer:
                         "meetingId": str(meeting.id),
                         "meetingTitle": meeting.title,
                         "meetingDate": meeting.date.strftime("%d.%m.%Y") if meeting.date else "",
-                        "gremiumName": gremium_name or "",
+                        "teamName": team_name or "",
                         "memberName": notice.name,
                         "count": notice.count,
                         "limit": notice.limit,
@@ -143,7 +143,7 @@ class MeetingMailer:
     async def late_excuse(
         self, settings: Settings, meeting_id: uuid.UUID, member_sub: str, pool: object
     ) -> None:
-        """Mail a late excuse of a member to the managers of the Gremium; log a failure."""
+        """Mail a late excuse of a member to the managers of the Team; log a failure."""
         try:
             await self._late_excuse(settings, meeting_id, member_sub, pool)
         except Exception:
@@ -173,13 +173,13 @@ class MeetingMailer:
                     MeetingAttendance.status == "excused",
                 )
             )
-            recipients = await manager_emails(session, meeting.gremium_id) if record else []
+            recipients = await manager_emails(session, meeting.team_id) if record else []
             if record is None or not recipients:
                 return
-            gremium_name = await session.scalar(
+            team_name = await session.scalar(
                 select(Team.name)
                 .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-                .where(Team.id == meeting.gremium_id)
+                .where(Team.id == meeting.team_id)
             )
             await NotificationService(session, queue=queue, settings=settings).send_kind_mail(
                 recipients,
@@ -191,7 +191,7 @@ class MeetingMailer:
                     "meetingId": str(meeting.id),
                     "meetingTitle": meeting.title,
                     "meetingDate": meeting.date.strftime("%d.%m.%Y") if meeting.date else "",
-                    "gremiumName": gremium_name or "",
+                    "teamName": team_name or "",
                     "memberName": member.display_name or member.email or "",
                     "reason": record.note or "",
                 },

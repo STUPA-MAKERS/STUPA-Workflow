@@ -4,7 +4,7 @@ An external calendar is an ICS feed that a holder of ``admin.integrations`` subs
 all persons or for one team. The entries of a calendar for all are readable by each
 signed-in person. The entries of a calendar of a team are readable by the members of the
 team (F/collaboration/teams/003070), and by a person who reads the meetings of every
-Gremium.
+Team.
 
 The API never fetches. A create, a change of the address and "Jetzt abrufen" set
 ``due_at`` to now, and the worker (`worker/calendars.py`) fetches every calendar whose
@@ -44,11 +44,11 @@ BATCH = 20
 
 
 def external_entry(
-    entry: ExternalEntry, calendar: ExternalCalendar, gremium_of: Mapping[UUID, UUID]
+    entry: ExternalEntry, calendar: ExternalCalendar, team_of: Mapping[UUID, UUID]
 ) -> EntryOut:
     """An external entry as an entry of the Kalender. Its source is the calendar name.
 
-    ``gremium_of`` maps an inherent team to its Team, for the Gremium filter.
+    ``team_of`` maps an inherent team to its Team, for the Team filter.
     """
     return EntryOut(
         kind="external",
@@ -60,9 +60,9 @@ def external_entry(
         end_time=entry.end_time,
         place=entry.place,
         source=calendar.name,
-        gremium_ids=(
-            (gremium_of[calendar.team_id],)
-            if calendar.team_id is not None and calendar.team_id in gremium_of
+        team_ids=(
+            (team_of[calendar.team_id],)
+            if calendar.team_id is not None and calendar.team_id in team_of
             else ()
         ),
     )
@@ -281,7 +281,7 @@ class ExternalCalendarService:
     async def _scope(self, principal: Principal) -> tuple[ColumnElement[bool], ...]:
         """A calendar of a team shows to its members (F/collaboration/teams/003070).
 
-        A person who reads the meetings of every Gremium reads every calendar, as before.
+        A person who reads the meetings of every Team reads every calendar, as before.
         """
         visible, _ = await MeetingRules(self.session).meeting_read_scope(principal)
         if visible is None:

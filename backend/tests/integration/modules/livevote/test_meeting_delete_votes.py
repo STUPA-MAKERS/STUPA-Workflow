@@ -65,7 +65,7 @@ async def test_meeting_delete_deletes_every_vote_with_its_ballots(
         secret = Vote(
             meeting_id=s.meeting_id,
             agenda_item_id=s.item_ids[0],
-            eligible_group=str(s.gremium_id),
+            eligible_group=str(s.team_id),
             config=CONFIG,
             status="closed",
             result="rejected",
@@ -161,7 +161,7 @@ async def test_application_decided_by_a_deleted_vote_keeps_its_status(
     """
     async with maker() as session:
         flow = await seed_vote_flow(session)
-        meeting_id = await add_meeting(session, flow.gremium_id)
+        meeting_id = await add_meeting(session, flow.team_id)
         vote_id = await add_vote(session, flow, status="draft")
         svc = VotingService(session)
         await svc.open(vote_id, now=NOW, actor="mgr")

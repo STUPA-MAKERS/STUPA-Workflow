@@ -83,7 +83,7 @@ async def test_budget_revert_requires_budget_book(session: AsyncSession) -> None
     svc = BudgetTreeService(session, actor="tester")
     g = await add_meeting_team(session, name="FS", slug=f"fs-{_suffix()}")
     await session.commit()
-    top = await svc.create_node(BudgetNodeCreate(key=f"VS{_suffix()}", name="Top", gremiumId=g.id))
+    top = await svc.create_node(BudgetNodeCreate(key=f"VS{_suffix()}", name="Top", teamId=g.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
     booked = await svc.book_expense(
         ExpenseCreate(budgetId=top.id, fiscalYearId=fy.id, amount=Decimal("5"), description="x"),
@@ -105,7 +105,7 @@ async def test_budget_node_revert_requires_budget_structure(
     svc = BudgetTreeService(session, actor="tester")
     g = await add_meeting_team(session, name="FS", slug=f"fs-{_suffix()}")
     await session.commit()
-    node = await svc.create_node(BudgetNodeCreate(key=f"NC{_suffix()}", name="Weg", gremiumId=g.id))
+    node = await svc.create_node(BudgetNodeCreate(key=f"NC{_suffix()}", name="Weg", teamId=g.id))
     audit_id = await _audit_id(session, AuditAction.BUDGET_NODE_CREATE, str(node.id))
 
     with pytest.raises(ForbiddenError):
@@ -134,7 +134,7 @@ async def _seeded_form_change(
     """
     g = await add_meeting_team(session, name="G", slug=f"g-{_suffix()}")
     await session.flush()
-    at = ApplicationType(gremium_id=g.id, key=f"t-{_suffix()}", name_i18n={}, has_budget=False)
+    at = ApplicationType(team_id=g.id, key=f"t-{_suffix()}", name_i18n={}, has_budget=False)
     session.add(at)
     await session.commit()
     forms = FormVersionWriter(session)
@@ -189,7 +189,7 @@ async def test_status_revert_requires_application_transition(
 ) -> None:
     g = await add_meeting_team(session, name="G", slug=f"g-{_suffix()}")
     await session.flush()
-    at = ApplicationType(gremium_id=g.id, key=f"t-{_suffix()}", name_i18n={}, has_budget=False)
+    at = ApplicationType(team_id=g.id, key=f"t-{_suffix()}", name_i18n={}, has_budget=False)
     session.add(at)
     await session.commit()
     await FormVersionWriter(session).create_form_version(

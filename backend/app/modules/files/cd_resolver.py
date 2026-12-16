@@ -1,7 +1,7 @@
-"""Resolve the corporate design of a Gremium for the render path.
+"""Resolve the corporate design of a Team for the render path.
 
 This module is the seam between the admin CRUD and the PDF renderers. It turns
-the ``cd_variant`` rows of a Gremium into the two logo tuples that the render
+the ``cd_variant`` rows of a Team into the two logo tuples that the render
 service expects
 plus the asset bytes that go with them.
 
@@ -41,7 +41,7 @@ class ResolvedCdVariant:
     """The corporate design of one Team, ready for a render.
 
     A design contributes LOGOS. It does not decide what kind of document is being
-    rendered: one Gremium renders applications and protocols, so the shape belongs to
+    rendered: one Team renders applications and protocols, so the shape belongs to
     the render path, which pins its own.
 
     Attributes:
@@ -57,32 +57,32 @@ class ResolvedCdVariant:
     assets: Mapping[str, bytes]
 
 
-async def cd_variant_key_for_gremium(db: AsyncSession, gremium: Team | None) -> str | None:
-    """Return the CD-variant key of a Gremium.
+async def cd_variant_key_for_team(db: AsyncSession, team: Team | None) -> str | None:
+    """Return the CD-variant key of a Team.
 
     Returns:
-        The ``cd_variant.key``, or ``None`` when the Gremium is missing or holds
+        The ``cd_variant.key``, or ``None`` when the Team is missing or holds
         no variant.
     """
-    if gremium is None or gremium.cd_variant_id is None:
+    if team is None or team.cd_variant_id is None:
         return None
-    return await db.scalar(select(CdVariant.key).where(CdVariant.id == gremium.cd_variant_id))
+    return await db.scalar(select(CdVariant.key).where(CdVariant.id == team.cd_variant_id))
 
 
-async def resolve_cd_variant_of_gremium(
-    db: AsyncSession, storage: ObjectStorage | None, gremium_id: UUID | None
+async def resolve_cd_variant_of_team(
+    db: AsyncSession, storage: ObjectStorage | None, team_id: UUID | None
 ) -> ResolvedCdVariant | None:
-    """Resolve the corporate design that a Gremium holds now.
+    """Resolve the corporate design that a Team holds now.
 
     Returns:
-        The resolved variant, or ``None`` when no Gremium is given or it holds none.
+        The resolved variant, or ``None`` when no Team is given or it holds none.
 
     Raises:
         ServiceUnavailableError: The variant holds an uploaded logo and the
             object storage is off or unreachable.
     """
-    gremium = await meeting_team(db, gremium_id) if gremium_id is not None else None
-    key = await cd_variant_key_for_gremium(db, gremium)
+    team = await meeting_team(db, team_id) if team_id is not None else None
+    key = await cd_variant_key_for_team(db, team)
     return await resolve_cd_variant_by_key(db, storage, key)
 
 
@@ -91,9 +91,9 @@ async def resolve_cd_variant_by_key(
 ) -> ResolvedCdVariant | None:
     """Resolve a corporate design by its key.
 
-    A protocol snapshots the key of its Gremium when it is created, so the
-    document keeps its design even after the Gremium moves to another one. That
-    path must resolve the snapshot, never the Gremium of today.
+    A protocol snapshots the key of its Team when it is created, so the
+    document keeps its design even after the Team moves to another one. That
+    path must resolve the snapshot, never the Team of today.
 
     Returns:
         The resolved variant, or ``None`` when no key is given or no variant

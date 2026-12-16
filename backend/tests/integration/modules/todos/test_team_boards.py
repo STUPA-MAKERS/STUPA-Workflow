@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.auth.principal import Principal
 from app.modules.teams.holders import local_today
 from tests._support import teams_db
-from tests.integration.modules.todos.conftest import Api, add_gremium, add_person
+from tests.integration.modules.todos.conftest import Api, add_person, add_team
 
 pytestmark = pytest.mark.integration
 
@@ -105,7 +105,7 @@ async def test_a_new_board_is_a_team_with_only_the_feature_board(
         assert team["features"] == ["board"]
         board = _ok(client.get(f"/api/todos/boards/{team['boardId']}"))
         assert (board["kind"], board["name"], board["teamId"]) == ("team", "Ersti", team["id"])
-        assert board["canConfigure"] is True and board["agendaGremiumIds"] == []
+        assert board["canConfigure"] is True and board["agendaTeamIds"] == []
         assert [c["isDone"] for c in board["columns"]] == [False, False, False, True]
         for gone in ("entries", "archive", "restore"):
             path = f"/api/todos/boards/{board['id']}/{gone}"
@@ -281,15 +281,15 @@ async def test_only_a_team_with_meetings_takes_a_card_on_the_agenda(
 ) -> None:
     """The agenda action shows only on the board of a team with ``meetings`` (003585)."""
     lead, lead_id = await add_person(maker, "Lea")
-    gid, gboard = await add_gremium(maker, "AStA")
+    gid, gboard = await add_team(maker, "AStA")
     team, bid = await _board_team(maker, "Projekt")
     await _give(maker, team, lead_id, CONFIGURE)
     await _give(maker, gid, lead_id, CONFIGURE)
     with TestClient(api.app) as client:
         api.login(lead)
-        assert _ok(client.get(f"/api/todos/boards/{bid}"))["agendaGremiumIds"] == []
-        assert _ok(client.get(f"/api/todos/boards/{gboard}"))["agendaGremiumIds"] == [str(gid)]
-        listed = {b["id"]: b["agendaGremiumIds"] for b in _ok(client.get("/api/todos/boards"))}
+        assert _ok(client.get(f"/api/todos/boards/{bid}"))["agendaTeamIds"] == []
+        assert _ok(client.get(f"/api/todos/boards/{gboard}"))["agendaTeamIds"] == [str(gid)]
+        listed = {b["id"]: b["agendaTeamIds"] for b in _ok(client.get("/api/todos/boards"))}
         assert listed[str(bid)] == [] and listed[str(gboard)] == [str(gid)]
 
 
@@ -303,14 +303,14 @@ async def test_the_picker_finds_teams_and_persons(
     tag = f"Zq{uuid.uuid4().hex[:8]}"
     me, _ = await add_person(maker, "Mara")
     await add_person(maker, f"{tag} Astrid")
-    gid, _ = await add_gremium(maker, f"{tag} AStA")
-    await add_gremium(maker, "Fachschaft")
+    gid, _ = await add_team(maker, f"{tag} AStA")
+    await add_team(maker, "Fachschaft")
     with TestClient(api.app) as client:
         api.login(me)
         every = _ok(client.get("/api/todos/entry-options"))
         assert {g["name"] for g in every["teams"]} >= {f"{tag} AStA", "Fachschaft"}
         assert every["persons"] == []
         hits = _ok(client.get("/api/todos/entry-options", params={"q": tag.lower()}))
-        assert [(g["gremiumId"], g["logoUrl"]) for g in hits["teams"]] == [(str(gid), None)]
+        assert [(g["teamId"], g["logoUrl"]) for g in hits["teams"]] == [(str(gid), None)]
         assert [p["name"] for p in hits["persons"]] == [f"{tag} Astrid"]
         assert "email" not in hits["persons"][0]

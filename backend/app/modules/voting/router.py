@@ -1,6 +1,6 @@
 """Voting API router.
 
-* ``POST /api/applications/{id}/votes`` - create a vote. Manage right in the gremium.
+* ``POST /api/applications/{id}/votes`` - create a vote. Manage right in the team.
 * ``POST /api/votes/{id}/open``         - open a vote. Manage right, protokollant (meeting).
 * ``POST /api/votes/{id}/close``        - close -> result -> flow. As for the open.
 * ``POST /api/votes/{id}/cancel``       - cancel an open vote. Manage right (meeting: protokollant).
@@ -11,15 +11,15 @@
   ballot state (no tally).
 * ``POST /api/votes/{id}/draw-lot``     - draw the lot of a tied election.
 * ``POST /api/votes/{id}/next-round``   - create the next Wahlgang of an election.
-* ``POST /api/votes``                   - create the poll of a Gremium (no meeting).
+* ``POST /api/votes``                   - create the poll of a Team (no meeting).
 * ``PATCH /api/votes/{id}``             - change a poll while it holds no ballot.
 
-The manage right is the admin role or the gremium permission ``vote.manage`` or
-``session.manage`` in the gremium of the vote (``VotingService.can_manage_group``). The
-cast right is the gremium permission ``vote.cast``. No global permission grants a vote
+The manage right is the admin role or the team permission ``vote.manage`` or
+``session.manage`` in the team of the vote (``VotingService.can_manage_group``). The
+cast right is the team permission ``vote.cast``. No global permission grants a vote
 right.
 
-RBAC is fail-closed: 401 without a session, 403 without the right. The gremium lives on
+RBAC is fail-closed: 401 without a session, 403 without the right. The team lives on
 the vote. The service therefore runs the check after it loads the vote. The routes
 declare their errors as ``ProblemDetail`` (problem+json).
 """
@@ -49,8 +49,8 @@ from app.modules.voting.schemas import (
     CancelReason,
     CircularCreate,
     CircularRulesOut,
-    GremiumVoteCreate,
     PollPatch,
+    TeamVoteCreate,
     VoteClosed,
     VoteCreate,
     VoteKind,
@@ -87,8 +87,8 @@ ServiceDep = Annotated[VotingService, Depends(get_voting_service)]
 PublisherDep = Annotated[MeetingPublisher, Depends(get_meeting_publisher)]
 #: The lifecycle routes (create/open/close/cancel/delete) have no permission gate of
 #: their own. The router gate requires only a session. The service then runs the
-#: fail-closed gremium-scoped check (``assert_can_manage*``), which admits the admin role
-#: or a gremium role with ``vote.manage`` or ``session.manage`` in the gremium of the
+#: fail-closed team-scoped check (``assert_can_manage*``), which admits the admin role
+#: or a team role with ``vote.manage`` or ``session.manage`` in the team of the
 #: vote. This is symmetric with the scoped read (``get_scoped``).
 ReaderDep = Annotated[Principal, Depends(require_principal())]
 
@@ -96,7 +96,7 @@ ReaderDep = Annotated[Principal, Depends(require_principal())]
 def mail_poll_start(
     vote: VoteOut, background: BackgroundTasks, request: Request, settings: SettingsDep
 ) -> None:
-    """Send the start mail after the open of a poll or an Umlaufverfahren of a Gremium.
+    """Send the start mail after the open of a poll or an Umlaufverfahren of a Team.
 
     It runs as a background task: ``poll_started`` for a poll, ``circular_open`` for an
     Umlaufverfahren. A meeting poll runs in the room and sends no mail; a motion and an
@@ -114,7 +114,7 @@ def mail_poll_start(
     responses=_errors(400, 401, 403, 422),
 )
 async def create_poll(
-    payload: GremiumVoteCreate,
+    payload: TeamVoteCreate,
     service: ServiceDep,
     principal: ReaderDep,
     background: BackgroundTasks,
@@ -126,7 +126,7 @@ async def create_poll(
     ``kind: poll`` or ``kind: circular``; a body without ``kind`` is a poll. An
     Umlaufverfahren is a motion with the majority of the members; ``closesAt`` lies at
     least ``circularMinDays`` days ahead (422 ``circular_window_too_short``). The rest
-    describes the poll. The caller needs the gremium permission
+    describes the poll. The caller needs the team permission
     ``vote.manage`` in ``eligibleGroup`` (or the admin role), else 403. ``closesAt`` lies
     at least one hour ahead (422 ``closes_at_too_soon``); the deadline cron closes the poll then.
     Without ``draft`` the poll opens at once, and the eligible members (``vote.cast``)
@@ -159,7 +159,7 @@ async def patch_poll(
 
     Only while the poll holds no ballot (409 ``poll_has_answers``); an ended poll
     gives 409 ``poll_not_editable``, a motion or an election 409 ``not_a_poll``.
-    Gremium-scoped manage right.
+    Team-scoped manage right.
     """
     await service.assert_can_manage_vote(vote_id, principal)
     return await PollService(service).patch(vote_id, payload, principal, now=datetime.now(UTC))
@@ -178,15 +178,15 @@ async def create_vote(
 ) -> VoteOut:
     """Create a draft vote on an application.
 
-    ``eligibleGroup`` is the UUID of a gremium. A free group key or an
-    ``eligibleCount`` in the body gives 422. The gremium must be the gremium of the
+    ``eligibleGroup`` is the UUID of a team. A free group key or an
+    ``eligibleCount`` in the body gives 422. The team must be the team of the
     application (422 ``eligible_group_mismatch``). If the application and its state
-    name no gremium, only the admin role can create the vote (403). The server counts
-    the eligible voters from the roster of the gremium.
+    name no team, only the admin role can create the vote (403). The server counts
+    the eligible voters from the roster of the team.
 
-    Gremium-scoped: the admin role, or a gremium role with ``vote.manage`` or
-    ``session.manage`` in the ``eligibleGroup`` gremium. A caller cannot create a vote
-    in another gremium.
+    Team-scoped: the admin role, or a team role with ``vote.manage`` or
+    ``session.manage`` in the ``eligibleGroup`` team. A caller cannot create a vote
+    in another team.
     """
     await service.assert_can_manage_group(str(payload.eligible_group), None, principal)
     return await service.create(application_id, payload, principal)
@@ -208,7 +208,7 @@ async def close_vote(
     The close and the ``pass`` or ``fail`` transition commit together. When the branch
     cannot fire (guard failed, lost race, no such transition), the vote still closes:
     ``branchFired`` is False, the audit log holds ``vote_branch_blocked``, and a person
-    must move the application by hand. The gremium-scoped manage right blocks a
+    must move the application by hand. The team-scoped manage right blocks a
     cross-tenant close, which would fire the flow of another application. The
     publisher broadcasts ``vote_closed`` on the meeting channel. Without a meeting the
     broadcast is a no-op.
@@ -236,7 +236,7 @@ async def cancel_vote(
     branch. The application stays in the ``vote`` state. This is the escape hatch when
     the vote does not reach the quorum, because ``close`` is then blocked. The cancel
     of a repeat gives the application back the decision of the vote that it repeated.
-    Gremium-scoped manage right. A meeting vote also needs the protokollant of the
+    Team-scoped manage right. A meeting vote also needs the protokollant of the
     meeting, as open and close do: the cancel ends the vote of the room.
     """
     await service.assert_can_run_vote(vote_id, principal)
@@ -266,7 +266,7 @@ async def delete_vote(
     to ``DELETE /meetings/{meeting_id}/votes/{vote_id}``, which applies the
     meeting-scoped check.
 
-    Gremium-scoped manage right, like open, close and cancel.
+    Team-scoped manage right, like open, close and cancel.
     """
     await service.assert_can_manage_vote(vote_id, principal)
     await service.delete_standalone(vote_id, actor=principal.sub)
@@ -295,7 +295,7 @@ async def cast_ballot(
     (``VoteTallyEvent.from_vote``).
 
     The router gate requires only a session, because an external substitute is in no
-    gremium of the vote. The service holds the authorization: it checks the roster of
+    team of the vote. The service holds the authorization: it checks the roster of
     the vote for the own ballot and a delegation row for the represented ballot. Both
     need a human session.
 
@@ -303,7 +303,7 @@ async def cast_ballot(
     with a voting delegation, and ``ballots`` gives their number. ``asDelegation`` is
     the cast of a person without an open own ballot. With an open own ballot it
     answers 409 ``vote_as_unit``. An election takes the delegation ballots only with
-    the gremium switch ``delegationInElections`` (403 ``delegation_not_in_election``).
+    the team switch ``delegationInElections`` (403 ``delegation_not_in_election``).
     """
     accepted = await service.cast(
         vote_id,
@@ -357,7 +357,7 @@ async def draw_lot(
     call; the server draws with ``secrets.choice``, stores the lot, elects the drawn
     candidates and audits ``vote_lot_drawn``. A second call gives 409
     ``lot_already_drawn``, a vote without a pending lot 409 ``no_lot_pending``, a
-    motion 409 ``not_an_election``. Gremium-scoped manage right (the meeting lead).
+    motion 409 ``not_an_election``. Team-scoped manage right (the meeting lead).
     The publisher sends ``vote_lot_drawn`` to the meeting and the beamer.
     """
     await service.assert_can_manage_vote(vote_id, principal)
@@ -384,7 +384,7 @@ async def next_round(
     answer is the draft of the next Wahlgang on the same agenda item. The third
     Wahlgang has the two candidates with the most votes; the server draws the lot for
     a tied place. Another vote gives 409 ``no_next_round``, a second call 409
-    ``next_round_exists``, a motion 409 ``not_an_election``. Gremium-scoped manage
+    ``next_round_exists``, a motion 409 ``not_an_election``. Team-scoped manage
     right (the meeting lead). A draft sends no event: the caller shows it from the answer.
     """
     await service.assert_can_manage_vote(vote_id, principal)
@@ -416,7 +416,7 @@ async def list_votes(
     service: ServiceDep,
     principal: ReaderDep,
     status: Annotated[list[VoteStatus] | None, Query()] = None,
-    gremium_id: Annotated[UUID | None, Query(alias="gremiumId")] = None,
+    team_id: Annotated[UUID | None, Query(alias="teamId")] = None,
     q: Annotated[str | None, Query(max_length=200)] = None,
     kind: Annotated[VoteKind | None, Query()] = None,
     cancelled_reason: Annotated[CancelReason | None, Query(alias="cancelledReason")] = None,
@@ -429,7 +429,7 @@ async def list_votes(
     the caller can read, and the votes without a meeting for a holder of
     ``application.read``, an eligible voter or a manager of the vote. ``status`` repeats
     (``?status=open&status=closed``). Without it the list leaves out the drafts.
-    ``gremiumId`` keeps the votes of one gremium, and ``q`` searches the question and
+    ``teamId`` keeps the votes of one team, and ``q`` searches the question and
     the meeting title. ``kind`` keeps the motions, the elections or the polls.
     ``cancelledReason`` keeps of the cancelled votes only those with this reason. Each row
     carries ``canCast`` and the own ballot (``myBallot``; a secret vote gives only
@@ -438,7 +438,7 @@ async def list_votes(
     return await service.list_visible(
         principal,
         statuses=status,
-        gremium_id=gremium_id,
+        team_id=team_id,
         q=q,
         kind=kind,
         cancelled_reason=cancelled_reason,
@@ -462,7 +462,7 @@ async def get_vote(
     A secret vote exposes only ``counts`` and never the voters. The service scopes the
     read to the read audience of the vote: meeting members, meeting participants, the
     eligible voters, a holder of ``application.read``, or a manager of the vote. Other
-    gremien get 403, so there is no cross-tenant read. ``canManage`` and ``canCast``
+    teams get 403, so there is no cross-tenant read. ``canManage`` and ``canCast``
     tell what the caller may do with the vote. ``myBallot`` holds the own ballot of the
     caller (a secret vote gives only ``cast``), and ``representedCast`` tells whether
     the caller cast the ballot of every delegator. ``openedAt`` and ``closedAt`` are the real

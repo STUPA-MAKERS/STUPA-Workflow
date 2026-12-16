@@ -4,7 +4,7 @@
 writes the quarantine audit entry, which takes the advisory lock of the audit chain.
 A removal that wrote an audit entry before it locked the file rows held the chain
 lock and waited on the row, so Postgres aborted one of the two transactions. Every
-removal now locks the file rows before its first audit entry: the Gremium delete,
+removal now locks the file rows before its first audit entry: the Team delete,
 the delete of an application comment, the erasure of a personal board and a
 message with two files.
 
@@ -35,7 +35,7 @@ from app.modules.auth.principal import Principal
 from app.modules.files.models import Attachment
 from app.modules.files.service import FilesService
 from app.modules.privacy.service import PrincipalService
-from app.modules.teams.members import ensure_gremium_team
+from app.modules.teams.members import ensure_meeting_team
 from app.modules.todos.boards import ensure_personal_board, ensure_team_board
 from app.modules.todos.models import TodoBoard, TodoCard, TodoColumn, TodoComment
 from tests._support.guest_apps import create_guest_application, seed_guest_flow
@@ -186,13 +186,13 @@ async def _comment_on(
     return comment.id
 
 
-async def test_a_gremium_delete_and_an_infected_verdict_both_finish(
+async def test_a_team_delete_and_an_infected_verdict_both_finish(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
     async with maker() as session:
-        gremium = await add_meeting_team(session, name="G", slug=f"{_SLUG}{uuid.uuid4().hex[:8]}")
+        team = await add_meeting_team(session, name="G", slug=f"{_SLUG}{uuid.uuid4().hex[:8]}")
         await session.flush()
-        team_id = await ensure_gremium_team(session, gremium.id, gremium.name)
+        team_id = await ensure_meeting_team(session, team.id, team.name)
         await ensure_team_board(session, team_id, "G")
         board = await session.scalar(select(TodoBoard.id).where(TodoBoard.team_id == team_id))
         assert board is not None
@@ -200,11 +200,11 @@ async def test_a_gremium_delete_and_an_infected_verdict_both_finish(
         files = _files(todo_comment_id=await _comment_on(session, board, author.id))
         session.add_all(files)
         await session.commit()
-        gremium_id = gremium.id
-    admin = Principal(sub="gremien-admin", permissions={"admin.teams"})
+        team_id = team.id
+    admin = Principal(sub="teams-admin", permissions={"admin.teams"})
 
     async def _remove(session: AsyncSession) -> None:
-        await ConfigService(session, storage=MemoryStorage()).delete_gremium(gremium_id, admin)
+        await ConfigService(session, storage=MemoryStorage()).delete_team(team_id, admin)
 
     await _race(maker, files[1].id, _remove)
     await _assert_removed(maker, files)

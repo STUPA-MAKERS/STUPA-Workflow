@@ -517,7 +517,6 @@ NEW_TEAM_ROLES: tuple[tuple[str, dict[str, str], tuple[str, ...]], ...] = (
             "team.view",
             "todo.read",
             "todo.write",
-            "team.manage",
             "team.roles",
             "todo.configure",
             "info.write",
@@ -527,12 +526,11 @@ NEW_TEAM_ROLES: tuple[tuple[str, dict[str, str], tuple[str, ...]], ...] = (
 )
 
 
-async def make_new_team_roles(
-    session: AsyncSession, team_id: uuid.UUID, creator_id: uuid.UUID | None, granted_by: str
-) -> uuid.UUID | None:
+async def make_new_team_roles(session: AsyncSession, team_id: uuid.UUID) -> uuid.UUID | None:
     """Make the roles "Leitung" and "Mitglied" of a new team (spec 003545).
 
-    The creator gets a membership of "Leitung" from today. The caller commits.
+    The new team has no member: the person who makes it gets no membership. The
+    caller commits.
 
     Returns:
         The id of the role "Leitung", or None when the team had a role already.
@@ -550,16 +548,5 @@ async def make_new_team_roles(
         for role, (_, _, perms) in zip(roles, NEW_TEAM_ROLES, strict=True)
         for p in perms
     )
-    lead = roles[0].id if roles else None
-    if creator_id is not None and lead is not None:
-        session.add(
-            Membership(
-                principal_id=creator_id,
-                role_id=lead,
-                valid_from=local_today(),
-                source="manual",
-                granted_by=granted_by,
-            )
-        )
     await session.flush()
-    return lead
+    return roles[0].id if roles else None

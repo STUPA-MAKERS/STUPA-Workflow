@@ -21,7 +21,7 @@ Rules that this module enforces:
   replaces the own name with the pseudonym "Gast n" at once. The finalization of the
   protocol pseudonymizes all guests again.
 
-The lead routes need ``session.manage`` in the gremium of the meeting (the router
+The lead routes need ``session.manage`` in the team of the meeting (the router
 checks it). The public routes authenticate the guest by the token alone.
 """
 
@@ -287,7 +287,7 @@ class GuestService:
             action=action,
             target_type="meeting",
             target_id=str(meeting.id),
-            data={"meetingId": str(meeting.id), "gremiumId": str(meeting.gremium_id), **data},
+            data={"meetingId": str(meeting.id), "teamId": str(meeting.team_id), **data},
         )
 
     async def ensure_code(self, meeting: Meeting) -> None:
@@ -689,15 +689,15 @@ class GuestService:
         return await self._head(await self.meeting_by_code(code))
 
     async def _head(self, meeting: Meeting) -> PublicMeetingHead:
-        gremium_name = await self.session.scalar(
+        team_name = await self.session.scalar(
             select(Team.name)
             .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-            .where(Team.id == meeting.gremium_id)
+            .where(Team.id == meeting.team_id)
         )
         return PublicMeetingHead(
             code=meeting.join_code or "",
             title=meeting.title,
-            gremiumName=gremium_name,
+            teamName=team_name,
             date=meeting.date,
             startTime=meeting.start_time,
             status=meeting.status,  # type: ignore[arg-type]

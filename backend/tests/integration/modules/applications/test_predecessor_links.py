@@ -132,7 +132,7 @@ async def _form(
 async def _second_type(maker: async_sessionmaker[AsyncSession], seed: GuestSeed) -> uuid.UUID:
     async with maker() as session:
         other = ApplicationType(
-            gremium_id=seed.gremium_id,
+            team_id=seed.team_id,
             key=f"t2-{uuid.uuid4().hex[:8]}",
             name_i18n={},
             has_budget=False,

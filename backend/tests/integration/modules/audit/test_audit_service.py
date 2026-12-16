@@ -140,7 +140,7 @@ async def test_resolve_data_ids_resolves_embedded_uuids(session: AsyncSession) -
 
     resolved = await AuditLogService(session).resolve_data_ids(
         [
-            {"gremiumId": str(g.id), "note": "kein-uuid"},
+            {"teamId": str(g.id), "note": "kein-uuid"},
             {"members": [{"delegateId": unknown}]},
             None,
         ]

@@ -55,11 +55,9 @@ def test_default_off_kinds() -> None:
 
 def test_filter_kind_team_send() -> None:
     """A status send without an applicant spec filters on the team kind."""
-    assert _filter_kind("status_update", [{"kind": "gremium", "ref": "g"}]) == (
-        "status_update_team"
-    )
+    assert _filter_kind("status_update", [{"kind": "team", "ref": "g"}]) == ("status_update_team")
     assert _filter_kind("status_update", [{"kind": "applicant"}]) == "status_update"
-    assert _filter_kind("comment", [{"kind": "gremium", "ref": "g"}]) == "comment"
+    assert _filter_kind("comment", [{"kind": "team", "ref": "g"}]) == "comment"
 
 
 async def test_filter_default_off_keeps_opt_in_and_non_accounts() -> None:
@@ -146,14 +144,14 @@ async def test_actionable_drops_firable_candidate_without_read(
         sub="k",
         email="k@x.de",
         roles=frozenset(),
-        committees=frozenset(),
+        teams=frozenset(),
     )
     drop = recipients_mod.ActionableCandidate(
         principal_id=uuid.uuid4(),
         sub="d",
         email="d@x.de",
         roles=frozenset(),
-        committees=frozenset(),
+        teams=frozenset(),
     )
 
     async def fake_base(_s: Any, _app: Any, *, manual: bool) -> GuardContext:
@@ -172,7 +170,7 @@ async def test_actionable_drops_firable_candidate_without_read(
         id=uuid.uuid4(),
         current_state_id=uuid.uuid4(),
         flow_version_id=uuid.uuid4(),
-        gremium_id=None,
+        team_id=None,
         created_by=None,
     )
     session = FakeSession(scalar=[app], scalars=[[SimpleNamespace(guard=None)]])
@@ -184,7 +182,7 @@ async def test_actionable_drops_firable_candidate_without_read(
 
 async def test_open_vote_casters_without_open_vote_is_empty() -> None:
     """A vote state without an open vote is no task: nobody gets mail."""
-    app = SimpleNamespace(id=uuid.uuid4(), vote_gremium_id=uuid.uuid4())
+    app = SimpleNamespace(id=uuid.uuid4(), vote_team_id=uuid.uuid4())
     out = await recipients_mod._open_vote_casters(
         cast(AsyncSession, FakeSession(scalars=[[]])),
         app,  # type: ignore[arg-type]
@@ -193,8 +191,8 @@ async def test_open_vote_casters_without_open_vote_is_empty() -> None:
     assert out == []
 
 
-async def test_open_vote_casters_without_vote_gremium_is_empty() -> None:
-    app = SimpleNamespace(id=uuid.uuid4(), vote_gremium_id=None)
+async def test_open_vote_casters_without_vote_team_is_empty() -> None:
+    app = SimpleNamespace(id=uuid.uuid4(), vote_team_id=None)
     out = await recipients_mod._open_vote_casters(
         cast(AsyncSession, FakeSession(scalars=[[SimpleNamespace()]])),
         app,  # type: ignore[arg-type]
@@ -219,7 +217,7 @@ async def test_open_vote_casters_keeps_members_who_can_still_cast(
             return principal.email == "v@x.de" and vote.name == "v2"
 
     monkeypatch.setattr("app.modules.voting.service.VotingService", FakeVoting)
-    app = SimpleNamespace(id=uuid.uuid4(), vote_gremium_id=uuid.uuid4())
+    app = SimpleNamespace(id=uuid.uuid4(), vote_team_id=uuid.uuid4())
     session = FakeSession(scalars=[votes, [voter.id, done.id, guest.id], [voter, done, guest]])
     out = await recipients_mod._open_vote_casters(
         cast(AsyncSession, session),
@@ -232,7 +230,7 @@ async def test_open_vote_casters_keeps_members_who_can_still_cast(
 async def test_team_status_send_skipped_without_opt_in(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A flow notify to a Gremium sends nothing while no member switched the kind on."""
+    """A flow notify to a Team sends nothing while no member switched the kind on."""
     seen: list[str] = []
 
     async def fake_filter(_s: Any, recipients: list[str], kind: str) -> list[str]:
@@ -248,7 +246,7 @@ async def test_team_status_send_skipped_without_opt_in(
     svc = NotificationService(cast(AsyncSession, FakeSession()), queue=None, settings=SETTINGS)
     svc.resolver = Resolver()  # type: ignore[assignment]
     count = await svc.handle_notify_action(
-        {"type": "notify", "recipients": [{"kind": "gremium", "ref": "g"}]}
+        {"type": "notify", "recipients": [{"kind": "team", "ref": "g"}]}
     )
     assert count == 0
     assert seen == ["status_update_team"]

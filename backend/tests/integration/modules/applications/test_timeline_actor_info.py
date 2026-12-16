@@ -2,7 +2,7 @@
 
 A member reads ``actorInfo``, ``changedByInfo`` and ``authorInfo``: the name of a
 member, the applicant, a system key, or ``deleted`` for an unknown or anonymized
-account. No raw ``sub`` leaves the server. The applicant view keeps the Gremium as
+account. No raw ``sub`` leaves the server. The applicant view keeps the Team as
 the actor of every action that the applicant did not do. One query
 reads all principal names (no N+1).
 """
@@ -23,9 +23,9 @@ from app.modules.applications.service import ApplicationsService
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from tests._support.read_models import (
-    GREMIUM_NAME,
     IBAN,
     MEMBER_NAME,
+    TEAM_NAME,
     ReadSeed,
     as_applicant,
     as_principal,
@@ -159,12 +159,12 @@ async def test_member_view_resolves_every_actor(
     assert gone not in body
 
 
-async def test_applicant_view_shows_the_gremium_for_all_other_actors(
+async def test_applicant_view_shows_the_team_for_all_other_actors(
     migrated: tuple[str, str],
     maker: async_sessionmaker[AsyncSession],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Show the Gremium for every other actor; the applicant view holds no member id."""
+    """Show the Team for every other actor; the applicant view holds no member id."""
     _, app_id, unknown, _ = await _world(maker)
 
     api = build_read_api(migrated[1], monkeypatch)
@@ -173,18 +173,18 @@ async def test_applicant_view_shows_the_gremium_for_all_other_actors(
     versions = get_json(api, f"/api/applications/{app_id}/versions")
     assert isinstance(timeline, list) and isinstance(versions, list)
 
-    gremium = {"kind": "gremium", "key": None, "displayName": GREMIUM_NAME, "principalId": None}
+    team = {"kind": "team", "key": None, "displayName": TEAM_NAME, "principalId": None}
     assert [e["actorInfo"] for e in timeline] == [
         {"kind": "applicant", "key": None, "displayName": None, "principalId": None},
-        gremium,
-        gremium,
-        gremium,
-        gremium,
-        gremium,
+        team,
+        team,
+        team,
+        team,
+        team,
     ]
     assert [v["changedByInfo"] for v in versions] == [
         {"kind": "applicant", "key": None, "displayName": None, "principalId": None},
-        gremium,
+        team,
     ]
     body = str(timeline) + str(versions)
     assert MEMBER_NAME not in body

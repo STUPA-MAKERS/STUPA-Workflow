@@ -1,8 +1,8 @@
 """The global right ``agenda.write`` (spec 003318).
 
-The holder has no role in the Gremium. It reads every meeting, creates one, changes its
+The holder has no role in the Team. It reads every meeting, creates one, changes its
 settings and its agenda items, and gets 403 for the start of the meeting and the done
-mark, which stay with the rights of the Gremium.
+mark, which stay with the rights of the Team.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ pytestmark = pytest.mark.integration
 
 
 async def _editor(maker: async_sessionmaker[AsyncSession], api: FastAPI, perms: set[str]) -> None:
-    """Sign in a new person without a Gremium role who holds ``perms``."""
+    """Sign in a new person without a Team role who holds ``perms``."""
     sub = f"edit-all-{uuid.uuid4().hex[:8]}"
     async with maker() as session:
         session.add(PrincipalRow(sub=sub, display_name="E", email=f"{sub}@x.de"))
@@ -34,7 +34,7 @@ async def _editor(maker: async_sessionmaker[AsyncSession], api: FastAPI, perms: 
 async def test_edit_all_edits_every_meeting(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """(spec 003318): read, create, settings and agenda items without a Gremium role."""
+    """(spec 003318): read, create, settings and agenda items without a Team role."""
     s = await seed(maker, status="planned", items=2)
     await _editor(maker, api, {"agenda.write"})
     meeting = f"/api/meetings/{s.meeting_id}"
@@ -46,7 +46,7 @@ async def test_edit_all_edits_every_meeting(
         created = client.post(
             "/api/meetings",
             json={
-                "gremiumId": str(s.gremium_id),
+                "teamId": str(s.team_id),
                 "title": "Neu",
                 "date": "2026-11-01",
                 "startTime": "18:00",

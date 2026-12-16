@@ -1,12 +1,12 @@
 """Poll mails: ``poll_started`` and ``poll_reminder``; the mails of an Umlaufverfahren.
 
-Only a poll of a Gremium (no meeting) sends mail. A meeting poll runs in the room.
+Only a poll of a Team (no meeting) sends mail. A meeting poll runs in the room.
 An Umlaufverfahren (``kind = 'circular'``) sends ``circular_open`` and
 ``circular_reminder`` by the same rules (spec 000944). These two are in
 no notification kind, so a member cannot switch them off: a ballot that is not cast
 counts as a no.
 
-* ``poll_started`` goes to every eligible member (an active member with the gremium
+* ``poll_started`` goes to every eligible member (an active member with the team
   permission ``vote.cast``) when the poll opens. The router sends it after the commit
   as a background task with its own session (best effort: a mail failure never fails
   the open).
@@ -71,7 +71,7 @@ _MAILS: dict[str, tuple[_Texts, _Texts]] = {
         (CIRCULAR_REMINDER_KEY, CIRCULAR_REMINDER_SUBJECT, CIRCULAR_REMINDER_BODY),
     ),
 }
-#: The kinds of a vote of a Gremium that send a start mail and a reminder.
+#: The kinds of a vote of a Team that send a start mail and a reminder.
 MAIL_KINDS: tuple[str, ...] = tuple(_MAILS)
 
 
@@ -95,17 +95,17 @@ def _end_text(closes_at: datetime | None, settings: Settings) -> str:
     return local.strftime("%d.%m.%Y, %H:%M")
 
 
-async def eligible_members(session: AsyncSession, gremium_id: UUID) -> list[tuple[str, str]]:
-    """Return ``(sub, email)`` of the active members with ``vote.cast`` in the Gremium.
+async def eligible_members(session: AsyncSession, team_id: UUID) -> list[tuple[str, str]]:
+    """Return ``(sub, email)`` of the active members with ``vote.cast`` in the Team.
 
     The rule is the roster of a vote (``MeetingService.vote_eligible_count``): a
-    membership with a gremium role that holds ``vote.cast``. A deactivated
+    membership with a team role that holds ``vote.cast``. A deactivated
     account and an account without an address get no mail.
     """
     rows = (
         await session.execute(
             select(PrincipalRow.sub, PrincipalRow.email).where(
-                PrincipalRow.id.in_(holders.voting_member_ids_stmt(gremium_id)),
+                PrincipalRow.id.in_(holders.voting_member_ids_stmt(team_id)),
                 PrincipalRow.email.is_not(None),
             )
         )
@@ -148,21 +148,21 @@ async def send_poll_mail(
     """
     if vote.meeting_id is not None or vote.kind not in _MAILS:
         return False
-    gremium_id = UUID(vote.eligible_group)
-    eligible = await eligible_members(session, gremium_id)
+    team_id = UUID(vote.eligible_group)
+    eligible = await eligible_members(session, team_id)
     answered = await _answered(session, vote.id) if reminder else set[str]()
     members = [(sub, email) for sub, email in eligible if sub not in answered]
     if not members:
         return False
-    gremium_name = await session.scalar(
+    team_name = await session.scalar(
         select(Team.name)
         .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-        .where(Team.id == gremium_id)
+        .where(Team.id == team_id)
     )
     key, subject, body = _MAILS[vote.kind][1 if reminder else 0]
     context: dict[str, object] = {
         "question": vote.question or "",
-        "gremiumName": gremium_name or "",
+        "teamName": team_name or "",
         "closesAt": _end_text(vote.closes_at, settings),
     }
     service = NotificationService(session, queue=queue, settings=settings)

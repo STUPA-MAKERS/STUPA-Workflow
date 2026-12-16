@@ -23,7 +23,7 @@ from tests._support.flow_fakes import FakeSession, fake_session, result
 def _meeting(status: str = "closed") -> SimpleNamespace:
     return SimpleNamespace(
         id=uuid4(),
-        gremium_id=uuid4(),
+        team_id=uuid4(),
         status=status,
         date=None,
         start_time=None,

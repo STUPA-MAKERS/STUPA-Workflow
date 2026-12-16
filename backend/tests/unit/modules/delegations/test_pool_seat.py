@@ -21,17 +21,17 @@ from app.modules.delegations import pool_seat
 from app.modules.delegations.models import MeetingDelegation
 from tests._support.flow_fakes import fake_session, result
 
-GREMIUM_ID = uuid4()
+TEAM_ID = uuid4()
 MEETING_ID = uuid4()
-GROUP = str(GREMIUM_ID)
+GROUP = str(TEAM_ID)
 
 
 def _person(sub: str, name: str | None = None) -> SimpleNamespace:
     return SimpleNamespace(id=uuid4(), sub=sub, display_name=name)
 
 
-def _meeting(status: str = "live", gremium_id: UUID = GREMIUM_ID) -> SimpleNamespace:
-    return SimpleNamespace(id=MEETING_ID, status=status, gremium_id=gremium_id)
+def _meeting(status: str = "live", team_id: UUID = TEAM_ID) -> SimpleNamespace:
+    return SimpleNamespace(id=MEETING_ID, status=status, team_id=team_id)
 
 
 @pytest.fixture
@@ -80,10 +80,10 @@ async def test_no_meeting_or_free_group_has_no_seat(pool: SimpleNamespace) -> No
 
 @pytest.mark.parametrize(
     "meeting",
-    [None, _meeting(status="planned"), _meeting(gremium_id=uuid4())],
+    [None, _meeting(status="planned"), _meeting(team_id=uuid4())],
 )
 async def test_meeting_not_live_gives_no_seat(pool: SimpleNamespace, meeting: Any) -> None:
-    """Only a live meeting of the gremium of the vote has seats."""
+    """Only a live meeting of the team of the vote has seats."""
     db = fake_session()
     db.get_results = [meeting]
     assert await pool_seat.pool_seat_for(db, "x", MEETING_ID, GROUP) is None
@@ -108,10 +108,10 @@ async def test_personal_entry_takes_the_missing_member(pool: SimpleNamespace) ->
     assert seat is a
 
 
-async def test_gremium_wide_entry_orders_personal_first_then_name(
+async def test_team_wide_entry_orders_personal_first_then_name(
     pool: SimpleNamespace,
 ) -> None:
-    """A personal entry wins over the gremium-wide one, then the name orders."""
+    """A personal entry wins over the team-wide one, then the name orders."""
     x = _person("x")
     a, b, c = _person("a", "Zora"), _person("b", "anna"), _person("c", None)
     pool.personal = {a.id}
@@ -135,7 +135,7 @@ async def test_member_with_null_permissions_has_no_seat(pool: SimpleNamespace) -
 
 
 async def test_substitute_never_takes_its_own_seat(pool: SimpleNamespace) -> None:
-    """A substitute who is a member and in the gremium-wide pool skips itself."""
+    """A substitute who is a member and in the team-wide pool skips itself."""
     x = _person("x")
     pool.wide = True
     db = _db(x, result(), _voters(x.id), result())

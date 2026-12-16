@@ -16,7 +16,7 @@ a move writes one row only (``lexorank.py``). ``version`` guards the content edi
 (title, description, due date) against a lost update.
 
 ``link`` connects two elements of any two kinds (spec 001400, 001401, 001402): an application,
-a meeting, an agenda item, a vote, a Termin (``calendar_appointment``), a gremium, an
+a meeting, an agenda item, a vote, a Termin (``calendar_appointment``), a team, an
 invoice, a booking (``budget_expense``), a Bestellung, an Event, a cost centre (``budget``),
 a card or a Paperless document.
 A link has no direction. Its two ends are stored in a fixed order, ``(a_kind, a_id)``
@@ -83,7 +83,7 @@ LINK_KINDS: tuple[str, ...] = (
     "protocol",
     "vote",
     "appointment",
-    "gremium",
+    "team",
     "invoice",
     "expense",
     "order",
@@ -104,7 +104,7 @@ LINK_TABLES: dict[str, str] = {
     "protocol": "protocol",
     "vote": "vote",
     "appointment": "calendar_appointment",
-    "gremium": "gremium",
+    "team": "team",
     "invoice": "invoice",
     "expense": "budget_expense",
     "order": "purchase_order",

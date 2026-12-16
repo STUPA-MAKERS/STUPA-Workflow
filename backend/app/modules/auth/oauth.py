@@ -5,8 +5,8 @@ intersection of the RBAC permissions of the user and the permission set of the s
 `Principal.scope_permissions`. This also applies to an admin. The admin bypass in
 `Principal.has` works only for in-scope permissions.
 
-The cap applies to the gremium permissions too (`session.manage`, `protocol.write`,
-`protocol.finalize`, `vote.manage`). A gremium role grants such a permission to a token
+The cap applies to the team permissions too (`session.manage`, `protocol.write`,
+`protocol.finalize`, `vote.manage`). A team role grants such a permission to a token
 only when the scope of the token contains the key. See `Principal.scope_allows` and
 `app.modules.auth.policy`.
 
@@ -21,21 +21,20 @@ identity data of a person (SSO groups, pool, delegations) and is a web-only acti
 ``SCOPES`` maps a scope key to the allowed permission keys. ``read`` covers every reading
 endpoint, and the ``*:write`` scopes add the mutations. ``votes:write`` covers vote
 management (create, open, close), never ``vote.cast``. ``vote.manage``,
-``session.manage``, ``protocol.write`` and ``protocol.finalize`` are gremium permissions:
-a gremium role grants them, and the scope only lets them through. The meeting lead
-(``session.manage``) includes the votes of the gremium, so a ``meetings:write`` token of a
+``session.manage``, ``protocol.write`` and ``protocol.finalize`` are team permissions:
+a team role grants them, and the scope only lets them through. The meeting lead
+(``session.manage``) includes the votes of the team, so a ``meetings:write`` token of a
 lead can manage those votes without ``votes:write``. ``read`` holds the global read keys
 ``meeting.view``, ``team.view`` and ``todo.read``, so an admin token keeps
-the view over every gremium. ``read`` also holds ``graph.view``, the page "Graph", and
+the view over every team. ``read`` also holds ``graph.view``, the page "Graph", and
 ``document.view``, the page "Dokumente". ``applications:write`` holds ``document.manage``,
 the writes of the documents, and ``admin:write`` holds ``admin.documents``, their mappings.
 ``admin:write`` also holds ``admin.features``, the page "Funktionen" (spec 003431).
 ``todos:write`` holds ``todo.write``, the global write key of
 the to-do cards. The to-dos read with any of ``todo.write``, ``todo.write`` and
 ``todo.read`` in the scope and write with ``todo.write`` or ``todo.write``.
-``committees:write`` lets the gremium permissions ``info.write``, ``members.notify`` and
-``team.manage`` and the global ``team.create`` through: the edit of the Info tab of a
-Team, the message to its members and the work on the teams.
+``teams:write`` lets the team permissions ``info.write`` and ``members.notify``
+through: the edit of the Info tab of a team and the message to its members.
 ``paperless:use`` holds exactly ``paperless.use``: the links with a Paperless end and
 their search (spec 002920). It is part of
 ``DEFAULT_SCOPE``, so the MCP asks for it without a setting, but it is an opt-in scope: the
@@ -90,7 +89,7 @@ SCOPES: dict[str, frozenset[str]] = {
         {"agenda.write", "session.manage", "protocol.write", "protocol.finalize"}
     ),
     "todos:write": frozenset({"todo.write", "todo.configure"}),
-    "committees:write": frozenset({"info.write", "members.notify", "team.create", "team.manage"}),
+    "teams:write": frozenset({"info.write", "members.notify"}),
     "paperless:use": frozenset({"paperless.use"}),
     "nextcloud:use": frozenset({"nextcloud.use"}),
     "forms:write": frozenset({"form.configure"}),
@@ -163,7 +162,7 @@ SCOPE_ORDER: tuple[str, ...] = (
     "votes:write",
     "meetings:write",
     "todos:write",
-    "committees:write",
+    "teams:write",
     "budget:write",
     "paperless:use",
     "nextcloud:use",

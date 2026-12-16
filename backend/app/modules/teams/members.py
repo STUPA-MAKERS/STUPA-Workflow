@@ -13,18 +13,13 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Protocol
 
-from sqlalchemy import ColumnElement, Select, case, exists, select
+from sqlalchemy import Select, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.modules.teams import holders
-from app.modules.teams.models import GREMIUM_FEATURES, Team, TeamIdAlias, TeamMeetingSettings
-
-#: The team permission that manages a team (spec 003541).
-TEAM_MANAGE = "team.manage"
-#: The organisation permission that creates a team without a parent.
-TEAM_CREATE = "team.create"
+from app.modules.teams.models import MEETING_TEAM_FEATURES, Team, TeamIdAlias, TeamMeetingSettings
 
 
 class Account(Protocol):
@@ -61,16 +56,6 @@ async def member_team_ids(session: AsyncSession, principal: Account) -> frozense
     return frozenset() if account is None else await team_ids_of_account(session, account)
 
 
-async def managed_team_ids(session: AsyncSession, principal: Account) -> frozenset[uuid.UUID]:
-    """Return the teams where an own role of the team holds ``team.manage``.
-
-    A role of the root team with ``team.manage`` acts in each team; the caller checks
-    it with ``Principal.has``. The OAuth scope cap applies through ``team_ids_with``.
-    """
-    del session
-    return principal.team_ids_with(TEAM_MANAGE)
-
-
 def team_name() -> Select[uuid.UUID, str | None]:
     """Select the id and the name of every team."""
     return select(Team.id, Team.name)
@@ -86,10 +71,10 @@ async def team_names(
     return {row[0]: row[1] or "" for row in rows}
 
 
-async def gremien_of_teams(
+async def meeting_teams_of(
     session: AsyncSession, team_ids: Collection[uuid.UUID]
 ) -> Mapping[uuid.UUID, uuid.UUID]:
-    """Return the Gremium of each team among ``team_ids`` that has meetings."""
+    """Map each team among ``team_ids`` that has meetings to itself (spec 003525)."""
     if not team_ids:
         return {}
     rows = await session.scalars(
@@ -98,33 +83,21 @@ async def gremien_of_teams(
     return {tid: tid for tid in rows}
 
 
-async def teams_of_gremien(
-    session: AsyncSession, gremium_ids: Collection[uuid.UUID]
-) -> Mapping[uuid.UUID, uuid.UUID]:
-    """Return the team of each Gremium among ``gremium_ids`` (the same id, spec 003525)."""
-    if not gremium_ids:
-        return {}
-    rows = await session.scalars(
-        select(TeamMeetingSettings.team_id).where(TeamMeetingSettings.team_id.in_(gremium_ids))
-    )
-    return {gid: gid for gid in rows}
-
-
-async def ensure_gremium_team(
-    session: AsyncSession, gremium_id: uuid.UUID, name: str | None = None
+async def ensure_meeting_team(
+    session: AsyncSession, team_id: uuid.UUID, name: str | None = None
 ) -> uuid.UUID:
-    """Create a team with the features of a former Gremium and its meeting settings.
+    """Create a team with the features of a former Team and its meeting settings.
 
-    The team takes the id ``gremium_id``. Each insert skips a conflict on the id, so two
+    The team takes the id ``team_id``. Each insert skips a conflict on the id, so two
     parallel calls create one team. The caller commits.
     """
     await session.execute(
         insert(Team)
-        .values(id=gremium_id, name=name, features=list(GREMIUM_FEATURES))
+        .values(id=team_id, name=name, features=list(MEETING_TEAM_FEATURES))
         .on_conflict_do_nothing(index_elements=["id"])
     )
-    await ensure_meeting_settings(session, gremium_id)
-    return gremium_id
+    await ensure_meeting_settings(session, team_id)
+    return team_id
 
 
 async def ensure_meeting_settings(session: AsyncSession, team_id: uuid.UUID) -> None:
@@ -154,26 +127,24 @@ async def meeting_settings(session: AsyncSession, team_id: uuid.UUID) -> TeamMee
     return row if row is not None else TeamMeetingSettings(team_id=team_id)
 
 
-def meeting_team_id() -> ColumnElement[uuid.UUID | None]:
-    """The id of a team that has meeting settings, else NULL: the former Gremium id."""
-    has = exists().where(TeamMeetingSettings.team_id == Team.id)
-    return case((has, Team.id), else_=None)
-
-
 @dataclass(frozen=True, slots=True)
-class TeamInfo:
-    """What a list shows of a team: the name, its Gremium and its parent's name."""
+class TeamSummary:
+    """What a list shows of a team: the name, the features and the parent's name."""
 
     id: uuid.UUID
     name: str
-    gremium_id: uuid.UUID | None
     cd_variant_id: uuid.UUID | None
     parent_id: uuid.UUID | None
     parent_name: str | None
     features: tuple[str, ...] = ()
     is_root: bool = False
     archived: bool = False
-    slug: str = ""
+    default_lang: str = "de"
+
+    @property
+    def has_meetings(self) -> bool:
+        """Tell if the team has the feature ``meetings``."""
+        return "meetings" in self.features
 
 
 async def team_infos(
@@ -181,7 +152,7 @@ async def team_infos(
     *,
     ids: Collection[uuid.UUID] | None = None,
     pattern: str | None = None,
-) -> list[TeamInfo]:
+) -> list[TeamSummary]:
     """Return the teams of ``ids`` (every team for None), by name.
 
     ``pattern`` is an ``ILIKE`` pattern on the name, escaped by ``escape_like``.
@@ -193,14 +164,13 @@ async def team_infos(
         select(
             Team.id,
             Team.name,
-            meeting_team_id(),
             Team.cd_variant_id,
             Team.parent_id,
             parent.name,
             Team.features,
             Team.is_root,
             Team.archived_at,
-            Team.slug,
+            Team.default_lang,
         )
         .outerjoin(parent, parent.id == Team.parent_id)
         .where(
@@ -211,19 +181,18 @@ async def team_infos(
     )
     rows = (await session.execute(stmt)).tuples().all()
     return [
-        TeamInfo(
+        TeamSummary(
             tid,
             name or "",
-            gid,
             variant,
             pid,
             pname,
             tuple(features or ()),
             is_root,
             archived_at is not None,
-            slug or "",
+            lang or "de",
         )
-        for tid, name, gid, variant, pid, pname, features, is_root, archived_at, slug in rows
+        for tid, name, variant, pid, pname, features, is_root, archived_at, lang in rows
     ]
 
 

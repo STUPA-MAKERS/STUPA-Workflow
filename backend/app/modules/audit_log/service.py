@@ -25,6 +25,11 @@ from app.modules.audit.models import (
 from app.modules.audit.service import AuditService
 from app.modules.teams.models import TeamMeetingSettings
 
+#: The target type of a team in an audit entry from the time before the migration of
+#: spec 003703. The audit log keeps old entries unchanged (spec 000183, 003702), so the
+#: label read still knows the old name.
+OLD_TEAM_TARGET = "gremium"
+
 
 def _as_uuid(value: str) -> uuid.UUID | None:
     """Parse ``value`` as a UUID. Return ``None`` when it is not one."""
@@ -234,7 +239,7 @@ class AuditLogService(AuditService):
 
         by_type = _uuids_by_type(targets)
         application_ids = by_type.get("application", frozenset())
-        gremium_ids = by_type.get("gremium", frozenset())
+        team_ids = by_type.get("team", frozenset()) | by_type.get(OLD_TEAM_TARGET, frozenset())
         form_ids = by_type.get("form", frozenset())
         type_ids = by_type.get("application_type", frozenset())
         role_ids = by_type.get("role", frozenset())
@@ -247,11 +252,9 @@ class AuditLogService(AuditService):
             application_ids,
             select(Application.id, Application.data).where(Application.id.in_(application_ids)),
         )
-        gremien = await self._rows_for(
-            gremium_ids,
-            select(Team.id, Team.name)
-            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-            .where(Team.id.in_(gremium_ids)),
+        teams = await self._rows_for(
+            team_ids,
+            select(Team.id, Team.name).where(Team.id.in_(team_ids)),
         )
         types = await self._rows_for(
             form_ids | type_ids,
@@ -304,7 +307,7 @@ class AuditLogService(AuditService):
             *((("principal", str(i)), ref.label) for i, ref in principals.items()),
             *(
                 ((target_type, str(i)), name)
-                for target_type, rows in (("gremium", gremien), *named)
+                for target_type, rows in (("team", teams), (OLD_TEAM_TARGET, teams), *named)
                 for i, name in rows
             ),
             *((("site_config", str(i)), f"Version {version}") for i, version in site_configs),

@@ -62,7 +62,7 @@ class Principal(UUIDPkMixin, Base):
     #: Deactivated principals must not log in.
     active: Mapped[bool] = mapped_column(Boolean, server_default="true", default=True)
     #: Personal iCal feed token that the user can rotate. The subscription URL carries it
-    #: in plaintext. It exposes the titles and times of the meetings of the own Gremien,
+    #: in plaintext. It exposes the titles and times of the meetings of the own Teams,
     #: and a rotation revokes the old URL. The column rests sealed
     #: (spec 002810), so the feed finds the person by
     #: `calendar_token_hash`, the sha256 of the token, which `_hash_calendar_token` keeps
@@ -92,9 +92,6 @@ class Principal(UUIDPkMixin, Base):
         """Set `calendar_token_hash` with each write of the token."""
         self.calendar_token_hash = calendar_token_hash(token) if token else None
         return token
-
-
-
 
 
 class AuthSession(UUIDPkMixin, CreatedAtMixin, Base):

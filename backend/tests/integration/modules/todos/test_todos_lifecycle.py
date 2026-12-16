@@ -33,9 +33,9 @@ from app.modules.todos.service import BERLIN, TodoService
 from app.settings import Settings
 from tests._support.teams_db import drop_memberships
 from tests.integration.modules.todos.conftest import (
-    add_gremium,
     add_member,
     add_person,
+    add_team,
     resolve,
 )
 from worker.todos import archive_done_todos, process_todo_due
@@ -175,9 +175,9 @@ async def test_the_due_reminder_skips_a_former_member(
 ) -> None:
     lead, lead_id = await add_person(maker, "Lea")
     _former, former_id = await add_person(maker, "Otto")
-    gremium_id, board_id = await add_gremium(maker)
-    await add_member(maker, gremium_id, lead_id, "todo.write")
-    await add_member(maker, gremium_id, former_id, "todo.write")
+    team_id, board_id = await add_team(maker)
+    await add_member(maker, team_id, lead_id, "todo.write")
+    await add_member(maker, team_id, former_id, "todo.write")
     now = datetime(2026, 10, 1, 8, tzinfo=BERLIN).astimezone(UTC)
     tomorrow = (now.astimezone(BERLIN) + timedelta(days=1)).date()
     lead_card = await _create(

@@ -3,11 +3,11 @@
 Both lists hold only the Anträge that the caller reads as a member
 (F/finance/orders/002883). A caller with a read permission of the Haushalt reads the
 Bestellungen of every Antrag in the first list (F/finance/orders/002863). The filters
-read the Kostenstelle, the Haushaltsjahr and the Gremium of the Antrag, because a
+read the Kostenstelle, the Haushaltsjahr and the Team of the Antrag, because a
 Bestellung has none of its own (F/finance/orders/002885).
 A Bestellung without an Antrag is in the first list for the persons of
 `access.reads_free`. The filters read the Kostenstelle and the Haushaltsjahr of its
-bookings, and the Gremium filter leaves it out, because no Gremium owns it.
+bookings, and the Team filter leaves it out, because no Team owns it.
 The functions read only the flags of a state and of a type and never a key of the flow,
 because the flow is the configuration of each installation.
 """
@@ -47,7 +47,7 @@ class OrderFilter:
         billing: The booking state (F/finance/orders/003441), else every Bestellung.
         fiscal_year_id: The Haushaltsjahr of the Antrag.
         budget_id: The Kostenstelle of the Antrag; its subtree counts.
-        gremium_id: The Gremium of the Antrag.
+        team_id: The Team of the Antrag.
         kind: ``order`` or ``outlay``.
         buyer_id: The account of the buyer.
         q: The search in the number, the Bezeichnung, the Händler and the Bestellnummer.
@@ -59,7 +59,7 @@ class OrderFilter:
     billing: Billing | None = None
     fiscal_year_id: UUID | None = None
     budget_id: UUID | None = None
-    gremium_id: UUID | None = None
+    team_id: UUID | None = None
     kind: OrderKind | None = None
     buyer_id: UUID | None = None
     q: str | None = None
@@ -111,7 +111,7 @@ class OrderListing:
                 else None
             ),
             (await apps.subtree_scope(wanted.budget_id) if wanted.budget_id is not None else None),
-            Application.gremium_id == wanted.gremium_id if wanted.gremium_id is not None else None,
+            Application.team_id == wanted.team_id if wanted.team_id is not None else None,
         )
         return [
             Application.email_confirmed_at.is_not(None),
@@ -134,7 +134,7 @@ class OrderListing:
         )
         booked = select(BudgetExpense.id).where(BudgetExpense.order_id == PurchaseOrder.id)
         optional = (
-            false() if wanted.gremium_id is not None else None,
+            false() if wanted.team_id is not None else None,
             (
                 booked.where(BudgetExpense.fiscal_year_id == wanted.fiscal_year_id).exists()
                 if wanted.fiscal_year_id is not None
@@ -240,13 +240,13 @@ class OrderListing:
             select(
                 Application.id,
                 Application.data,
-                Application.gremium_id,
+                Application.team_id,
                 Team.name,
                 Application.approved_amount,
             )
             .join(ApplicationType, ApplicationType.id == Application.type_id)
             .join(State, State.id == Application.current_state_id)
-            .outerjoin(Team, Team.id == Application.gremium_id)
+            .outerjoin(Team, Team.id == Application.team_id)
             .outerjoin(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(*filters)
         )
@@ -263,11 +263,11 @@ class OrderListing:
                 OrderApplicationOut(
                     id=application_id,
                     title=_title_of(data),
-                    gremiumId=gremium_id,
-                    gremiumName=gremium_name,
+                    teamId=team_id,
+                    teamName=team_name,
                     approvedAmount=approved,
                 )
-                for application_id, data, gremium_id, gremium_name, approved in rows
+                for application_id, data, team_id, team_name, approved in rows
             ],
             total=total or 0,
             limit=limit,

@@ -67,7 +67,7 @@ def _suffix() -> str:
     return uuid.uuid4().hex[:6]
 
 
-async def _gremium(session: AsyncSession) -> Team:
+async def _team(session: AsyncSession) -> Team:
     g = await add_meeting_team(session, name="FS", slug=f"fs-{uuid.uuid4().hex[:8]}")
     await session.commit()
     return g
@@ -86,8 +86,8 @@ async def _audit_id(session: AsyncSession, action: AuditAction, target_id: str) 
 
 
 async def _top_with_fy(session: AsyncSession, svc: BudgetTreeService) -> tuple[Budget, uuid.UUID]:
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"VS{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"VS{_suffix()}", name="Top", teamId=g.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
     top_row = await session.get(Budget, top.id)
     assert top_row is not None
@@ -136,8 +136,8 @@ async def test_revert_booking_deletes_expense_and_reopens_invoice(
 
 async def test_revert_transfer_deletes_both_rows(session: AsyncSession) -> None:
     svc = BudgetTreeService(session, actor="tester")
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"TR{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"TR{_suffix()}", name="Top", teamId=g.id))
     a = await svc.create_node(BudgetNodeCreate(key="01", name="A", parentId=top.id))
     b = await svc.create_node(BudgetNodeCreate(key="02", name="B", parentId=top.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
@@ -170,8 +170,8 @@ async def test_revert_transfer_deletes_both_rows(session: AsyncSession) -> None:
 
 async def test_revert_node_create_deletes_node(session: AsyncSession) -> None:
     svc = BudgetTreeService(session, actor="tester")
-    g = await _gremium(session)
-    node = await svc.create_node(BudgetNodeCreate(key=f"NC{_suffix()}", name="Weg", gremiumId=g.id))
+    g = await _team(session)
+    node = await svc.create_node(BudgetNodeCreate(key=f"NC{_suffix()}", name="Weg", teamId=g.id))
     audit_id = await _audit_id(session, AuditAction.BUDGET_NODE_CREATE, str(node.id))
     await RevertService(session).revert(audit_id, "admin")
     assert await session.get(Budget, node.id) is None
@@ -179,8 +179,8 @@ async def test_revert_node_create_deletes_node(session: AsyncSession) -> None:
 
 async def test_revert_node_update_restores_prior_name(session: AsyncSession) -> None:
     svc = BudgetTreeService(session, actor="tester")
-    g = await _gremium(session)
-    node = await svc.create_node(BudgetNodeCreate(key=f"NU{_suffix()}", name="Alt", gremiumId=g.id))
+    g = await _team(session)
+    node = await svc.create_node(BudgetNodeCreate(key=f"NU{_suffix()}", name="Alt", teamId=g.id))
     await svc.update_node(node.id, BudgetNodeUpdate(name="Neu"))
     audit_id = await _audit_id(session, AuditAction.BUDGET_NODE_UPDATE, str(node.id))
     await RevertService(session).revert(audit_id, "admin")
@@ -193,8 +193,8 @@ async def test_revert_node_update_stale_when_changed_after(
 ) -> None:
     """Refuse a stale node revert: a later rename makes the old entry stale."""
     svc = BudgetTreeService(session, actor="tester")
-    g = await _gremium(session)
-    node = await svc.create_node(BudgetNodeCreate(key=f"NS{_suffix()}", name="Alt", gremiumId=g.id))
+    g = await _team(session)
+    node = await svc.create_node(BudgetNodeCreate(key=f"NS{_suffix()}", name="Alt", teamId=g.id))
     await svc.update_node(node.id, BudgetNodeUpdate(name="Neu"))
     audit_id = await _audit_id(session, AuditAction.BUDGET_NODE_UPDATE, str(node.id))
     await svc.update_node(node.id, BudgetNodeUpdate(name="Neuer"))
@@ -296,10 +296,10 @@ def _manager() -> Principal:
 async def _seed_flow(
     session: AsyncSession,
 ) -> tuple[ApplicationType, dict[str, State]]:
-    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
-        gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
+        team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
     )
     session.add(app_type)
     await session.commit()

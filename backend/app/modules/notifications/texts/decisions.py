@@ -23,7 +23,7 @@ AMOUNT_CHANGED_BODY = {
     "{% for c in previousConditions %}\n- {{ c }}{% else %} keine{% endfor %}"
     "\nAuflagen neu:"
     "{% for c in conditions %}\n- {{ c }}{% else %} keine{% endfor %}{% endif %}"
-    "{% if gremium %}\n\nGrundlage ist der Beschluss von {{ gremium }}"
+    "{% if team %}\n\nGrundlage ist der Beschluss von {{ team }}"
     "{% if decisionDate %} vom {{ decisionDate }}{% endif %}.{% endif %}\n",
     "en": "Hello,\n\nthe approval of your application"
     '{% if applicationTitle %} "{{ applicationTitle }}"{% endif %} has changed.'
@@ -33,6 +33,6 @@ AMOUNT_CHANGED_BODY = {
     "{% for c in previousConditions %}\n- {{ c }}{% else %} none{% endfor %}"
     "\nConditions now:"
     "{% for c in conditions %}\n- {{ c }}{% else %} none{% endfor %}{% endif %}"
-    "{% if gremium %}\n\nIt rests on the decision of {{ gremium }}"
+    "{% if team %}\n\nIt rests on the decision of {{ team }}"
     "{% if decisionDate %} of {{ decisionDate }}{% endif %}.{% endif %}\n",
 }

@@ -39,13 +39,13 @@ async def maker(
     await eng.dispose()
 
 
-async def _member(session: AsyncSession, gremium_id: uuid.UUID, perms: list[str]) -> str:
-    """Add a member with a Gremium role that holds the permissions; return the sub."""
+async def _member(session: AsyncSession, team_id: uuid.UUID, perms: list[str]) -> str:
+    """Add a member with a Team role that holds the permissions; return the sub."""
     sub = f"s-{uuid.uuid4()}"
     member = PrincipalRow(sub=sub, display_name="Mira Mitglied", email=f"{sub}@x.de")
     session.add(member)
     await session.flush()
-    await add_member(session, gremium_id, member.id, perms, key=f"r-{uuid.uuid4()}")
+    await add_member(session, team_id, member.id, perms, key=f"r-{uuid.uuid4()}")
     return sub
 
 
@@ -70,7 +70,7 @@ async def test_keeper_reads_the_known_names_and_a_member_does_not(
             form_version_id=form_id,
             flow_version_id=flow_id,
             current_state_id=seed.open_state_id,
-            gremium_id=seed.gremium_id,
+            team_id=seed.team_id,
             data={"title": "Antrag"},
             lang="de",
         )
@@ -79,7 +79,7 @@ async def test_keeper_reads_the_known_names_and_a_member_does_not(
         session.add(Applicant(application_id=app.id, email="a@x.de", name=f"Anna Maria Tag{tag}"))
         session.add(PrincipalRow(sub=f"k-{tag}", display_name=f"Konto Name{tag}"))
         session.add(PrincipalRow(sub=f"o-{tag}", display_name=f"Einwort{tag}"))
-        meeting = Meeting(gremium_id=seed.gremium_id, title="Sitzung", status="live")
+        meeting = Meeting(team_id=seed.team_id, title="Sitzung", status="live")
         session.add(meeting)
         await session.flush()
         session.add(MeetingAgendaItem(meeting_id=meeting.id, application_id=app.id, position=1))
@@ -92,8 +92,8 @@ async def test_keeper_reads_the_known_names_and_a_member_does_not(
                 requested_at=datetime.now(UTC),
             )
         )
-        keeper = await _member(session, seed.gremium_id, ["protocol.write"])
-        reader = await _member(session, seed.gremium_id, [])
+        keeper = await _member(session, seed.team_id, ["protocol.write"])
+        reader = await _member(session, seed.team_id, [])
         await session.commit()
         meeting_id = meeting.id
 

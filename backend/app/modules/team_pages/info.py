@@ -1,11 +1,12 @@
-"""The Info tab of a free team (F/collaboration/teams/003077).
+"""The Info tab of a team (F/collaboration/teams/003077, 001010, 001011, 001014).
 
-A member or a manager of a free team reads it; only a manager of the team (or the admin)
-saves it. The text and the links have the shape of the Info of a Team, so the same
-models check them. A save sends the version that the editor read: an older version gives
-409 ``team_info_version_conflict``. Each save writes one ``team_info_update`` audit entry
-with counts only, never the text or a link. An inherent team has no Info of its own: its
-Gremium carries it (404 here).
+Each person who reads the team reads its Info (spec 003574; 404 else); the router
+checks that ``info`` is on (spec 003515). Only a holder of ``info.write`` in the team
+saves it, by a role of the team or of the root team (spec 001011, 003538). A save sends
+the version that the editor read: an older version gives 409
+``team_info_version_conflict``, so two editors do not overwrite each other unseen.
+Each save writes one ``team_info_update`` audit entry with counts only, never the text
+or a link.
 """
 
 from __future__ import annotations
@@ -19,33 +20,30 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
+from app.modules.auth import policy
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien_overview.schemas import GremiumInfoIn, GremiumInfoLink, GremiumInfoOut
+from app.modules.team_pages.access import require_team
 from app.modules.team_pages.service import TeamService
+from app.modules.team_pages.tab_schemas import TeamInfoIn, TeamInfoLink, TeamInfoOut
 from app.modules.teams.models import TeamInfo
 from app.shared.errors import ConflictError, ForbiddenError
 
+INFO_WRITE: Final = "info.write"
 VERSION_CONFLICT: Final = "team_info_version_conflict"
 
 
 class TeamInfoService(TeamService):
     """The read and the save of the Info of a team (spec 003574)."""
 
-    async def _free(self, team_id: UUID, principal: Principal) -> bool:
-        """Check that the team exists and the caller reads it; return ``canEdit``.
+    async def _can_edit(self, team_id: UUID, principal: Principal) -> bool:
+        """Check that the caller reads the team; return ``canEdit`` (``info.write``).
 
         Raises:
-            NotFoundError: No team has the id (404).
-            ForbiddenError: The caller is neither a member nor a manager (403).
+            NotFoundError: No team has the id, or the caller does not read it (404).
         """
-        await self._row(team_id)
-        can_edit = await self.can_manage(team_id, principal)
-        if not can_edit and team_id not in await self._my_teams(principal):
-            raise ForbiddenError(
-                "Only a member of the team reads its info.", code="team_member_required"
-            )
-        return can_edit
+        await require_team(self.session, principal, team_id)
+        return await policy.has_team_permission(self.session, principal, INFO_WRITE, team_id)
 
     async def _editor_name(self, principal_id: UUID | None) -> str | None:
         if principal_id is None:
@@ -56,9 +54,9 @@ class TeamInfoService(TeamService):
             )
         ).scalar_one_or_none()
 
-    async def _out(self, row: TeamInfo | None, *, can_edit: bool) -> GremiumInfoOut:
+    async def _out(self, row: TeamInfo | None, *, can_edit: bool) -> TeamInfoOut:
         if row is None:
-            return GremiumInfoOut(
+            return TeamInfoOut(
                 body_md="",
                 links=(),
                 version=0,
@@ -66,33 +64,31 @@ class TeamInfoService(TeamService):
                 updated_by_name=None,
                 can_edit=can_edit,
             )
-        return GremiumInfoOut(
+        return TeamInfoOut(
             body_md=row.body_md,
-            links=tuple(GremiumInfoLink.model_validate(link) for link in row.links),
+            links=tuple(TeamInfoLink.model_validate(link) for link in row.links),
             version=row.version,
             updated_at=row.updated_at,
             updated_by_name=await self._editor_name(row.updated_by),
             can_edit=can_edit,
         )
 
-    async def read_info(self, team_id: UUID, principal: Principal) -> GremiumInfoOut:
-        """Return the Info of a free team with ``canEdit``; empty with version 0 unsaved."""
-        can_edit = await self._free(team_id, principal)
+    async def read_info(self, team_id: UUID, principal: Principal) -> TeamInfoOut:
+        """Return the Info of a team with ``canEdit``; empty with version 0 unsaved."""
+        can_edit = await self._can_edit(team_id, principal)
         return await self._out(await self.session.get(TeamInfo, team_id), can_edit=can_edit)
 
-    async def save_info(
-        self, team_id: UUID, principal: Principal, body: GremiumInfoIn
-    ) -> GremiumInfoOut:
+    async def save_info(self, team_id: UUID, principal: Principal, body: TeamInfoIn) -> TeamInfoOut:
         """Save text and links together and write the audit entry, without a commit.
 
         Raises:
-            ForbiddenError: The caller does not manage the team (403
-                ``team_manage_required``).
+            NotFoundError: The caller does not read the team (404).
+            ForbiddenError: The caller does not hold ``info.write`` in the team (403).
             ConflictError: ``version`` is not the stored version (409
                 ``team_info_version_conflict``).
         """
-        await self._free(team_id, principal)
-        await self._require_manage(team_id, principal)
+        if not await self._can_edit(team_id, principal):
+            raise ForbiddenError("Only info.write edits the info of this team.")
         row = (
             await self.session.execute(
                 select(TeamInfo).where(TeamInfo.team_id == team_id).with_for_update()

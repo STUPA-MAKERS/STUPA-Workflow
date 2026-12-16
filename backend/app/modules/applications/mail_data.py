@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.applications.models import Applicant, Application
-from app.modules.budget.decision import effective_decision_gremium
+from app.modules.budget.decision import effective_decision_team
 from app.modules.teams.models import Team, TeamMeetingSettings
 from app.settings import Settings
 
@@ -25,8 +25,8 @@ async def application_specs(
     """Turn a recipient kind that needs an application into plain recipient specs.
 
     ``applicant`` gives the applicant address; an anonymized application has none any
-    more. ``voteGremium`` gives the Gremium that decides the current vote of the
-    application. ``budgetGremium`` gives the effective deciding Gremium of its cost
+    more. ``voteTeam`` gives the Team that decides the current vote of the
+    application. ``budgetTeam`` gives the effective deciding Team of its cost
     center. Every other kind gives no spec.
     """
     if kind == "applicant":
@@ -37,24 +37,24 @@ async def application_specs(
             )
         )
         return [{"kind": "email", "ref": email}] if email else []
-    gremium_id = await _deciding_gremium(session, kind, application_id)
-    return [{"kind": "gremium", "ref": str(gremium_id)}] if gremium_id is not None else []
+    team_id = await _deciding_team(session, kind, application_id)
+    return [{"kind": "team", "ref": str(team_id)}] if team_id is not None else []
 
 
-async def _deciding_gremium(
+async def _deciding_team(
     session: AsyncSession, kind: str, application_id: uuid.UUID
 ) -> uuid.UUID | None:
-    """Return the Gremium of ``voteGremium`` or ``budgetGremium``; another kind has none."""
+    """Return the Team of ``voteTeam`` or ``budgetTeam``; another kind has none."""
     match kind:
-        case "voteGremium":
+        case "voteTeam":
             return await session.scalar(
-                select(Application.vote_gremium_id).where(Application.id == application_id)
+                select(Application.vote_team_id).where(Application.id == application_id)
             )
-        case "budgetGremium":
+        case "budgetTeam":
             budget_id = await session.scalar(
                 select(Application.budget_id).where(Application.id == application_id)
             )
-            return await effective_decision_gremium(session, budget_id)
+            return await effective_decision_team(session, budget_id)
         case _:
             return None
 
@@ -65,7 +65,7 @@ async def resolve_application_lang(
     """Return the mail language of an application.
 
     The order is: the language of the application, then the default language of its
-    gremium, then the configured default language. The applicant sets the first one at
+    team, then the configured default language. The applicant sets the first one at
     submit time, so every mail to that applicant must follow it. Without an application
     (a magic link asked for by mail address alone) the function returns the default.
     """
@@ -73,20 +73,20 @@ async def resolve_application_lang(
         return settings.mail_default_lang
     row = (
         await session.execute(
-            select(Application.lang, Application.gremium_id).where(Application.id == application_id)
+            select(Application.lang, Application.team_id).where(Application.id == application_id)
         )
     ).first()
     if row is None:
         return settings.mail_default_lang
-    lang, gremium_id = row
+    lang, team_id = row
     if lang:
         return str(lang)
-    if gremium_id is not None:
-        gremium_lang = await session.scalar(
+    if team_id is not None:
+        team_lang = await session.scalar(
             select(Team.default_lang)
             .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-            .where(Team.id == gremium_id)
+            .where(Team.id == team_id)
         )
-        if gremium_lang:
-            return str(gremium_lang)
+        if team_lang:
+            return str(team_lang)
     return settings.mail_default_lang

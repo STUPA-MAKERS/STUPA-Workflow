@@ -40,9 +40,9 @@ from app.modules.todos.service import TodoService
 from app.shared.errors import ConflictError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import (
-    add_gremium,
     add_member,
     add_person,
+    add_team,
     resolve,
 )
 from tests.integration.modules.todos.test_todos_lifecycle import _personal
@@ -125,12 +125,12 @@ async def test_the_agenda_path_locks_the_board_before_the_meeting(
     from app.modules.meetings.agenda_service import AgendaService
     from app.modules.meetings.models import Meeting
 
-    gid, bid = await add_gremium(maker)
+    gid, bid = await add_team(maker)
     admin, admin_id = await add_person(maker, "Admin")
     lead = Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     async with maker() as session:
         meeting = Meeting(
-            gremium_id=gid, title="GV", date=date.today() + timedelta(days=3), status="planned"
+            team_id=gid, title="GV", date=date.today() + timedelta(days=3), status="planned"
         )
         session.add(meeting)
         payload = CardCreate.model_validate({"boardId": str(bid), "title": "Haushalt"})
@@ -290,8 +290,8 @@ async def test_two_cards_on_two_boards_link_each_other_at_once(
     """
     admin, _admin_id = await add_person(maker, "Admin")
     lead = Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
-    _, board_a = await add_gremium(maker, "StuPa")
-    _, board_b = await add_gremium(maker, "AStA")
+    _, board_a = await add_team(maker, "StuPa")
+    _, board_b = await add_team(maker, "AStA")
     async with maker() as session:
         a1, b1 = [
             (
@@ -332,7 +332,7 @@ async def test_a_write_that_waits_for_a_transfer_answers_card_moved(
     """
     me, me_id = await add_person(maker, "Ada")
     board, columns = await _personal(maker, me_id)
-    gid, target = await add_gremium(maker, "StuPa")
+    gid, target = await add_team(maker, "StuPa")
     await add_member(maker, gid, me_id, "todo.write")
     me = await resolve(maker, me)
     async with maker() as session:

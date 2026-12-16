@@ -63,7 +63,7 @@ _REQUIRED_NODE_FIELDS = frozenset(
 class BudgetNodeCreate(FrozenStrictCamelModel, frozen=True):
     """Create a cost center.
 
-    `parentId=null` means top level, and `gremiumId` is then required.
+    `parentId=null` means top level, and `teamId` is then required.
     `fiscalStartMonth` and `fiscalStartDay` set the fiscal cutoff. They apply at
     the top level only and default to Jan 1.
     """
@@ -71,9 +71,9 @@ class BudgetNodeCreate(FrozenStrictCamelModel, frozen=True):
     key: str = Field(min_length=1, max_length=64)
     name: NodeName
     parent_id: UUID | None = Field(default=None, alias="parentId")
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
-    #: Deciding Gremium of the node and its subtree (flow variant B). Optional.
-    decision_gremium_id: UUID | None = Field(default=None, alias="decisionGremiumId")
+    team_id: UUID | None = Field(default=None, alias="teamId")
+    #: Deciding Team of the node and its subtree (flow variant B). Optional.
+    decision_team_id: UUID | None = Field(default=None, alias="decisionTeamId")
     #: EUR is the only currency (DB CHECK ``budget_currency_eur``). Another code gives
     #: 422, not a 500 from the CHECK.
     currency: Literal["EUR"] = "EUR"
@@ -92,7 +92,7 @@ class BudgetNodeUpdate(FrozenStrictCamelModel, frozen=True):
 
     The parent stays immutable. A new key makes the path key of the node and of
     each node below it again. A field that the request leaves out stays unchanged.
-    `null` clears a Gremium or the color and is refused for the key, the name, the
+    `null` clears a Team or the color and is refused for the key, the name, the
     active flag and the fiscal start date, because their columns hold no NULL.
     `color=""` clears the color. `fiscalStart*` makes sense at the top level only.
     """
@@ -103,11 +103,11 @@ class BudgetNodeUpdate(FrozenStrictCamelModel, frozen=True):
     color: str | None = None
     #: The own switch "Intern" (spec 003011). It changes no figure, so a plan in force takes it.
     internal: bool | None = None
-    #: Visibility Gremium. `None` in the payload clears the assignment.
-    view_gremium_id: UUID | None = Field(default=None, alias="viewGremiumId")
-    #: Deciding Gremium. `None` in the payload clears it; the node then inherits the
+    #: Visibility Team. `None` in the payload clears the assignment.
+    view_team_id: UUID | None = Field(default=None, alias="viewTeamId")
+    #: Deciding Team. `None` in the payload clears it; the node then inherits the
     #: value of the nearest ancestor.
-    decision_gremium_id: UUID | None = Field(default=None, alias="decisionGremiumId")
+    decision_team_id: UUID | None = Field(default=None, alias="decisionTeamId")
     fiscal_start_month: int | None = Field(default=None, ge=1, le=12, alias="fiscalStartMonth")
     #: 1..28: see `BudgetNodeCreate`. The cutoff must exist in every month.
     fiscal_start_day: int | None = Field(default=None, ge=1, le=28, alias="fiscalStartDay")
@@ -132,7 +132,7 @@ class BudgetNodeOut(FrozenCamelModel, frozen=True):
 
     id: UUID
     parent_id: UUID | None = Field(alias="parentId")
-    gremium_id: UUID | None = Field(alias="gremiumId")
+    team_id: UUID | None = Field(alias="teamId")
     key: str
     path_key: str = Field(alias="pathKey")
     name: str
@@ -141,15 +141,13 @@ class BudgetNodeOut(FrozenCamelModel, frozen=True):
     color: str | None = None
     #: The own switch "Intern" (spec 003011).
     internal: bool = False
-    view_gremium_id: UUID | None = Field(default=None, alias="viewGremiumId")
+    view_team_id: UUID | None = Field(default=None, alias="viewTeamId")
     #: The own deciding Team, the effective one (own or nearest ancestor) and the
     #: node that holds the effective value. The UI shows "inherited from ..." when the
     #: source is an ancestor.
-    decision_gremium_id: UUID | None = Field(default=None, alias="decisionGremiumId")
-    effective_decision_gremium_id: UUID | None = Field(
-        default=None, alias="effectiveDecisionGremiumId"
-    )
-    decision_gremium_source_id: UUID | None = Field(default=None, alias="decisionGremiumSourceId")
+    decision_team_id: UUID | None = Field(default=None, alias="decisionTeamId")
+    effective_decision_team_id: UUID | None = Field(default=None, alias="effectiveDecisionTeamId")
+    decision_team_source_id: UUID | None = Field(default=None, alias="decisionTeamsourceId")
     fiscal_start_month: int = Field(default=1, alias="fiscalStartMonth")
     fiscal_start_day: int = Field(default=1, alias="fiscalStartDay")
     #: The plan switch of a top-level node. Read only here: the plan routes change it.
@@ -188,7 +186,7 @@ class BudgetTreeNodeOut(FrozenCamelModel, frozen=True):
 
     id: UUID
     parent_id: UUID | None = Field(alias="parentId")
-    gremium_id: UUID | None = Field(alias="gremiumId")
+    team_id: UUID | None = Field(alias="teamId")
     key: str
     path_key: str = Field(alias="pathKey")
     name: str
@@ -197,15 +195,13 @@ class BudgetTreeNodeOut(FrozenCamelModel, frozen=True):
     color: str | None = None
     #: The own switch "Intern" (spec 003011).
     internal: bool = False
-    view_gremium_id: UUID | None = Field(default=None, alias="viewGremiumId")
+    view_team_id: UUID | None = Field(default=None, alias="viewTeamId")
     #: The own deciding Team, the effective one (own or nearest ancestor) and the
     #: node that holds the effective value. The UI shows "inherited from ..." when the
     #: source is an ancestor.
-    decision_gremium_id: UUID | None = Field(default=None, alias="decisionGremiumId")
-    effective_decision_gremium_id: UUID | None = Field(
-        default=None, alias="effectiveDecisionGremiumId"
-    )
-    decision_gremium_source_id: UUID | None = Field(default=None, alias="decisionGremiumSourceId")
+    decision_team_id: UUID | None = Field(default=None, alias="decisionTeamId")
+    effective_decision_team_id: UUID | None = Field(default=None, alias="effectiveDecisionTeamId")
+    decision_team_source_id: UUID | None = Field(default=None, alias="decisionTeamsourceId")
     fiscal_start_month: int = Field(default=1, alias="fiscalStartMonth")
     fiscal_start_day: int = Field(default=1, alias="fiscalStartDay")
     #: The plan switch of a top-level node. Read only here: the plan routes change it.
@@ -608,7 +604,7 @@ class InvoiceOut(FrozenCamelModel, frozen=True):
     """Invoice base data plus the file flag and the linked bookings.
 
     ``linkedBookings`` holds only the bookings on cost centres that the caller may
-    see. The same invoice can therefore show fewer bookings to a gremium-scoped
+    see. The same invoice can therefore show fewer bookings to a team-scoped
     reader than to a holder of the full budget view.
     """
 

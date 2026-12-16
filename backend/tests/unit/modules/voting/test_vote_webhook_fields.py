@@ -20,7 +20,7 @@ def _hook(event: str) -> Webhook:
         url="https://h.test/h",
         active=True,
         subscriptions=[{"event": event, "fields": sorted(EVENTS[event].field_keys)}],
-        gremium_ids=[],
+        team_ids=[],
         type_ids=[],
         state_keys=[],
     )
@@ -28,13 +28,13 @@ def _hook(event: str) -> Webhook:
     return hook
 
 
-async def test_closed_vote_with_gremium(active_webhooks: ActiveWebhooks) -> None:
+async def test_closed_vote_with_team(active_webhooks: ActiveWebhooks) -> None:
     """A closed vote sends its result and the totals, never a ballot."""
-    gremium = Team(name="StuPa", slug="stupa")
-    gremium.id = uuid.uuid4()
+    team = Team(name="StuPa", slug="stupa")
+    team.id = uuid.uuid4()
     active_webhooks.hooks = [_hook("vote.closed")]
     vote = Vote(
-        eligible_group=str(gremium.id),
+        eligible_group=str(team.id),
         question="Q?",
         kind="vote",
         meeting_id=uuid.uuid4(),
@@ -43,25 +43,25 @@ async def test_closed_vote_with_gremium(active_webhooks: ActiveWebhooks) -> None
         result="passed",
     )
     vote.id = uuid.uuid4()
-    session = FakeSession(scalars=[[gremium]])
+    session = FakeSession(scalars=[[team]])
     n = await emit_vote_event(session, "vote.closed", vote, counts={"yes": 2})  # type: ignore[arg-type]
     assert n == 1
     data = session.added[0].payload["data"]
-    assert data["gremium"] == {"id": str(gremium.id), "name": "StuPa"}
+    assert data["team"] == {"id": str(team.id), "name": "StuPa"}
     assert data["counts"] == {"yes": 2}
     assert data["result"] == "passed"
     assert data["meetingId"] == str(vote.meeting_id)
     assert data["closesAt"] == "2026-11-23T00:00:00+00:00"
 
 
-async def test_opened_vote_without_gremium(active_webhooks: ActiveWebhooks) -> None:
+async def test_opened_vote_without_team(active_webhooks: ActiveWebhooks) -> None:
     active_webhooks.hooks = [_hook("vote.opened")]
     vote = Vote(eligible_group="all", question=None, kind="vote")
     vote.id = uuid.uuid4()
     session = FakeSession()
     await emit_vote_event(session, "vote.opened", vote)  # type: ignore[arg-type]
     data = session.added[0].payload["data"]
-    assert data["gremium"] is None
+    assert data["team"] is None
     assert data["meetingId"] is None
     assert data["applicationId"] is None
     assert data["closesAt"] is None

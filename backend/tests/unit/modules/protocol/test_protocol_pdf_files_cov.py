@@ -60,7 +60,7 @@ GID = uuid4()
 def _protocol(**over: Any) -> Protocol:
     proto = Protocol(
         meeting_id=MID,
-        gremium_id=GID,
+        team_id=GID,
         markdown=over.pop("markdown", "# Body"),
         status=over.pop("status", "draft"),
         cd_variant=over.pop("cd_variant", "stupa"),
@@ -74,7 +74,7 @@ def _protocol(**over: Any) -> Protocol:
 def _meeting(**over: Any) -> SimpleNamespace:
     base: dict[str, Any] = {
         "id": MID,
-        "gremium_id": GID,
+        "team_id": GID,
         "title": "StuPa-Sitzung",
         "date": date(2026, 6, 12),
         "start_time": _time(18, 0),
@@ -85,7 +85,7 @@ def _meeting(**over: Any) -> SimpleNamespace:
     return SimpleNamespace(**base)
 
 
-def _gremium(**over: Any) -> SimpleNamespace:
+def _team(**over: Any) -> SimpleNamespace:
     base: dict[str, Any] = {
         "id": GID,
         "name": "StuPa",
@@ -224,14 +224,14 @@ async def test_finalize_dual_render_with_non_public_top(monkeypatch: pytest.Monk
       the public items (empty), the members of
       ``_recipients`` and its mail list;
     - scalar: ``_has_non_public`` (1), the internal protokollant, the internal member count,
-      the public protokollant, the public member count, the gremium name for ``_send``.
+      the public protokollant, the public member count, the team name for ``_send``.
     """
     render = FakeProtocolRender(pdf=b"%PDF dual", build=True).install(monkeypatch)
     proto = _protocol()
     storage = ProtoStorage()
     mail = FakeMailQueue()
     session = FakeSession(
-        store={MID: _meeting(), GID: _gremium()},
+        store={MID: _meeting(), GID: _team()},
         results=[
             result(proto),
             result(),
@@ -270,7 +270,7 @@ async def test_finalize_dual_render_without_storage_skips_uploads() -> None:
     proto = _protocol()
     mail = FakeMailQueue()
     session = FakeSession(
-        store={MID: _meeting(), GID: _gremium()},
+        store={MID: _meeting(), GID: _team()},
         results=[
             result(proto),
             result(),
@@ -315,7 +315,7 @@ async def test_assemble_from_agenda_builds_blocks_with_votes(
     storage = ProtoStorage()
     render = FakeProtocolRender(build=True).install(monkeypatch)
     session = FakeSession(
-        store={MID: _meeting(), GID: _gremium(), vote.id: vote},
+        store={MID: _meeting(), GID: _team(), vote.id: vote},
         results=[
             result(proto),
             result(),
@@ -358,7 +358,7 @@ async def test_assemble_public_redacts_non_public_top(monkeypatch: pytest.Monkey
     storage = ProtoStorage()
     render = FakeProtocolRender(build=True).install(monkeypatch)
     session = FakeSession(
-        store={MID: _meeting(), GID: _gremium()},
+        store={MID: _meeting(), GID: _team()},
         results=[
             result(proto),
             result(),
@@ -398,7 +398,7 @@ async def test_assemble_skips_cancelled_votes_in_query(monkeypatch: pytest.Monke
     storage = ProtoStorage()
     render = FakeProtocolRender(build=True).install(monkeypatch)
     session = FakeSession(
-        store={MID: _meeting(), GID: _gremium()},
+        store={MID: _meeting(), GID: _team()},
         results=[
             result(proto),
             result(),
@@ -415,16 +415,16 @@ async def test_assemble_skips_cancelled_votes_in_query(monkeypatch: pytest.Monke
 
 
 async def test_quorate_with_explicit_percent_threshold() -> None:
-    """A set gremium.quorum_percent gives the threshold present*100 >= percent*members.
+    """A set team.quorum_percent gives the threshold present*100 >= percent*members.
 
     10 members, 5 present: 50% of 10 is 5, so 500 >= 500 is true.
     """
     session = FakeSession()
     svc = _service(session)
     session.scalar_results = [10]
-    gremium = _gremium(quorum_percent=50)
-    session.store[GID] = gremium
-    assert await svc._quorate(gremium, None, present_count=5) is True
+    team = _team(quorum_percent=50)
+    session.store[GID] = team
+    assert await svc._quorate(team, None, present_count=5) is True
 
 
 async def test_quorate_percent_not_met() -> None:
@@ -432,59 +432,59 @@ async def test_quorate_percent_not_met() -> None:
     session = FakeSession()
     svc = _service(session)
     session.scalar_results = [10]
-    gremium = _gremium(quorum_percent=60)
-    session.store[GID] = gremium
-    assert await svc._quorate(gremium, None, present_count=5) is False
+    team = _team(quorum_percent=60)
+    session.store[GID] = team
+    assert await svc._quorate(team, None, present_count=5) is False
 
 
 async def test_quorate_without_a_quorum_is_always_met() -> None:
-    """A Gremium without a quorum is quorate, as each of its votes is (spec 000357)."""
+    """A Team without a quorum is quorate, as each of its votes is (spec 000357)."""
     session = FakeSession()
     svc = _service(session)
     session.scalar_results = [10]
-    assert await svc._quorate(_gremium(quorum_percent=None), None, present_count=1) is True
+    assert await svc._quorate(_team(quorum_percent=None), None, present_count=1) is True
 
 
 async def test_quorate_uses_the_least_number_of_present_persons() -> None:
     """The least number of present persons counts beside the percent (spec 000357)."""
     session = FakeSession()
     svc = _service(session)
-    gremium = _gremium(quorum_percent=50, quorum_min_present=7)
-    session.store[GID] = gremium
+    team = _team(quorum_percent=50, quorum_min_present=7)
+    session.store[GID] = team
     session.scalar_results = [10]
-    assert await svc._quorate(gremium, None, present_count=6) is False
+    assert await svc._quorate(team, None, present_count=6) is False
     session.scalar_results = [10]
-    assert await svc._quorate(gremium, None, present_count=7) is True
+    assert await svc._quorate(team, None, present_count=7) is True
 
 
 async def test_quorate_of_a_wiederholungssitzung_uses_the_repeat_quorum() -> None:
     """A meeting of the kind repeat uses the repeat quorum when it is set (spec 000357)."""
     session = FakeSession()
     svc = _service(session)
-    gremium = _gremium(quorum_percent=50, repeat_quorum_percent=20)
-    session.store[GID] = gremium
+    team = _team(quorum_percent=50, repeat_quorum_percent=20)
+    session.store[GID] = team
     repeat = cast("Any", SimpleNamespace(kind="repeat", status="live", eligible_count=None))
     normal = cast("Any", SimpleNamespace(kind="ordinary", status="live", eligible_count=None))
     session.scalar_results = [10]
-    assert await svc._quorate(gremium, repeat, present_count=2) is True
+    assert await svc._quorate(team, repeat, present_count=2) is True
     session.scalar_results = [10]
-    assert await svc._quorate(gremium, normal, present_count=2) is False
+    assert await svc._quorate(team, normal, present_count=2) is False
     session.scalar_results = [10]
-    session.store[GID] = _gremium(quorum_percent=50)
+    session.store[GID] = _team(quorum_percent=50)
     assert await svc._quorate(session.store[GID], repeat, present_count=2) is False
 
 
-async def test_quorate_none_without_gremium() -> None:
+async def test_quorate_none_without_team() -> None:
     svc = _service(FakeSession())
     assert await svc._quorate(None, None, present_count=3) is None
 
 
 async def test_quorate_none_without_members() -> None:
-    """A gremium without members gives no quorum statement."""
+    """A team without members gives no quorum statement."""
     session = FakeSession()
     svc = _service(session)
     session.scalar_results = [0]
-    assert await svc._quorate(_gremium(), None, present_count=3) is None
+    assert await svc._quorate(_team(), None, present_count=3) is None
 
 
 async def test_quorate_none_when_member_count_query_returns_none() -> None:
@@ -493,7 +493,7 @@ async def test_quorate_none_when_member_count_query_returns_none() -> None:
     An empty ``scalar_results`` makes ``scalar()`` return None, so the ``or 0`` applies.
     """
     svc = _service(FakeSession())
-    assert await svc._quorate(_gremium(), None, present_count=3) is None
+    assert await svc._quorate(_team(), None, present_count=3) is None
 
 
 async def test_header_meta_returns_empty_without_meeting() -> None:
@@ -562,7 +562,7 @@ async def test_finalize_uses_meeting_closed_at_end_time(monkeypatch: pytest.Monk
     storage = ProtoStorage()
     FakeProtocolRender(build=True).install(monkeypatch)
     session = FakeSession(
-        store={MID: meeting, GID: _gremium()},
+        store={MID: meeting, GID: _team()},
         results=[result(proto), result(), result(), result()],
     )
     session.scalar_results = [0, None, 0]
@@ -576,7 +576,7 @@ async def test_finalize_refused_dataset_422(monkeypatch: pytest.MonkeyPatch) -> 
         monkeypatch
     )
     session = FakeSession(
-        store={MID: _meeting(), GID: _gremium()},
+        store={MID: _meeting(), GID: _team()},
         results=[result(proto), result()],
     )
     session.scalar_results = [0, None, 0]
@@ -585,33 +585,33 @@ async def test_finalize_refused_dataset_422(monkeypatch: pytest.MonkeyPatch) -> 
     assert exc.value.code == "document_data_invalid"
 
 
-async def test_send_subject_and_body_include_gremium_and_date() -> None:
+async def test_send_subject_and_body_include_team_and_date() -> None:
     """The subject and the body carry the Team, the meeting and the date.
 
     The body names the PDF attachment ("liegt als PDF bei").
     """
     proto = _protocol(status="final")
     mail = FakeMailQueue()
-    session = FakeSession(store={MID: _meeting(), GID: _gremium()})
+    session = FakeSession(store={MID: _meeting(), GID: _team()})
     await _service(session, mail_queue=mail)._send(proto, b"%PDF", ["a@x.de"], queue=mail, at=NOW)
     msg = mail.sent[0]
     assert "StuPa" in msg.subject
     assert "12.06.2026" in msg.subject
     assert "Sitzung: StuPa-Sitzung" in msg.text
-    assert "Gremium: StuPa" in msg.text
+    assert "Team: StuPa" in msg.text
     assert "Datum: 12.06.2026" in msg.text
     assert "liegt als PDF bei" in msg.text
 
 
-async def test_send_without_gremium_name_and_meeting() -> None:
-    """No Gremium name and no meeting give a lean subject and body without a PDF hint.
+async def test_send_without_team_name_and_meeting() -> None:
+    """No Team name and no meeting give a lean subject and body without a PDF hint.
 
     Without a PDF the intro drops the hint and no file travels. The subject names
-    neither Gremium nor date.
+    neither Team nor date.
     """
     proto = _protocol(status="final")
     mail = FakeMailQueue()
-    session = FakeSession(store={GID: _gremium(name=None)})
+    session = FakeSession(store={GID: _team(name=None)})
     await _service(session, mail_queue=mail)._send(proto, None, ["a@x.de"], queue=mail, at=NOW)
     msg = mail.sent[0]
     assert msg.subject == "Sitzungsprotokoll"
@@ -658,7 +658,7 @@ async def test_build_document_fallback_title_without_meeting(
 ) -> None:
     """Without agenda items the build falls back to ``protocol.markdown``.
 
-    The store holds no meeting and no gremium, so both resolve to None.
+    The store holds no meeting and no team, so both resolve to None.
     ``has_non_public`` is false.
     """
     proto = _protocol(markdown="# Bestehendes Markdown")

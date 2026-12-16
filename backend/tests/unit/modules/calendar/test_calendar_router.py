@@ -150,7 +150,7 @@ def test_feed_returns_ics_with_meeting(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _teams(_db: object, _sub: str) -> set[uuid.UUID]:
         return {gid}
 
-    monkeypatch.setattr(calendar_service, "gremium_reader_ids", _teams)
+    monkeypatch.setattr(calendar_service, "team_member_ids", _teams)
     db = fake_session(
         result(principal_row),
         result((meeting, "StuPa")),

@@ -6,7 +6,7 @@ computes, so a hit can only appear here if the caller could have reached it thro
 module's list. Adding a source therefore means wiring an existing gate, never writing a
 new one — and a permission change in a module reaches the palette for free.
 
-The two sources that had no list search yet (cost centres and Gremien) get their filter
+The two sources that had no list search yet (cost centres and Teams) get their filter
 here, together with the scope their module's router applies to reads.
 
 Each source is capped and each source is isolated: one that raises is reported in
@@ -55,9 +55,9 @@ MIN_QUERY_LENGTH = 2
 #: reader nothing, so a nameless record reads as "untitled" in the reader's language.
 UNTITLED: Mapping[str, str] = {"de": "Ohne Titel", "en": "Untitled"}
 
-#: The subtitle of a Gremium hit: the kind only, in the reader's language. The
+#: The slug is gone (spec 003514), so a team hit says the kind only.
 #: slug is an internal key and tells the reader nothing.
-GREMIUM_SUBTITLE: Mapping[str, str] = {"de": "Gremium", "en": "Committee"}
+TEAM_SUBTITLE: Mapping[str, str] = {"de": "Team", "en": "Team"}
 
 #: The title of an account without a name and an e-mail. The `sub` is an internal
 #: key: the user page shows it only in the tooltip.
@@ -80,7 +80,7 @@ HIT_URL: Mapping[SearchKind, str] = {
     "expense": "/expenses?id={id}",
     "order": "/orders/{id}",
     "budget": "/budget?costCentre={id}",
-    "gremium": "/admin/committees/{id}/members",
+    "team": "/admin/teams/{id}/members",
     "principal": "/admin/users?q={id}",
     "todo": "/todos?card={id}",
     "event": "/events?id={id}",
@@ -135,7 +135,7 @@ class SearchService:
             "expense": self._expenses,
             "order": self._orders,
             "budget": self._budgets,
-            "gremium": self._gremien,
+            "team": self._teams,
             "principal": self._principals,
             "todo": self._todos,
             "event": self._events,
@@ -157,7 +157,7 @@ class SearchService:
         """Reuses `ApplicationsService.list_applications`, gated exactly as its router.
 
         A principal without a global read sees only their own applications plus the
-        committee read scope, which the service resolves from the Gremium memberships.
+        team read scope, which the service resolves from the Team memberships.
         Such a principal gets no search over the isPII values of other applications.
         Archived rows are included, because someone who searches by name looks for one
         record, and archiving it does not make it stop existing.
@@ -168,7 +168,7 @@ class SearchService:
         page = await ApplicationsService(self.session).list_applications(
             q=q,
             owner_sub=None if can_read else principal.sub,
-            committee_sub=None if can_read else principal.sub,
+            team_sub=None if can_read else principal.sub,
             hide_pii_in_search=not can_read,
             archived=None,
             limit=PER_KIND + 1,
@@ -189,7 +189,7 @@ class SearchService:
         ]
 
     async def _meetings(self, q: str, principal: Principal, lang: str) -> list[SearchHit]:
-        """Reuses `MeetingService.list_timeline`, which scopes to the visible Gremien."""
+        """Reuses `MeetingService.list_timeline`, which scopes to the visible Teams."""
         from app.modules.livevote.service import MeetingService
 
         page = await MeetingService(self.session).list_timeline(
@@ -200,7 +200,7 @@ class SearchService:
                 kind="meeting",
                 id=str(m.id),
                 title=m.title,
-                subtitle=m.gremium_name,
+                subtitle=m.team_name,
                 url=HIT_URL["meeting"].format(id=m.id),
             )
             for m in page.items
@@ -276,8 +276,8 @@ class SearchService:
         """Cost centres. Scoped the way `GET /api/budgets` scopes its tree.
 
         A holder of a global budget permission sees every node. Anyone else sees the
-        nodes of the Gremien they belong to as member or pool substitute
-        (`gremium_reader_ids`), through `view_gremium_id`, which is the
+        nodes of the Teams they belong to as member or pool substitute
+        (`team_member_ids`), through `view_team_id`, which is the
         column the tree endpoint filters roots on.
         """
         where, rank = trigram_rank(
@@ -303,25 +303,25 @@ class SearchService:
         """Return the extra filter of the cost-centre search, or `None` for no visible node.
 
         A global budget permission needs no filter. Anyone else is limited to the nodes of
-        the Gremien they read, and a caller who reads no Gremium sees no node at all.
+        the Teams they read, and a caller who reads no Team sees no node at all.
         """
-        from app.modules.gremien.gremium_roles import gremium_reader_ids
+        from app.modules.teams.held_roles import team_member_ids
 
         if has_budget_read(principal):
             return ()
-        member = await gremium_reader_ids(self.session, principal.sub)
+        member = await team_member_ids(self.session, principal.sub)
         return (viewed_by(member),) if member else None
 
-    async def _gremien(self, q: str, principal: Principal, lang: str) -> list[SearchHit]:
-        """Search the committees, for a caller who can act on one.
+    async def _teams(self, q: str, principal: Principal, lang: str) -> list[SearchHit]:
+        """Search the teams, for a caller who can act on one.
 
-        The gate comes BEFORE the query. A Gremium hit links to the members page, which
+        The gate comes BEFORE the query. A Team hit links to the members page, which
         only an administrator may open, so anyone else would get a label with nowhere to
         go, and a gate after the query would pay for a scan nobody may see.
         """
         if not (principal.has("admin.teams") or principal.has("admin.users")):
             return []
-        where, rank = trigram_rank(q, [Team.name, Team.slug], dialect=dialect_of(self.session))
+        where, rank = trigram_rank(q, [Team.name], dialect=dialect_of(self.session))
         rows = (
             await self.session.scalars(
                 select(Team)
@@ -333,11 +333,11 @@ class SearchService:
         ).all()
         return [
             SearchHit(
-                kind="gremium",
+                kind="team",
                 id=str(g.id),
                 title=g.name or "",
-                subtitle=pick_lang(GREMIUM_SUBTITLE, lang),
-                url=HIT_URL["gremium"].format(id=g.id),
+                subtitle=pick_lang(TEAM_SUBTITLE, lang),
+                url=HIT_URL["team"].format(id=g.id),
             )
             for g in rows
         ]

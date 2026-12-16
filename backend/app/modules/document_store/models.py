@@ -133,7 +133,7 @@ class Document(UUIDPkMixin, TimestampMixin, Base):
         doc_type: The ID of the revision of the current version (spec 003373), else NULL.
         edition: The edition of that revision, else NULL.
         title: The title (spec 003324), else NULL.
-        correspondent: The name of the Gremium of the element (spec 003325), else NULL.
+        correspondent: The name of the Team of the element (spec 003325), else NULL.
         from_kind: The kind of the source element (spec 003303), else NULL.
         from_id: The id of the source element, else NULL.
         variant: A name that tells two documents of one source apart, else NULL.

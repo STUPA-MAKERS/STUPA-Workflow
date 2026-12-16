@@ -6,7 +6,7 @@
 * A substitute holds at most one seat: X gets no second seat.
 * A check-in of A frees the seat of X. The ballot that X cast for A stays.
 * The own ballot of a missing member frees the seat in the next vote.
-* The pool needs no switch: a gremium without `allow_vote_delegation` still gives
+* The pool needs no switch: a team without `allow_vote_delegation` still gives
   the seat. `pool_seat.py` reads no server setting, so `delegation_voting_enabled`
   does not apply either.
 """
@@ -29,11 +29,11 @@ from app.modules.voting.models import Vote, VotedMarker
 from app.shared.config_schemas import VoteConfig
 from tests.integration.modules.delegations.conftest import (
     act,
-    gremium,
     meeting,
     member,
     person,
     pool_entry,
+    team,
 )
 
 pytestmark = pytest.mark.integration
@@ -45,7 +45,7 @@ CONFIG = VoteConfig.model_validate(
 
 class _World:
     def __init__(self) -> None:
-        self.gremium_id = uuid.uuid4()
+        self.team_id = uuid.uuid4()
         self.meeting_id = uuid.uuid4()
         self.subs: dict[str, str] = {}
         self.ids: dict[str, uuid.UUID] = {}
@@ -53,14 +53,14 @@ class _World:
 
 async def _world(maker: async_sessionmaker[AsyncSession], *, allow: bool = True) -> _World:
     w = _World()
-    w.gremium_id = await gremium(maker, allow=allow)
+    w.team_id = await team(maker, allow=allow)
     for name in ("Anna", "Ben"):
-        w.subs[name], w.ids[name] = await member(maker, w.gremium_id, name)
+        w.subs[name], w.ids[name] = await member(maker, w.team_id, name)
     for name in ("Xaver", "Yara"):
         w.subs[name], w.ids[name] = await person(maker, name)
         for m in ("Anna", "Ben"):
-            await pool_entry(maker, w.gremium_id, w.ids[name], for_member=w.ids[m])
-    w.meeting_id = await meeting(maker, w.gremium_id, status="live")
+            await pool_entry(maker, w.team_id, w.ids[name], for_member=w.ids[m])
+    w.meeting_id = await meeting(maker, w.team_id, status="live")
     return w
 
 
@@ -69,7 +69,7 @@ async def _vote(maker: async_sessionmaker[AsyncSession], w: _World) -> uuid.UUID
         vote = Vote(
             application_id=None,
             meeting_id=w.meeting_id,
-            eligible_group=str(w.gremium_id),
+            eligible_group=str(w.team_id),
             config=CONFIG,
             status="open",
         )
@@ -91,7 +91,7 @@ async def _voters(maker: async_sessionmaker[AsyncSession], vote_id: uuid.UUID) -
 
 def _as_member(api: FastAPI, w: _World, name: str) -> None:
     """Act as a member with the vote key that the resolver sets for `vote.cast`."""
-    principal = Principal(sub=w.subs[name], groups={vote_group_key(str(w.gremium_id))})
+    principal = Principal(sub=w.subs[name], groups={vote_group_key(str(w.team_id))})
     api.dependency_overrides[get_current_principal] = lambda: principal
 
 
@@ -201,7 +201,7 @@ async def test_own_ballot_of_a_missing_member_frees_the_seat(
 async def test_pool_seat_needs_no_delegation_switch(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """The gremium switch governs only the free transfers, not the pool."""
+    """The team switch governs only the free transfers, not the pool."""
     w = await _world(maker, allow=False)
     vote_id = await _vote(maker, w)
     with TestClient(api) as client:

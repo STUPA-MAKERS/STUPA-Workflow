@@ -1,4 +1,4 @@
-"""Admin routes of the corporate-design variants and their logos, and the Gremium logo."""
+"""Admin routes of the corporate-design variants and their logos, and the Team logo."""
 
 from __future__ import annotations
 
@@ -27,13 +27,13 @@ from app.modules.admin.schemas import (
 )
 from app.modules.admin.service import CdVariantService
 from app.modules.admin.service.cd_variants import SquareLogoRef
-from app.modules.auth.policy import can_view_gremium
+from app.modules.auth.policy import can_view_team
 from app.modules.site_config.cd_logos import LogoSlot, sniff_cd_logo
 from app.shared.errors import NotFoundError
 from app.shared.preview import file_response
 
 router = APIRouter(prefix="/admin", tags=["admin"])
-authed_router = APIRouter(tags=["gremien"])
+authed_router = APIRouter(tags=["teams"])
 
 
 @router.get(
@@ -83,7 +83,7 @@ async def update_cd_variant(
 async def delete_cd_variant(
     variant_id: UUID, service: CdVariantServiceDep, principal: CdVariantsAdmin
 ) -> None:
-    """Delete a CD variant. A Gremium that still references it answers 409."""
+    """Delete a CD variant. A Team that still references it answers 409."""
     await service.delete_variant(variant_id, principal.sub)
 
 
@@ -249,17 +249,17 @@ async def delete_cd_variant_logo(
     responses=_errors(401, 403),
 )
 async def list_cd_variant_options(service: CdVariantServiceDep) -> list[CdVariantOptionOut]:
-    """Slim CD-variant list (id, key, name) as the source of the Gremium dropdown."""
+    """Slim CD-variant list (id, key, name) as the source of the Team dropdown."""
     return await service.list_variant_options()
 
 
 @authed_router.get(
-    "/committees/{gremium_id}/logo",
+    "/teams/{team_id}/logo",
     responses=_errors(401, 404, 503),
     response_class=Response,
 )
-async def get_gremium_logo(
-    gremium_id: UUID,
+async def get_team_logo(
+    team_id: UUID,
     session: DbSession,
     service: CdVariantServiceDep,
     principal: Annotated[Principal, Depends(require_principal())],
@@ -269,10 +269,10 @@ async def get_gremium_logo(
 
     The API streams the bytes itself and never hands out a presigned URL. A
     member of the Team, a holder of ``team.view`` and an admin may read
-    it. Everyone else gets 404, the same answer as for a Gremium without a logo,
-    so the route does not tell which Gremien exist.
+    it. Everyone else gets 404, the same answer as for a Team without a logo,
+    so the route does not tell which Teams exist.
     """
-    if not await can_view_gremium(session, principal, gremium_id):
-        raise NotFoundError(f"gremium {gremium_id} has no logo")
-    ref = await service.gremium_square_logo(gremium_id)
+    if not await can_view_team(session, principal, team_id):
+        raise NotFoundError(f"team {team_id} has no logo")
+    ref = await service.team_square_logo(team_id)
     return await _square_logo_response(ref, service, if_none_match)

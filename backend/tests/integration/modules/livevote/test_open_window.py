@@ -2,8 +2,8 @@
 
 * ``GET/PUT /admin/meeting-settings`` reads the seeded default (60 minutes), replaces
   it, refuses a body with a second value (422) and writes a ``config_change`` entry.
-* ``GET/PUT /admin/gremium-defaults`` reads the defaults of a new Gremium and replaces
-  them. A Gremium that exists keeps its values (spec 000906).
+* ``GET/PUT /admin/meeting-defaults`` reads the defaults of a new Team and replaces
+  them. A Team that exists keeps its values (spec 000906).
 * ``PATCH /meetings/{id}`` with ``status: live`` gives 409 ``meeting_too_early``
   before the window. In the window the open needs nothing more
   (spec 000092). The planned meeting carries ``opensAt``.
@@ -63,16 +63,16 @@ async def test_settings_defaults_update_and_audit(
     assert entry.data == {"openLeadMinutes": {"from": 60, "to": 120}}
 
 
-async def test_gremium_defaults_leave_an_old_gremium(
+async def test_team_defaults_leave_an_old_team(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """Change a default and read an old Gremium.
+    """Change a default and read an old Team.
 
     (spec 000906): the defaults start with 40, 25, off, off, 120 and 2. A
-    change of a default changes no Gremium that exists.
+    change of a default changes no Team that exists.
     """
     with TestClient(api) as client:
-        got = client.get("/api/admin/gremium-defaults")
+        got = client.get("/api/admin/meeting-defaults")
         assert got.status_code == 200, got.text
         assert got.json() == {
             "quorumPercent": 40,
@@ -84,7 +84,7 @@ async def test_gremium_defaults_leave_an_old_gremium(
         }
         tag = uuid.uuid4().hex[:8]
         old = client.post(
-            "/api/admin/committees",
+            "/api/admin/teams",
             json={
                 "name": f"Alt {tag}",
                 "slug": f"alt-{tag}",
@@ -101,20 +101,20 @@ async def test_gremium_defaults_leave_an_old_gremium(
             "delegationLeadMinutes": 60,
             "delegationMaxPerDelegate": 2,
         }
-        put = client.put("/api/admin/gremium-defaults", json=changed)
+        put = client.put("/api/admin/meeting-defaults", json=changed)
         assert put.status_code == 200, put.text
         assert put.json() == changed
-        assert client.get("/api/admin/gremium-defaults").json() == changed
-        bad = client.put("/api/admin/gremium-defaults", json={**changed, "quorumPercent": 101})
+        assert client.get("/api/admin/meeting-defaults").json() == changed
+        bad = client.put("/api/admin/meeting-defaults", json={**changed, "quorumPercent": 101})
         assert bad.status_code == 422, bad.text
-        rows = client.get("/api/admin/committees").json()
+        rows = client.get("/api/admin/teams").json()
         [row] = [g for g in rows if g["id"] == old.json()["id"]]
         assert (row["quorumPercent"], row["repeatQuorumPercent"]) == (40, 25)
         assert row["guestsMayVote"] is False and row["allowVoteDelegation"] is False
         settings = client.get("/api/admin/meeting-settings").json()
         assert settings["openLeadMinutes"] == 60
     entries = [e for e in await audit_actions(maker) if e.target_type == "meeting_settings"]
-    assert entries[-1].data["gremiumDefaults"]["quorumPercent"] == {"from": 40, "to": 50}
+    assert entries[-1].data["meetingDefaults"]["quorumPercent"] == {"from": 40, "to": 50}
 
 
 async def test_open_before_the_window_conflicts(
@@ -145,23 +145,23 @@ async def test_open_in_the_window_needs_no_confirmation(
 async def _guest_vote_meeting(
     maker: async_sessionmaker[AsyncSession], *, quorum: int | None, watch: bool
 ) -> tuple[uuid.UUID, uuid.UUID]:
-    """A planned meeting in the guest mode "vote" of a Gremium that lets guests vote."""
+    """A planned meeting in the guest mode "vote" of a Team that lets guests vote."""
     s = await seed(maker, status="planned")
     async with maker() as session:
-        gremium = await session.get(TeamMeetingSettings, s.gremium_id)
+        team = await session.get(TeamMeetingSettings, s.team_id)
         meeting = await session.get(Meeting, s.meeting_id)
         settings = await session.get(MeetingSettings, 1)
-        assert gremium is not None and meeting is not None
+        assert team is not None and meeting is not None
         if settings is None:
             settings = MeetingSettings(id=1)
             session.add(settings)
-        gremium.guests_may_vote = True
-        gremium.quorum_percent = quorum
+        team.guests_may_vote = True
+        team.quorum_percent = quorum
         meeting.public_join = True
         meeting.guests_mode = "vote"
         settings.guests_watch_with_quorum = watch
         await session.commit()
-    return s.gremium_id, s.meeting_id
+    return s.team_id, s.meeting_id
 
 
 async def _mode(maker: async_sessionmaker[AsyncSession], meeting_id: uuid.UUID) -> str:
@@ -174,7 +174,7 @@ async def _mode(maker: async_sessionmaker[AsyncSession], meeting_id: uuid.UUID) 
 async def test_the_quorum_rule_going_on_sets_the_guests_to_watch(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """(spec 000905): the setting goes on, a meeting of a Gremium with a quorum only watches."""
+    """(spec 000905): the setting goes on, a meeting of a Team with a quorum only watches."""
     _gid, with_quorum = await _guest_vote_meeting(maker, quorum=50, watch=False)
     _gid, without = await _guest_vote_meeting(maker, quorum=None, watch=False)
     with TestClient(api) as client:
@@ -192,14 +192,14 @@ async def test_the_guest_switch_follows_the_quorum_rule(
 ) -> None:
     """(spec 000905): with the setting off, a quorum keeps the guest ballots.
 
-    A Gremium with a quorum lets guests vote until its switch goes off.
+    A Team with a quorum lets guests vote until its switch goes off.
     """
-    gremium_id, meeting_id = await _guest_vote_meeting(maker, quorum=50, watch=False)
+    team_id, meeting_id = await _guest_vote_meeting(maker, quorum=50, watch=False)
     other_id, other_meeting = await _guest_vote_meeting(maker, quorum=None, watch=False)
     with TestClient(api) as client:
-        quorum = client.patch(f"/api/admin/committees/{other_id}", json={"quorumPercent": 50})
+        quorum = client.patch(f"/api/admin/teams/{other_id}", json={"quorumPercent": 50})
         assert quorum.status_code == 200, quorum.text
         assert await _mode(maker, other_meeting) == "vote"
-        off = client.patch(f"/api/admin/committees/{gremium_id}", json={"guestsMayVote": False})
+        off = client.patch(f"/api/admin/teams/{team_id}", json={"guestsMayVote": False})
         assert off.status_code == 200, off.text
     assert await _mode(maker, meeting_id) == "watch"

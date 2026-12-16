@@ -36,7 +36,7 @@ from app.modules.budget.form_options import budget_field_options
 from app.modules.files.drafts import DRAFT_ATTACHMENTS_MISSING, bind_drafts, check_drafts
 from app.modules.files.service import ATTACHMENT_REQUIRED
 from app.modules.flow.models import FlowVersion, State
-from app.modules.flow.vote_gremium import resolve_vote_gremium
+from app.modules.flow.vote_team import resolve_vote_team
 from app.modules.forms.service import FormsService
 from app.modules.forms.validation import AnswerValidationError, validate_answers, with_computed
 from app.settings import get_settings
@@ -149,7 +149,7 @@ class CreateOps(ApplicationsServiceBase):
         (``actor == "applicant"``) is unconfirmed.
 
         The create writes an ``application_create`` audit entry in the same
-        transaction. It holds the type, the gremium, the initial state, the
+        transaction. It holds the type, the team, the initial state, the
         confirmation flag and the number of bound drafts, never PII.
 
         ``capture`` marks a capture on behalf of the applicant. The owner
@@ -173,7 +173,7 @@ class CreateOps(ApplicationsServiceBase):
         Details of the steps: exactly one global flow is active, and a missing flow answers 404.
         Only the known field keys are stored; an unknown key goes. The draft check locks the
         drafts and runs before the first write, so nothing removes them before the bind. A vote
-        state as the initial state has a fixed Gremium (the validator forbids ``gremiumSource``
+        state as the initial state has a fixed Team (the validator forbids ``teamsource``
         there), so the vote snapshot starts at once. ``created_by`` holds the logged-in creator,
         None for an anonymous submission, and for a capture the applicant account (None for a
         guest), never the capturing person. An unconfirmed submission stays invisible until the
@@ -224,8 +224,8 @@ class CreateOps(ApplicationsServiceBase):
             form_version_id=effective.form_version_id,
             flow_version_id=flow_version_id,
             current_state_id=initial.id,
-            vote_gremium_id=await resolve_vote_gremium(self.session, initial, None),
-            gremium_id=app_type.gremium_id,
+            vote_team_id=await resolve_vote_team(self.session, initial, None),
+            team_id=app_type.team_id,
             amount=amount,
             currency=currency,
             data=clean,
@@ -280,7 +280,7 @@ class CreateOps(ApplicationsServiceBase):
             target_id=str(app.id),
             data={
                 "typeId": str(app.type_id),
-                "gremiumId": str(app.gremium_id) if app.gremium_id else None,
+                "teamId": str(app.team_id) if app.team_id else None,
                 "initialStateId": str(initial.id),
                 "emailConfirmed": confirmed,
                 "attachments": len(set(payload.attachment_ids)),

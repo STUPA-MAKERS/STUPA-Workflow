@@ -421,15 +421,15 @@ def test_consent_request_marks_the_opt_in_scope() -> None:
     assert opt_in["read"] is False
 
 
-def test_consent_request_counts_gremium_permissions_as_held(
+def test_consent_request_counts_team_permissions_as_held(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A gremium chair holds `meetings:write` through the gremium role alone."""
+    """A team chair holds `meetings:write` through the team role alone."""
 
     async def _roles(db: object, sub: str, *a: object) -> list[tuple[str, object]]:
         return [("g1", SimpleNamespace(permissions=["session.manage", "protocol.write"]))]
 
-    monkeypatch.setattr(oauth_router_mod, "active_gremium_roles", _roles)
+    monkeypatch.setattr(oauth_router_mod, "active_team_roles", _roles)
     p = Principal(sub="chair", permissions={"mcp.use", "application.read"})
     client = _build_client(ENABLED, principal=p)
     client.cookies.set(
@@ -1300,13 +1300,13 @@ def test_callback_with_oauth_tx_redirects_to_finish(
     assert resp.headers["location"].endswith("/api/oauth/finish")
 
 
-async def test_me_gremien_helpers_with_rows(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_me_teams_helpers_with_rows(monkeypatch: pytest.MonkeyPatch) -> None:
     """Call the me helpers directly with rows that match.
 
-    ``_gremien_for`` reads the member ids, then the gremium rows. A ``read`` token caps
-    the gremium permission away.
+    ``_teams_for`` reads the member ids, then the team rows. A ``read`` token caps
+    the team permission away.
     """
-    from app.modules.gremien import gremium_roles as gr
+    from app.modules.teams import held_roles as gr
 
     gid = "11111111-1111-1111-1111-111111111111"
 
@@ -1316,29 +1316,29 @@ async def test_me_gremien_helpers_with_rows(monkeypatch: pytest.MonkeyPatch) -> 
     async def _ids_with_perm(db: object, sub: str, perm: str, *a: object) -> set[str]:
         return {gid}
 
-    monkeypatch.setattr(gr, "gremium_member_ids", _member_ids)
-    monkeypatch.setattr(gr, "gremium_ids_with_permission", _ids_with_perm)
+    monkeypatch.setattr(gr, "team_member_ids", _member_ids)
+    monkeypatch.setattr(gr, "team_ids_with_permission", _ids_with_perm)
     patch_held(monkeypatch, _ids_with_perm)  # type: ignore[arg-type]
 
-    gremium_row = SimpleNamespace(id=gid, name="StuPa", slug="stupa")
-    db = fake_session(result(gremium_row))
-    out = await account_mod._gremien_for(db, "u1")
+    team_row = SimpleNamespace(id=gid, name="StuPa", slug="stupa")
+    db = fake_session(result(team_row))
+    out = await account_mod._teams_for(db, "u1")
     assert len(out) == 1
     assert out[0].name == "StuPa"
 
-    out2 = await account_mod._session_manage_gremien(fake_session(), Principal(sub="u1"))
+    out2 = await account_mod._session_manage_teams(fake_session(), Principal(sub="u1"))
     assert out2 == [gid]
     capped = Principal(sub="u1", scope_permissions=frozenset({"application.read"}))
-    assert await account_mod._session_manage_gremien(fake_session(), capped) == []
+    assert await account_mod._session_manage_teams(fake_session(), capped) == []
 
 
-async def test_me_gremium_permissions_scope_capped(monkeypatch: pytest.MonkeyPatch) -> None:
-    """`/auth/me` lists the gremium keys per gremium, capped by the token scope.
+async def test_me_team_permissions_scope_capped(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`/auth/me` lists the team keys per team, capped by the token scope.
 
     The keys come in catalog order without unknown keys. A role without keys keeps
-    the gremium.
+    the team.
     """
-    from app.modules.gremien import gremium_roles as gr
+    from app.modules.teams import held_roles as gr
 
     async def _roles(db: object, sub: str, *a: object) -> list[tuple[str, object]]:
         return [
@@ -1346,46 +1346,46 @@ async def test_me_gremium_permissions_scope_capped(monkeypatch: pytest.MonkeyPat
             ("g2", SimpleNamespace(permissions=None)),
         ]
 
-    monkeypatch.setattr(gr, "active_gremium_roles", _roles)
-    full = await account_mod._gremium_permissions(fake_session(), Principal(sub="u1"))
+    monkeypatch.setattr(gr, "active_team_roles", _roles)
+    full = await account_mod._team_permissions(fake_session(), Principal(sub="u1"))
     assert full == {"g1": ["session.manage", "vote.cast"], "g2": []}
     capped = Principal(sub="u1", scope_permissions=oauth.scope_permissions(["read"]))
-    assert await account_mod._gremium_permissions(fake_session(), capped) == {
+    assert await account_mod._team_permissions(fake_session(), capped) == {
         "g1": [],
         "g2": [],
     }
 
 
-async def test_me_gremien_for_empty(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.modules.gremien import gremium_roles as gr
+async def test_me_teams_for_empty(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.modules.teams import held_roles as gr
 
     async def _empty(db: object, sub: str, *a: object) -> set[str]:
         return set()
 
-    monkeypatch.setattr(gr, "gremium_member_ids", _empty)
-    assert await account_mod._gremien_for(fake_session(), "u1") == []
+    monkeypatch.setattr(gr, "team_member_ids", _empty)
+    assert await account_mod._teams_for(fake_session(), "u1") == []
 
 
 async def test_has_scoped_budget_view_branches(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Show the scoped budget only to a member of a Gremium that roots a budget.
+    """Show the scoped budget only to a member of a Team that roots a budget.
 
-    No member Gremium gives False at once. A member with a budget hit gives True, a
+    No member Team gives False at once. A member with a budget hit gives True, a
     member without a budget root False.
     """
-    from app.modules.gremien import gremium_roles as gr
+    from app.modules.teams import held_roles as gr
 
     gid = "22222222-2222-2222-2222-222222222222"
 
     async def _none(db: object, sub: str, *a: object) -> set[str]:
         return set()
 
-    monkeypatch.setattr(gr, "gremium_member_ids", _none)
+    monkeypatch.setattr(gr, "team_member_ids", _none)
     assert await account_mod._has_scoped_budget_view(fake_session(), "u1") is False
 
     async def _some(db: object, sub: str, *a: object) -> set[str]:
         return {gid}
 
-    monkeypatch.setattr(gr, "gremium_member_ids", _some)
+    monkeypatch.setattr(gr, "team_member_ids", _some)
     db = fake_session()
     db.scalar_results.append("budget-id")
     assert await account_mod._has_scoped_budget_view(db, "u1") is True
@@ -1396,14 +1396,14 @@ async def test_has_scoped_budget_view_branches(monkeypatch: pytest.MonkeyPatch) 
 
 async def test_in_substitute_pool_branches(monkeypatch: pytest.MonkeyPatch) -> None:
     """The flag is true when the pool helper finds at least one team."""
-    from app.modules.gremien import pool
+    from app.modules.teams import substitutes as pool
 
-    found: list[set[str]] = [{"gremium-id"}, set()]
+    found: list[set[str]] = [{"team-id"}, set()]
 
     async def _teams(_db: object, _sub: str) -> set[str]:
         return found.pop(0)
 
-    monkeypatch.setattr(pool, "substitute_gremien_for_sub", _teams)
+    monkeypatch.setattr(pool, "substitute_team_ids_for_sub", _teams)
     assert await account_mod._in_substitute_pool(fake_session(), "u1") is True
     assert await account_mod._in_substitute_pool(fake_session(), "u1") is False
 
@@ -1412,7 +1412,7 @@ def test_me_endpoint_aggregates(monkeypatch: pytest.MonkeyPatch) -> None:
     """Run the whole `/auth/me` route with mocked helpers and check every field."""
     gid = "33333333-3333-3333-3333-333333333333"
 
-    async def _gremien(db: object, sub: str) -> list[object]:
+    async def _teams(db: object, sub: str) -> list[object]:
         return []
 
     async def _manage(db: object, sub: str) -> list[str]:
@@ -1424,8 +1424,8 @@ def test_me_endpoint_aggregates(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _pool(db: object, sub: str) -> bool:
         return True
 
-    monkeypatch.setattr(account_mod, "_gremien_for", _gremien)
-    monkeypatch.setattr(account_mod, "_session_manage_gremien", _manage)
+    monkeypatch.setattr(account_mod, "_teams_for", _teams)
+    monkeypatch.setattr(account_mod, "_session_manage_teams", _manage)
     monkeypatch.setattr(account_mod, "_has_scoped_budget_view", _budget)
     monkeypatch.setattr(account_mod, "_in_substitute_pool", _pool)
 
@@ -1445,7 +1445,7 @@ def test_me_endpoint_aggregates(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     client = TestClient(app)
     body = client.get("/api/auth/me").json()
-    assert body["session_manage_gremien"] == [gid]
+    assert body["session_manage_teams"] == [gid]
     assert body["has_scoped_budget_view"] is True
     assert body["in_substitute_pool"] is True
 

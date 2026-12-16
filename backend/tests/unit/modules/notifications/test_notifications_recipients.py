@@ -130,14 +130,14 @@ def _candidate(
     sub: str = "sub-1",
     email: str = "one@x.de",
     roles: frozenset[str] = frozenset(),
-    committees: frozenset[str] = frozenset(),
+    teams: frozenset[str] = frozenset(),
 ) -> ActionableCandidate:
     return ActionableCandidate(
         principal_id=uuid.uuid4(),
         sub=sub,
         email=email,
         roles=roles,
-        committees=committees,
+        teams=teams,
     )
 
 
@@ -163,13 +163,13 @@ def test_firable_role_gate_pass_and_fail() -> None:
     assert out == [chair]
 
 
-def test_firable_committee_gate_pass_and_fail() -> None:
+def test_firable_team_gate_pass_and_fail() -> None:
     gid = str(uuid.uuid4())
-    member = _candidate(sub="a", email="a@x.de", committees=frozenset({gid}))
+    member = _candidate(sub="a", email="a@x.de", teams=frozenset({gid}))
     outsider = _candidate(sub="b", email="b@x.de")
     out = firable_candidates(
         [member, outsider],
-        _transitions({"isInCommittee": gid}),
+        _transitions({"isInTeam": gid}),
         BASE_CTX,
         created_by=None,
     )
@@ -188,13 +188,13 @@ def test_firable_actor_is_applicant_via_created_by() -> None:
 
 def test_firable_guard_error_counts_as_not_firable() -> None:
     """Fail closed on a guard with two operators (GuardError), without an exception."""
-    broken = {"roleIs": "chair", "isInCommittee": "g"}
+    broken = {"roleIs": "chair", "isInTeam": "g"}
     chair = _candidate(sub="a", email="a@x.de", roles=frozenset({"chair"}))
     assert firable_candidates([chair], _transitions(broken), BASE_CTX, created_by=None) == []
 
 
 def test_firable_guard_error_then_open_transition_still_counts() -> None:
-    broken = {"roleIs": "chair", "isInCommittee": "g"}
+    broken = {"roleIs": "chair", "isInTeam": "g"}
     candidate = _candidate(sub="a", email="a@x.de")
     out = firable_candidates([candidate], _transitions(broken, None), BASE_CTX, created_by=None)
     assert out == [candidate]
@@ -230,10 +230,10 @@ def _held(
     monkeypatch.setattr(holders, "team_ids_of_account", team_ids)
 
 
-async def test_candidates_batch_resolution_roles_and_committees(
+async def test_candidates_batch_resolution_roles_and_teams(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The roles are the held role references, the committees the teams (spec 003523)."""
+    """The roles are the held role references, the teams the teams (spec 003523)."""
     pid1, pid2 = uuid.uuid4(), uuid.uuid4()
     g_member = uuid.uuid4()
     _held(
@@ -255,9 +255,9 @@ async def test_candidates_batch_resolution_roles_and_committees(
     by_sub = {c.sub: c for c in out}
     assert by_sub["s1"].email == "one@x.de"
     assert by_sub["s1"].roles == frozenset({"chair", "mapped-role"})
-    assert by_sub["s1"].committees == frozenset({str(g_member)})
+    assert by_sub["s1"].teams == frozenset({str(g_member)})
     assert by_sub["s2"].roles == frozenset({"admin"})
-    assert by_sub["s2"].committees == frozenset()
+    assert by_sub["s2"].teams == frozenset()
 
 
 async def test_candidates_empty_seed_returns_early() -> None:
@@ -285,7 +285,7 @@ def _app_ns(**over: Any) -> SimpleNamespace:
         "id": uuid.uuid4(),
         "current_state_id": uuid.uuid4(),
         "flow_version_id": uuid.uuid4(),
-        "gremium_id": None,
+        "team_id": None,
         "created_by": None,
         "data": {},
         "amount": None,
@@ -300,8 +300,8 @@ def _app_ns(**over: Any) -> SimpleNamespace:
 async def test_actionable_vote_state_mails_open_vote_casters(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A vote state mails the casters of an open vote, not the whole Gremium."""
-    app = _app_ns(vote_gremium_id=uuid.uuid4())
+    """A vote state mails the casters of an open vote, not the whole Team."""
+    app = _app_ns(vote_team_id=uuid.uuid4())
     seen: list[Any] = []
 
     async def fake_casters(_s: Any, a: Any, _now: Any) -> list[str]:
@@ -318,8 +318,8 @@ async def test_actionable_vote_state_mails_open_vote_casters(
     assert seen == [app]
 
 
-async def test_resolver_vote_and_budget_gremium(monkeypatch: pytest.MonkeyPatch) -> None:
-    """`voteGremium` reads the snapshot; `budgetGremium` the cost center's Gremium."""
+async def test_resolver_vote_and_budget_team(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`voteTeam` reads the snapshot; `budgetTeam` the cost center's Team."""
     gid, budget = uuid.uuid4(), uuid.uuid4()
 
     async def _eff(_s: object, budget_id: object) -> object:
@@ -328,7 +328,7 @@ async def test_resolver_vote_and_budget_gremium(monkeypatch: pytest.MonkeyPatch)
     async def _members(_s: object, team_id: object) -> object:
         return select(literal(team_id))
 
-    monkeypatch.setattr(mail_data_mod, "effective_decision_gremium", _eff)
+    monkeypatch.setattr(mail_data_mod, "effective_decision_team", _eff)
     monkeypatch.setattr(holders, "counted_member_ids_stmt", _members)
     resolver = RecipientResolver(
         cast(
@@ -338,15 +338,15 @@ async def test_resolver_vote_and_budget_gremium(monkeypatch: pytest.MonkeyPatch)
         mail_data_mod.application_specs,
     )
     app_id = uuid.uuid4()
-    assert await resolver.resolve([{"kind": "voteGremium"}], application_id=app_id) == ["a@x.de"]
-    assert await resolver.resolve([{"kind": "budgetGremium"}], application_id=app_id) == ["b@x.de"]
+    assert await resolver.resolve([{"kind": "voteTeam"}], application_id=app_id) == ["a@x.de"]
+    assert await resolver.resolve([{"kind": "budgetTeam"}], application_id=app_id) == ["b@x.de"]
     assert (
         await resolver.resolve(
-            [{"kind": "voteGremium"}, {"kind": "budgetGremium"}], application_id=app_id
+            [{"kind": "voteTeam"}, {"kind": "budgetTeam"}], application_id=app_id
         )
         == []
     )
-    assert await resolver.resolve([{"kind": "voteGremium"}]) == []
+    assert await resolver.resolve([{"kind": "voteTeam"}]) == []
 
 
 async def test_actionable_missing_application_empty() -> None:
@@ -397,7 +397,7 @@ async def test_actionable_dedups(
     monkeypatch.setattr(actionable_mod, "_candidates_with_transition_permission", fake_candidates)
 
     gid = uuid.uuid4()
-    app = _app_ns(gremium_id=gid)
+    app = _app_ns(team_id=gid)
     session = FakeSession(scalar=[app], scalars=[[SimpleNamespace(guard=None)]])
     out = await actionable_principal_emails(
         cast(AsyncSession, session), application_id=app.id, state=None

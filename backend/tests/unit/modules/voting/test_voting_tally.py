@@ -297,7 +297,7 @@ def test_the_basis_ballots_ignores_the_present_count() -> None:
 
 @pytest.mark.parametrize(("present", "met"), [(2, False), (3, True)])
 def test_least_number_of_present_persons(present: int, met: bool) -> None:
-    """40 % of five is two, and the Gremium still needs three present (spec 000901)."""
+    """40 % of five is two, and the Team still needs three present (spec 000901)."""
     out = result(_present_config(min_present=3), {YES: 2, NO: 0}, 5, present=present)
     assert out.quorum_met is met
 

@@ -43,7 +43,7 @@ class DelegationMailInfo:
     email: str | None
     meeting_title: str
     meeting_date: str | None
-    gremium_name: str | None
+    team_name: str | None
     delegator_name: str | None
     voting: bool
     meeting_id: uuid.UUID | None = None
@@ -87,7 +87,7 @@ async def meeting_delegation_mail_info(
                     ),
                 )
                 .join(Meeting, Meeting.id == MeetingDelegation.meeting_id)
-                .outerjoin(Team, Team.id == MeetingDelegation.gremium_id)
+                .outerjoin(Team, Team.id == MeetingDelegation.team_id)
                 .outerjoin(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
                 .outerjoin(
                     delegator,
@@ -101,13 +101,13 @@ async def meeting_delegation_mail_info(
         return None
     if row is None:
         return None
-    email, title, date, gremium_name, d_name, d_email, voting, meeting_id = row
+    email, title, date, team_name, d_name, d_email, voting, meeting_id = row
     return DelegationMailInfo(
         delegation_id=delegation_id,
         email=email,
         meeting_title=title,
         meeting_date=date.strftime("%d.%m.%Y") if date else None,
-        gremium_name=gremium_name,
+        team_name=team_name,
         delegator_name=d_name or d_email,
         voting=bool(voting),
         meeting_id=meeting_id,
@@ -163,7 +163,7 @@ class DelegationMailer:
                 context={
                     "meetingTitle": info.meeting_title,
                     "meetingDate": info.meeting_date or "",
-                    "gremiumName": info.gremium_name or "",
+                    "teamName": info.team_name or "",
                     "delegatorName": info.delegator_name or "",
                     "voting": info.voting,
                 },

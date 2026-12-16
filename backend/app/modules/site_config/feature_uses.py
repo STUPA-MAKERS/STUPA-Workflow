@@ -13,7 +13,7 @@ from typing import Any, Literal
 
 from app.modules.site_config.features import Feature
 from app.shared.config_schemas import FlowGraph, StateDef, TransitionDef
-from app.shared.guards import GREMIUM_SOURCE_BUDGET
+from app.shared.guards import TEAM_SOURCE_BUDGET
 
 UseKind = Literal["state", "transition", "type"]
 
@@ -38,7 +38,7 @@ def _label(labels: Mapping[str, Any] | None, fallback: str) -> str:
 
 
 def _state_uses(state: StateDef) -> tuple[FeatureUse, ...]:
-    """A vote state starts a vote; its Gremium can come from the Kostenstelle."""
+    """A vote state starts a vote; its Team can come from the Kostenstelle."""
     name = _label(state.label, state.key)
     return (
         ()
@@ -47,7 +47,7 @@ def _state_uses(state: StateDef) -> tuple[FeatureUse, ...]:
             FeatureUse(Feature.VOTING, "state", name),
             *(
                 (FeatureUse(Feature.BUDGET, "state", name),)
-                if state.config.get("gremiumSource") == GREMIUM_SOURCE_BUDGET
+                if state.config.get("teamsource") == TEAM_SOURCE_BUDGET
                 else ()
             ),
         )

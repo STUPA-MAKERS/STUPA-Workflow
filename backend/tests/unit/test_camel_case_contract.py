@@ -27,8 +27,8 @@ from app.main import app
 _ALLOWED: frozenset[str] = frozenset(
     {
         "display_name",
-        "session_manage_gremien",
-        "gremium_permissions",
+        "session_manage_teams",
+        "team_permissions",
         "has_scoped_budget_view",
         "in_substitute_pool",
         "has_reported_tickets",

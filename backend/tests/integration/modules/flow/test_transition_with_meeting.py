@@ -1,7 +1,7 @@
 """A manual transition picks the meeting for its agenda item (real Postgres).
 
 `GET /applications/{id}/transitions` flags the transitions with `addToNextSession`
-into a vote state (`addsToAgenda`, `agendaGremiumId`). `fire(..., meeting_id=...)`
+into a vote state (`addsToAgenda`, `agendaTeamId`). `fire(..., meeting_id=...)`
 checks the meeting before the state change and adds the agenda item in the same
 transaction. A refused meeting gives 422, a failed guard gives 409, and in both cases
 nothing changes: no state change, no status event, no agenda item.
@@ -83,14 +83,14 @@ async def test_transitions_flag_the_agenda_action(session: AsyncSession) -> None
     app = await make_application(session, flow)
     out = {t.id: t for t in await FlowService(session).available_transitions(app.id, admin())}
     assert out[flow.to_vote.id].adds_to_agenda is True
-    assert out[flow.to_vote.id].agenda_gremium_id == flow.gremium.id
+    assert out[flow.to_vote.id].agenda_team_id == flow.team.id
     assert out[flow.plain.id].adds_to_agenda is False
-    assert out[flow.plain.id].agenda_gremium_id is None
+    assert out[flow.plain.id].agenda_team_id is None
     assert out[flow.to_done.id].adds_to_agenda is False
-    assert out[flow.to_done.id].agenda_gremium_id is None
+    assert out[flow.to_done.id].agenda_team_id is None
     body = out[flow.to_vote.id].model_dump(by_alias=True)
     assert body["addsToAgenda"] is True
-    assert body["agendaGremiumId"] == flow.gremium.id
+    assert body["agendaTeamId"] == flow.team.id
 
 
 async def test_fire_with_meeting_adds_the_item_atomically(session: AsyncSession) -> None:
@@ -98,8 +98,8 @@ async def test_fire_with_meeting_adds_the_item_atomically(session: AsyncSession)
     flow = await seed_agenda_flow(session)
     app = await make_application(session, flow)
     today = date.today()
-    nxt = await make_meeting(session, flow.gremium, day=today + timedelta(days=1))
-    chosen = await make_meeting(session, flow.gremium, day=today + timedelta(days=14))
+    nxt = await make_meeting(session, flow.team, day=today + timedelta(days=1))
+    chosen = await make_meeting(session, flow.team, day=today + timedelta(days=14))
     rec = _Recorder()
 
     result = await FlowService(session, rec).fire(
@@ -136,7 +136,7 @@ async def test_fire_without_meeting_keeps_the_post_commit_action(
 
 @pytest.mark.parametrize(
     "case",
-    ["live", "closed", "other_gremium", "unknown", "no_action", "normal_target", "hidden"],
+    ["live", "closed", "other_team", "unknown", "no_action", "normal_target", "hidden"],
 )
 async def test_fire_with_unfit_meeting_is_422(session: AsyncSession, case: str) -> None:
     """Answer 422 for a meeting that the principal cannot see (no admin, no membership)."""
@@ -147,13 +147,13 @@ async def test_fire_with_unfit_meeting_is_422(session: AsyncSession, case: str) 
     transition = flow.to_vote
     principal: Principal = admin()
     if case in ("live", "closed"):
-        meeting_id = (await make_meeting(session, flow.gremium, day=day, status=case)).id
-    elif case == "other_gremium":
-        meeting_id = (await make_meeting(session, flow.other_gremium, day=day)).id
+        meeting_id = (await make_meeting(session, flow.team, day=day, status=case)).id
+    elif case == "other_team":
+        meeting_id = (await make_meeting(session, flow.other_team, day=day)).id
     elif case == "unknown":
         meeting_id = uuid.uuid4()
     else:
-        meeting_id = (await make_meeting(session, flow.gremium, day=day)).id
+        meeting_id = (await make_meeting(session, flow.team, day=day)).id
         if case == "no_action":
             transition = flow.plain
         elif case == "normal_target":
@@ -172,7 +172,7 @@ async def test_guard_failure_leaves_no_item(session: AsyncSession) -> None:
     flow = await seed_agenda_flow(session)
     app = await make_application(session, flow)
     app_id, review_id = app.id, flow.states["review"].id
-    meeting = await make_meeting(session, flow.gremium, day=date.today())
+    meeting = await make_meeting(session, flow.team, day=date.today())
     row = await session.get(Transition, flow.to_vote.id)
     assert row is not None
     row.guard = {"roleIs": "nobody"}
@@ -186,7 +186,7 @@ async def test_guard_failure_leaves_no_item(session: AsyncSession) -> None:
 async def test_refused_agenda_insert_rolls_back_the_state_change(
     session: AsyncSession,
 ) -> None:
-    """The meeting fits the action, but the vote state belongs to another Gremium.
+    """The meeting fits the action, but the vote state belongs to another Team.
 
     The agenda insert then refuses the application after the state change. The engine
     rolls the whole transaction back and answers 422.
@@ -195,10 +195,10 @@ async def test_refused_agenda_insert_rolls_back_the_state_change(
     app = await make_application(session, flow)
     app_id, review_id = app.id, flow.states["review"].id
     to_vote_id = flow.to_vote.id
-    meeting = await make_meeting(session, flow.gremium, day=date.today())
+    meeting = await make_meeting(session, flow.team, day=date.today())
     voting = await session.get(State, flow.states["voting"].id)
     assert voting is not None
-    voting.config = {"gremiumId": str(flow.other_gremium.id)}
+    voting.config = {"teamId": str(flow.other_team.id)}
     await session.commit()
 
     with pytest.raises(ValidationProblem):

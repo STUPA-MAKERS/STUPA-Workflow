@@ -36,7 +36,7 @@ class ApplicationTypeListItem(FrozenCamelModel, frozen=True):
     """One application type in the list.
 
     `key` is public, because the apply URL names the type by its key (spec 001172).
-    `gremiumId` is admin-only and stays `null` without the permission.
+    `teamId` is admin-only and stays `null` without the permission.
 
     `active` means that the type accepts a submission, because an active form version
     exists.
@@ -48,7 +48,7 @@ class ApplicationTypeListItem(FrozenCamelModel, frozen=True):
     active: bool
     active_form_version_id: UUID | None = Field(default=None, alias="activeFormVersionId")
     key: str
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
+    team_id: UUID | None = Field(default=None, alias="teamId")
     #: The group in step 1 of the apply wizard (spec 001181); `null` = "Weitere Anträge".
     group_id: UUID | None = Field(default=None, alias="groupId")
     #: The audience of the type holds the caller (spec 003451). Only a holder of a

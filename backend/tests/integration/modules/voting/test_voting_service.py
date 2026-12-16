@@ -43,7 +43,12 @@ from app.shared.errors import (
     ValidationProblem,
 )
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_meeting_team, add_membership, gremium_role, principal_of
+from tests._support.teams_db import (
+    add_meeting_team,
+    add_membership,
+    meeting_team_role,
+    principal_of,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -77,10 +82,10 @@ async def _seed(session: AsyncSession) -> tuple[Application, dict[str, State]]:
     rejected, which is fail-closed. The application is confirmed, because an unconfirmed
     one rests in the flow.
     """
-    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
-        gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
+        team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
     )
     session.add(app_type)
     await session.commit()
@@ -171,10 +176,10 @@ async def _make_vote(
     eligible_count: int | None = None,
     **cfg: object,
 ) -> Vote:
-    """Create a vote for the gremium of the application as its eligible group."""
+    """Create a vote for the team of the application as its eligible group."""
     vote = Vote(
         application_id=app.id,
-        eligible_group=str(app.gremium_id),
+        eligible_group=str(app.team_id),
         config=_config(**cfg),
         eligible_count=eligible_count,
         status="draft",
@@ -185,7 +190,7 @@ async def _make_vote(
 
 
 def _voter(sub: str, vote: Vote) -> Principal:
-    """A voter with the gremium `vote.cast` in the gremium of ``vote``."""
+    """A voter with the team `vote.cast` in the team of ``vote``."""
     return Principal(sub=sub, groups={vote_group_key(vote.eligible_group)})
 
 
@@ -209,7 +214,7 @@ async def test_double_vote_conflict_409(session: AsyncSession) -> None:
 
 
 async def test_not_in_group_forbidden(session: AsyncSession) -> None:
-    """A raw OIDC claim and the gremium key of another gremium both miss the roster."""
+    """A raw OIDC claim and the team key of another team both miss the roster."""
     app, _ = await _seed(session)
     vote = await _make_vote(session, app)
     svc = VotingService(session)
@@ -261,7 +266,7 @@ async def test_percent_quorum_denominator_is_roster_not_voters(
 ) -> None:
     """The percent quorum divides by the roster, not by the voters.
 
-    The Gremium holds 20 members with a voting right, independent of who logs in or
+    The Team holds 20 members with a voting right, independent of who logs in or
     votes. The open counts them again (spec 000939), so the count of the
     create does not matter. 5 votes give 5/20 = 25%, below 50%, so the quorum is missed.
     A denominator of the voters alone would give 5/5 = 100% and fail open. A missed
@@ -269,9 +274,9 @@ async def test_percent_quorum_denominator_is_roster_not_voters(
     to collect more votes or to cancel the vote.
     """
     app, _ = await _seed(session)
-    assert app.gremium_id is not None
+    assert app.team_id is not None
     for _n in range(20):
-        await _add_member(session, app.gremium_id, ["vote.cast"])
+        await _add_member(session, app.team_id, ["vote.cast"])
     vote = await _make_vote(session, app, eligible_count=3, quorum={"type": "percent", "value": 50})
     svc = VotingService(session)
     await svc.open(vote.id, now=NOW)
@@ -364,18 +369,16 @@ async def test_concurrent_cast_same_voter_exactly_one_wins(
         assert count == 1
 
 
-async def _gremium_member_with_vote_manage(
-    session: AsyncSession, gremium_id: uuid.UUID
-) -> Principal:
-    """Build a principal that holds `vote.manage` through a Gremium role, not globally.
+async def _team_member_with_vote_manage(session: AsyncSession, team_id: uuid.UUID) -> Principal:
+    """Build a principal that holds `vote.manage` through a Team role, not globally.
 
-    The principal has no groups and no global permission. The Gremium role alone grants
+    The principal has no groups and no global permission. The Team role alone grants
     the right.
     """
     row = PrincipalRow(sub=f"gm-{uuid.uuid4()}", display_name="GM", email="gm@x.de")
     session.add(row)
     await session.flush()
-    role = await gremium_role(session, gremium_id, f"r-{uuid.uuid4()}", ["vote.manage"])
+    role = await meeting_team_role(session, team_id, f"r-{uuid.uuid4()}", ["vote.manage"])
     await session.flush()
     await add_membership(session, row.id, role)
     await session.commit()
@@ -385,7 +388,7 @@ async def _gremium_member_with_vote_manage(
 async def test_assert_can_manage_admin_and_root_vote_manage_pass(
     session: AsyncSession,
 ) -> None:
-    """An admin passes for any Gremium.
+    """An admin passes for any Team.
 
     `vote.manage` in a role of the root team acts in each team (spec 003575); `vote.cast`
     there manages nothing.
@@ -403,28 +406,28 @@ async def test_assert_can_manage_admin_and_root_vote_manage_pass(
         await svc.assert_can_manage(vote_row, Principal(sub="c", permissions={"vote.cast"}))
 
 
-async def test_assert_can_manage_per_gremium_role(session: AsyncSession) -> None:
-    """Let a per-Gremium `vote.manage` holder manage a vote of the own Gremium.
+async def test_assert_can_manage_per_team_role(session: AsyncSession) -> None:
+    """Let a per-Team `vote.manage` holder manage a vote of the own Team.
 
-    The holder still may not manage a vote of another Gremium.
+    The holder still may not manage a vote of another Team.
 
-    The `eligible_group` of the vote holds the Gremium UUID as text. The same holder may
+    The `eligible_group` of the vote holds the Team UUID as text. The same holder may
     not manage a vote of another Team, so cross-tenant access is fail-closed.
     """
     app, _ = await _seed(session)
     type_row = await session.get(ApplicationType, app.type_id)
-    assert type_row is not None and type_row.gremium_id is not None
-    gremium_id = type_row.gremium_id
+    assert type_row is not None and type_row.team_id is not None
+    team_id = type_row.team_id
     vote = Vote(
         application_id=app.id,
-        eligible_group=str(gremium_id),
+        eligible_group=str(team_id),
         config=_config(),
         status="draft",
     )
     session.add(vote)
     await session.commit()
 
-    holder = await _gremium_member_with_vote_manage(session, gremium_id)
+    holder = await _team_member_with_vote_manage(session, team_id)
     vote_row = await session.get(Vote, vote.id)
     assert vote_row is not None
     await VotingService(session).assert_can_manage(vote_row, holder)
@@ -460,11 +463,11 @@ async def test_close_then_get_reports_result(session: AsyncSession) -> None:
     assert out.tally.counts["yes"] == 1
 
 
-async def _add_member(session: AsyncSession, gremium_id: uuid.UUID, permissions: list[str]) -> None:
+async def _add_member(session: AsyncSession, team_id: uuid.UUID, permissions: list[str]) -> None:
     row = PrincipalRow(sub=f"m-{uuid.uuid4()}", display_name="M", email="m@x.de")
     session.add(row)
     await session.flush()
-    role = await gremium_role(session, gremium_id, f"r-{uuid.uuid4()}", permissions)
+    role = await meeting_team_role(session, team_id, f"r-{uuid.uuid4()}", permissions)
     await session.flush()
     await add_membership(session, row.id, role)
     await session.commit()
@@ -473,12 +476,12 @@ async def _add_member(session: AsyncSession, gremium_id: uuid.UUID, permissions:
 async def test_create_hides_an_unconfirmed_application(session: AsyncSession) -> None:
     """An unconfirmed guest application rests in the flow: a vote on it gives 404."""
     app, _ = await _seed(session)
-    assert app.gremium_id is not None
-    gremium_id = app.gremium_id
+    assert app.team_id is not None
+    team_id = app.team_id
     app.email_confirmed_at = None
     await session.commit()
     body = VoteCreate.model_validate(
-        {"config": _config(secret=True), "eligibleGroup": str(gremium_id)}
+        {"config": _config(secret=True), "eligibleGroup": str(team_id)}
     )
     with pytest.raises(NotFoundError):
         await VotingService(session).create(app.id, body, Principal(sub="m"))
@@ -489,25 +492,25 @@ async def test_create_hides_an_unconfirmed_application(session: AsyncSession) ->
     ) == 0
 
 
-async def test_create_counts_the_roster_and_binds_the_gremium(
+async def test_create_counts_the_roster_and_binds_the_team(
     session: AsyncSession,
 ) -> None:
-    """The eligible count and the gremium check against the real schema.
+    """The eligible count and the team check against the real schema.
 
     The server stores the number of members with `vote.cast` as `eligible_count`. A
-    vote of another gremium than the one of the application gives 422.
+    vote of another team than the one of the application gives 422.
     """
     app, _ = await _seed(session)
-    assert app.gremium_id is not None
-    gremium_id = app.gremium_id
-    await _add_member(session, gremium_id, ["vote.cast"])
-    await _add_member(session, gremium_id, ["vote.cast", "session.manage"])
-    await _add_member(session, gremium_id, ["protocol.write"])
+    assert app.team_id is not None
+    team_id = app.team_id
+    await _add_member(session, team_id, ["vote.cast"])
+    await _add_member(session, team_id, ["vote.cast", "session.manage"])
+    await _add_member(session, team_id, ["protocol.write"])
     svc = VotingService(session)
     body = VoteCreate.model_validate(
         {
             "config": _config(secret=True, quorum={"type": "percent", "value": 50}),
-            "eligibleGroup": str(gremium_id),
+            "eligibleGroup": str(team_id),
         }
     )
     manager = Principal(sub="m")
@@ -515,7 +518,7 @@ async def test_create_counts_the_roster_and_binds_the_gremium(
     stored = await session.get(Vote, out.id)
     assert stored is not None
     assert stored.eligible_count == 2
-    assert stored.eligible_group == str(gremium_id)
+    assert stored.eligible_group == str(team_id)
 
     other = await add_meeting_team(session, name="Other", slug=f"o-{uuid.uuid4()}")
     await session.commit()

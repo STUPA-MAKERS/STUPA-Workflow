@@ -4,7 +4,7 @@
 application, by the rule of the task list (``ListingOps.list_tasks``): the person can
 read the application and either fire a ``requires_action`` transition (the guard
 passes) or still cast a ballot in an open vote. Admins are not included
-unconditionally. A member of a Gremium who can only read the application gets no mail.
+unconditionally. A member of a Team who can only read the application gets no mail.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ class ActionableCandidate:
     sub: str
     email: str
     roles: frozenset[str]
-    committees: frozenset[str]
+    teams: frozenset[str]
 
 
 async def _candidates_with_transition_permission(
@@ -45,7 +45,7 @@ async def _candidates_with_transition_permission(
     """Collect the candidates that may fire transitions, with resolved actor facts.
 
     The roles are the references of the held roles of the holder query (spec 003523),
-    the committees the teams of which the candidate is a member.
+    the teams the teams of which the candidate is a member.
     """
     rows = (
         await session.execute(principal_rows_with_permission_stmt("application.transition"))
@@ -62,14 +62,14 @@ async def _candidates_with_transition_permission(
     membership_rows = [
         (pid, str(team)) for pid in ids for team in await holders.team_ids_of_account(session, pid)
     ]
-    committees = _grouped(membership_rows)
+    teams = _grouped(membership_rows)
     return [
         ActionableCandidate(
             principal_id=pid,
             sub=sub,
             email=email,
             roles=refs.get(pid, frozenset()),
-            committees=committees.get(pid, frozenset()),
+            teams=teams.get(pid, frozenset()),
         )
         for pid, sub, email, _groups in seeds
     ]
@@ -103,7 +103,7 @@ def firable_candidates(
         ctx = with_actor(
             base_ctx,
             roles=candidate.roles,
-            committees=candidate.committees,
+            teams=candidate.teams,
             is_applicant=created_by is not None and created_by == candidate.sub,
         )
         return any(_fires(transition, ctx) for transition in transitions)
@@ -130,7 +130,7 @@ async def actionable_principal_emails(
     The rule is the one of the task list (``ListingOps.list_tasks``), so a mail goes
     only to a person who has the application as a task:
 
-    * A ``vote`` state: the members of the voting Gremium that an open vote of the
+    * A ``vote`` state: the members of the voting Team that an open vote of the
       application still takes a ballot from (``VotingService.can_still_cast``). The
       state alone is no task. While no vote is open, for example before the meeting
       opens it, nobody gets mail.
@@ -224,7 +224,7 @@ async def _readers(
 async def _open_vote_casters(session: AsyncSession, app: Application, now: datetime) -> list[str]:
     """Return the members that an open vote of the application still takes a ballot from.
 
-    The candidates are the current members of the voting Gremium. The rule is the gate of
+    The candidates are the current members of the voting Team. The rule is the gate of
     the cast route (``VotingService.can_still_cast``), as in the task list.
     """
     from app.modules.voting.models import Vote
@@ -235,9 +235,9 @@ async def _open_vote_casters(session: AsyncSession, app: Application, now: datet
             select(Vote).where(Vote.application_id == app.id, Vote.status == "open")
         )
     ).all()
-    if not votes or app.vote_gremium_id is None:
+    if not votes or app.vote_team_id is None:
         return []
-    member_ids = (await session.scalars(holders.member_ids_stmt([app.vote_gremium_id]))).all()
+    member_ids = (await session.scalars(holders.member_ids_stmt([app.vote_team_id]))).all()
     voting = VotingService(session)
 
     async def casts_any(principal: AuthPrincipal) -> bool:

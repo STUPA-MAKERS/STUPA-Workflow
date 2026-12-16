@@ -25,7 +25,6 @@ from app.modules.budget.plan_schemas import AssignablePlansOut
 from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.flow.dispatch import ActionDispatcher
 from app.modules.flow.router import get_action_dispatcher
-from app.modules.gremien.gremium_roles import gremium_reader_ids
 from app.modules.livevote.broker import InMemoryBroker, MeetingBroker
 from app.modules.livevote.connection import (
     WS_FORBIDDEN,
@@ -53,11 +52,11 @@ from app.modules.livevote.schemas import (
     LateExcuseBody,
     MeetingCreate,
     MeetingDefaultsOut,
-    MeetingGremiumOut,
     MeetingGuestOut,
     MeetingOut,
     MeetingPage,
     MeetingPatch,
+    MeetingTeamOut,
     MeetingVoteBody,
     MeetingVoteOpenBody,
     ProtokollantHandoverBody,
@@ -83,6 +82,7 @@ from app.modules.meetings.schemas import (
     AttendanceOut,
     MeetingMemberOut,
 )
+from app.modules.teams.held_roles import team_member_ids
 from app.modules.todos.live import publish_pings, todo_broker
 from app.modules.todos.service import TodoService
 from app.modules.voting.service import VotingService
@@ -242,9 +242,9 @@ async def create_meeting(
 ) -> MeetingOut:
     """Create a meeting in status ``planned``.
 
-    The caller must hold the gremium permission ``session.manage`` in the Gremium of
+    The caller must hold the team permission ``session.manage`` in the Team of
     the meeting, the global ``agenda.write`` or the admin role. The service raises
-    403 otherwise. The members of the Gremium receive a meeting mail.
+    403 otherwise. The members of the Team receive a meeting mail.
     """
     meeting = await service.create(payload, principal)
     pool = getattr(request.app.state, "arq_pool", None)
@@ -253,49 +253,49 @@ async def create_meeting(
 
 
 @router.get(
-    "/committees/{gremium_id}/meeting-members",
+    "/teams/{team_id}/meeting-members",
     response_model=list[MeetingMemberOut],
     responses=_errors(401, 403, 404),
 )
 async def list_meeting_members(
-    gremium_id: UUID,
+    team_id: UUID,
     attendance: AttendanceDep,
     service: ServiceDep,
     principal: ReaderDep,
 ) -> list[MeetingMemberOut]:
-    """List the current Gremium members as protokollant candidates.
+    """List the current Team members as protokollant candidates.
 
-    The caller must be able to create a meeting of the Gremium (``session.manage``,
+    The caller must be able to create a meeting of the Team (``session.manage``,
     ``agenda.write`` or admin). The list fills the protokollant picker in the create
     dialog before a roster exists. ``canKeepProtocol`` marks the members with
     ``protocol.write``: only they can be the protokollant.
     """
-    if not await service.can_edit_settings(gremium_id, principal):
-        raise ForbiddenError("not allowed to manage meetings for this committee")
-    return await attendance.members(gremium_id)
+    if not await service.can_edit_settings(team_id, principal):
+        raise ForbiddenError("not allowed to manage meetings for this team")
+    return await attendance.members(team_id)
 
 
 @router.get(
-    "/committees/{gremium_id}/meeting-defaults",
+    "/teams/{team_id}/meeting-defaults",
     response_model=MeetingDefaultsOut,
     responses=_errors(401, 403, 404),
 )
 async def get_meeting_defaults(
-    gremium_id: UUID, service: ServiceDep, principal: ReaderDep
+    team_id: UUID, service: ServiceDep, principal: ReaderDep
 ) -> MeetingDefaultsOut:
-    """What a new meeting of the gremium allows.
+    """What a new meeting of the team allows.
 
-    Guests vote only where the Gremium allows it and, while ``guestsWatchWithQuorum`` is
+    Guests vote only where the Team allows it and, while ``guestsWatchWithQuorum`` is
     on, has no quorum (spec 000905); the create dialog
     reads it before the meeting exists. The caller must be able to create a meeting of the
-    gremium (``session.manage``, ``agenda.write`` or admin).
+    team (``session.manage``, ``agenda.write`` or admin).
     """
-    if not await service.can_edit_settings(gremium_id, principal):
-        raise ForbiddenError("not allowed to manage meetings for this committee")
-    quorum = await service.gremium_quorum_percent(gremium_id)
+    if not await service.can_edit_settings(team_id, principal):
+        raise ForbiddenError("not allowed to manage meetings for this team")
+    quorum = await service.team_quorum_percent(team_id)
     periods = await load_meeting_settings(service.session)
     return MeetingDefaultsOut(
-        guestsVoteAllowed=await service.guests_vote_allowed(gremium_id),
+        guestsVoteAllowed=await service.guests_vote_allowed(team_id),
         quorumPercent=quorum,
         inviteDaysOrdinary=periods.invite_days_ordinary,
         inviteDaysExtraordinary=periods.invite_days_extraordinary,
@@ -306,11 +306,11 @@ async def get_meeting_defaults(
 async def list_meetings(
     service: ServiceDep,
     principal: ReaderDep,
-    gremium_id: Annotated[UUID | None, Query(alias="gremiumId")] = None,
+    team_id: Annotated[UUID | None, Query(alias="teamId")] = None,
     date_from: Annotated[date | None, Query(alias="dateFrom")] = None,
     date_to: Annotated[date | None, Query(alias="dateTo")] = None,
 ) -> list[MeetingOut]:
-    """List the meetings, newest first, with an optional Gremium filter.
+    """List the meetings, newest first, with an optional Team filter.
 
     ``dateFrom`` and ``dateTo`` (``YYYY-MM-DD``, both included) limit the list to
     the meetings with a planned date in this range. The calendar view of the
@@ -323,7 +323,7 @@ async def list_meetings(
             code="invalid_date_range",
             errors=[{"field": "dateFrom", "msg": "must not be after dateTo"}],
         )
-    return await service.list(principal, gremium_id, date_from=date_from, date_to=date_to)
+    return await service.list(principal, team_id, date_from=date_from, date_to=date_to)
 
 
 @router.get("/meetings/timeline", response_model=MeetingPage, responses=_errors(400, 401, 403))
@@ -333,7 +333,7 @@ async def list_meetings_timeline(
     direction: Annotated[Literal["past", "upcoming"], Query()] = "upcoming",
     cursor: Annotated[str | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
-    gremium_id: Annotated[UUID | None, Query(alias="gremiumId")] = None,
+    team_id: Annotated[UUID | None, Query(alias="teamId")] = None,
     q: Annotated[str | None, Query()] = None,
 ) -> MeetingPage:
     """Keyset-paginated meeting timeline around *now*.
@@ -349,27 +349,27 @@ async def list_meetings_timeline(
         direction=direction,
         cursor=cursor,
         limit=limit,
-        gremium_id=gremium_id,
+        team_id=team_id,
         q=q,
     )
 
 
 @router.get(
-    "/meetings/committees",
-    response_model=list[MeetingGremiumOut],
+    "/meetings/teams",
+    response_model=list[MeetingTeamOut],
     responses=_errors(401, 403),
 )
-async def list_meeting_filter_gremien(
+async def list_meeting_filter_teams(
     service: ServiceDep,
     principal: ReaderDep,
-) -> list[MeetingGremiumOut]:
-    """Gremien for the meeting-overview filter.
+) -> list[MeetingTeamOut]:
+    """Teams for the meeting-overview filter.
 
-    The result holds the Gremien where the principal has at least one readable
-    meeting. It is not the list of Gremien the principal belongs to. This route
-    must precede ``/meetings/{meeting_id}``, or the UUID path captures ``gremien``.
+    The result holds the Teams where the principal has at least one readable
+    meeting. It is not the list of Teams the principal belongs to. This route
+    must precede ``/meetings/{meeting_id}``, or the UUID path captures ``teams``.
     """
-    return await service.list_filter_gremien(principal)
+    return await service.list_filter_teams(principal)
 
 
 @router.get(
@@ -432,7 +432,7 @@ async def patch_meeting(
     The service applies RBAC per field. Status and active application need
     ``canWrite`` (protokollant or manager). Date, time and protokollant need
     ``canManage`` (meeting manager). A new protokollant needs ``protocol.write`` in
-    the Gremium (422). While the meeting is live, a new protokollant is a
+    the Team (422). While the meeting is live, a new protokollant is a
     handover ``now``. On the start transition (planned to live) the
     router creates the protocol, and that step is idempotent. The protocol is
     created only here, never by hand. The service has already checked that a
@@ -543,7 +543,7 @@ async def set_own_attendance(
     service: ServiceDep,
     principal: ReaderDep,
 ) -> list[AttendanceOut]:
-    """Report the attendance of the caller (Gremium members only).
+    """Report the attendance of the caller (Team members only).
 
     The status is `present` or `excused`, else 422. A `note` (the reason) is
     allowed only with `excused`. The meeting must be `planned` or `live`, else
@@ -585,7 +585,7 @@ async def excuse_own_absence(
     ``meeting_not_closed``, a caller without an ``absent`` record 409 ``not_absent``.
     The change writes ``attendance_set`` with ``late: true``, never with the reason.
     The excuse applies at once. The mail ``late_excuse`` tells the persons with
-    ``session.manage`` in the Gremium of it, with the reason.
+    ``session.manage`` in the Team of it, with the reason.
     """
     await service.assert_can_read(meeting_id, principal)
     can_write = await service.can_write_meeting(meeting_id, principal)
@@ -693,11 +693,11 @@ async def open_meeting_vote(
     person who keeps the minutes runs the room. An application
     agenda item allows exactly one vote, because that vote fires the pass or fail
     branch on close. An agenda item of a Haushaltsplan allows exactly one vote too: a
-    motion of the members, with the quorum of the Gremium. Its version must wait for
-    the Gremium of the meeting (409 ``plan_step_not_waiting``), and an accepted vote
+    motion of the members, with the quorum of the Team. Its version must wait for
+    the Team of the meeting (409 ``plan_step_not_waiting``), and an accepted vote
     passes the step while a refused vote sends the version back to the draft. A
     free-text agenda item allows several generic questions.
-    ``eligibleGroup`` is the Gremium of the meeting. The server derives the quorum
+    ``eligibleGroup`` is the Team of the meeting. The server derives the quorum
     denominator from the roster (members with ``vote.cast``) and never from client
     input. The route broadcasts ``vote_opened``, or ``meeting_state`` for a draft.
 
@@ -707,7 +707,7 @@ async def open_meeting_vote(
     ballots counts. An election and a poll never have an application, so they never fire a
     flow branch. A meeting vote has no casting vote: a tie is ``rejected``, and the body has
     no ``tieBreak`` to change this. Without an explicit percent, the vote inherits the
-    percent quorum of the Gremium; a vote with guests and a poll have no quorum. The other
+    percent quorum of the Team; a vote with guests and a poll have no quorum. The other
     managers of the meeting see a prepared question at once.
 
     Every vote is secret: a motion, an election and a poll. ``secret`` false gives 422
@@ -746,7 +746,7 @@ async def open_meeting_vote(
     built = await build_meeting_vote(service, meeting, item, payload)
     if plan_version_id is not None:
         await BudgetTreeService(service.session, actor=principal.sub).waiting_plan(
-            plan_version_id, meeting.gremium_id
+            plan_version_id, meeting.team_id
         )
     if item.application_id is not None:
         moved_on = (
@@ -798,7 +798,7 @@ async def open_prepared_meeting_vote(
     The caller must hold ``canManageVotes`` and be the protokollant of the meeting
     (403), as for an open create. The meeting must be live. The draft can wait a
     long time, so the route runs the checks of the create again: the application
-    must still be in a vote state that the Gremium of the meeting decides, and a
+    must still be in a vote state that the Team of the meeting decides, and a
     vote with guests needs a meeting where guests vote and a public agenda item
     (409 ``guests_vote_unavailable``). The quorum denominator comes from the current
     roster, not from the roster at the create. The route broadcasts
@@ -875,7 +875,7 @@ async def delete_meeting_vote(
 ) -> MeetingOut:
     """Delete a vote and its ballots.
 
-    The caller must be the manager, the protokollant, or hold the gremium permission
+    The caller must be the manager, the protokollant, or hold the team permission
     ``vote.manage``. A ``draft``, ``cancelled`` or ``closed`` vote can go, in a
     meeting of any status (spec 003140); an open vote gives 409 ``vote_not_deletable``.
     A closed vote of a final protocol gives 409 ``protocol_finalized`` (spec 003142),
@@ -906,14 +906,14 @@ async def delete_meeting_vote(
 async def list_assignable(
     meeting_id: UUID, agenda: AgendaDep, service: ServiceDep, principal: ReaderDep
 ) -> list[AssignableApplicationOut]:
-    """Applications of this Gremium in a vote state that are not yet on the agenda."""
+    """Applications of this Team in a vote state that are not yet on the agenda."""
     await service.assert_can_read(meeting_id, principal)
     return await agenda.assignable(meeting_id)
 
 
 async def _budget_scope(session: AsyncSession, principal: Principal) -> set[UUID] | None:
-    """Return the Gremien that give the person a view of budgets, or ``None`` for all."""
-    return None if has_budget_read(principal) else await gremium_reader_ids(session, principal.sub)
+    """Return the Teams that give the person a view of budgets, or ``None`` for all."""
+    return None if has_budget_read(principal) else await team_member_ids(session, principal.sub)
 
 
 @router.get(
@@ -927,24 +927,24 @@ async def list_assignable_plans(
     """The plan versions that the agenda can take and that are not yet on it.
 
     These are the versions that wait for this Team, and the drafts of the budgets
-    whose plan the Gremium decides in a step and that the person can read, for a
-    reading without a decision. ``decides`` says if the Gremium decides a plan at all,
+    whose plan the Team decides in a step and that the person can read, for a
+    reading without a decision. ``decides`` says if the Team decides a plan at all,
     so the dialog shows the plans only there (spec 000876).
 
     Only a person who can edit the agenda reads them (403), because the list names
-    plans that the Gremium did not see yet.
+    plans that the Team did not see yet.
     """
     meeting = await service.get(meeting_id, principal)
     if not (meeting.can_write or meeting.can_edit):
         raise ForbiddenError("not allowed to edit the agenda")
     on_agenda = {item.plan_version_id for item in await agenda.list(meeting_id)}
     budget = BudgetTreeService(agenda.session, actor=principal.sub)
-    waiting = await budget.waiting_plans(meeting.gremium_id)
+    waiting = await budget.waiting_plans(meeting.team_id)
     drafts = await budget.reading_plans(
-        meeting.gremium_id, await _budget_scope(agenda.session, principal)
+        meeting.team_id, await _budget_scope(agenda.session, principal)
     )
     return AssignablePlansOut(
-        decides=bool(waiting) or bool(await budget.plan_budget_ids(meeting.gremium_id)),
+        decides=bool(waiting) or bool(await budget.plan_budget_ids(meeting.team_id)),
         plans=tuple(plan for plan in (*waiting, *drafts) if plan.plan_version_id not in on_agenda),
     )
 
@@ -965,14 +965,14 @@ async def add_agenda_item(
     """Add an agenda item: an application, a free-text item, a to-do card or a plan.
 
     With ``planVersionId`` the version of the Haushaltsplan must wait for the decision
-    of the Gremium of the meeting (409 ``plan_step_not_waiting``), or be a draft of a
+    of the Team of the meeting (409 ``plan_step_not_waiting``), or be a draft of a
     budget that the person can read (403), for a reading; a second item of the
     same version answers 409 ``plan_already_on_agenda``. The item takes the budget, the
     fiscal year, the version and the step as its title.
 
     Only the meeting lead or an admin may edit the agenda. A closed meeting answers
     409 ``meeting_closed``. With ``todoId`` the card must be readable (404), live
-    and on the board of the meeting gremium (422 ``todo_archived`` /
+    and on the board of the meeting team (422 ``todo_archived`` /
     ``todo_wrong_board``); a second item of the same card answers 409
     ``todo_already_on_agenda``. The item takes the card title, and the card gets a
     link to the item.
@@ -985,7 +985,7 @@ async def add_agenda_item(
         raise ForbiddenError("not allowed to edit the agenda")
     if payload.todo_id is not None:
         todos = TodoService(agenda.session)
-        card = await todos.card_for_agenda(payload.todo_id, meeting.gremium_id, principal)
+        card = await todos.card_for_agenda(payload.todo_id, meeting.team_id, principal)
         item = await agenda.add_todo_in_tx(
             meeting_id,
             todo_id=card.id,
@@ -1002,9 +1002,9 @@ async def add_agenda_item(
         budget = BudgetTreeService(agenda.session, actor=principal.sub)
         plan = await budget.reading_plan(
             payload.plan_version_id,
-            meeting.gremium_id,
+            meeting.team_id,
             await _budget_scope(agenda.session, principal),
-        ) or await budget.waiting_plan(payload.plan_version_id, meeting.gremium_id)
+        ) or await budget.waiting_plan(payload.plan_version_id, meeting.team_id)
         await agenda.add_plan_in_tx(
             meeting_id,
             plan_version_id=plan.plan_version_id,
@@ -1210,9 +1210,9 @@ def _assert_live_minutes_writer(meeting: MeetingOut) -> None:
 
 
 async def _require_manage(service: MeetingService, meeting_id: UUID, principal: Principal) -> None:
-    """Allow only the meeting lead with ``session.manage`` in the gremium (or admin)."""
-    gremium_id = await service.meeting_gremium_id(meeting_id)
-    if not await service.can_manage(gremium_id, principal):
+    """Allow only the meeting lead with ``session.manage`` in the team (or admin)."""
+    team_id = await service.meeting_team_id(meeting_id)
+    if not await service.can_manage(team_id, principal):
         raise ForbiddenError("not allowed to manage the guests of this meeting")
 
 
@@ -1357,10 +1357,10 @@ async def _authorize(
 ) -> tuple[Principal, bool] | None:
     """Check the handshake authentication and the RBAC.
 
-    The voter channel admits active Gremium members and the external substitutes that hold a
+    The voter channel admits active Team members and the external substitutes that hold a
     delegation for this meeting. The vote right itself is gated separately through the
-    gremium ``vote.cast`` and the delegation check. The read-only beamer channel needs
-    ``session.manage`` in the Gremium of the meeting, or the admin role.
+    team ``vote.cast`` and the delegation check. The read-only beamer channel needs
+    ``session.manage`` in the Team of the meeting, or the admin role.
 
     Returns:
         The principal and its ``canManage`` flag (the guest events with names
@@ -1375,9 +1375,9 @@ async def _authorize(
         await websocket.close(code=WS_NOT_FOUND)
         return None
     eligible = (
-        await meetings.can_manage(meeting.gremium_id, principal)
+        await meetings.can_manage(meeting.team_id, principal)
         if beamer
-        else await meetings.is_participant(meeting_id, meeting.gremium_id, principal)
+        else await meetings.is_participant(meeting_id, meeting.team_id, principal)
     )
     if not eligible:
         await websocket.accept()

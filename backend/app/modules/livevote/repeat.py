@@ -1,8 +1,8 @@
 """The first meeting of a Wiederholungssitzung (spec 000940).
 
-A meeting of the kind `repeat` takes the lower quorum of its Gremium (spec 000902). It
+A meeting of the kind `repeat` takes the lower quorum of its Team (spec 000902). It
 must name the meeting that had no quorum, so that not each meeting can take this
-quorum. The first meeting is an earlier meeting of the same Gremium.
+quorum. The first meeting is an earlier meeting of the same Team.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ async def first_meeting_id(
     session: AsyncSession,
     *,
     kind: str,
-    gremium_id: UUID,
+    team_id: UUID,
     first_id: UUID | None,
     day: _date | None,
     meeting_id: UUID | None = None,
@@ -53,12 +53,12 @@ async def first_meeting_id(
     first = await session.get(Meeting, first_id)
     if (
         first is None
-        or first.gremium_id != gremium_id
+        or first.team_id != team_id
         or first.id == meeting_id
         or not _earlier(first, day)
     ):
         raise ValidationProblem(
-            "The first meeting must be an earlier meeting of the same Gremium.",
+            "The first meeting must be an earlier meeting of the same Team.",
             code=REPEAT_FIRST_INVALID,
         )
     return first.id

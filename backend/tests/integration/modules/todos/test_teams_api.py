@@ -1,6 +1,6 @@
 """Integration: the team routes under ``/api/teams`` (real Postgres).
 
-Covers the team of a Gremium (spec 003060, 003061), the sub-teams (spec 003062), the
+Covers the team of a Team (spec 003060, 003061), the sub-teams (spec 003062), the
 create right and the roles of a new team (spec 003065, 003545), the delete of a team that
 was never used (spec 003566) and the list and the detail (spec 003074). The memberships
 of a team change through the roles API (``tests/integration/modules/roles``).
@@ -21,9 +21,9 @@ from app.modules.teams.models import Role
 from tests._support.teams_db import add_membership
 from tests.integration.modules.todos.conftest import (
     Api,
-    add_gremium,
     add_member,
     add_person,
+    add_team,
     team_of,
 )
 
@@ -64,12 +64,12 @@ async def _join(
         await session.commit()
 
 
-async def test_the_team_of_a_gremium(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
-    """A Gremium is its team: members by role, managers by team.manage, a used team stays."""
+async def test_the_team_of_a_team(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
+    """A Team is its team: members by role, managers by team.manage, a used team stays."""
     boss, boss_id = await add_person(maker, "Berta")
     member, member_id = await add_person(maker, "Moritz")
     outsider, _ = await add_person(maker, "Olga")
-    gid, board_id = await add_gremium(maker, "AStA")
+    gid, board_id = await add_team(maker, "AStA")
     tid = await team_of(maker, gid)
     assert tid == gid
     await add_member(maker, gid, boss_id, "team.manage", "team.view")
@@ -80,7 +80,7 @@ async def test_the_team_of_a_gremium(api: Api, maker: async_sessionmaker[AsyncSe
         api.login(member)
         rows = {t["id"]: t for t in _ok(client.get("/api/teams"))}
         team = rows[str(tid)]
-        assert team["name"] == "AStA" and team["gremiumId"] == str(gid)
+        assert team["name"] == "AStA" and team["teamId"] == str(gid)
         assert team["boardId"] == str(board_id)
         assert team["isMember"] is True and team["canManage"] is False
         detail = _ok(client.get(f"/api/teams/{tid}"))
@@ -184,7 +184,7 @@ async def test_the_info_of_a_free_team(api: Api, maker: async_sessionmaker[Async
     creator, _ = await add_person(maker, "Clara")
     plain, plain_id = await add_person(maker, "Paul")
     outsider, _ = await add_person(maker, "Olga")
-    gid, _ = await add_gremium(maker, "AStA")
+    gid, _ = await add_team(maker, "AStA")
     inherent = await team_of(maker, gid)
     with TestClient(api.app) as client:
         api.login(_with(creator, "team.create"))

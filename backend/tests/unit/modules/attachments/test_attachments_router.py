@@ -1,7 +1,7 @@
 """Router tests for files: endpoint wiring and RBAC with a faked service.
 
 The attachment read covers the same paths as require_app_read, not only the global
-application.read: read_all, the creator and Gremium read.
+application.read: read_all, the creator and Team read.
 """
 
 from __future__ import annotations
@@ -137,7 +137,7 @@ def fake_service() -> _FakeService:
 
 
 class _EmptyResult:
-    """Stub a SQLAlchemy result: `all` returns an empty list, so no Gremium memberships."""
+    """Stub a SQLAlchemy result: `all` returns an empty list, so no Team memberships."""
 
     def all(self) -> list[object]:
         return []
@@ -154,7 +154,7 @@ class _NoCreatorDb:
     """Stub a session for the creator check.
 
     `scalar` returns None, so there is no created_by. `execute` returns an empty
-    result, so the Gremium read path gives False.
+    result, so the Team read path gives False.
     """
 
     async def scalar(self, *_a: object, **_k: object) -> None:
@@ -502,14 +502,14 @@ def _patch_creator(monkeypatch: pytest.MonkeyPatch, *, is_creator: bool) -> None
     monkeypatch.setattr(access_mod, "_is_creator", _fake_is_creator)
 
 
-def _patch_committee(monkeypatch: pytest.MonkeyPatch, *, can_read: bool) -> None:
+def _patch_team(monkeypatch: pytest.MonkeyPatch, *, can_read: bool) -> None:
     """Patch `access.resolve_app_read`, which the files router uses for read access."""
     import app.modules.applications.access as access_mod
 
-    async def _fake_committee(*_a: object, **_k: object) -> bool:
+    async def _fake_team(*_a: object, **_k: object) -> bool:
         return can_read
 
-    monkeypatch.setattr(access_mod, "_committee_can_read", _fake_committee)
+    monkeypatch.setattr(access_mod, "_team_can_read", _fake_team)
 
 
 def test_get_url_creator_fallback_ok(
@@ -522,23 +522,23 @@ def test_get_url_creator_fallback_ok(
     assert r.status_code == 200
 
 
-def test_get_url_committee_read_fallback_ok(
+def test_get_url_team_read_fallback_ok(
     app: FastAPI, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Answer 200 through Gremium read, without a permission and without creator rights."""
+    """Answer 200 through Team read, without a permission and without creator rights."""
     _as(app)
     _patch_creator(monkeypatch, is_creator=False)
-    _patch_committee(monkeypatch, can_read=True)
+    _patch_team(monkeypatch, can_read=True)
     r = client.get(f"/api/attachments/{ATT_ID}")
     assert r.status_code == 200
 
 
-def test_download_committee_read_fallback_ok(
+def test_download_team_read_fallback_ok(
     app: FastAPI, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _as(app)
     _patch_creator(monkeypatch, is_creator=False)
-    _patch_committee(monkeypatch, can_read=True)
+    _patch_team(monkeypatch, can_read=True)
     r = client.get(f"/api/attachments/{ATT_ID}/download")
     assert r.status_code == 200
     assert r.content == b"PDF-BYTES"
@@ -550,6 +550,6 @@ def test_get_url_no_access_paths_is_404(
     """Answer 404 without any read path (no existence oracle)."""
     _as(app)
     _patch_creator(monkeypatch, is_creator=False)
-    _patch_committee(monkeypatch, can_read=False)
+    _patch_team(monkeypatch, can_read=False)
     r = client.get(f"/api/attachments/{ATT_ID}")
     assert r.status_code == 404

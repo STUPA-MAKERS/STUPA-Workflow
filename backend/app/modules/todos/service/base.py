@@ -391,7 +391,6 @@ class TodoServiceBase:
             name=board.name,
             kind=board.kind,  # pyright: ignore[reportArgumentType]
             team_id=board.team_id,
-            gremium_id=await self.access.gremium_of(board),
             archive_after_days=board.archive_after_days,
             can_write=await self.access.can_write(board, principal),
             can_configure=await self.access.can_configure(board, principal),
@@ -400,7 +399,7 @@ class TodoServiceBase:
             cards=await self.tiles(cards, principal),
             archived_count=int(archived or 0),
             archived=await self.access.team_archived(board),
-            agenda_gremium_ids=tuple(sorted(await self.access.agenda_gremien(board), key=str)),
+            agenda_team_ids=tuple(sorted(await self.access.agenda_teams(board), key=str)),
         )
 
     def _mail(

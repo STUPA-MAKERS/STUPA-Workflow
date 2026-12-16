@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from app.modules.applications.models import Application
 from app.modules.audit.actions import AuditAction
 from app.modules.budget import plan_rules, tree_rules
-from app.modules.budget.decision import decision_gremium_of
+from app.modules.budget.decision import decision_team_of
 from app.modules.budget.plan_models import BudgetPlan, BudgetPlanLine, BudgetPlanVersion
 from app.modules.budget.tree.service_base import (
     _json_safe,
@@ -31,13 +31,13 @@ from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
 def _node_out(b: Budget, decision: tuple[UUID | None, UUID | None] = (None, None)) -> BudgetNodeOut:
     """Map a node to its API shape.
 
-    `decision` is the effective deciding Gremium and the node that holds it (see
+    `decision` is the effective deciding Team and the node that holds it (see
     `NodeOps._decision_view`).
     """
     return BudgetNodeOut(
         id=b.id,
         parentId=b.parent_id,
-        gremiumId=b.gremium_id,
+        teamId=b.team_id,
         key=b.key,
         pathKey=b.path_key,
         name=b.name,
@@ -45,10 +45,10 @@ def _node_out(b: Budget, decision: tuple[UUID | None, UUID | None] = (None, None
         active=b.active,
         color=b.color,
         internal=bool(b.internal),
-        viewGremiumId=b.view_gremium_id,
-        decisionGremiumId=b.decision_gremium_id,
-        effectiveDecisionGremiumId=decision[0],
-        decisionGremiumSourceId=decision[1],
+        viewTeamId=b.view_team_id,
+        decisionTeamId=b.decision_team_id,
+        effectiveDecisionTeamId=decision[0],
+        decisionTeamsourceId=decision[1],
         fiscalStartMonth=b.fiscal_start_month,
         fiscalStartDay=b.fiscal_start_day,
         planEnabled=bool(b.plan_enabled),
@@ -149,36 +149,34 @@ class NodeOps(StoredOps):
             "lowered": {str(bid): f"{total:.2f}" for bid, total in lowered.items()},
         }
 
-    async def _check_gremium(
-        self, gremium_id: UUID | None, field: Literal["decisionGremiumId", "viewGremiumId"]
+    async def _check_team(
+        self, team_id: UUID | None, field: Literal["decisionTeamId", "viewTeamId"]
     ) -> None:
-        """Refuse a deciding or a viewing Gremium that does not exist.
+        """Refuse a deciding or a viewing Team that does not exist.
 
         The read takes a key-share lock on the Team, so it waits for a delete of
-        that Gremium and then reads that it is gone. Without the lock the check passes
+        that Team and then reads that it is gone. Without the lock the check passes
         and the write breaks the foreign key at its flush.
 
         Raises:
-            ValidationProblem: `decision_gremium_invalid` or `view_gremium_invalid`
+            ValidationProblem: `decision_team_invalid` or `view_team_invalid`
                 (422).
         """
-        if gremium_id is None:
+        if team_id is None:
             return
         found = await self.session.scalar(
             select(Team.id)
             .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-            .where(Team.id == gremium_id)
+            .where(Team.id == team_id)
             .with_for_update(read=True, key_share=True)
         )
         if found is None:
             raise ValidationProblem(
-                f"{field} is not the id of a Gremium.",
+                f"{field} is not the id of a Team.",
                 code=(
-                    "decision_gremium_invalid"
-                    if field == "decisionGremiumId"
-                    else "view_gremium_invalid"
+                    "decision_team_invalid" if field == "decisionTeamId" else "view_team_invalid"
                 ),
-                errors=[{"field": field, "msg": "unknown gremium"}],
+                errors=[{"field": field, "msg": "unknown team"}],
             )
 
     async def _lock_top_keys(self) -> None:
@@ -196,7 +194,7 @@ class NodeOps(StoredOps):
 
         Only the two unique constraints of the key mean a key that a sibling has.
         Any other error stays the error of the database, because a 409 for the key
-        would name a wrong cause, for example for a Gremium that went away.
+        would name a wrong cause, for example for a Team that went away.
         """
         if "uq_budget_" not in str(exc.orig):
             return exc
@@ -206,22 +204,22 @@ class NodeOps(StoredOps):
         )
 
     async def _decision_view(self, node: Budget) -> tuple[UUID | None, UUID | None]:
-        """Return the effective deciding Gremium of `node` and the node that holds it.
+        """Return the effective deciding Team of `node` and the node that holds it.
 
         The own value wins. Otherwise the parent chain decides. The method reads the
         parent chain from the database, so it does not depend on a flush of `node`.
         """
-        if node.decision_gremium_id is not None:
-            return node.decision_gremium_id, node.id
+        if node.decision_team_id is not None:
+            return node.decision_team_id, node.id
         if node.parent_id is None:
             return None, None
-        return await decision_gremium_of(self.session, node.parent_id)
+        return await decision_team_of(self.session, node.parent_id)
 
     async def create_node(self, payload: BudgetNodeCreate) -> BudgetNodeOut:
-        """Create a cost center. A child inherits the Gremium of its parent.
+        """Create a cost center. A child inherits the Team of its parent.
 
         A budget is not bound to a Team, because the flow decides who votes and when,
-        not the budget. The optional ``gremiumId`` of a top-level node is validated only
+        not the budget. The optional ``teamId`` of a top-level node is validated only
         when it is set. The fiscal start date counts only on the top level. A child
         keeps the defaults.
         """
@@ -235,21 +233,21 @@ class NodeOps(StoredOps):
         if payload.parent_id is None:
             await self._lock_top_keys()
         parent = await self._get_node(payload.parent_id) if payload.parent_id is not None else None
-        if parent is None and payload.gremium_id is not None:
-            gremium = (
+        if parent is None and payload.team_id is not None:
+            team = (
                 await self.session.execute(
                     select(Team)
                     .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-                    .where(Team.id == payload.gremium_id)
+                    .where(Team.id == payload.team_id)
                     .with_for_update(read=True, key_share=True)
                 )
             ).scalar_one_or_none()
-            if gremium is None:
-                raise NotFoundError(f"gremium {payload.gremium_id} not found")
+            if team is None:
+                raise NotFoundError(f"team {payload.team_id} not found")
         tree_path = tree_rules.compose_tree_path(
             parent.tree_path if parent is not None else None, payload.key
         )
-        gremium_id = parent.gremium_id if parent is not None else payload.gremium_id
+        team_id = parent.team_id if parent is not None else payload.team_id
 
         if await self._sibling_exists(payload.parent_id, payload.key):
             raise ConflictError(
@@ -257,12 +255,12 @@ class NodeOps(StoredOps):
                 code="budget_key_exists",
             )
         await self._require_free_path_keys({tree_rules.path_key_of(tree_path)}, payload.key)
-        await self._check_gremium(payload.decision_gremium_id, "decisionGremiumId")
+        await self._check_team(payload.decision_team_id, "decisionTeamId")
 
         node = Budget(
             id=uuid.uuid4(),
             parent_id=payload.parent_id,
-            gremium_id=gremium_id,
+            team_id=team_id,
             key=payload.key,
             path_key=tree_rules.path_key_of(tree_path),
             tree_path=tree_path,
@@ -271,7 +269,7 @@ class NodeOps(StoredOps):
             active=payload.active,
             color=payload.color,
             internal=payload.internal,
-            decision_gremium_id=payload.decision_gremium_id,
+            decision_team_id=payload.decision_team_id,
             fiscal_start_month=payload.fiscal_start_month,
             fiscal_start_day=payload.fiscal_start_day,
         )
@@ -286,9 +284,9 @@ class NodeOps(StoredOps):
             target_id=str(node.id),
             data={
                 "pathKey": node.path_key,
-                "gremiumId": str(gremium_id) if gremium_id else None,
-                "decisionGremiumId": (
-                    str(payload.decision_gremium_id) if payload.decision_gremium_id else None
+                "teamId": str(team_id) if team_id else None,
+                "decisionTeamId": (
+                    str(payload.decision_team_id) if payload.decision_team_id else None
                 ),
             },
         )
@@ -352,10 +350,10 @@ class NodeOps(StoredOps):
         dumped = payload.model_dump(exclude_unset=True)
         new_key = dumped.get("key")
         provided = {field: value for field, value in dumped.items() if field != "key"}
-        if "decision_gremium_id" in provided:
-            await self._check_gremium(provided["decision_gremium_id"], "decisionGremiumId")
-        if "view_gremium_id" in provided:
-            await self._check_gremium(provided["view_gremium_id"], "viewGremiumId")
+        if "decision_team_id" in provided:
+            await self._check_team(provided["decision_team_id"], "decisionTeamId")
+        if "view_team_id" in provided:
+            await self._check_team(provided["view_team_id"], "viewTeamId")
         renames = (new_key is not None and new_key != node.key) or (
             "name" in provided and provided["name"] != node.name
         )

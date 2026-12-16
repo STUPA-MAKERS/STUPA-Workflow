@@ -156,7 +156,7 @@ async def create_appointment(
     request: Request,
     send: MailSenderDep,
 ) -> AppointmentOut:
-    """Create a Termin of the caller and invite its Gremien and persons."""
+    """Create a Termin of the caller and invite its Teams and persons."""
     written = await AppointmentService(db).create(principal, body)
     await db.commit()
     _send(written.mails, background, request, settings, send)
@@ -289,9 +289,9 @@ async def calendar_feed(token: str, db: DbSession, settings: SettingsDep) -> Res
             start_time=meeting.start_time,
             end_time=meeting.end_time,
             stamp=meeting.created_at,
-            gremium_name=gremium_name,
+            team_name=team_name,
         )
-        for meeting, gremium_name in meetings
+        for meeting, team_name in meetings
     ]
     calendar_name, file_name = await feed_names(db, "Sitzungen", "sitzungen")
     body = build_calendar(

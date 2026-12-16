@@ -2,7 +2,7 @@
 
 The helpers seed one world against a real schema:
 
-* the Gremium ``StuPa`` with a member who reads through the Gremium read scope
+* the Team ``StuPa`` with a member who reads through the Team read scope
   (a view cost centre of the Team) and has no global read permission,
 * an application type with the fields ``title``, ``iban`` (``isPII``) and ``note``,
 * the active flow ``eingang`` -> ``pruefung`` -> ``genehmigt`` with two labelled
@@ -10,7 +10,7 @@ The helpers seed one world against a real schema:
 * the principal rows of a member and of the logged-in creator, with display names.
 
 The ``engine`` fixture truncates the application and flow tables only. Every key
-with a unique constraint in ``gremium``, ``principal`` and ``budget`` therefore
+with a unique constraint in ``team``, ``principal`` and ``budget`` therefore
 carries a fresh tag.
 """
 
@@ -41,7 +41,7 @@ from app.shared.config_schemas import FormFieldDef
 from tests._support.guest_apps import build_api, guest_settings
 from tests._support.teams_db import add_meeting_team, add_member
 
-GREMIUM_NAME = "StuPa"
+TEAM_NAME = "StuPa"
 MEMBER_NAME = "Max Mitglied"
 OWNER_NAME = "Olga Antrag"
 IBAN = "DE02120300000000202051"
@@ -49,7 +49,7 @@ IBAN = "DE02120300000000202051"
 
 @dataclass(frozen=True)
 class ReadSeed:
-    gremium_id: uuid.UUID
+    team_id: uuid.UUID
     type_id: uuid.UUID
     budget_id: uuid.UUID
     eingang_id: uuid.UUID
@@ -77,23 +77,21 @@ async def seed_read_world(maker: async_sessionmaker[AsyncSession]) -> ReadSeed:
     member_sub = f"member-{tag}"
     owner_sub = f"owner-{tag}"
     async with maker() as session:
-        gremium = await add_meeting_team(session, name=GREMIUM_NAME, slug=f"stupa-{tag}")
+        team = await add_meeting_team(session, name=TEAM_NAME, slug=f"stupa-{tag}")
         await session.flush()
         member = PrincipalRow(sub=member_sub, display_name=MEMBER_NAME)
         owner = PrincipalRow(sub=owner_sub, display_name=OWNER_NAME)
         session.add_all([member, owner])
         await session.flush()
-        await add_member(session, gremium.id, member.id)
+        await add_member(session, team.id, member.id)
         budget = Budget(
             parent_id=None,
             key=f"RM{tag}",
             path_key=f"RM{tag}",
             name="Lesesicht",
-            view_gremium_id=gremium.id,
+            view_team_id=team.id,
         )
-        app_type = ApplicationType(
-            gremium_id=gremium.id, key=f"t-{tag}", name_i18n={}, has_budget=False
-        )
+        app_type = ApplicationType(team_id=team.id, key=f"t-{tag}", name_i18n={}, has_budget=False)
         session.add_all([budget, app_type])
         await session.commit()
         await FormVersionWriter(session).create_form_version(
@@ -143,7 +141,7 @@ async def seed_read_world(maker: async_sessionmaker[AsyncSession]) -> ReadSeed:
         session.add_all([to_review, approve])
         await session.commit()
         return ReadSeed(
-            gremium_id=gremium.id,
+            team_id=team.id,
             type_id=app_type.id,
             budget_id=budget.id,
             eingang_id=eingang.id,
@@ -164,7 +162,7 @@ async def create_app(
     title: str = "Antrag",
     in_read_scope: bool = True,
 ) -> uuid.UUID:
-    """Create a confirmed application with an IBAN and put it in the Gremium read scope.
+    """Create a confirmed application with an IBAN and put it in the Team read scope.
 
     ``actor="applicant"`` gives a guest submission. The helper confirms it, so the
     principal routes see it too.

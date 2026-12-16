@@ -8,7 +8,7 @@ The package splits the service across modules.
 ``permissions`` holds the RBAC checks, the visibility scope and the permission-flag
 serializer.
 ``votes`` holds the meeting-bound vote reads: tally reload, reveal rule and quorum.
-``listing`` holds the detail read, the list, the Gremium filter and the keyset and
+``listing`` holds the detail read, the list, the Team filter and the keyset and
 search timeline.
 ``lifecycle`` holds create, patch, delete, the planned to live to closed rules and
 the broadcast.

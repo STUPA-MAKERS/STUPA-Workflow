@@ -33,8 +33,8 @@ def _out(**over) -> DelegationOut:
         meeting_id=uuid4(),
         meeting_title="Sitzung",
         meeting_date="2026-06-20",
-        gremium_id=uuid4(),
-        gremium_name="StuPa",
+        team_id=uuid4(),
+        team_name="StuPa",
         delegator_id=uuid4(),
         delegator_name="Me",
         delegate_id=uuid4(),
@@ -70,7 +70,7 @@ class _FakeService:
     async def meeting_context(self, meeting_id, actor):
         return MeetingDelegationContext(
             meeting_id=meeting_id,
-            gremium_id=uuid4(),
+            team_id=uuid4(),
             allow_vote_delegation=True,
             delegation_allow_external=False,
             deadline=None,
@@ -101,11 +101,11 @@ class _FakeService:
             delegated_by_name=None,
         )
 
-    async def substitutes_list(self, gremium_id, actor):
+    async def substitutes_list(self, team_id, actor):
         return [
             SubstituteOut(
                 id=uuid4(),
-                gremium_id=gremium_id,
+                team_id=team_id,
                 member_id=None,
                 member_name=None,
                 substitute_id=uuid4(),
@@ -116,7 +116,7 @@ class _FakeService:
     async def substitute_create(self, payload, actor):
         return SubstituteOut(
             id=uuid4(),
-            gremium_id=payload.gremium_id,
+            team_id=payload.team_id,
             member_id=payload.member_id,
             member_name=None,
             substitute_id=payload.substitute_id,
@@ -156,7 +156,7 @@ def test_list_returns_camelcase() -> None:
     expected = {
         "meetingId",
         "meetingTitle",
-        "gremiumId",
+        "teamId",
         "delegatorName",
         "delegateName",
         "delegateVoting",
@@ -255,7 +255,7 @@ def test_recipients_passes_the_delegator_id() -> None:
 
 
 def test_substitutes_list_camelcase() -> None:
-    r = _client(_MEMBER).get(f"/api/delegations/substitutes?gremiumId={uuid4()}")
+    r = _client(_MEMBER).get(f"/api/delegations/substitutes?teamId={uuid4()}")
     assert r.status_code == 200
     item = r.json()[0]
-    assert {"gremiumId", "memberId", "substituteId", "substituteName"} <= item.keys()
+    assert {"teamId", "memberId", "substituteId", "substituteName"} <= item.keys()

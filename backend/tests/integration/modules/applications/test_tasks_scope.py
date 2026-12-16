@@ -1,10 +1,10 @@
 """Integration (real Postgres): the task list shows only what the principal can do.
 
 `GET /applications/tasks` once loaded every confirmed application. It kept a vote state
-for a voter of the application Gremium or for a plain member of the vote Team, and a
+for a voter of the application Team or for a plain member of the vote Team, and a
 firable transition for every holder of the global `application.transition`. It did not
-check the read access. A voter of Gremium A thus saw the title and the amount of an
-application in a vote of Gremium B, and a transition holder saw every application.
+check the read access. A voter of Team A thus saw the title and the amount of an
+application in a vote of Team B, and a transition holder saw every application.
 
 The fixed rule:
 
@@ -22,7 +22,7 @@ listed task must have an accepted action, and an application that is not listed 
 have none.
 
 Test isolation: the `engine` fixture truncates the application, flow and vote tables,
-NOT `principal` and `gremium`. Every unique key there carries a fresh tag per seed.
+NOT `principal` and `team`. Every unique key there carries a fresh tag per seed.
 """
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ from app.modules.voting.models import Vote
 from app.settings import Settings, get_settings, load_settings
 from app.shared.config_schemas import FormFieldDef
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, meeting_team_role
 
 pytestmark = pytest.mark.integration
 
@@ -112,11 +112,11 @@ def settings(migrated: tuple[str, str]) -> Settings:
 
 
 async def _member(
-    session: AsyncSession, sub: str, gremium: Team, perms: list[str], tag: str
+    session: AsyncSession, sub: str, team: Team, perms: list[str], tag: str
 ) -> PrincipalRow:
     """Create a principal with an active membership and a role with ``perms``."""
     row = PrincipalRow(sub=sub, display_name=sub)
-    role = await gremium_role(session, gremium.id, f"r-{sub}-{tag}"[:60], perms)
+    role = await meeting_team_role(session, team.id, f"r-{sub}-{tag}"[:60], perms)
     session.add_all([row])
     await session.flush()
     await add_membership(session, row.id, role)
@@ -124,11 +124,11 @@ async def _member(
 
 
 async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
-    """Seed two Gremien, their principals, a flow and the applications.
+    """Seed two Teams, their principals, a flow and the applications.
 
-    The gremium facts of a principal come from the database through `resolve_principal`; the
+    The team facts of a principal come from the database through `resolve_principal`; the
     global permissions are set on the object. voter_a votes in A without a global right.
-    plain_a is a member of A whose role holds no vote.cast. lead_b holds every gremium right
+    plain_a is a member of A whose role holds no vote.cast. lead_b holds every team right
     in B and the global transition right, but not the global read right. token is an OAuth
     agent token with `application.transition` but without the read right.
 
@@ -144,8 +144,8 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
     world = _World()
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        g_a = await add_meeting_team(session, name="Gremium A", slug=f"a-{tag}")
-        g_b = await add_meeting_team(session, name="Gremium B", slug=f"b-{tag}")
+        g_a = await add_meeting_team(session, name="Team A", slug=f"a-{tag}")
+        g_b = await add_meeting_team(session, name="Team B", slug=f"b-{tag}")
         await session.flush()
 
         rows = {
@@ -164,8 +164,8 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
             session.add(rows[key])
         await session.flush()
 
-        type_a = ApplicationType(gremium_id=g_a.id, key=f"ta-{tag}", name_i18n={}, has_budget=False)
-        type_b = ApplicationType(gremium_id=g_b.id, key=f"tb-{tag}", name_i18n={}, has_budget=False)
+        type_a = ApplicationType(team_id=g_a.id, key=f"ta-{tag}", name_i18n={}, has_budget=False)
+        type_b = ApplicationType(team_id=g_b.id, key=f"tb-{tag}", name_i18n={}, has_budget=False)
         session.add_all([type_a, type_b])
         await session.commit()
         for app_type in (type_a, type_b):
@@ -194,14 +194,14 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
             key="vote-a",
             label_i18n={"de": "Abstimmung A"},
             kind="vote",
-            config={"gremiumId": str(g_a.id)},
+            config={"teamId": str(g_a.id)},
         )
         vote_b = State(
             flow_version_id=flow.id,
             key="vote-b",
             label_i18n={"de": "Abstimmung B"},
             kind="vote",
-            config={"gremiumId": str(g_b.id)},
+            config={"teamId": str(g_b.id)},
         )
         done = State(
             flow_version_id=flow.id,
@@ -253,8 +253,8 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
                 .values(
                     current_state_id=state.id,
                     email_confirmed_at=datetime.now(UTC),
-                    vote_gremium_id=(
-                        uuid.UUID(state.config["gremiumId"]) if state.kind == "vote" else None
+                    vote_team_id=(
+                        uuid.UUID(state.config["teamId"]) if state.kind == "vote" else None
                     ),
                 )
             )
@@ -271,10 +271,10 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
             "own": await _app(type_b, draft, "owner"),
             "done": await _app(type_a, done, "other"),
         }
-        for key, gremium in (("a_vote", g_a), ("a_in_b", g_b), ("b_vote", g_b)):
+        for key, team in (("a_vote", g_a), ("a_in_b", g_b), ("b_vote", g_b)):
             vote = Vote(
                 application_id=world.apps[key],
-                eligible_group=str(gremium.id),
+                eligible_group=str(team.id),
                 question="Q",
                 config=_VOTE_CONFIG,
                 status="open",
@@ -376,7 +376,7 @@ async def test_tasks_per_principal(world: _World, api: FastAPI, db_engine: Async
 
     Expected tasks:
 
-    - voter_a: the ballot in Gremium A only. Not the idle vote state, and not the
+    - voter_a: the ballot in Team A only. Not the idle vote state, and not the
       application of A in the vote of B (no read access, no vote right there).
     - plain_a: none, because the member reads the vote state of A but lacks vote.cast.
     - lead_b: the ballots of B. The global transition right gives no task on the

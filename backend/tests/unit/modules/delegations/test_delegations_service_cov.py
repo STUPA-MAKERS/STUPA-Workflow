@@ -2,7 +2,7 @@
 
 These tests add the branches that `test_delegations_service_unit.py` leaves open.
 They cover `_independently_eligible` for direct, OIDC and group-mapping sources.
-They cover the empty case of `_names`, the 404 of `_gremium`, and `_direction` for a
+They cover the empty case of `_names`, the 404 of `_team`, and `_direction` for a
 missing or uninvolved caller.
 They cover two special branches in `create`. A meeting without a date skips the
 deadline check. A second non-voting delegation to the same person lets the loop
@@ -54,7 +54,7 @@ from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 PID = uuid4()
 NOW = datetime(2026, 6, 6, 12, 0, tzinfo=UTC)
-GREMIUM_ID = uuid4()
+TEAM_ID = uuid4()
 MEETING_ID = uuid4()
 VOTE_ID = uuid4()
 FUTURE_DATE = (datetime.now(UTC) + timedelta(days=30)).date()
@@ -83,7 +83,7 @@ def _meeting(
         meeting_date = FUTURE_DATE
     return SimpleNamespace(
         id=MEETING_ID,
-        gremium_id=GREMIUM_ID,
+        team_id=TEAM_ID,
         title="Sitzung",
         date=meeting_date,
         start_time=start_time,
@@ -91,14 +91,14 @@ def _meeting(
     )
 
 
-def _gremium(
+def _team(
     *,
     allow: bool = True,
     lead: int = 0,
     external: bool = False,
 ) -> SimpleNamespace:
     return SimpleNamespace(
-        team_id=GREMIUM_ID,
+        team_id=TEAM_ID,
         allow_vote_delegation=allow,
         delegation_lead_minutes=lead,
         delegation_allow_external=external,
@@ -115,14 +115,14 @@ def _names(*rows: tuple[Any, str | None, str | None]) -> Any:
     return result(*rows)
 
 
-def _membership(gremium_id: Any = GREMIUM_ID) -> Any:
-    """Build the first query result of `_assert_can_view_gremium`.
+def _membership(team_id: Any = TEAM_ID) -> Any:
+    """Build the first query result of `_assert_can_view_team`.
 
-    That query reads `gremium_member_ids`. `active_gremium_roles` returns
-    `(gremium_id, role)` pairs. One matching row makes the view check pass at once,
-    because the caller is a member of the Gremium.
+    That query reads `team_member_ids`. `active_team_roles` returns
+    `(team_id, role)` pairs. One matching row makes the view check pass at once,
+    because the caller is a member of the Team.
     """
-    return result((gremium_id, SimpleNamespace(permissions=[])))
+    return result((team_id, SimpleNamespace(permissions=[])))
 
 
 def test_meeting_start_utc_none_without_date() -> None:
@@ -136,7 +136,7 @@ def test_meeting_start_utc_converts() -> None:
 
 async def test_voting_check_no_meeting() -> None:
     db = fake_session()
-    assert await voting_delegation_check(db, "me", None, str(GREMIUM_ID), NOW) == (False, ())
+    assert await voting_delegation_check(db, "me", None, str(TEAM_ID), NOW) == (False, ())
     assert db.statements == []
 
 
@@ -147,12 +147,12 @@ async def test_voting_check_bad_group() -> None:
 
 async def test_voting_check_outgoing_blocked() -> None:
     db = fake_session(result((True, True, False, "me", PID)))
-    assert await voting_delegation_check(db, "me", MEETING_ID, str(GREMIUM_ID), NOW) == (True, ())
+    assert await voting_delegation_check(db, "me", MEETING_ID, str(TEAM_ID), NOW) == (True, ())
 
 
 async def test_voting_check_incoming_carries_delegator_sub() -> None:
     db = fake_session(result((False, True, False, "deg", PID), (False, True, True, "seat", PID)))
-    assert await voting_delegation_check(db, "me", MEETING_ID, str(GREMIUM_ID), NOW) == (
+    assert await voting_delegation_check(db, "me", MEETING_ID, str(TEAM_ID), NOW) == (
         False,
         (
             Represented(sub="deg", principal_id=PID, pool=False),
@@ -163,12 +163,12 @@ async def test_voting_check_incoming_carries_delegator_sub() -> None:
 
 async def test_voting_check_outgoing_pool_seat_does_not_block() -> None:
     db = fake_session(result((True, True, True, "me", PID)))
-    assert await voting_delegation_check(db, "me", MEETING_ID, str(GREMIUM_ID), NOW) == (False, ())
+    assert await voting_delegation_check(db, "me", MEETING_ID, str(TEAM_ID), NOW) == (False, ())
 
 
 async def test_voting_check_nonvoting_neutral() -> None:
     db = fake_session(result((True, False, False, "me", PID), (False, False, False, "x", PID)))
-    assert await voting_delegation_check(db, "me", MEETING_ID, str(GREMIUM_ID), NOW) == (False, ())
+    assert await voting_delegation_check(db, "me", MEETING_ID, str(TEAM_ID), NOW) == (False, ())
 
 
 async def test_meeting_not_found_raises() -> None:
@@ -179,29 +179,29 @@ async def test_meeting_not_found_raises() -> None:
 
 
 async def test_membership_vote_cast_without_a_row_is_false() -> None:
-    assert await _membership_with_vote_cast(fake_session(result()), uuid4(), GREMIUM_ID) is False
+    assert await _membership_with_vote_cast(fake_session(result()), uuid4(), TEAM_ID) is False
 
 
 async def test_membership_vote_cast_true() -> None:
     """The roster query selects the own role with `vote.cast` (spec 003563)."""
     db = fake_session(result(uuid4()))
-    assert await _membership_with_vote_cast(db, uuid4(), GREMIUM_ID) is True
+    assert await _membership_with_vote_cast(db, uuid4(), TEAM_ID) is True
 
 
 async def test_eligible_via_membership_vote_cast() -> None:
     """Accept a membership with `vote.cast` without a further query."""
     db = fake_session(result(["vote.cast"]))
-    assert await _independently_eligible(db, uuid4(), GREMIUM_ID) is True
+    assert await _independently_eligible(db, uuid4(), TEAM_ID) is True
 
 
 async def test_eligible_needs_a_vote_cast_membership() -> None:
     """Give the voting right only through a membership with `vote.cast`.
 
     A global role, a raw OIDC group or a global group mapping never gives the voting right
-    in a Gremium. Only the membership query runs.
+    in a Team. Only the membership query runs.
     """
-    db = fake_session(result(), result(SimpleNamespace(id=uuid4())), result(([str(GREMIUM_ID)],)))
-    assert await _independently_eligible(db, uuid4(), GREMIUM_ID) is False
+    db = fake_session(result(), result(SimpleNamespace(id=uuid4())), result(([str(TEAM_ID)],)))
+    assert await _independently_eligible(db, uuid4(), TEAM_ID) is False
     assert len(db.statements) == 1
 
 
@@ -213,11 +213,11 @@ async def test_names_empty_set_returns_empty_dict() -> None:
     assert db.statements == []
 
 
-async def test_gremium_not_found_raises() -> None:
+async def test_team_not_found_raises() -> None:
     db = fake_session()
     db.get_results = [None]
-    with pytest.raises(NotFoundError, match="gremium"):
-        await _svc(db)._gremium(GREMIUM_ID)
+    with pytest.raises(NotFoundError, match="team"):
+        await _svc(db)._team(TEAM_ID)
 
 
 def test_direction_none_when_me_id_missing() -> None:
@@ -241,7 +241,7 @@ def test_direction_incoming_and_outgoing() -> None:
 def _create_db(
     *,
     meeting: SimpleNamespace,
-    gremium: SimpleNamespace,
+    team: SimpleNamespace,
     me: SimpleNamespace,
     delegate: SimpleNamespace,
     pool_ids: list[Any],
@@ -266,7 +266,7 @@ def _create_db(
         result(),
         _names((me.id, "Me", None), (delegate.id, "Other", None)),
     )
-    db.get_results = [meeting, gremium]
+    db.get_results = [meeting, team]
     return db
 
 
@@ -275,7 +275,7 @@ async def test_create_undated_meeting_skips_deadline() -> None:
     me, delegate = _me(), _me("other")
     db = _create_db(
         meeting=_meeting(dated=False),
-        gremium=_gremium(),
+        team=_team(),
         me=me,
         delegate=delegate,
         pool_ids=[],
@@ -295,7 +295,7 @@ async def test_create_always_carries_the_vote() -> None:
     me, delegate = _me(), _me("other")
     db = _create_db(
         meeting=_meeting(dated=False),
-        gremium=_gremium(),
+        team=_team(),
         me=me,
         delegate=delegate,
         pool_ids=[],
@@ -314,7 +314,7 @@ async def test_create_always_carries_the_vote() -> None:
 async def test_create_me_principal_missing_403() -> None:
     """Refuse a caller without a principal row with 403."""
     db = fake_session(result())
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     with pytest.raises(ForbiddenError, match="Delegator principal not found"):
         await _svc(db).create(DelegationCreate(meetingId=MEETING_ID, delegateId=uuid4()), _actor())
 
@@ -329,7 +329,7 @@ async def test_create_next_to_an_old_nonvoting_row_does_not_conflict() -> None:
     existing_row = (uuid4(), delegate.id, False, False)
     db = _create_db(
         meeting=_meeting(),
-        gremium=_gremium(),
+        team=_team(),
         me=me,
         delegate=delegate,
         pool_ids=[],
@@ -353,7 +353,7 @@ async def test_create_voting_existing_other_recipient_no_conflict() -> None:
     existing_row = (uuid4(), uuid4(), False, True)
     db = _create_db(
         meeting=_meeting(),
-        gremium=_gremium(),
+        team=_team(),
         me=me,
         delegate=delegate,
         pool_ids=[],
@@ -372,7 +372,7 @@ def _joined_row(me_id: Any, *, outgoing: bool = True) -> tuple[Any, Any, Any]:
     d = SimpleNamespace(
         id=uuid4(),
         meeting_id=MEETING_ID,
-        gremium_id=GREMIUM_ID,
+        team_id=TEAM_ID,
         delegator_principal_id=me_id if outgoing else uuid4(),
         delegate_principal_id=uuid4() if outgoing else me_id,
         delegate_voting=True,
@@ -431,7 +431,7 @@ async def test_meeting_context_no_principal_row() -> None:
         _membership(),
         result(),
     )
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     ctx = await _svc(db, voting=True).meeting_context(MEETING_ID, _actor())
     assert isinstance(ctx, MeetingDelegationContext)
     assert ctx.can_delegate is False
@@ -456,7 +456,7 @@ async def test_meeting_context_full_with_outgoing_incoming_and_recipients() -> N
     out_row = SimpleNamespace(
         id=uuid4(),
         meeting_id=MEETING_ID,
-        gremium_id=GREMIUM_ID,
+        team_id=TEAM_ID,
         delegator_principal_id=me.id,
         delegate_principal_id=member_a,
         delegate_voting=False,
@@ -466,7 +466,7 @@ async def test_meeting_context_full_with_outgoing_incoming_and_recipients() -> N
     in_row = SimpleNamespace(
         id=uuid4(),
         meeting_id=MEETING_ID,
-        gremium_id=GREMIUM_ID,
+        team_id=TEAM_ID,
         delegator_principal_id=pool_b,
         delegate_principal_id=me.id,
         delegate_voting=True,
@@ -487,7 +487,7 @@ async def test_meeting_context_full_with_outgoing_incoming_and_recipients() -> N
         result(pool_b),
         _names((member_a, "Alice", None), (pool_b, "Bob", None)),
     )
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     ctx = await _svc(db).meeting_context(MEETING_ID, _actor())
     assert ctx.can_delegate is True
     assert ctx.my_delegation is not None
@@ -504,7 +504,7 @@ async def test_meeting_context_undated_meeting_deadline_none() -> None:
 
     The fake session returns the membership of the view check and the caller, then empty
     results: no eligibility, no joined rows, no names, no members and no pool. The caller
-    cannot delegate, although the gremium allows it.
+    cannot delegate, although the team allows it.
     """
     me = _me()
     db = fake_session(
@@ -517,7 +517,7 @@ async def test_meeting_context_undated_meeting_deadline_none() -> None:
         result(),
         _names(),
     )
-    db.get_results = [_meeting(dated=False), _gremium()]
+    db.get_results = [_meeting(dated=False), _team()]
     ctx = await _svc(db).meeting_context(MEETING_ID, _actor())
     assert ctx.deadline is None
     assert ctx.deadline_passed is False
@@ -530,7 +530,7 @@ async def test_recipients_no_principal_row_empty() -> None:
         _membership(),
         result(),
     )
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     assert await _svc(db).recipients(MEETING_ID, "x", _actor()) == []
 
 
@@ -550,7 +550,7 @@ async def test_recipients_filters_by_needle_and_excludes_self() -> None:
         result(),
         _names((alice, "Alice", None), (bob, "Bob", None)),
     )
-    db.get_results = [_meeting(), _gremium(external=False)]
+    db.get_results = [_meeting(), _team(external=False)]
     out = await _svc(db).recipients(MEETING_ID, "ali", _actor())
     assert [r.principal_id for r in out] == [alice]
     assert out[0].is_member is True
@@ -580,7 +580,7 @@ async def test_recipients_external_search_dedups_and_sorts() -> None:
             (me.id, "Me", "me@x"),
         ),
     )
-    db.get_results = [_meeting(), _gremium(external=True)]
+    db.get_results = [_meeting(), _team(external=True)]
     out = await _svc(db).recipients(MEETING_ID, "e", _actor())
     pids = {r.principal_id for r in out}
     assert member in pids
@@ -608,7 +608,7 @@ async def test_recipients_external_flag_but_empty_needle_skips_search() -> None:
         result(),
         _names((member, "Member", None)),
     )
-    db.get_results = [_meeting(), _gremium(external=True)]
+    db.get_results = [_meeting(), _team(external=True)]
     out = await _svc(db).recipients(MEETING_ID, "   ", _actor())
     assert [r.principal_id for r in out] == [member]
 
@@ -617,7 +617,7 @@ def _vote(*, meeting_id: Any = MEETING_ID, eligible_group: str | None = None) ->
     return SimpleNamespace(
         id=VOTE_ID,
         meeting_id=meeting_id,
-        eligible_group=eligible_group if eligible_group is not None else str(GREMIUM_ID),
+        eligible_group=eligible_group if eligible_group is not None else str(TEAM_ID),
     )
 
 
@@ -700,9 +700,7 @@ async def test_vote_status_names_every_represented_member() -> None:
 
 
 @pytest.mark.parametrize(("switch", "names"), [(False, []), (True, ["Ada"])])
-async def test_vote_status_election_reads_the_gremium_switch(
-    switch: bool, names: list[str]
-) -> None:
+async def test_vote_status_election_reads_the_team_switch(switch: bool, names: list[str]) -> None:
     """An election names a delegator only with `delegation_in_elections` (spec 000910)."""
     me = _me()
     by_id = uuid4()
@@ -775,18 +773,18 @@ async def test_substitutes_list_with_member_resolves_both_names() -> None:
         represented,
         _names((member_id, "Member", None), (row.principal_id, "Sub", None)),
     )
-    db.get_results = [_gremium()]
-    out = await _svc(db).substitutes_list(GREMIUM_ID, _actor())
+    db.get_results = [_team()]
+    out = await _svc(db).substitutes_list(TEAM_ID, _actor())
     assert out[0].member_id == member_id
     assert out[0].member_name == "Member"
     assert out[0].substitute_name == "Sub"
 
 
-async def test_substitutes_list_gremium_not_found() -> None:
+async def test_substitutes_list_team_not_found() -> None:
     db = fake_session()
     db.get_results = [None]
-    with pytest.raises(NotFoundError, match="gremium"):
-        await _svc(db).substitutes_list(GREMIUM_ID, _actor())
+    with pytest.raises(NotFoundError, match="team"):
+        await _svc(db).substitutes_list(TEAM_ID, _actor())
 
 
 async def test_out_created_at_falls_back_to_now() -> None:
@@ -795,7 +793,7 @@ async def test_out_created_at_falls_back_to_now() -> None:
     d = SimpleNamespace(
         id=uuid4(),
         meeting_id=MEETING_ID,
-        gremium_id=GREMIUM_ID,
+        team_id=TEAM_ID,
         delegator_principal_id=me.id,
         delegate_principal_id=uuid4(),
         delegate_voting=False,
@@ -815,7 +813,7 @@ async def test_out_meeting_without_date_serializes_none() -> None:
     d = SimpleNamespace(
         id=uuid4(),
         meeting_id=MEETING_ID,
-        gremium_id=GREMIUM_ID,
+        team_id=TEAM_ID,
         delegator_principal_id=me.id,
         delegate_principal_id=uuid4(),
         delegate_voting=False,
@@ -835,16 +833,16 @@ async def test_create_meeting_not_found() -> None:
         await _svc(db).create(DelegationCreate(meetingId=MEETING_ID, delegateId=uuid4()), _actor())
 
 
-async def test_create_gremium_gate_forbidden() -> None:
+async def test_create_team_gate_forbidden() -> None:
     db = fake_session()
-    db.get_results = [_meeting(), _gremium(allow=False)]
+    db.get_results = [_meeting(), _team(allow=False)]
     with pytest.raises(ForbiddenError, match="not enabled"):
         await _svc(db).create(DelegationCreate(meetingId=MEETING_ID, delegateId=uuid4()), _actor())
 
 
 async def test_create_meeting_already_started_validation() -> None:
     db = fake_session()
-    db.get_results = [_meeting(status="live"), _gremium()]
+    db.get_results = [_meeting(status="live"), _team()]
     with pytest.raises(ValidationProblem, match="started"):
         await _svc(db).create(DelegationCreate(meetingId=MEETING_ID, delegateId=uuid4()), _actor())
 
@@ -852,7 +850,7 @@ async def test_create_meeting_already_started_validation() -> None:
 async def test_create_delegate_not_found() -> None:
     """Answer 404 for an unknown delegate."""
     db = fake_session(result(_me()), result())
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     with pytest.raises(NotFoundError, match="principal"):
         await _svc(db).create(DelegationCreate(meetingId=MEETING_ID, delegateId=uuid4()), _actor())
 
@@ -861,7 +859,7 @@ async def test_create_self_delegation_validation() -> None:
     """Refuse a delegation to oneself."""
     me = _me()
     db = fake_session(result(me), result(me))
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     with pytest.raises(ValidationProblem, match="yourself"):
         await _svc(db).create(DelegationCreate(meetingId=MEETING_ID, delegateId=me.id), _actor())
 
@@ -878,7 +876,7 @@ async def test_create_not_eligible_forbidden() -> None:
         result(),
         result((None,)),
     )
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     with pytest.raises(ForbiddenError, match="voting members"):
         await _svc(db).create(DelegationCreate(meetingId=MEETING_ID, delegateId=uuid4()), _actor())
 
@@ -896,7 +894,7 @@ async def test_create_external_recipient_forbidden() -> None:
         result(),
         result(),
     )
-    db.get_results = [_meeting(), _gremium(external=False)]
+    db.get_results = [_meeting(), _team(external=False)]
     with pytest.raises(ForbiddenError, match="substitute"):
         await _svc(db).create(
             DelegationCreate(meetingId=MEETING_ID, delegateId=delegate.id), _actor()
@@ -917,7 +915,7 @@ async def test_create_after_lead_deadline_validation() -> None:
         result(),
         result(delegate.id),
     )
-    db.get_results = [_meeting(), _gremium(lead=60 * 24 * 31)]
+    db.get_results = [_meeting(), _team(lead=60 * 24 * 31)]
     with pytest.raises(ValidationProblem, match="deadline"):
         await _svc(db).create(
             DelegationCreate(meetingId=MEETING_ID, delegateId=delegate.id), _actor()
@@ -929,7 +927,7 @@ async def test_create_double_outgoing_conflict() -> None:
     me, delegate = _me(), _me("other")
     db = _create_db(
         meeting=_meeting(),
-        gremium=_gremium(),
+        team=_team(),
         me=me,
         delegate=delegate,
         pool_ids=[],
@@ -947,7 +945,7 @@ async def test_create_chain_actor_is_recipient_validation() -> None:
     me, delegate = _me(), _me("other")
     db = _create_db(
         meeting=_meeting(),
-        gremium=_gremium(),
+        team=_team(),
         me=me,
         delegate=delegate,
         pool_ids=[],
@@ -965,7 +963,7 @@ async def test_create_chain_recipient_delegated_away_validation() -> None:
     me, delegate = _me(), _me("other")
     db = _create_db(
         meeting=_meeting(),
-        gremium=_gremium(),
+        team=_team(),
         me=me,
         delegate=delegate,
         pool_ids=[],
@@ -983,7 +981,7 @@ async def test_create_second_voting_delegation_is_allowed() -> None:
     me, delegate = _me(), _me("other")
     db = _create_db(
         meeting=_meeting(),
-        gremium=_gremium(),
+        team=_team(),
         me=me,
         delegate=delegate,
         pool_ids=[],
@@ -1006,7 +1004,7 @@ async def test_create_over_the_limit_conflict() -> None:
     me, delegate = _me(), _me("other")
     db = _create_db(
         meeting=_meeting(),
-        gremium=_gremium(),
+        team=_team(),
         me=me,
         delegate=delegate,
         pool_ids=[],
@@ -1029,7 +1027,7 @@ async def test_create_pool_row_does_not_count_for_the_limit() -> None:
     me, delegate = _me(), _me("other")
     db = _create_db(
         meeting=_meeting(),
-        gremium=_gremium(),
+        team=_team(),
         me=me,
         delegate=delegate,
         pool_ids=[],
@@ -1047,7 +1045,7 @@ async def test_create_pool_substitute_carries_one_vote_conflict() -> None:
     me, delegate = _me(), _me("other")
     db = _create_db(
         meeting=_meeting(),
-        gremium=_gremium(),
+        team=_team(),
         me=me,
         delegate=delegate,
         pool_ids=[delegate.id],
@@ -1144,7 +1142,7 @@ async def test_revoke_admin_skips_meeting_lookup() -> None:
 
 
 async def test_substitutes_list_row_without_member() -> None:
-    """List a gremium-wide pool entry without a member name."""
+    """List a team-wide pool entry without a member name."""
     row = SimpleNamespace(id=uuid4(), principal_id=uuid4(), created_at=NOW)
     represented = result()
     db = fake_session(
@@ -1153,8 +1151,8 @@ async def test_substitutes_list_row_without_member() -> None:
         represented,
         _names((row.principal_id, "Sub", None)),
     )
-    db.get_results = [_gremium()]
-    out = await _svc(db).substitutes_list(GREMIUM_ID, _actor())
+    db.get_results = [_team()]
+    out = await _svc(db).substitutes_list(TEAM_ID, _actor())
     assert out[0].member_id is None
     assert out[0].member_name is None
     assert out[0].substitute_name == "Sub"
@@ -1172,9 +1170,9 @@ async def test_substitutes_list_non_member_403() -> None:
         result(),
         result(),
     )
-    db.get_results = [_gremium()]
+    db.get_results = [_team()]
     with pytest.raises(ForbiddenError, match="roster"):
-        await _svc(db).substitutes_list(GREMIUM_ID, _actor())
+        await _svc(db).substitutes_list(TEAM_ID, _actor())
 
 
 async def test_substitutes_list_admin_role_bypasses_view_check() -> None:
@@ -1182,34 +1180,34 @@ async def test_substitutes_list_admin_role_bypasses_view_check() -> None:
     row = SimpleNamespace(id=uuid4(), principal_id=uuid4(), created_at=NOW)
     represented = result()
     db = fake_session(result(row), represented, _names((row.principal_id, "Sub", None)))
-    db.get_results = [_gremium()]
+    db.get_results = [_team()]
     admin = Principal(sub="a", roles=["admin"], permissions=set())
-    out = await _svc(db).substitutes_list(GREMIUM_ID, admin)
+    out = await _svc(db).substitutes_list(TEAM_ID, admin)
     assert out[0].substitute_name == "Sub"
 
 
 async def test_substitutes_list_pool_member_sees_roster() -> None:
     """Let a pool member read the roster.
 
-    The caller is in the substitute pool of the Gremium but not a member, so the second view
+    The caller is in the substitute pool of the Team but not a member, so the second view
     query hits.
     """
     row = SimpleNamespace(id=uuid4(), principal_id=uuid4(), created_at=NOW)
     represented = result()
     db = fake_session(
         result(),
-        result(GREMIUM_ID),
+        result(TEAM_ID),
         result(row),
         represented,
         _names((row.principal_id, "Sub", None)),
     )
-    db.get_results = [_gremium()]
-    out = await _svc(db).substitutes_list(GREMIUM_ID, _actor())
+    db.get_results = [_team()]
+    out = await _svc(db).substitutes_list(TEAM_ID, _actor())
     assert out[0].substitute_name == "Sub"
 
 
 async def test_substitutes_list_session_manage_sees_roster() -> None:
-    """Let a holder of the gremium role `session.manage` read the roster.
+    """Let a holder of the team role `session.manage` read the roster.
 
     The role is held in the team, so the check reads no membership.
     """
@@ -1220,9 +1218,9 @@ async def test_substitutes_list_session_manage_sees_roster() -> None:
         represented,
         _names((row.principal_id, "Sub", None)),
     )
-    db.get_results = [_gremium()]
-    lead = Principal(sub="lead", team_permissions={GREMIUM_ID: frozenset({"session.manage"})})
-    out = await _svc(db).substitutes_list(GREMIUM_ID, lead)
+    db.get_results = [_team()]
+    lead = Principal(sub="lead", team_permissions={TEAM_ID: frozenset({"session.manage"})})
+    out = await _svc(db).substitutes_list(TEAM_ID, lead)
     assert out[0].substitute_name == "Sub"
 
 
@@ -1236,7 +1234,7 @@ async def test_meeting_context_non_member_403() -> None:
         result(),
         result(),
     )
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     with pytest.raises(ForbiddenError, match="roster"):
         await _svc(db).meeting_context(MEETING_ID, _actor())
 
@@ -1251,7 +1249,7 @@ async def test_recipients_non_member_403() -> None:
         result(),
         result(),
     )
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     with pytest.raises(ForbiddenError, match="roster"):
         await _svc(db).recipients(MEETING_ID, "x", _actor())
 
@@ -1264,7 +1262,7 @@ async def test_meeting_view_all_perm_bypasses_view_check() -> None:
     db = fake_session(
         result(),
     )
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     viewer = Principal(sub="v", roles=["member"], permissions={"meeting.view"})
     ctx = await _svc(db).meeting_context(MEETING_ID, viewer)
     assert ctx.can_delegate is False
@@ -1289,7 +1287,7 @@ async def test_create_acquires_meeting_advisory_lock() -> None:
     me, delegate = _me(), _me("other")
     db = _create_db(
         meeting=_meeting(),
-        gremium=_gremium(),
+        team=_team(),
         me=me,
         delegate=delegate,
         pool_ids=[],
@@ -1310,7 +1308,7 @@ def test_recipient_out_is_camel_model() -> None:
     assert isinstance(r.principal_id, UUID)
 
 
-async def test_view_gremium_admin_with_read_scope_passes() -> None:
+async def test_view_team_admin_with_read_scope_passes() -> None:
     """Let an admin with the `read` scope pass without a query.
 
     The `read` scope carries `meeting.view`.
@@ -1322,16 +1320,16 @@ async def test_view_gremium_admin_with_read_scope_passes() -> None:
         scope_permissions=frozenset({"application.read", "meeting.view"}),
     )
     db = fake_session()
-    await _svc(db)._assert_can_view_gremium(GREMIUM_ID, admin)
+    await _svc(db)._assert_can_view_team(TEAM_ID, admin)
     assert db.statements == []
 
 
-async def test_view_gremium_admin_token_without_read_scope_denied() -> None:
+async def test_view_team_admin_token_without_read_scope_denied() -> None:
     """Refuse an admin token without the `read` scope.
 
     A `budget:write` token of an admin holds neither `meeting.view` nor
     `admin.offices`. Without a membership or a pool place it cannot read the roster of a
-    foreign gremium, which carries names and email addresses.
+    foreign team, which carries names and email addresses.
     """
     admin = Principal(
         sub="admin",
@@ -1344,4 +1342,4 @@ async def test_view_gremium_admin_token_without_read_scope_denied() -> None:
         result(),
     )
     with pytest.raises(ForbiddenError):
-        await _svc(db)._assert_can_view_gremium(GREMIUM_ID, admin)
+        await _svc(db)._assert_can_view_team(TEAM_ID, admin)

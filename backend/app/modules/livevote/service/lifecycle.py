@@ -119,18 +119,16 @@ class LifecycleOps(HandoverOps):
 
         A public meeting gets its join link at once, so the link can go into the invitation.
         """
-        if not await self.can_edit_settings(payload.gremium_id, principal):
-            raise ForbiddenError("not allowed to create meetings for this committee")
-        protokollant_id = await self._resolve_protokollant(
-            payload.gremium_id, payload.protokollant_id
-        )
+        if not await self.can_edit_settings(payload.team_id, principal):
+            raise ForbiddenError("not allowed to create meetings for this team")
+        protokollant_id = await self._resolve_protokollant(payload.team_id, payload.protokollant_id)
         if payload.guests_mode == "vote":
-            await self._assert_guests_vote_allowed(payload.gremium_id)
+            await self._assert_guests_vote_allowed(payload.team_id)
         guests_mode = payload.guests_mode or (
-            "vote" if await self.guests_vote_allowed(payload.gremium_id) else "watch"
+            "vote" if await self.guests_vote_allowed(payload.team_id) else "watch"
         )
         meeting = Meeting(
-            gremium_id=payload.gremium_id,
+            team_id=payload.team_id,
             title=payload.title,
             date=payload.date,
             start_time=payload.start_time,
@@ -140,7 +138,7 @@ class LifecycleOps(HandoverOps):
             repeat_of_id=await first_meeting_id(
                 self.session,
                 kind=payload.kind,
-                gremium_id=payload.gremium_id,
+                team_id=payload.team_id,
                 first_id=payload.repeat_of_id,
                 day=payload.date,
             ),
@@ -163,7 +161,7 @@ class LifecycleOps(HandoverOps):
             target_type="meeting",
             target_id=str(meeting.id),
             data={
-                "gremiumId": str(meeting.gremium_id),
+                "teamId": str(meeting.team_id),
                 **_snapshot(meeting),
                 "publicJoin": meeting.public_join,
                 "guestsMode": meeting.guests_mode,
@@ -174,7 +172,7 @@ class LifecycleOps(HandoverOps):
         return await self._emit(meeting, principal)
 
     async def _resolve_protokollant(
-        self, gremium_id: UUID, protokollant_id: UUID | None
+        self, team_id: UUID, protokollant_id: UUID | None
     ) -> UUID | None:
         """Validate the protokollant: an active member with ``protocol.write``.
 
@@ -183,7 +181,7 @@ class LifecycleOps(HandoverOps):
         """
         if protokollant_id is None:
             return None
-        await self.check_keeper(gremium_id, protokollant_id)
+        await self.check_keeper(team_id, protokollant_id)
         return protokollant_id
 
     async def patch(
@@ -211,7 +209,7 @@ class LifecycleOps(HandoverOps):
         new protokollant of a live meeting is a handover ``now``. Each handover writes
         ``protokollant_handover`` instead of a protokollant change in
         ``meeting_update``. The same protokollant again is a no-op. A new
-        protokollant needs ``protocol.write`` in the gremium (422).
+        protokollant needs ``protocol.write`` in the team (422).
 
         Public participation and the guest mode are planning values of the lead. A status
         change locks the meeting row. The open of a vote takes the same lock, so the
@@ -284,7 +282,7 @@ class LifecycleOps(HandoverOps):
                 or wants_public
             ),
         )
-        if wants_manage and not await self.can_edit_settings(meeting.gremium_id, principal):
+        if wants_manage and not await self.can_edit_settings(meeting.team_id, principal):
             raise ForbiddenError("only a session manager may plan this meeting")
         if wants_write and not await self.can_write(meeting, principal):
             raise ForbiddenError("not allowed to control this meeting")
@@ -417,7 +415,7 @@ class LifecycleOps(HandoverOps):
                 action=AuditAction.MEETING_UPDATE,
                 target_type="meeting",
                 target_id=str(meeting.id),
-                data={"gremiumId": str(meeting.gremium_id), "changes": changes},
+                data={"teamId": str(meeting.team_id), "changes": changes},
             )
         if going_live:
             await emit_meeting_event(self.session, "meeting.started", meeting)
@@ -493,7 +491,7 @@ class LifecycleOps(HandoverOps):
                     code="protokollant_required",
                 )
             previous = meeting.protokollant_id
-            await self.check_keeper(meeting.gremium_id, payload.protokollant_id)
+            await self.check_keeper(meeting.team_id, payload.protokollant_id)
             await self.switch_now(meeting, payload.protokollant_id, now)
             await self._audit_handover(
                 meeting,
@@ -504,7 +502,7 @@ class LifecycleOps(HandoverOps):
             )
             return True
         meeting.protokollant_id = await self._resolve_protokollant(
-            meeting.gremium_id, payload.protokollant_id
+            meeting.team_id, payload.protokollant_id
         )
         return False
 
@@ -518,7 +516,7 @@ class LifecycleOps(HandoverOps):
         meeting.repeat_of_id = await first_meeting_id(
             self.session,
             kind=meeting.kind,
-            gremium_id=meeting.gremium_id,
+            team_id=meeting.team_id,
             first_id=payload.repeat_of_id if named else meeting.repeat_of_id,
             day=payload.date if "date" in payload.model_fields_set else meeting.date,
             meeting_id=meeting.id,
@@ -540,7 +538,7 @@ class LifecycleOps(HandoverOps):
         fix_counts(
             meeting,
             await present_count(self.session, meeting.id),
-            await self.vote_eligible_count(meeting.gremium_id),
+            await self.vote_eligible_count(meeting.team_id),
         )
         from app.modules.voting.service import VotingService
 
@@ -577,7 +575,7 @@ class LifecycleOps(HandoverOps):
                 code="guest_vote_open",
             )
         if new_mode == "vote" and old_mode != "vote":
-            await self._assert_guests_vote_allowed(meeting.gremium_id)
+            await self._assert_guests_vote_allowed(meeting.team_id)
         meeting.public_join = new_public
         meeting.guests_mode = new_mode
         guests = GuestService(self.session)
@@ -595,7 +593,7 @@ class LifecycleOps(HandoverOps):
             target_type="meeting",
             target_id=str(meeting.id),
             data={
-                "gremiumId": str(meeting.gremium_id),
+                "teamId": str(meeting.team_id),
                 "publicJoin": {"from": old_public, "to": new_public},
                 "guestsMode": {"from": old_mode, "to": new_mode},
             },
@@ -607,42 +605,42 @@ class LifecycleOps(HandoverOps):
     ) -> str:
         """Return the guest mode after the patch.
 
-        A meeting can hold the mode ``vote`` from before its Gremium took the ballot
+        A meeting can hold the mode ``vote`` from before its Team took the ballot
         from guests. Switching public participation on without a mode then gives
-        ``watch``, because the guests of this Gremium only watch.
+        ``watch``, because the guests of this Team only watch.
         """
         if payload.guests_mode is not None:
             return payload.guests_mode
         stale = meeting.guests_mode == "vote" and new_public and not meeting.public_join
-        if stale and not await self.guests_vote_allowed(meeting.gremium_id):
+        if stale and not await self.guests_vote_allowed(meeting.team_id):
             return "watch"
         return meeting.guests_mode
 
-    async def _assert_guests_vote_allowed(self, gremium_id: UUID) -> None:
-        """Refuse the guest mode ``vote`` where the Gremium gives guests no ballot.
+    async def _assert_guests_vote_allowed(self, team_id: UUID) -> None:
+        """Refuse the guest mode ``vote`` where the Team gives guests no ballot.
 
-        While the setting ``guestsWatchWithQuorum`` is on, the guests of a Gremium with
-        a quorum only watch (spec 000905). Every other Gremium follows its switch
+        While the setting ``guestsWatchWithQuorum`` is on, the guests of a Team with
+        a quorum only watch (spec 000905). Every other Team follows its switch
         ``guests_may_vote`` (spec 000904).
 
         Raises:
             ValidationProblem: ``guests_vote_needs_no_quorum`` or ``guests_vote_off``.
         """
-        row = await self.session.get(TeamMeetingSettings, gremium_id)
+        row = await self.session.get(TeamMeetingSettings, team_id)
         if (
             getattr(row, "quorum_percent", None) is not None
             and (await statute_rules(self.session)).guests_watch_with_quorum
         ):
             raise ValidationProblem(
-                "Guests only watch in a gremium with a quorum.",
+                "Guests only watch in a team with a quorum.",
                 code="guests_vote_needs_no_quorum",
-                errors=[{"field": "guestsMode", "msg": "the gremium has a quorum"}],
+                errors=[{"field": "guestsMode", "msg": "the team has a quorum"}],
             )
         if not bool(getattr(row, "guests_may_vote", False)):
             raise ValidationProblem(
-                "This gremium gives guests no ballot.",
+                "This team gives guests no ballot.",
                 code="guests_vote_off",
-                errors=[{"field": "guestsMode", "msg": "guest ballots are off for the gremium"}],
+                errors=[{"field": "guestsMode", "msg": "guest ballots are off for the team"}],
             )
 
     async def _guest_vote_open(self, meeting_id: UUID) -> bool:
@@ -772,7 +770,7 @@ class LifecycleOps(HandoverOps):
             ConflictError: The meeting still has an open vote (``open_vote``).
         """
         meeting = await self._get(meeting_id, for_update=True)
-        if not await self.can_manage(meeting.gremium_id, principal):
+        if not await self.can_manage(meeting.team_id, principal):
             raise ForbiddenError("not allowed to delete this meeting")
         await self.delete_locked(meeting, principal)
         await self.session.commit()
@@ -814,7 +812,7 @@ class LifecycleOps(HandoverOps):
         A meeting with a final protocol needs the global ``meeting.delete_finalized``
         permission, because the protocol is a signed and mailed document. A meeting
         with an open vote does not delete: the lead closes or cancels the vote
-        first. The Gremium delete runs this check for all its meetings before its
+        first. The Team delete runs this check for all its meetings before its
         first write.
 
         An open vote of a deleted meeting would stay open without its meeting scope, and the
@@ -856,10 +854,10 @@ class LifecycleOps(HandoverOps):
 
         ``meeting_delete`` carries the number and the ids of the deleted votes,
         never a choice or a name, and ``reason`` when another delete caused this
-        one (``gremium_deleted``). The cascade then removes the protocol, the
+        one (``team_deleted``). The cascade then removes the protocol, the
         agenda, the attendance, the guests and the delegations.
 
-        The session flushes at once, because a Gremium delete that follows must not cascade
+        The session flushes at once, because a Team delete that follows must not cascade
         over a meeting row that the session still has to delete.
 
         A protocol that this meeting approved loses its mark (spec 000924):
@@ -870,7 +868,7 @@ class LifecycleOps(HandoverOps):
 
         data: dict[str, Any] = {
             "title": meeting.title,
-            "gremiumId": str(meeting.gremium_id),
+            "teamId": str(meeting.team_id),
             "finalizedProtocol": finalized,
             "deletedVotes": len(deleted_votes),
             "deletedVoteIds": [str(vote_id) for vote_id in deleted_votes],

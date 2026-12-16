@@ -1,8 +1,8 @@
 """Route dependencies that answer 404 while a feature of the team is off (spec 003534).
 
-The dependency reads the team from the path of the request: ``gremium_id`` or ``team_id`` names it,
+The dependency reads the team from the path of the request: ``team_id`` or ``team_id`` names it,
 ``meeting_id``, ``protocol_id``, ``vote_id`` and ``delegation_id`` lead to it through
-their meeting or their Gremium. A route without one of these parameters is not checked
+their meeting or their Team. A route without one of these parameters is not checked
 here; its list filters the teams itself (spec 003536). The answer is the same for each
 person, also for a person with ``admin.teams``. A write to an archived team gets 409
 ``team_archived`` (spec 003568).
@@ -44,7 +44,7 @@ def _uuid(params: Mapping[str, Any], name: str) -> uuid.UUID | None:
 async def _vote_team(session: AsyncSession, vote_id: uuid.UUID) -> uuid.UUID | None:
     row = (
         await session.execute(
-            select(Meeting.gremium_id, Vote.eligible_group)
+            select(Meeting.team_id, Vote.eligible_group)
             .select_from(Vote)
             .outerjoin(Meeting, Meeting.id == Vote.meeting_id)
             .where(Vote.id == vote_id)
@@ -62,14 +62,14 @@ async def _vote_team(session: AsyncSession, vote_id: uuid.UUID) -> uuid.UUID | N
 
 async def team_of_path(session: AsyncSession, params: Mapping[str, Any]) -> uuid.UUID | None:
     """Return the team that the path parameters lead to, or None for no team."""
-    for name in ("gremium_id", "team_id"):
+    for name in ("team_id", "team_id"):
         if (team := _uuid(params, name)) is not None:
             return await canonical_team_id(session, team)
     if (meeting := _uuid(params, "meeting_id")) is not None:
-        return await session.scalar(select(Meeting.gremium_id).where(Meeting.id == meeting))
+        return await session.scalar(select(Meeting.team_id).where(Meeting.id == meeting))
     if (protocol := _uuid(params, "protocol_id")) is not None:
         return await session.scalar(
-            select(Meeting.gremium_id)
+            select(Meeting.team_id)
             .join(Protocol, Protocol.meeting_id == Meeting.id)
             .where(Protocol.id == protocol)
         )
@@ -77,7 +77,7 @@ async def team_of_path(session: AsyncSession, params: Mapping[str, Any]) -> uuid
         return await _vote_team(session, vote)
     if (delegation := _uuid(params, "delegation_id")) is not None:
         return await session.scalar(
-            select(Meeting.gremium_id)
+            select(Meeting.team_id)
             .join(MeetingDelegation, MeetingDelegation.meeting_id == Meeting.id)
             .where(MeetingDelegation.id == delegation)
         )
@@ -110,6 +110,6 @@ async def _canonical(
     return await canonical_team_id(session, team_id)
 
 
-#: The path parameter ``team_id``, with an old id of the own team of a Gremium read as
-#: the id of the Gremium (spec 003525).
+#: The path parameter ``team_id``, with an old id of the own team of a Team read as
+#: the id of the Team (spec 003525).
 TeamId = Annotated[uuid.UUID, Depends(_canonical)]

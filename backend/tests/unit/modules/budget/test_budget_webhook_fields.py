@@ -20,7 +20,7 @@ def _hook(event: str) -> Webhook:
         url="https://h.test/h",
         active=True,
         subscriptions=[{"event": event, "fields": sorted(EVENTS[event].field_keys)}],
-        gremium_ids=[],
+        team_ids=[],
         type_ids=[],
         state_keys=[],
     )
@@ -29,7 +29,7 @@ def _hook(event: str) -> Webhook:
 
 
 def _node() -> Budget:
-    node = Budget(name="Kultur", key="K", path_key="K", gremium_id=uuid.uuid4())
+    node = Budget(name="Kultur", key="K", path_key="K", team_id=uuid.uuid4())
     node.id = uuid.uuid4()
     return node
 

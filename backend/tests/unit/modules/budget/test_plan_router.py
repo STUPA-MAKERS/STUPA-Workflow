@@ -399,10 +399,10 @@ def test_get_plan_follows_the_read_rule_of_the_cost_centre(
 ) -> None:
     """(spec 000800): a read follows the read rule of the Kostenstelle."""
 
-    async def _no_gremien(_service: object, _sub: str) -> set[uuid.UUID]:
+    async def _no_teams(_service: object, _sub: str) -> set[uuid.UUID]:
         return set()
 
-    monkeypatch.setattr("app.modules.budget.tree_router._member_gremium_ids", _no_gremien)
+    monkeypatch.setattr("app.modules.budget.tree_router._member_team_ids", _no_teams)
     url = f"/api/budgets/{_TOP}/fiscal-years/{_FY}/plan"
     assert _client(_FakePlans(visible=True)).get(url).status_code == 200
     denied = _client(_FakePlans(visible=False)).get(url)
@@ -417,10 +417,10 @@ def test_the_plan_of_a_version_follows_the_read_rule_of_its_budget(
     Rule: (spec 000800).
     """
 
-    async def _no_gremien(_service: object, _sub: str) -> set[uuid.UUID]:
+    async def _no_teams(_service: object, _sub: str) -> set[uuid.UUID]:
         return set()
 
-    monkeypatch.setattr("app.modules.budget.tree_router._member_gremium_ids", _no_gremien)
+    monkeypatch.setattr("app.modules.budget.tree_router._member_team_ids", _no_teams)
     url = f"/api/budget-plan-versions/{_VERSION}/plan"
     shown = _client(_FakePlans(visible=True)).get(url)
     assert (shown.status_code, shown.json()["budgetId"]) == (200, str(_TOP))
@@ -435,14 +435,14 @@ def test_the_readable_route_answers_200_without_the_read_right(
     Rule: (spec 000928).
     """
 
-    async def _no_gremien(_service: object, _sub: str) -> set[uuid.UUID]:
+    async def _no_teams(_service: object, _sub: str) -> set[uuid.UUID]:
         return set()
 
     class _Gone(_FakePlans):
         async def plan_of_version(self, version_id: uuid.UUID) -> PlanOut:
             raise NotFoundError("plan version not found")
 
-    monkeypatch.setattr("app.modules.budget.tree_router._member_gremium_ids", _no_gremien)
+    monkeypatch.setattr("app.modules.budget.tree_router._member_team_ids", _no_teams)
     url = f"/api/budget-plan-versions/{_VERSION}/readable"
     answers = [
         _client(fake).get(url)
@@ -574,11 +574,11 @@ def audited(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     async def record(session: object, **entry: Any) -> None:
         entries.append(entry)
 
-    async def no_gremien(_service: object, _sub: str) -> set[uuid.UUID]:
+    async def no_teams(_service: object, _sub: str) -> set[uuid.UUID]:
         return set()
 
     monkeypatch.setattr(plan_router, "audit_record", record)
-    monkeypatch.setattr("app.modules.budget.tree_router._member_gremium_ids", no_gremien)
+    monkeypatch.setattr("app.modules.budget.tree_router._member_team_ids", no_teams)
     return entries
 
 

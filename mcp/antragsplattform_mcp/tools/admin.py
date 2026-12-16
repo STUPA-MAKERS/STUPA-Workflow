@@ -1,6 +1,6 @@
 """Admin tools.
 
-This group covers Gremien, the reads of the roles, application types, webhooks,
+This group covers Teams, the reads of the roles, application types, webhooks,
 guest and meeting settings, notifications, site config, UI texts and languages, and
 the audit log.
 """
@@ -18,19 +18,15 @@ from ._common import ToolGroup, api, params
 group = ToolGroup()
 
 
-@group.tool
-async def list_gremien() -> dict:
-    """List all Gremien."""
-    return await api().get("/admin/committees")
 
 
 @group.tool
 async def list_cd_variants() -> dict:
     """List the corporate-design variants. Requires admin.cd_variants or admin.teams.
 
-    Use the returned id as `cdVariantId` when you create or patch a Gremium. Each
+    Use the returned id as `cdVariantId` when you create or patch a Team. Each
     logo has a `slot`: `title` and `footer` go into the PDF, `square` is the 1:1
-    logo that the app shows for a Gremium (at most one per variant).
+    logo that the app shows for a Team (at most one per variant).
     """
     return await api().get("/admin/cd-variants")
 
@@ -51,7 +47,7 @@ async def update_cd_variant(variant_id: str, patch: S.CdVariantUpdate) -> dict:
 async def delete_cd_variant(variant_id: str) -> dict:
     """Delete a corporate-design variant. Requires admin.cd_variants.
 
-    The call gives 409 while a Gremium still uses the variant.
+    The call gives 409 while a Team still uses the variant.
     """
     return await api().delete(f"/admin/cd-variants/{variant_id}")
 
@@ -77,23 +73,23 @@ async def delete_cd_variant_logo(logo_id: str) -> dict:
 
 
 @group.tool
-async def get_gremium_mail_recipients(gremium_id: str) -> dict:
-    """List the extra protocol recipients of a Gremium.
+async def get_team_mail_recipients(team_id: str) -> dict:
+    """List the extra protocol recipients of a Team.
 
     A finalized protocol goes to the active members and also to these addresses.
     """
-    return await api().get(f"/admin/committees/{gremium_id}/mail-recipients")
+    return await api().get(f"/teams/{team_id}/mail-recipients")
 
 
 @group.tool
-async def set_gremium_mail_recipients(gremium_id: str, recipients: list[str]) -> dict:
-    """Replace the extra protocol recipients of a Gremium.
+async def set_team_mail_recipients(team_id: str, recipients: list[str]) -> dict:
+    """Replace the extra protocol recipients of a Team.
 
     The call is an idempotent PUT. An empty list sends the protocol to the members
     only. Requires admin.teams.
     """
     return await api().put(
-        f"/admin/committees/{gremium_id}/mail-recipients", json={"recipients": recipients}
+        f"/teams/{team_id}/mail-recipients", json={"recipients": recipients}
     )
 
 

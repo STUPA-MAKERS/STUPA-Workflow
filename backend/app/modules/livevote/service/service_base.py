@@ -98,7 +98,7 @@ class MeetingServiceBase(MeetingReads):
         protocol_final: bool = False,
         is_protokollant: bool = False,
         protokollant_name: str | None = None,
-        gremium_name: str | None = None,
+        team_name: str | None = None,
         votes: list[MeetingVoteOut] | None = None,
         agenda: AgendaSummary = (0, None),
         keepers: KeeperSummary | None = None,
@@ -118,8 +118,8 @@ class MeetingServiceBase(MeetingReads):
         periods, planned = keepers if keepers is not None else ([], None)
         return MeetingOut(
             id=meeting.id,
-            gremiumId=meeting.gremium_id,
-            gremiumName=gremium_name,
+            teamId=meeting.team_id,
+            teamName=team_name,
             title=meeting.title,
             date=meeting.date,
             startTime=meeting.start_time,
@@ -269,13 +269,13 @@ class MeetingServiceBase(MeetingReads):
         row = await session.get(PrincipalRow, principal_id)
         return (row.display_name or row.email) if row is not None else None
 
-    async def guests_vote_allowed(self, gremium_id: UUID) -> bool:
+    async def guests_vote_allowed(self, team_id: UUID) -> bool:
         """Tell if admitted guests may vote (spec 000904, 000905).
 
-        The switch of the Gremium is on, and the Gremium has no quorum or the setting
+        The switch of the Team is on, and the Team has no quorum or the setting
         ``guestsWatchWithQuorum`` is off.
         """
-        row = await self.session.get(TeamMeetingSettings, gremium_id)
+        row = await self.session.get(TeamMeetingSettings, team_id)
         switch = bool(getattr(row, "guests_may_vote", False))
         quorum = getattr(row, "quorum_percent", None)
         if not switch or quorum is None:
@@ -284,10 +284,10 @@ class MeetingServiceBase(MeetingReads):
             switch, quorum, (await statute_rules(self.session)).guests_watch_with_quorum
         )
 
-    async def _gremium_name_for(self, gremium_id: UUID | None) -> str | None:
-        if gremium_id is None:
+    async def _team_name_for(self, team_id: UUID | None) -> str | None:
+        if team_id is None:
             return None
-        row = await meeting_team(self.session, gremium_id)
+        row = await meeting_team(self.session, team_id)
         return row.name if row is not None else None
 
     async def _protocol_id(self, meeting_id: UUID) -> UUID | None:

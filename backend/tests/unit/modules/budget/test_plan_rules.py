@@ -21,8 +21,8 @@ PARENT_OF: dict[uuid.UUID, uuid.UUID | None] = {
 }
 
 
-_OPEN = {"name": "Beschluss", "gremiumId": None, "passedAt": None}
-_DONE = {"name": "Beschluss", "gremiumId": None, "passedAt": "2026-11-12T10:00:00+00:00"}
+_OPEN = {"name": "Beschluss", "teamId": None, "passedAt": None}
+_DONE = {"name": "Beschluss", "teamId": None, "passedAt": "2026-11-12T10:00:00+00:00"}
 
 
 def test_next_step() -> None:
@@ -61,11 +61,11 @@ def test_step_snapshot_and_pass() -> None:
 
     Rule: (spec 000824).
     """
-    gremium = uuid.uuid4()
-    steps = plan_rules.step_snapshot([("Beschluss", gremium), ("Genehmigung", None)])
+    team = uuid.uuid4()
+    steps = plan_rules.step_snapshot([("Beschluss", team), ("Genehmigung", None)])
     assert steps == [
-        {"name": "Beschluss", "gremiumId": str(gremium), "passedAt": None},
-        {"name": "Genehmigung", "gremiumId": None, "passedAt": None},
+        {"name": "Beschluss", "teamId": str(team), "passedAt": None},
+        {"name": "Genehmigung", "teamId": None, "passedAt": None},
     ]
     passed = plan_rules.with_step_passed(steps, 0, "2026-11-12T10:00:00+00:00")
     assert [s["passedAt"] for s in passed] == ["2026-11-12T10:00:00+00:00", None]
@@ -90,24 +90,24 @@ def test_step_vote() -> None:
 
 
 def test_step_request_and_title() -> None:
-    """A version waits for the Gremium of its next step after the request.
+    """A version waits for the Team of its next step after the request.
 
     Rule: (spec 000838).
     """
-    gremium = uuid.uuid4()
-    steps = plan_rules.step_snapshot([("Vorberatung", None), ("Beschluss", gremium)])
-    assert plan_rules.waiting_gremium("in_progress", steps) is None
+    team = uuid.uuid4()
+    steps = plan_rules.step_snapshot([("Vorberatung", None), ("Beschluss", team)])
+    assert plan_rules.waiting_team("in_progress", steps) is None
     first = plan_rules.with_step_requested(steps, 0, "2026-11-13T10:00:00+00:00")
-    assert plan_rules.waiting_gremium("in_progress", first) is None
+    assert plan_rules.waiting_team("in_progress", first) is None
     assert "requestedAt" not in steps[0]
     passed = plan_rules.with_step_passed(steps, 0, "2026-11-13T10:00:00+00:00")
     asked = plan_rules.with_step_requested(passed, 1, "2026-11-13T11:00:00+00:00")
-    assert plan_rules.waiting_gremium("in_progress", passed) is None
-    assert plan_rules.waiting_gremium("in_progress", asked) == str(gremium)
-    assert plan_rules.waiting_gremium("draft", asked) is None
-    assert plan_rules.waiting_gremium("in_force", asked) is None
+    assert plan_rules.waiting_team("in_progress", passed) is None
+    assert plan_rules.waiting_team("in_progress", asked) == str(team)
+    assert plan_rules.waiting_team("draft", asked) is None
+    assert plan_rules.waiting_team("in_force", asked) is None
     done = plan_rules.with_step_passed(asked, 1, "2026-11-13T12:00:00+00:00")
-    assert plan_rules.waiting_gremium("in_progress", done) is None
+    assert plan_rules.waiting_team("in_progress", done) is None
     assert (
         plan_rules.step_title("VS-Mittel", "2026", 0, "Beschluss")
         == "Haushaltsplan VS-Mittel 2026: Beschluss"
@@ -393,7 +393,7 @@ def test_the_step_of_a_deleted_vote_opens_again() -> None:
     reopened = plan_rules.with_step_reopened(steps, 0)
     assert reopened[0] == {
         "name": "Beschluss",
-        "gremiumId": None,
+        "teamId": None,
         "passedAt": None,
         "requestedAt": "2026-11-11T10:00:00+00:00",
     }

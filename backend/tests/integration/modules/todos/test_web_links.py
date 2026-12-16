@@ -25,7 +25,7 @@ from app.modules.audit.models import AuditEntry
 from app.modules.auth.principal import Principal
 from app.modules.todos.models import TodoCard
 from app.modules.web_links.models import LinkedUrl
-from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
+from tests.integration.modules.todos.conftest import Api, add_member, add_person, add_team
 
 pytestmark = pytest.mark.integration
 
@@ -57,7 +57,7 @@ async def allowed(maker: Maker) -> AsyncIterator[None]:
 
 async def _people(maker: Maker) -> tuple[uuid.UUID, Principal, Principal]:
     """A board with a writer and a reader."""
-    gid, board = await add_gremium(maker, "Kultur")
+    gid, board = await add_team(maker, "Kultur")
     user, uid = await add_person(maker, "Ada")
     reader, _rid = await add_person(maker, "Bea")
     await add_member(maker, gid, uid, "todo.write")

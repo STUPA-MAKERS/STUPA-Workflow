@@ -2,7 +2,7 @@
 
 * Vote - a vote on an application. ``config`` (JSONB) holds a VoteConfig
   (options/majority/quorum/secret/tieBreak). ``eligible_group`` holds the UUID of the
-  gremium that votes, as text.
+  team that votes, as text.
 * VotedMarker / SecretBallot - one cast ballot. Every vote is secret. The identity goes
   to ``voted_marker`` and the choice to ``secret_ballot`` without an identity, so
   nobody can trace ``choice`` back to the voter. ``UNIQUE(vote_id, voter_sub)`` on
@@ -58,7 +58,7 @@ class Vote(UUIDPkMixin, CreatedAtMixin, Base):
     )
     #: The meeting delete deletes every vote of the meeting itself, with its ballots and
     #: one ``vote_delete`` audit entry per vote (``VotingService.delete_for_meeting``).
-    #: The Gremium delete runs the meeting delete for each meeting of the Team
+    #: The Team delete runs the meeting delete for each meeting of the Team
     #: before the cascade, so no vote of it detaches. SET NULL stays as the database
     #: rule for a delete outside the services: such a vote detaches and does not
     #: cascade.

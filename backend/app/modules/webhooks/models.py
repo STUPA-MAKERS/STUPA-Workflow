@@ -31,7 +31,7 @@ class Webhook(UUIDPkMixin, CreatedAtMixin, Base):
 
     ``subscriptions`` is a list of ``{"event": <name>, "fields": [<key>, ...]}``: the
     events of the catalog that the webhook gets and, per event, the fields of its
-    ``data`` object ((spec 002410), 002412). ``gremium_ids`` and
+    ``data`` object ((spec 002410), 002412). ``team_ids`` and
     ``type_ids`` (UUID strings) and ``state_keys`` (status keys of the target state of
     ``application.transition``) are the filters; an empty list lets every value pass
     (spec 002414).
@@ -44,7 +44,7 @@ class Webhook(UUIDPkMixin, CreatedAtMixin, Base):
     secret: Mapped[bytes | None] = mapped_column(SealedBytes("webhook.secret"), nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, server_default="true")
     subscriptions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
-    gremium_ids: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")
+    team_ids: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")
     type_ids: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")
     state_keys: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")
 

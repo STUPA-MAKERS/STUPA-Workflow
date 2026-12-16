@@ -1,14 +1,14 @@
 """The quorum roster and the cast gate must admit the same people.
 
-`MeetingService.vote_eligible_count` builds the quorum denominator from the gremium
-roster: every active member whose gremium role carries `vote.cast`. `VotingService.cast`
+`MeetingService.vote_eligible_count` builds the quorum denominator from the team
+roster: every active member whose team role carries `vote.cast`. `VotingService.cast`
 gates the ballot. If the two use different rules, a vote counts a member who cannot
 cast, and a percent quorum can become unreachable. A 75 % quorum over four counted
 members needs three ballots, so two structurally blocked members make it impossible.
 
 These tests pin the invariant: the set the quorum counts equals the set the gate admits.
 They also pin the two rules that keep the gate trustworthy. Only an active `vote.cast`
-membership writes the namespaced `vote:<gremium_id>` key, and only a human session can
+membership writes the namespaced `vote:<team_id>` key, and only a human session can
 cast a ballot.
 """
 
@@ -36,16 +36,16 @@ NOW = datetime(2026, 6, 6, 12, 0, tzinfo=UTC)
 GID = uuid.UUID("00000000-0000-0000-0000-0000000060e1")
 OPTIONS = ["yes", "no"]
 
-#: The roster of the measured gremium: the sub, the permissions of the gremium role, and
+#: The roster of the measured team: the sub, the permissions of the team role, and
 #: the permissions of the global role. The global `vote.cast` is gone from the catalog.
 #: A stale role row that still holds it must grant nothing, so some entries keep it.
-#: `manager` and `protokoll` are ordinary roles of people who also sit in the committee.
+#: `manager` and `protokoll` are ordinary roles of people who also sit in the team.
 #: `guest` is a member without the voting role, `outsider` a non-member with the global right.
-_ALL_GREMIUM_PERMS = ["session.manage", "vote.manage", "vote.cast", "protocol.write"]
+_ALL_TEAM_PERMS = ["session.manage", "vote.manage", "vote.cast", "protocol.write"]
 _ROSTER: tuple[tuple[str, list[str] | None, set[str]], ...] = (
-    ("admin", _ALL_GREMIUM_PERMS, {"vote.cast"}),
+    ("admin", _ALL_TEAM_PERMS, {"vote.cast"}),
     ("member", ["vote.cast"], {"vote.cast"}),
-    ("manager", _ALL_GREMIUM_PERMS, set()),
+    ("manager", _ALL_TEAM_PERMS, set()),
     ("protokoll", ["vote.cast"], set()),
     ("guest", ["protocol.write"], set()),
     ("outsider", None, {"vote.cast"}),
@@ -81,12 +81,12 @@ ROOT = uuid.UUID("00000000-0000-0000-0000-0000000000a1")
 async def _resolve(
     monkeypatch: pytest.MonkeyPatch,
     sub: str,
-    gremium_perms: list[str] | None,
+    team_perms: list[str] | None,
     global_perms: set[str],
 ) -> Principal:
     """Resolve a principal through the real RBAC resolver over a fake holder query.
 
-    ``gremium_perms`` are the rights of the roles in the team GID, ``global_perms``
+    ``team_perms`` are the rights of the roles in the team GID, ``global_perms``
     the rights of the roles in the root team.
     """
     row = PrincipalRow(sub=sub, email=None, display_name=None, oidc_groups=None)
@@ -94,8 +94,8 @@ async def _resolve(
     by_team: dict[uuid.UUID, frozenset[str]] = {}
     if global_perms:
         by_team[ROOT] = frozenset(global_perms)
-    if gremium_perms is not None:
-        by_team[GID] = frozenset(gremium_perms)
+    if team_perms is not None:
+        by_team[GID] = frozenset(team_perms)
     patch_holdings(monkeypatch, root=ROOT, by_team=by_team)
     return await rbac.resolve_principal(auth_fakes.fake_session(), row, NOW)
 
@@ -111,21 +111,21 @@ async def _casts(principal: Principal) -> bool:
     return True
 
 
-async def test_gremium_role_without_global_permission_may_cast(
+async def test_team_role_without_global_permission_may_cast(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The bug: a `Sachbearbeitung` or `Protokoll` member counts, so the member votes."""
-    assert await _casts(await _resolve(monkeypatch, "manager", _ALL_GREMIUM_PERMS, set())) is True
+    assert await _casts(await _resolve(monkeypatch, "manager", _ALL_TEAM_PERMS, set())) is True
     assert await _casts(await _resolve(monkeypatch, "protokoll", ["vote.cast"], set())) is True
 
 
-async def test_gremium_role_with_global_permission_may_cast(
+async def test_team_role_with_global_permission_may_cast(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     assert await _casts(await _resolve(monkeypatch, "member", ["vote.cast"], {"vote.cast"})) is True
 
 
-async def test_neither_gremium_role_nor_global_permission_is_refused(
+async def test_neither_team_role_nor_global_permission_is_refused(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     assert await _casts(await _resolve(monkeypatch, "guest", ["protocol.write"], set())) is False
@@ -134,7 +134,7 @@ async def test_neither_gremium_role_nor_global_permission_is_refused(
 async def test_global_permission_without_membership_is_refused(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The global right alone never reaches the roster of a gremium vote."""
+    """The global right alone never reaches the roster of a team vote."""
     assert await _casts(await _resolve(monkeypatch, "outsider", None, {"vote.cast"})) is False
 
 
@@ -152,7 +152,7 @@ async def test_quorum_roster_equals_cast_gate(monkeypatch: pytest.MonkeyPatch) -
 async def test_forged_oidc_group_claim_never_reaches_the_roster(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A raw IdP group named `vote:<gremium_id>` must not grant the cast right.
+    """A raw IdP group named `vote:<team_id>` must not grant the cast right.
 
     The gate trusts the namespaced key on its own, so the resolver must keep the
     reserved namespace for real memberships.

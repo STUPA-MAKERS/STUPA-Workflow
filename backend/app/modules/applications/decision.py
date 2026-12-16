@@ -260,7 +260,7 @@ async def record_decision(
         previous_amount=None if amendment is None else old_approved,
         previous_conditions=None if amendment is None else list(amendment.previous_conditions),
         basis_date=None if amendment is None else amendment.basis_date,
-        basis_gremium_id=None if amendment is None else amendment.basis_gremium_id,
+        basis_team_id=None if amendment is None else amendment.basis_team_id,
     )
     session.add(row)
     app.approved_amount = decision.approved_amount
@@ -300,7 +300,7 @@ class Amendment:
 
     reason: str
     basis_date: date
-    basis_gremium_id: UUID
+    basis_team_id: UUID
     previous_conditions: tuple[str, ...] = ()
 
 
@@ -538,7 +538,7 @@ async def decisions_by_event(
 class DecisionSource:
     """Where a decision came from: the Team, the meeting and the agenda number."""
 
-    gremium_name: str | None = None
+    team_name: str | None = None
     meeting_title: str | None = None
     agenda_position: int | None = None
 
@@ -548,10 +548,10 @@ async def decision_source(
 ) -> DecisionSource:
     """Resolve the Team, the meeting title and the TOP number of a decision.
 
-    A vote decision names the Gremium of its meeting (else of `eligible_group`), the
+    A vote decision names the Team of its meeting (else of `eligible_group`), the
     meeting title and the 1-based number of its agenda item. A changed approved amount
-    names the Gremium of the decision that allows the change. A manual decision names
-    the Gremium of the application.
+    names the Team of the decision that allows the change. A manual decision names
+    the Team of the application.
     """
     from app.modules.meetings.models import Meeting
     from app.modules.teams.models import Team
@@ -563,12 +563,12 @@ async def decision_source(
         if vote is not None and vote.meeting_id
         else None
     )
-    gremium_id = (
-        row.basis_gremium_id
-        if row.basis_gremium_id is not None
-        else app.gremium_id
+    team_id = (
+        row.basis_team_id
+        if row.basis_team_id is not None
+        else app.team_id
         if vote is None
-        else meeting.gremium_id
+        else meeting.team_id
         if meeting is not None
         else _uuid_or_none(vote.eligible_group)
     )
@@ -581,20 +581,20 @@ async def decision_source(
         await session.scalar(
             select(Team.name)
             .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-            .where(Team.id == gremium_id)
+            .where(Team.id == team_id)
         )
-        if gremium_id is not None
+        if team_id is not None
         else None
     )
     return DecisionSource(
-        gremium_name=name,
+        team_name=name,
         meeting_title=meeting.title if meeting is not None else None,
         agenda_position=position,
     )
 
 
 def _uuid_or_none(value: str) -> UUID | None:
-    """Parse a stored group value as a Gremium id; another value or a NULL gives None."""
+    """Parse a stored group value as a Team id; another value or a NULL gives None."""
     try:
         return UUID(value)
     except (TypeError, ValueError):

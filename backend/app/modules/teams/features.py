@@ -22,10 +22,6 @@ BOARD = "board"
 INFO = "info"
 CALENDAR = "calendar"
 
-#: The features that a holder of ``team.manage`` switches; the rest needs
-#: ``admin.teams`` (spec 003569).
-TEAM_SWITCHED: frozenset[str] = frozenset({BOARD, INFO, CALENDAR})
-
 type _TeamColumn = ColumnElement[uuid.UUID] | InstrumentedAttribute[uuid.UUID]
 
 

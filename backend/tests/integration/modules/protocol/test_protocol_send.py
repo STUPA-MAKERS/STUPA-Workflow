@@ -61,11 +61,11 @@ def _service(session: AsyncSession, storage: _Storage, queue: _Queue) -> Protoco
     )
 
 
-async def _with_list(maker: async_sessionmaker[AsyncSession], gremium_id: uuid.UUID) -> None:
+async def _with_list(maker: async_sessionmaker[AsyncSession], team_id: uuid.UUID) -> None:
     async with maker() as session:
-        gremium = await session.get(TeamMeetingSettings, gremium_id)
-        assert gremium is not None
-        gremium.protocol_recipients = ["verteiler@example.org"]
+        team = await session.get(TeamMeetingSettings, team_id)
+        assert team is not None
+        team.protocol_recipients = ["verteiler@example.org"]
         await session.commit()
 
 
@@ -73,7 +73,7 @@ async def test_finalize_sends_no_mail(maker: async_sessionmaker[AsyncSession]) -
     """The finalization stores the PDF and makes the protocol final, without a mail."""
     s = await seed(maker, status="closed", items=1, protocol="draft")
     assert s.protocol_id is not None
-    await _with_list(maker, s.gremium_id)
+    await _with_list(maker, s.team_id)
     storage, queue = _Storage(), _Queue()
     async with maker() as session:
         out = await _service(session, storage, queue).finalize(s.protocol_id, now=datetime.now(UTC))
@@ -87,7 +87,7 @@ async def test_send_mails_the_final_pdf(maker: async_sessionmaker[AsyncSession])
     """The send mails the stored PDF, marks the protocol sent and audits; a repeat sends."""
     s = await seed(maker, status="closed", items=1, protocol="draft")
     assert s.protocol_id is not None
-    await _with_list(maker, s.gremium_id)
+    await _with_list(maker, s.team_id)
     storage, queue = _Storage(), _Queue()
     now = datetime.now(UTC)
     async with maker() as session:
@@ -121,7 +121,7 @@ async def test_send_mails_the_final_pdf(maker: async_sessionmaker[AsyncSession])
 async def test_send_without_a_recipient_is_refused(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    """A Gremium without a recipient answers 409 ``protocol_no_recipients``."""
+    """A Team without a recipient answers 409 ``protocol_no_recipients``."""
     s = await seed(maker, status="closed", items=0, protocol="final")
     assert s.protocol_id is not None
     queue = _Queue()
@@ -153,7 +153,7 @@ async def test_an_item_that_turned_non_public_mails_the_public_pdf(
     """(spec 003352): both documents exist, so a later non-public item mails the public PDF."""
     s = await seed(maker, status="closed", items=1, protocol="draft")
     assert s.protocol_id is not None
-    await _with_list(maker, s.gremium_id)
+    await _with_list(maker, s.team_id)
     storage, queue = _Storage(), _Queue()
     now = datetime.now(UTC)
     async with maker() as session:
@@ -187,7 +187,7 @@ async def test_send_with_an_unreadable_pdf_is_refused(
     """A stored PDF that cannot be read gives 503, no mail and no `sent_at`."""
     s = await seed(maker, status="closed", items=1, protocol="draft")
     assert s.protocol_id is not None
-    await _with_list(maker, s.gremium_id)
+    await _with_list(maker, s.team_id)
     storage, queue = _BrokenStorage(), _Queue()
     now = datetime.now(UTC)
     async with maker() as session:

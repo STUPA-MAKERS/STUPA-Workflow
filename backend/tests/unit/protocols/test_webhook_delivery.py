@@ -25,7 +25,7 @@ def _hook(subs: list[dict[str, object]]) -> Webhook:
 
 @pytest.mark.parametrize("name", list(EVENTS))
 async def test_event_delivery_matches_schema(name: str, active_webhooks: ActiveWebhooks) -> None:
-    """Each catalog event with all fields matches the schema. (spec 000963)."""
+    """Each catalog event with all fields matches the schema. (spec 003701)."""
     spec = EVENTS[name]
     active_webhooks.hooks = [_hook([{"event": name, "fields": sorted(spec.field_keys)}])]
     session = FakeSession()
@@ -41,7 +41,7 @@ async def test_event_delivery_matches_schema(name: str, active_webhooks: ActiveW
     )
     delivery = session.added[0]
     body = canonical_body(delivery.payload)
-    assert_matches_schema("000963", json.loads(body))
+    assert_matches_schema("003701", json.loads(body))
     assert set(delivery.payload["data"]) == spec.field_keys
     headers = build_headers(b"k", body, event=delivery.event, timestamp=0)
     assert headers[EVENT_HEADER] == delivery.payload["event"]
@@ -57,7 +57,7 @@ def test_test_delivery_matches_schema() -> None:
         ]
     )
     body = build_test_body(hook, "2026-11-23T09:00:00+00:00")
-    assert_matches_schema("000963", json.loads(canonical_body(body)))
+    assert_matches_schema("003701", json.loads(canonical_body(body)))
     assert body["data"] == {
         "application.created": {"title": "Zuschuss Sommerfest", "amount": "125.00"},
         "vote.closed": {},

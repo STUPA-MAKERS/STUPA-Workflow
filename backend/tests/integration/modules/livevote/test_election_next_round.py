@@ -44,7 +44,7 @@ async def _closed(
             application_id=None,
             meeting_id=s.meeting_id,
             agenda_item_id=s.item_ids[0],
-            eligible_group=str(s.gremium_id),
+            eligible_group=str(s.team_id),
             question="Vorsitz",
             config=CONFIG,
             eligible_count=9,

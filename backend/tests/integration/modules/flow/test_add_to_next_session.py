@@ -2,7 +2,7 @@
 
 Before the fix the query filtered on the status `finalized`, which does not exist. A
 live or closed meeting of today could therefore get the agenda item. The action now
-takes the earliest meeting of the Gremium with `status = planned` and a date of today
+takes the earliest meeting of the Team with `status = planned` and a date of today
 or later in local time. Without such a meeting it only logs.
 """
 
@@ -56,21 +56,21 @@ async def _items(session: AsyncSession, application_id: object) -> list[MeetingA
 async def test_next_planned_meeting_gets_the_item(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    """Give the item to the next planned meeting of the Gremium.
+    """Give the item to the next planned meeting of the Team.
 
     A live and a closed meeting of today, a planned one of yesterday and one of another
-    Gremium may not get it.
+    Team may not get it.
     """
     today = _today().date()
     async with maker() as session:
         flow = await seed_agenda_flow(session)
         app = await make_application(session, flow)
-        await make_meeting(session, flow.gremium, day=today, status="live")
-        await make_meeting(session, flow.gremium, day=today, status="closed")
-        await make_meeting(session, flow.gremium, day=today - timedelta(days=1))
-        await make_meeting(session, flow.other_gremium, day=today)
-        later = await make_meeting(session, flow.gremium, day=today + timedelta(days=7))
-        nxt = await make_meeting(session, flow.gremium, day=today + timedelta(days=1))
+        await make_meeting(session, flow.team, day=today, status="live")
+        await make_meeting(session, flow.team, day=today, status="closed")
+        await make_meeting(session, flow.team, day=today - timedelta(days=1))
+        await make_meeting(session, flow.other_team, day=today)
+        later = await make_meeting(session, flow.team, day=today + timedelta(days=7))
+        nxt = await make_meeting(session, flow.team, day=today + timedelta(days=1))
 
         extras = FlowExtrasActionDispatcher(maker)
         await FlowService(session, extras).fire(app.id, flow.to_vote.id, admin())
@@ -87,8 +87,8 @@ async def test_planned_meeting_of_today_counts(
     async with maker() as session:
         flow = await seed_agenda_flow(session)
         app = await make_application(session, flow)
-        await make_meeting(session, flow.gremium, day=today + timedelta(days=3))
-        todays = await make_meeting(session, flow.gremium, day=today)
+        await make_meeting(session, flow.team, day=today + timedelta(days=3))
+        todays = await make_meeting(session, flow.team, day=today)
 
         await FlowService(session, FlowExtrasActionDispatcher(maker)).fire(
             app.id, flow.to_vote.id, admin()
@@ -105,8 +105,8 @@ async def test_no_planned_meeting_skips_the_item(
     async with maker() as session:
         flow = await seed_agenda_flow(session)
         app = await make_application(session, flow)
-        await make_meeting(session, flow.gremium, day=today, status="live")
-        await make_meeting(session, flow.gremium, day=today + timedelta(days=2), status="closed")
+        await make_meeting(session, flow.team, day=today, status="live")
+        await make_meeting(session, flow.team, day=today + timedelta(days=2), status="closed")
 
         result = await FlowService(session, FlowExtrasActionDispatcher(maker)).fire(
             app.id, flow.to_vote.id, admin()

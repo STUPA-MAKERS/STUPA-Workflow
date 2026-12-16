@@ -370,7 +370,7 @@ def test_application_out_carries_the_capture() -> None:
             "createdAt": _NOW.isoformat(),
             "updatedAt": _NOW.isoformat(),
             "capture": {
-                "capturedBy": {"kind": "gremium", "displayName": "StuPa"},
+                "capturedBy": {"kind": "team", "displayName": "StuPa"},
                 "capturedAt": _NOW.isoformat(),
                 "receivedOn": "2026-10-01",
                 "intake": "per PDF",
@@ -379,7 +379,7 @@ def test_application_out_carries_the_capture() -> None:
     )
     dumped = out.model_dump(by_alias=True, mode="json")
     assert dumped["capture"]["receivedOn"] == "2026-10-01"
-    assert dumped["capture"]["capturedBy"]["kind"] == "gremium"
+    assert dumped["capture"]["capturedBy"]["kind"] == "team"
 
 
 def test_mail_template_is_in_the_catalogue() -> None:
@@ -452,7 +452,7 @@ async def test_mail_links(monkeypatch: pytest.MonkeyPatch, guest: bool) -> None:
 
     app = _Row(
         id=uuid4(),
-        gremium_id=uuid4(),
+        team_id=uuid4(),
         data={"title": "Papier"},
         received_on=date(2026, 10, 1),
         capture_intake=None,

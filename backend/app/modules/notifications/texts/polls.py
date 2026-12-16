@@ -14,9 +14,9 @@ POLL_STARTED_SUBJECT: dict[str, str] = {
     "en": "New poll: {{ question }}",
 }
 POLL_STARTED_BODY: dict[str, str] = {
-    "de": "Hallo,\n\nim Gremium {{ gremiumName }} läuft eine Umfrage:\n\n{{ question }}\n\n"
+    "de": "Hallo,\n\nim Team {{ teamName }} läuft eine Umfrage:\n\n{{ question }}\n\n"
     "Sie endet am {{ closesAt }}.\n",
-    "en": "Hello,\n\nthe committee {{ gremiumName }} runs a poll:\n\n{{ question }}\n\n"
+    "en": "Hello,\n\nthe team {{ teamName }} runs a poll:\n\n{{ question }}\n\n"
     "It ends on {{ closesAt }}.\n",
 }
 POLL_REMINDER_SUBJECT: dict[str, str] = {
@@ -24,15 +24,15 @@ POLL_REMINDER_SUBJECT: dict[str, str] = {
     "en": 'Reminder: poll "{{ question }}"',
 }
 POLL_REMINDER_BODY: dict[str, str] = {
-    "de": "Hallo,\n\ndie Umfrage „{{ question }}“ im Gremium {{ gremiumName }} endet am "
+    "de": "Hallo,\n\ndie Umfrage „{{ question }}“ im Team {{ teamName }} endet am "
     "{{ closesAt }}. Sie haben noch nicht geantwortet.\n",
-    "en": 'Hello,\n\nthe poll "{{ question }}" of the committee {{ gremiumName }} ends on '
+    "en": 'Hello,\n\nthe poll "{{ question }}" of the team {{ teamName }} ends on '
     "{{ closesAt }}. You have not answered yet.\n",
 }
 POLL_PLACEHOLDERS: dict[str, str] = {
     "link": "Link zur Umfrage (ohne den Platzhalter hängt die Mail ihn an)",
     "question": "Frage der Umfrage",
-    "gremiumName": "Name des Gremiums",
+    "teamName": "Name des Teams",
     "closesAt": "Ende der Umfrage (TT.MM.JJJJ, HH:MM)",
 }
 
@@ -47,10 +47,10 @@ CIRCULAR_OPEN_SUBJECT: dict[str, str] = {
     "en": "Circular vote: {{ question }}",
 }
 CIRCULAR_OPEN_BODY: dict[str, str] = {
-    "de": "Hallo,\n\nim Gremium {{ gremiumName }} läuft ein Umlaufverfahren:\n\n"
+    "de": "Hallo,\n\nim Team {{ teamName }} läuft ein Umlaufverfahren:\n\n"
     "{{ question }}\n\nDie Stimmabgabe endet am {{ closesAt }}. Eine nicht abgegebene "
     "Stimme zählt wie ein Nein.\n",
-    "en": "Hello,\n\nthe committee {{ gremiumName }} runs a circular vote:\n\n"
+    "en": "Hello,\n\nthe team {{ teamName }} runs a circular vote:\n\n"
     "{{ question }}\n\nThe cast window ends on {{ closesAt }}. A ballot that is not "
     "cast counts as a no.\n",
 }
@@ -59,16 +59,16 @@ CIRCULAR_REMINDER_SUBJECT: dict[str, str] = {
     "en": 'Reminder: circular vote "{{ question }}"',
 }
 CIRCULAR_REMINDER_BODY: dict[str, str] = {
-    "de": "Hallo,\n\ndas Umlaufverfahren „{{ question }}“ im Gremium {{ gremiumName }} "
+    "de": "Hallo,\n\ndas Umlaufverfahren „{{ question }}“ im Team {{ teamName }} "
     "endet am {{ closesAt }}. Sie haben noch nicht abgestimmt. Eine nicht abgegebene "
     "Stimme zählt wie ein Nein.\n",
-    "en": 'Hello,\n\nthe circular vote "{{ question }}" of the committee '
-    "{{ gremiumName }} ends on {{ closesAt }}. You have not cast a ballot yet. A ballot "
+    "en": 'Hello,\n\nthe circular vote "{{ question }}" of the team '
+    "{{ teamName }} ends on {{ closesAt }}. You have not cast a ballot yet. A ballot "
     "that is not cast counts as a no.\n",
 }
 CIRCULAR_PLACEHOLDERS: dict[str, str] = {
     "link": "Link zum Umlaufverfahren (ohne den Platzhalter hängt die Mail ihn an)",
     "question": "Frage des Umlaufverfahrens",
-    "gremiumName": "Name des Gremiums",
+    "teamName": "Name des Teams",
     "closesAt": "Ende der Stimmabgabe (TT.MM.JJJJ, HH:MM)",
 }

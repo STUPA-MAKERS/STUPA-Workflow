@@ -1,6 +1,6 @@
 """Link targets of a card: resolve them per viewer, and search them for the picker.
 
-A card links to an application, a meeting, an agenda item, a vote, a Termin, a gremium,
+A card links to an application, a meeting, an agenda item, a vote, a Termin, a team,
 an invoice, a booking, a cost centre or another card. Each kind has the read rule
 of its own module:
 
@@ -12,8 +12,8 @@ of its own module:
   of ``VotingService.assert_can_read``);
 * appointment (a Termin) — the read rule of the Termine (``calendar.appointments.readable``:
   the creator, an invited person, every person for a Termin that is for all or public);
-* gremium — the gate of the tab "Gremien" (``gremium_view_scope``, the set form of
-  ``can_view_gremium``: ``team.view`` or an active membership);
+* team — the gate of the tab "Teams" (``team_view_scope``, the set form of
+  ``can_view_team``: ``team.view`` or an active membership);
 * invoice, expense — the gate of ``GET /api/invoices`` and ``GET /api/expenses``
   (``budget.access.has_budget_read``);
 * order (a Bestellung) — the member read of its Antrag (F/finance/orders/002863): the
@@ -25,7 +25,7 @@ of its own module:
   000552); the url to the cost centre page and the link picker follow the gate of the
   budget pages (``has_budget_read``), so only a budget reader links one;
 * plan_version (a Haushaltsplan) — the read of its Haushalt: the full budget read or a
-  Gremium that views the cost centre (spec 000890, 003317);
+  Team that views the cost centre (spec 000890, 003317);
 * document — ``document.view`` or the read of its source element (spec 003304);
 * todo — the board read rule (``BoardAccess``);
 * paperless (a Paperless document) — ``paperless.use`` (spec 002764).
@@ -45,7 +45,7 @@ cannot read by the rule of its kind resolves as ``granted`` when a card on a boa
 that the viewer reads links it. A granted target has no url, the card opens it in a
 read-only sheet (``link_view``). The grant stops after one step: it comes only from
 cards that the viewer reads by the board rule, never from a granted card. A
-gremium, an Event and a Paperless document give no grant: an Event is for the members
+team, an Event and a Paperless document give no grant: an Event is for the members
 of its team only (spec 003026). A granted Termin gives its title, its
 start, its end and its place only, never its description, its invitations or its
 answers. The link picker and
@@ -75,7 +75,7 @@ from app.modules.applications.access import (
 )
 from app.modules.applications.models import Application
 from app.modules.applications.service.service_base import _title_of
-from app.modules.auth.policy import gremium_view_scope
+from app.modules.auth.policy import team_view_scope
 from app.modules.auth.principal import Principal
 from app.modules.budget.access import has_budget_read
 from app.modules.budget.plan_models import BudgetPlan, BudgetPlanVersion
@@ -144,12 +144,12 @@ MIN_TERM = 2
 VOTE_STATUSES = ("open", "draft", "closed", "cancelled")
 
 LinkRef = tuple[str, uuid.UUID]
-#: The kinds that a card opens to its readers (spec 000487): every kind but the gremium
+#: The kinds that a card opens to its readers (spec 000487): every kind but the team
 #: and the cost centre,
 #: which every reader of the card sees anyway, and the Paperless document, which needs
 #: its permission (spec 002764).
 GRANT_KINDS: frozenset[str] = frozenset(LINK_KINDS) - {
-    "gremium",
+    "team",
     "budget",
     "event",
     PAPERLESS,
@@ -407,7 +407,7 @@ class LinkResolver:
         self.session = session
         self.access = access
         self._meeting_scope: tuple[set[uuid.UUID] | None, set[uuid.UUID]] | None = None
-        self._gremium_scope: tuple[set[uuid.UUID] | None] | None = None
+        self._team_scope: tuple[set[uuid.UUID] | None] | None = None
         self._event_teams: dict[str, frozenset[uuid.UUID]] = {}
         self._no_meetings: frozenset[uuid.UUID] | None = None
         #: Paperless did not answer the newest search over all kinds (spec 002766).
@@ -418,7 +418,7 @@ class LinkResolver:
     async def _meetings_scope(
         self, principal: Principal
     ) -> tuple[set[uuid.UUID] | None, set[uuid.UUID]]:
-        """The read scope of ``assert_can_read``: visible gremien (None = all), delegations."""
+        """The read scope of ``assert_can_read``: visible teams (None = all), delegations."""
         if self._meeting_scope is None:
             from app.modules.livevote.service import MeetingService
 
@@ -426,10 +426,10 @@ class LinkResolver:
         return self._meeting_scope
 
     async def _meeting_visible(self, meeting: Meeting, principal: Principal) -> bool:
-        if meeting.gremium_id in await self._teams_without_meetings():
+        if meeting.team_id in await self._teams_without_meetings():
             return False
-        gremien, delegated = await self._meetings_scope(principal)
-        return gremien is None or meeting.gremium_id in gremien or meeting.id in delegated
+        teams, delegated = await self._meetings_scope(principal)
+        return teams is None or meeting.team_id in teams or meeting.id in delegated
 
     async def _teams_without_meetings(self) -> frozenset[uuid.UUID]:
         """The teams with ``meetings`` off: their meetings show nowhere (spec 003536)."""
@@ -439,11 +439,11 @@ class LinkResolver:
             )
         return self._no_meetings
 
-    async def _gremien_scope(self, principal: Principal) -> set[uuid.UUID] | None:
-        """The gremien of the tab "Gremien" for the principal (None = all), cached."""
-        if self._gremium_scope is None:
-            self._gremium_scope = (await gremium_view_scope(self.session, principal),)
-        return self._gremium_scope[0]
+    async def _teams_scope(self, principal: Principal) -> set[uuid.UUID] | None:
+        """The teams of the tab "Teams" for the principal (None = all), cached."""
+        if self._team_scope is None:
+            self._team_scope = (await team_view_scope(self.session, principal),)
+        return self._team_scope[0]
 
     async def _application_readable(self, app: Application, principal: Principal) -> bool:
         if app.email_confirmed_at is None:
@@ -528,7 +528,7 @@ class LinkResolver:
             "protocol": self._protocols,
             "vote": self._votes,
             "appointment": self._appointments,
-            "gremium": self._gremien,
+            "team": self._teams,
             "invoice": self._invoices,
             "expense": self._expenses,
             "order": self._orders,
@@ -894,13 +894,13 @@ class LinkResolver:
             for row in rows
         }
 
-    async def _gremien(
+    async def _teams(
         self,
         ids: AbstractSet[uuid.UUID],
         principal: Principal,
         open_ids: frozenset[uuid.UUID] = NONE,
     ) -> dict[uuid.UUID, Resolved]:
-        visible = await self._gremien_scope(principal)
+        visible = await self._teams_scope(principal)
         wanted = ids if visible is None else ids & visible
         if not wanted:
             return {}
@@ -912,9 +912,7 @@ class LinkResolver:
             )
         ).all()
         return {
-            gid: Resolved(
-                accessible=True, title=name, url=f"/committees/{gid}", detail=TodoLinkDetail()
-            )
+            gid: Resolved(accessible=True, title=name, url=f"/teams/{gid}", detail=TodoLinkDetail())
             for gid, name in rows
         }
 
@@ -1070,7 +1068,7 @@ class LinkResolver:
 
         found = await self.session.scalar(
             select(Protocol.id)
-            .join(Team, Team.id == Protocol.gremium_id)
+            .join(Team, Team.id == Protocol.team_id)
             .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(Protocol.id == protocol_id, visible_clause())
         )
@@ -1179,13 +1177,13 @@ class LinkResolver:
         }
 
     async def _budget_viewable(self, budget_id: uuid.UUID, principal: Principal) -> bool:
-        """The read of a Haushalt: the full budget read or a Gremium that views it."""
+        """The read of a Haushalt: the full budget read or a Team that views it."""
         if has_budget_read(principal):
             return True
         from app.modules.budget.tree.service import BudgetTreeService
-        from app.modules.gremien.gremium_roles import gremium_reader_ids
+        from app.modules.teams.held_roles import team_member_ids
 
-        member = await gremium_reader_ids(self.session, principal.sub)
+        member = await team_member_ids(self.session, principal.sub)
         return bool(member) and await BudgetTreeService(self.session).can_view_node(
             budget_id, member
         )
@@ -1343,8 +1341,8 @@ class LinkResolver:
                 return await self._vote_candidates(term, principal)
             case "appointment":
                 return await self._appointment_candidates(pattern, principal)
-            case "gremium":
-                return await self._gremium_candidates(term, principal)
+            case "team":
+                return await self._team_candidates(term, principal)
             case "invoice":
                 return await self._invoice_candidates(term, principal)
             case "expense":
@@ -1372,7 +1370,7 @@ class LinkResolver:
         page = await ApplicationsService(self.session).list_applications(
             q=term,
             owner_sub=None if can_read else principal.sub,
-            committee_sub=None if can_read else principal.sub,
+            team_sub=None if can_read else principal.sub,
             hide_pii_in_search=not can_read,
             archived=None,
             limit=PER_KIND,
@@ -1381,10 +1379,10 @@ class LinkResolver:
         return [item.id for item in page.items]
 
     async def _meeting_scope_condition(self, principal: Principal) -> ColumnElement[bool] | None:
-        gremien, delegated = await self._meetings_scope(principal)
-        if gremien is None:
+        teams, delegated = await self._meetings_scope(principal)
+        if teams is None:
             return None
-        return or_(Meeting.gremium_id.in_(gremien), Meeting.id.in_(delegated))
+        return or_(Meeting.team_id.in_(teams), Meeting.id.in_(delegated))
 
     async def _meeting_candidates(self, pattern: str, principal: Principal) -> list[uuid.UUID]:
         scope = await self._meeting_scope_condition(principal)
@@ -1435,12 +1433,12 @@ class LinkResolver:
         found = await service.matching(await service.viewer(principal), pattern, PER_KIND)
         return [item.row.id for item in found]
 
-    async def _gremium_candidates(self, term: str, principal: Principal) -> list[uuid.UUID]:
-        """The trigram match of the search source on name and slug, in the Gremien scope."""
-        visible = await self._gremien_scope(principal)
+    async def _team_candidates(self, term: str, principal: Principal) -> list[uuid.UUID]:
+        """The trigram match of the search source on the name, in the Teams scope."""
+        visible = await self._teams_scope(principal)
         if visible is not None and not visible:
             return []
-        where, rank = trigram_rank(term, [Team.name, Team.slug], dialect=dialect_of(self.session))
+        where, rank = trigram_rank(term, [Team.name], dialect=dialect_of(self.session))
         in_scope = (Team.id.in_(visible),) if visible is not None else ()
         stmt = (
             select(Team.id)

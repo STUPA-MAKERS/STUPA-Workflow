@@ -21,9 +21,9 @@ from app.modules.todos.models import TodoAssignee
 from tests._support.teams_db import drop_memberships
 from tests.integration.modules.todos.conftest import (
     Api,
-    add_gremium,
     add_member,
     add_person,
+    add_team,
     add_team_board,
 )
 
@@ -54,9 +54,9 @@ async def test_the_rows_hold_only_my_live_cards_on_boards_i_read(
     the rows of another person. Without the membership, the AStA board is gone, although the
     card still names me. Without the team membership, the board Plattform is gone too.
     """
-    stupa, stupa_board = await add_gremium(maker, "StuPa")
-    asta, asta_board = await add_gremium(maker, "AStA")
-    _fsi, fsi_board = await add_gremium(maker, "FSI")
+    stupa, stupa_board = await add_team(maker, "StuPa")
+    asta, asta_board = await add_team(maker, "AStA")
+    _fsi, fsi_board = await add_team(maker, "FSI")
     me, me_id = await add_person(maker, "Mara")
     team_board = await add_team_board(maker, me_id)
     other, other_id = await add_person(maker, "Olaf")

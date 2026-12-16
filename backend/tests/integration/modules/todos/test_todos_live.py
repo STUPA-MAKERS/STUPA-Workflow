@@ -28,9 +28,9 @@ from app.modules.todos.socket import (
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import (
     Api,
-    add_gremium,
     add_member,
     add_person,
+    add_team,
     resolve,
 )
 
@@ -70,8 +70,8 @@ async def test_pings_reach_the_readable_boards_only(
     A write on the unreadable board never reaches this socket, while a write on the readable
     one does. A read changes nothing and sends nothing, so the next ping is the next write.
     """
-    gid, gboard = await add_gremium(maker, "StuPa")
-    _hidden_gid, hidden = await add_gremium(maker, "AStA")
+    gid, gboard = await add_team(maker, "StuPa")
+    _hidden_gid, hidden = await add_team(maker, "AStA")
     me, me_id = await add_person(maker, "Mia")
     await add_member(maker, gid, me_id, "todo.write", "todo.configure", "team.manage")
     _live(api, await resolve(maker, Principal(sub=me.sub)))
@@ -100,7 +100,7 @@ async def test_pings_reach_the_readable_boards_only(
 async def test_a_transfer_pings_both_boards(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    gid, gboard = await add_gremium(maker, "StuPa")
+    gid, gboard = await add_team(maker, "StuPa")
     me, me_id = await add_person(maker, "Mia")
     await add_member(maker, gid, me_id, "todo.write")
     _live(api, await resolve(maker, Principal(sub=me.sub)))
@@ -130,7 +130,7 @@ async def test_every_subscribe_resolves_the_session_again(
     When the admin role is gone, the next subscribe no longer keeps the board. When the
     session is gone, the socket closes with 4401.
     """
-    _gid, gboard = await add_gremium(maker, "StuPa")
+    _gid, gboard = await add_team(maker, "StuPa")
     admin, _admin_id = await add_person(maker, "Ada")
     current = _live(
         api, Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))

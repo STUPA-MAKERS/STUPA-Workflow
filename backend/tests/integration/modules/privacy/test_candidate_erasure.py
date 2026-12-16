@@ -122,11 +122,11 @@ async def test_erase_replaces_only_the_names_of_lost_candidacies(
             merged_into=person.id,
             merged_at=datetime.now(UTC),
         )
-        gremium = await add_meeting_team(session, name="StuPa", slug=f"stupa-{tag}")
+        team = await add_meeting_team(session, name="StuPa", slug=f"stupa-{tag}")
         session.add(old_account)
         await session.flush()
         meeting = Meeting(
-            gremium_id=gremium.id,
+            team_id=team.id,
             title="Sitzung",
             date=date(2026, 6, 20),
             start_time=time(18, 0),
@@ -154,7 +154,7 @@ async def test_erase_replaces_only_the_names_of_lost_candidacies(
                 application_id=None,
                 meeting_id=meeting.id,
                 agenda_item_id=item.id,
-                eligible_group=str(gremium.id),
+                eligible_group=str(team.id),
                 kind="election",
                 question=None,
                 round=1,
@@ -184,7 +184,7 @@ async def test_erase_replaces_only_the_names_of_lost_candidacies(
         merged_callout = _callout(merged_config, merged_result)
         assert lost_callout.split("\n")[0] == won_callout.split("\n")[0]
         markdown = f"# Sitzung\n\n{lost_callout}\n{won_callout}\n\nEnde\n"
-        protocol = Protocol(meeting_id=meeting.id, gremium_id=gremium.id, markdown=markdown)
+        protocol = Protocol(meeting_id=meeting.id, team_id=team.id, markdown=markdown)
         item.body = f"Wahl:\n\n{merged_callout}\n"
         session.add(protocol)
         await session.commit()

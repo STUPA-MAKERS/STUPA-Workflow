@@ -1,4 +1,4 @@
-"""Umlaufverfahren: a decision of a Gremium outside a meeting.
+"""Umlaufverfahren: a decision of a Team outside a meeting.
 
 A circular vote is a ``vote`` row with ``kind = 'circular'``, without a meeting and
 without an application (spec 000914). ``vote.config`` holds a
@@ -132,33 +132,33 @@ class CircularService:
     ) -> VoteOut:
         """Create the circular vote of a Team, as a draft or open at once.
 
-        The right is the right that creates a poll of the Gremium (``vote.manage`` or
+        The right is the right that creates a poll of the Team (``vote.manage`` or
         the admin role). The eligible voters are the members with ``vote.cast``.
 
         Raises:
-            ForbiddenError: The principal lacks ``vote.manage`` in the Gremium (403).
-            ValidationProblem: The Gremium does not exist (``eligible_group_invalid``)
+            ForbiddenError: The principal lacks ``vote.manage`` in the Team (403).
+            ValidationProblem: The Team does not exist (``eligible_group_invalid``)
                 or the window is too short (``circular_window_too_short``) (422).
         """
         from app.modules.meetings.periods import statute_rules
         from app.modules.meetings.rules import MeetingRules
         from app.modules.voting.poll import PollService
 
-        gremium_id = payload.eligible_group
-        if not await self.voting._gremium_exists(gremium_id):
+        team_id = payload.eligible_group
+        if not await self.voting._team_exists(team_id):
             raise ValidationProblem(
-                "eligibleGroup is not the id of a gremium.",
+                "eligibleGroup is not the id of a team.",
                 code="eligible_group_invalid",
-                errors=[{"field": "eligibleGroup", "msg": "unknown gremium"}],
+                errors=[{"field": "eligibleGroup", "msg": "unknown team"}],
             )
-        if not await PollService(self.voting).can_create(gremium_id, principal):
-            raise ForbiddenError("not allowed to start an Umlaufverfahren in this gremium")
+        if not await PollService(self.voting).can_create(team_id, principal):
+            raise ForbiddenError("not allowed to start an Umlaufverfahren in this team")
         await self._check_window(payload.closes_at, now)
         internal = VoteCreateInternal(
             config=circular_config((await statute_rules(self.session)).circular_vote_rule),
-            eligibleGroup=gremium_id,
+            eligibleGroup=team_id,
             question=payload.question,
-            eligibleCount=await MeetingRules(self.session).vote_eligible_count(gremium_id),
+            eligibleCount=await MeetingRules(self.session).vote_eligible_count(team_id),
             closesAt=payload.closes_at,
             circular=True,
         )

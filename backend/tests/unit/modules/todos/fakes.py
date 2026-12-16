@@ -213,14 +213,9 @@ class FakeAccess:
     async def member_ids(self, _board: TodoBoard) -> set[uuid.UUID]:
         return set(self.member_set)
 
-    async def gremium_of(self, board: TodoBoard) -> uuid.UUID | None:
-        """The fake takes the id of the own team of a team board as its Gremium."""
-        return board.team_id if board.kind == "team" else None
-
-    async def agenda_gremien(self, board: TodoBoard) -> set[uuid.UUID]:
-        """The Gremium of the own team of a team board."""
-        gremium = await self.gremium_of(board)
-        return {gremium} if gremium else set()
+    async def agenda_teams(self, board: TodoBoard) -> set[uuid.UUID]:
+        """The own team of a team board."""
+        return {board.team_id} if board.kind == "team" and board.team_id else set()
 
 
 class FakeLinks:

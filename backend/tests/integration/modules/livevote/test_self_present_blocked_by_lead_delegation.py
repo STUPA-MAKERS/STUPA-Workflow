@@ -17,12 +17,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from tests.integration.modules.delegations.conftest import (
     act,
-    gremium,
     make_api,
     meeting,
     member,
     person,
     pool_entry,
+    team,
 )
 
 pytestmark = pytest.mark.integration
@@ -46,7 +46,7 @@ async def test_own_present_waits_for_the_revoke(
 
     Only `present` is blocked; an excuse stays possible.
     """
-    gid = await gremium(maker)
+    gid = await team(maker)
     lead, _ = await member(maker, gid, "Lead", ("session.manage", "vote.cast"))
     anna, a = await member(maker, gid, "Anna")
     _, b = await person(maker, "Bert")

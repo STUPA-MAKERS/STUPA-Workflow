@@ -92,7 +92,7 @@ class FinalizeOps(RenderOps):
             target_id=str(protocol_id),
             data={
                 "meetingId": str(protocol.meeting_id),
-                "gremiumId": str(protocol.gremium_id),
+                "teamId": str(protocol.team_id),
                 "publicWithheld": bool(protocol.public_withheld),
             },
         )
@@ -134,10 +134,10 @@ class FinalizeOps(RenderOps):
         that the store already put then stays as an object without a row.
 
         The method renders two PDFs when the meeting has a non-public item or the
-        gremium publishes its protocols: the full internal PDF and the redacted public
+        team publishes its protocols: the full internal PDF and the redacted public
         PDF. With a non-public item or a blackout mark (spec 000691) the send mails only the
         public variant, so neither a non-public item nor a marked name reaches the list.
-        A gremium that publishes its protocols always gets the public variant, for the
+        A team that publishes its protocols always gets the public variant, for the
         public page.
         """
         protocol = await self._get(protocol_id)
@@ -159,7 +159,7 @@ class FinalizeOps(RenderOps):
     async def send(
         self, protocol_id: UUID, *, now: datetime, actor: str
     ) -> tuple[int, ProtocolOut]:
-        """Mail the stored PDF of a final protocol to MAIL_LIST(gremium) (spec 003019).
+        """Mail the stored PDF of a final protocol to MAIL_LIST(team) (spec 003019).
 
         The mail carries the public variant when the meeting has a non-public item or
         a blackout mark (spec 000691), else the internal one. The send sets `sent_at` and
@@ -174,7 +174,7 @@ class FinalizeOps(RenderOps):
 
         Raises:
             ConflictError: The protocol is not final (`protocol_not_final`), the
-                Gremium has no recipient (`protocol_no_recipients`), or no PDF of the
+                Team has no recipient (`protocol_no_recipients`), or no PDF of the
                 variant is stored (`protocol_pdf_missing`).
             ServiceUnavailableError: No mail queue is configured, or the stored PDF
                 cannot be read (503).
@@ -188,7 +188,7 @@ class FinalizeOps(RenderOps):
         recipients = await self._mail_recipients(protocol)
         if not recipients:
             raise ConflictError(
-                "The Gremium has no recipient for the protocol.", code="protocol_no_recipients"
+                "The Team has no recipient for the protocol.", code="protocol_no_recipients"
             )
         key = (
             protocol.public_pdf_storage_key
@@ -213,7 +213,7 @@ class FinalizeOps(RenderOps):
             target_id=str(protocol_id),
             data={
                 "meetingId": str(protocol.meeting_id),
-                "gremiumId": str(protocol.gremium_id),
+                "teamId": str(protocol.team_id),
                 "recipients": len(recipients),
             },
         )
@@ -250,14 +250,14 @@ class FinalizeOps(RenderOps):
         queue: MailQueue,
         at: datetime,
     ) -> None:
-        """Mail the protocol to MAIL_LIST(gremium) under an idempotency key.
+        """Mail the protocol to MAIL_LIST(team) under an idempotency key.
 
         `recipients` holds the addresses that the send already read and checked.
 
         The key holds the time of the send, so each send goes out (spec 003019).
 
         The mail carries the PDF as an attachment. The subject and the body name the
-        Gremium and the meeting. The HTML version uses the branded mail layout.
+        Team and the meeting. The HTML version uses the branded mail layout.
 
         The mail links the meeting page, which holds the protocol: a member opens it
         after the login. An external list address cannot log in, so the PDF stays the
@@ -269,8 +269,8 @@ class FinalizeOps(RenderOps):
         The public link follows the rule of `public.visible_clause`, applied to the
         protocol in hand.
         """
-        gremium = await meeting_team(self.session, protocol.gremium_id)
-        gremium_name = gremium.name if gremium is not None else None
+        team = await meeting_team(self.session, protocol.team_id)
+        team_name = team.name if team is not None else None
         meeting = await self.session.get(Meeting, protocol.meeting_id)
         day = (
             meeting.date.strftime("%d.%m.%Y")
@@ -279,16 +279,16 @@ class FinalizeOps(RenderOps):
         )
         subject = (
             "Sitzungsprotokoll"
-            + (f" {gremium_name}" if gremium_name else "")
+            + (f" {team_name}" if team_name else "")
             + (f" — {day}" if day else "")
         )
         settings = self.settings or get_settings()
         link = protocol_link(settings, protocol.meeting_id)
         public = (
-            gremium is not None
+            team is not None
             and bool(
                 getattr(
-                    await self.session.get(TeamMeetingSettings, protocol.gremium_id),
+                    await self.session.get(TeamMeetingSettings, protocol.team_id),
                     "protocols_public",
                     False,
                 )
@@ -300,7 +300,7 @@ class FinalizeOps(RenderOps):
         )
         lines = [
             *([f"Sitzung: {meeting.title}"] if meeting is not None else []),
-            *([f"Gremium: {gremium_name}"] if gremium_name else []),
+            *([f"Team: {team_name}"] if team_name else []),
             *([f"Datum: {day}"] if day else []),
             *(
                 ["Öffentliche Fassung: " + public_protocol_url(settings, protocol.id)]

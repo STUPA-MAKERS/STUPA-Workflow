@@ -1,14 +1,14 @@
 """The public calendar: the reads without a sign-in.
 
 The public calendar shows two kinds of entry and no other: a Termin with the switch
-"Öffentlich", and a meeting of a Gremium with ``protocols_public``. It never shows a
+"Öffentlich", and a meeting of a Team with ``protocols_public``. It never shows a
 card, an Event or an entry of an external calendar.
 
 A public Termin gives its title, its start, its end, its place and its description. It
-never gives its creator, its invited Gremien and persons or its answers, so an entry
-of a Termin has no Gremium.
+never gives its creator, its invited Teams and persons or its answers, so an entry
+of a Termin has no Team.
 
-A public meeting gives its title, its day, its times, the name of its Gremium and the
+A public meeting gives its title, its day, its times, the name of its Team and the
 titles of its TOPs that are not internal. A meeting whose protocol is public
 (`protocol.public.visible_clause`) also gives the id of that protocol. It never gives
 an internal TOP, a text, the attendance, a vote or the live state.
@@ -52,8 +52,8 @@ FEED_TTL_SECONDS = 300
 _FEED_KEY = "calendar:public-feed:v1"
 
 
-class PublicGremiumOut(FrozenCamelModel, frozen=True):
-    """A Gremium of the filter of the public calendar."""
+class PublicTeamOut(FrozenCamelModel, frozen=True):
+    """A Team of the filter of the public calendar."""
 
     id: UUID
     name: str
@@ -84,7 +84,7 @@ class PublicMeetingOut(FrozenCamelModel, frozen=True):
     day: date
     start_time: time | None = Field(default=None, serialization_alias="startTime")
     end_time: time | None = Field(default=None, serialization_alias="endTime")
-    gremium: str
+    team: str
     tops: tuple[str, ...] = ()
     protocol_id: UUID | None = Field(default=None, serialization_alias="protocolId")
 
@@ -130,7 +130,7 @@ class RedisFeedCache:
 
 
 def appointment_entry(row: Appointment) -> EntryOut:
-    """A public Termin as an entry, without a Gremium and without an answer."""
+    """A public Termin as an entry, without a Team and without an answer."""
     return EntryOut(
         kind="appointment",
         id=row.id,
@@ -143,8 +143,8 @@ def appointment_entry(row: Appointment) -> EntryOut:
     )
 
 
-def _in_gremien(gremium_ids: Sequence[UUID]) -> tuple[ColumnElement[bool], ...]:
-    return (Meeting.gremium_id.in_(gremium_ids),) if gremium_ids else ()
+def _in_teams(team_ids: Sequence[UUID]) -> tuple[ColumnElement[bool], ...]:
+    return (Meeting.team_id.in_(team_ids),) if team_ids else ()
 
 
 class PublicCalendarService:
@@ -154,15 +154,15 @@ class PublicCalendarService:
         """Bind the reads to the session of the request."""
         self.session = session
 
-    async def gremien(self) -> tuple[PublicGremiumOut, ...]:
-        """The Gremien whose meetings are public, by name."""
+    async def teams(self) -> tuple[PublicTeamOut, ...]:
+        """The Teams whose meetings are public, by name."""
         rows = await self.session.execute(
             select(Team.id, Team.name)
             .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(TeamMeetingSettings.protocols_public.is_(True))
             .order_by(Team.name, Team.id)
         )
-        return tuple(PublicGremiumOut(id=row[0], name=row[1] or "") for row in rows)
+        return tuple(PublicTeamOut(id=row[0], name=row[1] or "") for row in rows)
 
     async def _meetings(
         self, *conditions: ColumnElement[bool], newest: bool = False, limit: int | None = None
@@ -174,12 +174,12 @@ class PublicCalendarService:
             (row[0], row[1] or "")
             for row in await self.session.execute(
                 select(Meeting, Team.name)
-                .join(Team, Team.id == Meeting.gremium_id)
+                .join(Team, Team.id == Meeting.team_id)
                 .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
                 .where(
                     Meeting.date.is_not(None),
                     TeamMeetingSettings.protocols_public.is_(True),
-                    on_clause(Meeting.gremium_id, MEETINGS),
+                    on_clause(Meeting.team_id, MEETINGS),
                     *conditions,
                 )
                 .order_by(Meeting.date.desc() if newest else Meeting.date, Meeting.id)
@@ -200,19 +200,19 @@ class PublicCalendarService:
         ).all()
 
     async def between(
-        self, start: date, end: date, gremium_ids: Sequence[UUID] = ()
+        self, start: date, end: date, team_ids: Sequence[UUID] = ()
     ) -> tuple[EntryOut, ...]:
         """The public entries with a day in the span, both ends included, sorted by day.
 
-        A filter by Gremium keeps only the meetings of these Gremien, because a public
-        Termin has no Gremium.
+        A filter by Team keeps only the meetings of these Teams, because a public
+        Termin has no Team.
         """
         meetings = await self._meetings(
-            Meeting.date >= start, Meeting.date <= end, *_in_gremien(gremium_ids)
+            Meeting.date >= start, Meeting.date <= end, *_in_teams(team_ids)
         )
         termine = (
             ()
-            if gremium_ids
+            if team_ids
             else await self._appointments(
                 Appointment.starts_on <= end, Appointment.ends_on >= start
             )
@@ -281,12 +281,12 @@ class PublicCalendarService:
 
         Raises:
             NotFoundError: No meeting has the id, the meeting has no date, or its
-                Gremium does not publish its protocols.
+                Team does not publish its protocols.
         """
         found = await self._meetings(Meeting.id == meeting_id, limit=1)
         if not found:
             raise NotFoundError("Unknown calendar entry.")
-        meeting, gremium = found[0]
+        meeting, team = found[0]
         tops = await self.session.execute(
             select(MeetingAgendaItem.title, Application.data)
             .outerjoin(Application, Application.id == MeetingAgendaItem.application_id)
@@ -301,7 +301,7 @@ class PublicCalendarService:
         protocol_id = await self.session.scalar(
             select(Protocol.id)
             .join(Meeting, Meeting.id == Protocol.meeting_id)
-            .join(Team, Team.id == Protocol.gremium_id)
+            .join(Team, Team.id == Protocol.team_id)
             .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(Protocol.meeting_id == meeting.id, visible_clause())
             .limit(1)
@@ -312,7 +312,7 @@ class PublicCalendarService:
             day=cast(date, meeting.date),
             start_time=meeting.start_time,
             end_time=meeting.end_time if meeting.start_time is not None else None,
-            gremium=gremium,
+            team=team,
             tops=tuple(title for title in (row[0] or title_of(row[1]) for row in tops) if title),
             protocol_id=protocol_id,
         )
@@ -333,7 +333,7 @@ class PublicCalendarService:
                     start_time=meeting.start_time,
                     end_time=meeting.end_time,
                     stamp=meeting.created_at,
-                    gremium_name=name,
+                    team_name=name,
                 )
                 for meeting, name in meetings
             ),

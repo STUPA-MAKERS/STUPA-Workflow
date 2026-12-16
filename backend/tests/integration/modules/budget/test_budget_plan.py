@@ -186,13 +186,13 @@ async def _in_force(t: Tree) -> PlanOut:
     return plan
 
 
-async def _steps(t: Tree, *names: str, gremium_id: uuid.UUID | None = None) -> None:
-    """Give the budget its plan steps. The first one names the Gremium."""
+async def _steps(t: Tree, *names: str, team_id: uuid.UUID | None = None) -> None:
+    """Give the budget its plan steps. The first one names the Team."""
     await t.svc.set_plan_steps(
         t.top.id,
         PlanStepsSet(
             steps=tuple(
-                PlanStepIn(name=name, gremiumId=gremium_id if i == 0 else None)
+                PlanStepIn(name=name, teamId=team_id if i == 0 else None)
                 for i, name in enumerate(names)
             )
         ),
@@ -1006,25 +1006,25 @@ async def test_delete_line(session: AsyncSession) -> None:
 
 
 async def test_plan_steps_of_a_budget(session: AsyncSession) -> None:
-    """A budget has an ordered list of steps, each with a name and a Gremium.
+    """A budget has an ordered list of steps, each with a name and a Team.
 
     Rule: (spec 000823).
     """
     t = await _tree(session)
     assert (await t.svc.get_plan_steps(t.top.id)).steps == ()
-    gremium = await add_meeting_team(session, slug=f"g{uuid.uuid4().hex[:8]}", name="StuPa")
+    team = await add_meeting_team(session, slug=f"g{uuid.uuid4().hex[:8]}", name="StuPa")
     await session.commit()
-    await _steps(t, "Beschluss", "Genehmigung", gremium_id=gremium.id)
+    await _steps(t, "Beschluss", "Genehmigung", team_id=team.id)
     out = await t.svc.get_plan_steps(t.top.id)
-    assert [(s.name, s.gremium_name, s.passed_at) for s in out.steps] == [
+    assert [(s.name, s.team_name, s.passed_at) for s in out.steps] == [
         ("Beschluss", "StuPa", None),
         ("Genehmigung", None, None),
     ]
     await _steps(t, "Genehmigung")
     assert [s.name for s in (await t.svc.get_plan_steps(t.top.id)).steps] == ["Genehmigung"]
     with pytest.raises(ValidationProblem) as unknown:
-        await _steps(t, "Beschluss", gremium_id=uuid.uuid4())
-    assert _code(unknown) == "plan_step_gremium_invalid"
+        await _steps(t, "Beschluss", team_id=uuid.uuid4())
+    assert _code(unknown) == "plan_step_team_invalid"
     with pytest.raises(ValidationProblem) as below:
         await t.svc.set_plan_steps(t.exp.id, PlanStepsSet(steps=()))
     assert _code(below) == "plan_top_level_only"
@@ -1038,10 +1038,10 @@ async def test_plan_steps_of_a_budget(session: AsyncSession) -> None:
     ).first()
     assert entry is not None
     assert entry.data["before"] == [
-        {"name": "Beschluss", "gremiumId": str(gremium.id)},
-        {"name": "Genehmigung", "gremiumId": None},
+        {"name": "Beschluss", "teamId": str(team.id)},
+        {"name": "Genehmigung", "teamId": None},
     ]
-    assert entry.data["after"] == [{"name": "Genehmigung", "gremiumId": None}]
+    assert entry.data["after"] == [{"name": "Genehmigung", "teamId": None}]
 
 
 async def test_a_version_passes_the_steps_of_its_budget(session: AsyncSession) -> None:
@@ -1105,7 +1105,7 @@ async def test_a_version_passes_the_steps_of_its_budget(session: AsyncSession) -
         )
     ).first()
     assert step is not None
-    assert (step.data["step"], step.data["gremiumId"]) == ("Anders", None)
+    assert (step.data["step"], step.data["teamId"]) == ("Anders", None)
     assert step.data["voteId"] is None
 
 
@@ -1399,10 +1399,10 @@ async def test_each_plan_change_is_audited(session: AsyncSession) -> None:
     assert rows[-1].data["versionId"] == str(plan.versions[0].id)
 
 
-async def _gremium(session: AsyncSession) -> uuid.UUID:
-    gremium = await add_meeting_team(session, slug=f"g{uuid.uuid4().hex[:8]}", name="StuPa")
+async def _team(session: AsyncSession) -> uuid.UUID:
+    team = await add_meeting_team(session, slug=f"g{uuid.uuid4().hex[:8]}", name="StuPa")
     await session.commit()
-    return gremium.id
+    return team.id
 
 
 _MOTION = {
@@ -1414,10 +1414,10 @@ _MOTION = {
 
 
 async def _prepare(
-    session: AsyncSession, vid: uuid.UUID, gremium: uuid.UUID, *, status: str = "live"
+    session: AsyncSession, vid: uuid.UUID, team: uuid.UUID, *, status: str = "live"
 ) -> uuid.UUID:
-    """Put the plan on the agenda of a meeting of the Gremium and prepare its vote."""
-    meeting = Meeting(id=uuid.uuid4(), gremium_id=gremium, title="Sitzung", status=status)
+    """Put the plan on the agenda of a meeting of the Team and prepare its vote."""
+    meeting = Meeting(id=uuid.uuid4(), team_id=team, title="Sitzung", status=status)
     session.add(meeting)
     await session.flush()
     item = MeetingAgendaItem(
@@ -1429,7 +1429,7 @@ async def _prepare(
         None,
         VoteCreateInternal(
             config=VoteConfig.model_validate(_MOTION),
-            eligibleGroup=gremium,
+            eligibleGroup=team,
             question="Haushaltsplan",
             eligibleCount=1,
             planVersionId=vid,
@@ -1442,23 +1442,19 @@ async def _prepare(
     return vote.id
 
 
-async def _ask(session: AsyncSession, t: Tree, vid: uuid.UUID, gremium: uuid.UUID) -> uuid.UUID:
+async def _ask(session: AsyncSession, t: Tree, vid: uuid.UUID, team: uuid.UUID) -> uuid.UUID:
     """Ask for the decision of the next step and prepare its vote in a live meeting."""
     await t.svc.request_step(vid)
     await session.commit()
-    return await _prepare(session, vid, gremium)
+    return await _prepare(session, vid, team)
 
 
-async def _decide(
-    session: AsyncSession, vote_id: uuid.UUID, gremium: uuid.UUID, choice: str
-) -> None:
+async def _decide(session: AsyncSession, vote_id: uuid.UUID, team: uuid.UUID, choice: str) -> None:
     """Open the vote of a step, cast one ballot and close it."""
     voting = VotingService(session)
     now = datetime.now(UTC)
     await voting.open(vote_id, now=now, actor="mgr")
-    await voting.cast(
-        vote_id, Principal(sub="v1", groups={vote_group_key(gremium)}), choice, now=now
-    )
+    await voting.cast(vote_id, Principal(sub="v1", groups={vote_group_key(team)}), choice, now=now)
     await voting.close(
         vote_id, Principal(sub="mgr", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     )
@@ -1471,8 +1467,8 @@ async def test_the_open_of_a_vote_keeps_the_file_of_the_plan(session: AsyncSessi
     """
     today = date(2026, 11, 13)
     t = await _tree(session)
-    gremium = await _gremium(session)
-    await _steps(t, "Beschluss", gremium_id=gremium)
+    team = await _team(session)
+    await _steps(t, "Beschluss", team_id=team)
     vid = _version(await _balanced_draft(t)).id
     live = await t.svc.plan_file_for_protocol(vid, (), today)
     assert live is not None
@@ -1482,8 +1478,8 @@ async def test_the_open_of_a_vote_keeps_the_file_of_the_plan(session: AsyncSessi
     )
     assert await t.svc.plan_file_for_protocol(None, (), today) is None
 
-    vote_id = await _ask(session, t, vid, gremium)
-    await _decide(session, vote_id, gremium, "no")
+    vote_id = await _ask(session, t, vid, team)
+    await _decide(session, vote_id, team, "no")
     await t.svc.set_line(vid, t.exp_a.id, PlanLineSet(amount=D("11.11")))
     await session.commit()
     kept = await t.svc.plan_file_for_protocol(vid, (vote_id, uuid.uuid4()), today)
@@ -1504,63 +1500,63 @@ async def test_the_open_of_a_vote_keeps_the_file_of_the_plan(session: AsyncSessi
 
 
 async def test_a_reader_gets_the_drafts_for_a_reading(session: AsyncSession) -> None:
-    """An agenda offers the drafts that its Gremium decides and that the person can read.
+    """An agenda offers the drafts that its Team decides and that the person can read.
 
     Rule: (spec 000876).
     """
     t = await _tree(session)
     other = await _tree(session)
     foreign = await _tree(session)
-    gremium, viewer = await _gremium(session), await _gremium(session)
-    await _steps(t, "Beschluss", gremium_id=gremium)
-    await _steps(other, "Beschluss", gremium_id=gremium)
+    team, viewer = await _team(session), await _team(session)
+    await _steps(t, "Beschluss", team_id=team)
+    await _steps(other, "Beschluss", team_id=team)
     top = await session.get(Budget, t.top.id)
     assert top is not None
-    top.view_gremium_id = viewer
+    top.view_team_id = viewer
     await session.commit()
     vid = _version(await t.svc.get_plan(t.top.id, t.fy.id)).id
     other_vid = _version(await other.svc.get_plan(other.top.id, other.fy.id)).id
     foreign_vid = _version(await foreign.svc.get_plan(foreign.top.id, foreign.fy.id)).id
 
-    assert await t.svc.plan_budget_ids(gremium) == {t.top.id, other.top.id}
+    assert await t.svc.plan_budget_ids(team) == {t.top.id, other.top.id}
     assert await t.svc.plan_budget_ids(uuid.uuid4()) == frozenset()
-    every = {p.plan_version_id: p for p in await t.svc.reading_plans(gremium, None)}
+    every = {p.plan_version_id: p for p in await t.svc.reading_plans(team, None)}
     assert set(every) == {vid, other_vid}
     assert (every[vid].reading, every[vid].step, every[vid].title) == (
         True,
         "Lesung",
         "Haushaltsplan VS-Mittel 2026: Lesung",
     )
-    assert [p.plan_version_id for p in await t.svc.reading_plans(gremium, {viewer})] == [vid]
-    members = await t.svc.reading_plans(gremium, {gremium})
+    assert [p.plan_version_id for p in await t.svc.reading_plans(team, {viewer})] == [vid]
+    members = await t.svc.reading_plans(team, {team})
     assert {p.plan_version_id for p in members} == {vid, other_vid}
-    assert await t.svc.reading_plans(gremium, set()) == []
+    assert await t.svc.reading_plans(team, set()) == []
     assert await t.svc.reading_plans(uuid.uuid4(), None) == []
 
-    mine = await t.svc.reading_plan(vid, gremium, {viewer})
+    mine = await t.svc.reading_plan(vid, team, {viewer})
     assert mine is not None and mine.plan_version_id == vid
-    assert (await t.svc.reading_plan(other_vid, gremium, None)) is not None
-    assert await t.svc.reading_plan(foreign_vid, gremium, None) is None
+    assert (await t.svc.reading_plan(other_vid, team, None)) is not None
+    assert await t.svc.reading_plan(foreign_vid, team, None) is None
     with pytest.raises(ForbiddenError):
-        await t.svc.reading_plan(other_vid, gremium, {viewer})
+        await t.svc.reading_plan(other_vid, team, {viewer})
     forced = _version(await _in_force(foreign)).id
-    assert await t.svc.reading_plan(forced, gremium, None) is None
-    assert await t.svc.reading_plan(uuid.uuid4(), gremium, None) is None
+    assert await t.svc.reading_plan(forced, team, None) is None
+    assert await t.svc.reading_plan(uuid.uuid4(), team, None) is None
 
 
-async def test_a_step_waits_for_its_gremium_after_the_request(session: AsyncSession) -> None:
-    """The request creates no vote, and the plan then waits for a meeting of the Gremium.
+async def test_a_step_waits_for_its_team_after_the_request(session: AsyncSession) -> None:
+    """The request creates no vote, and the plan then waits for a meeting of the Team.
 
     Rules: (spec 000838), (spec 000802).
     """
     t = await _tree(session)
-    gremium, other = await _gremium(session), await _gremium(session)
-    await _steps(t, "Beschluss", "Genehmigung", gremium_id=gremium)
+    team, other = await _team(session), await _team(session)
+    await _steps(t, "Beschluss", "Genehmigung", team_id=team)
     vid = _version(await _balanced_draft(t)).id
     with pytest.raises(ConflictError) as draft:
-        await t.svc.waiting_plan(vid, gremium)
+        await t.svc.waiting_plan(vid, team)
     assert _code(draft) == "plan_step_not_waiting"
-    assert await t.svc.waiting_plans(gremium) == []
+    assert await t.svc.waiting_plans(team) == []
 
     asked = _version(await t.svc.request_step(vid))
     await session.commit()
@@ -1573,8 +1569,8 @@ async def test_a_step_waits_for_its_gremium_after_the_request(session: AsyncSess
     assert _code(twice) == "plan_step_waits"
     await session.rollback()
 
-    (waiting,) = await t.svc.waiting_plans(gremium)
-    assert waiting == await t.svc.waiting_plan(vid, gremium)
+    (waiting,) = await t.svc.waiting_plans(team)
+    assert waiting == await t.svc.waiting_plan(vid, team)
     assert (waiting.plan_version_id, waiting.budget_name) == (vid, "VS-Mittel")
     assert (waiting.fiscal_year, waiting.number, waiting.step) == ("2026", 0, "Beschluss")
     assert waiting.title == "Haushaltsplan VS-Mittel 2026: Beschluss"
@@ -1583,7 +1579,7 @@ async def test_a_step_waits_for_its_gremium_after_the_request(session: AsyncSess
         await t.svc.waiting_plan(vid, other)
     assert _code(foreign) == "plan_step_not_waiting"
     with pytest.raises(NotFoundError):
-        await t.svc.waiting_plan(uuid.uuid4(), gremium)
+        await t.svc.waiting_plan(uuid.uuid4(), team)
     await session.rollback()
 
     entry = (
@@ -1594,24 +1590,24 @@ async def test_a_step_waits_for_its_gremium_after_the_request(session: AsyncSess
         )
     ).one()
     assert (entry.data["budget"], entry.data["year"]) == (t.top.path_key, 2026)
-    assert (entry.data["step"], entry.data["gremiumId"]) == ("Beschluss", str(gremium))
+    assert (entry.data["step"], entry.data["teamId"]) == ("Beschluss", str(team))
 
     year = await session.get_one(FiscalYear, t.fy.id)
     year.closed_at = datetime.now(UTC)
     await session.commit()
-    assert await t.svc.waiting_plans(gremium) == []
+    assert await t.svc.waiting_plans(team) == []
 
 
-async def test_an_accepted_vote_of_the_gremium_passes_its_step(session: AsyncSession) -> None:
-    """The vote of a meeting of the Gremium decides the step, and the accepted vote passes it.
+async def test_an_accepted_vote_of_the_team_passes_its_step(session: AsyncSession) -> None:
+    """The vote of a meeting of the Team decides the step, and the accepted vote passes it.
 
     Rules: (spec 000838), (spec 000802).
     """
     t = await _tree(session)
-    gremium = await _gremium(session)
-    await _steps(t, "Beschluss", "Genehmigung", gremium_id=gremium)
+    team = await _team(session)
+    await _steps(t, "Beschluss", "Genehmigung", team_id=team)
     vid = _version(await _balanced_draft(t)).id
-    vote_id = await _ask(session, t, vid, gremium)
+    vote_id = await _ask(session, t, vid, team)
     prepared = _version(await t.svc.get_plan(t.top.id, t.fy.id))
     assert prepared.steps[0].vote_id is None
     assert [(m.title, m.status) for m in prepared.meetings] == [("Sitzung", "live")]
@@ -1622,7 +1618,7 @@ async def test_an_accepted_vote_of_the_gremium_passes_its_step(session: AsyncSes
     with pytest.raises(NotFoundError):
         await t.svc.plan_of_version(uuid.uuid4())
 
-    await _decide(session, vote_id, gremium, "yes")
+    await _decide(session, vote_id, team, "yes")
     done = _version(await t.svc.get_plan(t.top.id, t.fy.id))
     assert [s.passed_at is not None for s in done.steps] == [True, False]
     assert (done.steps[0].vote_id, done.steps[0].vote_status) == (vote_id, "closed")
@@ -1645,9 +1641,9 @@ async def test_an_accepted_vote_of_the_gremium_passes_its_step(session: AsyncSes
     assert (opened.data["voteId"], opened.actor) == (str(vote_id), "mgr")
     assert (opened.data["budget"], opened.data["year"]) == (t.top.path_key, 2026)
 
-    with pytest.raises(ValidationProblem) as no_gremium:
+    with pytest.raises(ValidationProblem) as no_team:
         await t.svc.request_step(vid)
-    assert _code(no_gremium) == "plan_step_no_gremium"
+    assert _code(no_team) == "plan_step_no_team"
 
 
 async def test_a_refused_vote_sends_the_version_back_to_the_draft(session: AsyncSession) -> None:
@@ -1656,20 +1652,20 @@ async def test_a_refused_vote_sends_the_version_back_to_the_draft(session: Async
     Rules: (spec 000838).
     """
     t = await _tree(session)
-    gremium = await _gremium(session)
+    team = await _team(session)
     await t.svc.set_plan_steps(
         t.top.id,
         PlanStepsSet(
-            steps=(PlanStepIn(name="Vorberatung"), PlanStepIn(name="Beschluss", gremiumId=gremium))
+            steps=(PlanStepIn(name="Vorberatung"), PlanStepIn(name="Beschluss", teamId=team))
         ),
     )
     await session.commit()
     vid = _version(await _balanced_draft(t)).id
     await t.svc.pass_next_step(vid)
     await session.commit()
-    vote_id = await _ask(session, t, vid, gremium)
-    beside = await _prepare(session, vid, gremium, status="planned")
-    await _decide(session, vote_id, gremium, "no")
+    vote_id = await _ask(session, t, vid, team)
+    beside = await _prepare(session, vid, team, status="planned")
+    await _decide(session, vote_id, team, "no")
 
     refused = _version(await t.svc.get_plan(t.top.id, t.fy.id))
     assert refused.state == "draft"
@@ -1702,25 +1698,25 @@ async def _delete_vote(session: AsyncSession, vote_id: uuid.UUID) -> None:
 
 
 async def test_the_delete_of_an_accepted_vote_opens_its_step_again(session: AsyncSession) -> None:
-    """The step waits for its Gremium again; a later passed step keeps the vote.
+    """The step waits for its Team again; a later passed step keeps the vote.
 
     Rule: (spec 003145).
     """
     t = await _tree(session)
-    gremium = await _gremium(session)
+    team = await _team(session)
     await t.svc.set_plan_steps(
         t.top.id,
         PlanStepsSet(
             steps=(
-                PlanStepIn(name="Beschluss", gremiumId=gremium),
-                PlanStepIn(name="Genehmigung", gremiumId=gremium),
+                PlanStepIn(name="Beschluss", teamId=team),
+                PlanStepIn(name="Genehmigung", teamId=team),
             )
         ),
     )
     await session.commit()
     vid = _version(await _balanced_draft(t)).id
-    first = await _ask(session, t, vid, gremium)
-    await _decide(session, first, gremium, "yes")
+    first = await _ask(session, t, vid, team)
+    await _decide(session, first, team, "yes")
     await _delete_vote(session, first)
 
     reopened = _version(await t.svc.get_plan(t.top.id, t.fy.id))
@@ -1729,7 +1725,7 @@ async def test_the_delete_of_an_accepted_vote_opens_its_step_again(session: Asyn
     assert (step.passed_at, step.vote_id) == (None, None)
     assert step.requested_at is not None
     assert await session.get(Vote, first) is None
-    (waiting,) = await t.svc.waiting_plans(gremium)
+    (waiting,) = await t.svc.waiting_plans(team)
     assert waiting.plan_version_id == vid
     entry = (
         await session.scalars(
@@ -1740,10 +1736,10 @@ async def test_the_delete_of_an_accepted_vote_opens_its_step_again(session: Asyn
     ).one()
     assert (entry.data["voteId"], entry.data["step"]) == (str(first), "Beschluss")
 
-    again = await _prepare(session, vid, gremium)
-    await _decide(session, again, gremium, "yes")
-    later = await _ask(session, t, vid, gremium)
-    await _decide(session, later, gremium, "yes")
+    again = await _prepare(session, vid, team)
+    await _decide(session, again, team, "yes")
+    later = await _ask(session, t, vid, team)
+    await _decide(session, later, team, "yes")
     with pytest.raises(ConflictError) as moved:
         await _delete_vote(session, again)
     assert _code(moved) == "plan_step_moved_on"
@@ -1757,12 +1753,12 @@ async def test_the_delete_of_a_refused_vote_keeps_the_draft(session: AsyncSessio
     Rule: (spec 003145).
     """
     t = await _tree(session)
-    gremium = await _gremium(session)
-    await _steps(t, "Beschluss", gremium_id=gremium)
+    team = await _team(session)
+    await _steps(t, "Beschluss", team_id=team)
     vid = _version(await _balanced_draft(t)).id
-    vote_id = await _ask(session, t, vid, gremium)
-    await _decide(session, vote_id, gremium, "no")
-    accepted = await _prepare(session, vid, gremium, status="planned")
+    vote_id = await _ask(session, t, vid, team)
+    await _decide(session, vote_id, team, "no")
+    accepted = await _prepare(session, vid, team, status="planned")
     await _delete_vote(session, vote_id)
     draft = _version(await t.svc.get_plan(t.top.id, t.fy.id))
     assert draft.state == "draft"
@@ -1780,11 +1776,11 @@ async def test_the_delete_of_a_vote_of_a_plan_in_force_is_refused(session: Async
     Rule: (spec 003145).
     """
     t = await _tree(session)
-    gremium = await _gremium(session)
-    await _steps(t, "Beschluss", gremium_id=gremium)
+    team = await _team(session)
+    await _steps(t, "Beschluss", team_id=team)
     vid = _version(await _balanced_draft(t)).id
-    vote_id = await _ask(session, t, vid, gremium)
-    await _decide(session, vote_id, gremium, "yes")
+    vote_id = await _ask(session, t, vid, team)
+    await _decide(session, vote_id, team, "yes")
     await t.svc.set_plan_state(vid, PlanStateSet(state="in_force"))
     await session.commit()
     with pytest.raises(ConflictError) as in_force:
@@ -1793,18 +1789,18 @@ async def test_the_delete_of_a_vote_of_a_plan_in_force_is_refused(session: Async
 
 
 async def test_a_plan_vote_opens_only_while_its_step_waits(session: AsyncSession) -> None:
-    """The open of a plan vote needs a meeting and a step that waits for its Gremium.
+    """The open of a plan vote needs a meeting and a step that waits for its Team.
 
     Rule: (spec 000838).
     """
     t = await _tree(session)
-    gremium, other = await _gremium(session), await _gremium(session)
-    await _steps(t, "Beschluss", gremium_id=gremium)
+    team, other = await _team(session), await _team(session)
+    await _steps(t, "Beschluss", team_id=team)
     vid = _version(await _balanced_draft(t)).id
     voting = VotingService(session)
     now = datetime.now(UTC)
 
-    early = await _prepare(session, vid, gremium)
+    early = await _prepare(session, vid, team)
     with pytest.raises(ConflictError) as not_asked:
         await voting.open(early, now=now, actor="mgr")
     assert _code(not_asked) == "plan_step_not_waiting"
@@ -1822,7 +1818,7 @@ async def test_a_plan_vote_opens_only_while_its_step_waits(session: AsyncSession
         None,
         VoteCreateInternal(
             config=VoteConfig.model_validate(_MOTION),
-            eligibleGroup=gremium,
+            eligibleGroup=team,
             question="Haushaltsplan",
             eligibleCount=1,
             planVersionId=vid,
@@ -1835,7 +1831,7 @@ async def test_a_plan_vote_opens_only_while_its_step_waits(session: AsyncSession
     await session.rollback()
 
     await voting.open(early, now=now, actor="mgr")
-    second = await _prepare(session, vid, gremium)
+    second = await _prepare(session, vid, team)
     with pytest.raises(ConflictError) as runs:
         await voting.open(second, now=now, actor="mgr")
     assert _code(runs) == "plan_step_vote_runs"
@@ -1852,11 +1848,11 @@ async def test_back_to_draft_ends_the_votes_of_the_version(session: AsyncSession
     Rules: (spec 000838), (spec 000839).
     """
     t = await _tree(session)
-    gremium = await _gremium(session)
-    await _steps(t, "Beschluss", gremium_id=gremium)
+    team = await _team(session)
+    await _steps(t, "Beschluss", team_id=team)
     vid = _version(await _balanced_draft(t)).id
 
-    draft = await _ask(session, t, vid, gremium)
+    draft = await _ask(session, t, vid, team)
     await t.svc.set_plan_state(vid, PlanStateSet(state="draft"))
     await session.commit()
     assert await session.get(Vote, draft) is None
@@ -1867,7 +1863,7 @@ async def test_back_to_draft_ends_the_votes_of_the_version(session: AsyncSession
         None,
     )
 
-    opened = await _ask(session, t, vid, gremium)
+    opened = await _ask(session, t, vid, team)
     await VotingService(session).open(opened, now=datetime.now(UTC), actor="mgr")
     await t.svc.set_plan_state(vid, PlanStateSet(state="draft"))
     await session.commit()
@@ -1879,10 +1875,10 @@ async def test_back_to_draft_ends_the_votes_of_the_version(session: AsyncSession
 async def test_a_step_with_a_vote_is_not_recorded_by_hand(session: AsyncSession) -> None:
     """(spec 000825): only the result of the vote passes a step that has one."""
     t = await _tree(session)
-    gremium = await _gremium(session)
-    await _steps(t, "Beschluss", gremium_id=gremium)
+    team = await _team(session)
+    await _steps(t, "Beschluss", team_id=team)
     vid = _version(await _balanced_draft(t)).id
-    vote_id = await _ask(session, t, vid, gremium)
+    vote_id = await _ask(session, t, vid, team)
     voting = VotingService(session)
     await voting.open(vote_id, now=datetime.now(UTC), actor="mgr")
     with pytest.raises(ConflictError) as running:
@@ -1894,35 +1890,35 @@ async def test_a_step_with_a_vote_is_not_recorded_by_hand(session: AsyncSession)
     assert passed.steps[0].passed_at is not None
 
 
-async def test_a_step_of_a_deleted_gremium_takes_no_request(session: AsyncSession) -> None:
-    """A step whose Gremium is gone answers 422 plan_step_no_gremium to a request.
+async def test_a_step_of_a_deleted_team_takes_no_request(session: AsyncSession) -> None:
+    """A step whose Team is gone answers 422 plan_step_no_team to a request.
 
     Rule: (spec 000838).
     """
     t = await _tree(session)
-    gremium = await _gremium(session)
-    await _steps(t, "Beschluss", "Genehmigung", gremium_id=gremium)
+    team = await _team(session)
+    await _steps(t, "Beschluss", "Genehmigung", team_id=team)
     vid = _version(await _balanced_draft(t)).id
     version = await session.get_one(BudgetPlanVersion, vid)
     await t.svc.pass_next_step(vid)
-    version.steps = [{**step, "gremiumId": str(uuid.uuid4())} for step in version.steps]
+    version.steps = [{**step, "teamId": str(uuid.uuid4())} for step in version.steps]
     version.steps = [{**version.steps[0], "passedAt": None}, version.steps[1]]
     await session.commit()
     with pytest.raises(ValidationProblem) as gone:
         await t.svc.request_step(vid)
-    assert _code(gone) == "plan_step_no_gremium"
+    assert _code(gone) == "plan_step_no_team"
 
 
 async def test_a_vote_decides_only_the_step_it_belongs_to(session: AsyncSession) -> None:
     """(spec 000838): the close of a vote never fails for the state of the plan."""
     t = await _tree(session)
-    gremium = await _gremium(session)
-    await _steps(t, "Beschluss", gremium_id=gremium)
+    team = await _team(session)
+    await _steps(t, "Beschluss", team_id=team)
     vid = _version(await _balanced_draft(t)).id
     assert not await t.svc.pass_step_by_vote(uuid.uuid4(), uuid.uuid4())
     assert not await t.svc.refuse_step_by_vote(uuid.uuid4(), uuid.uuid4())
 
-    first = await _ask(session, t, vid, gremium)
+    first = await _ask(session, t, vid, team)
     assert not await t.svc.pass_step_by_vote(vid, uuid.uuid4())
     assert not await t.svc.refuse_step_by_vote(vid, uuid.uuid4())
     await session.commit()
@@ -1939,7 +1935,7 @@ async def test_a_vote_decides_only_the_step_it_belongs_to(session: AsyncSession)
     await session.commit()
     assert not await t.svc.refuse_step_by_vote(vid, first)
     await session.commit()
-    await voting.cast(first, Principal(sub="v1", groups={vote_group_key(gremium)}), "yes", now=now)
+    await voting.cast(first, Principal(sub="v1", groups={vote_group_key(team)}), "yes", now=now)
     await voting.close(
         first, Principal(sub="mgr", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     )
@@ -2671,10 +2667,10 @@ async def test_the_close_of_a_step_vote_locks_the_plan_before_the_audit_entry(
     import app.modules.voting.service.close as voting
 
     t = await _tree(session)
-    gremium = await _gremium(session)
-    await _steps(t, "Beschluss", gremium_id=gremium)
+    team = await _team(session)
+    await _steps(t, "Beschluss", team_id=team)
     vid = _version(await _balanced_draft(t)).id
-    vote_id = await _ask(session, t, vid, gremium)
+    vote_id = await _ask(session, t, vid, team)
     order: list[str] = []
     lock, record = BudgetTreeService.lock_plan_of_version, voting.audit_record
 
@@ -2688,7 +2684,7 @@ async def test_the_close_of_a_step_vote_locks_the_plan_before_the_audit_entry(
 
     monkeypatch.setattr(BudgetTreeService, "lock_plan_of_version", locked)
     monkeypatch.setattr(voting, "audit_record", recorded)
-    await _decide(session, vote_id, gremium, "yes")
+    await _decide(session, vote_id, team, "yes")
     assert order.index("lock") < order.index(str(AuditAction.VOTE_CLOSE))
 
 
@@ -2776,20 +2772,20 @@ async def test_a_key_that_another_request_holds_is_a_conflict(session: AsyncSess
         await one.svc.create_node(BudgetNodeCreate(key="AB\n", name="Zeilenende"))
 
 
-async def test_the_gremium_of_the_view_must_exist(session: AsyncSession) -> None:
-    """An unknown Gremium of the view answers 422, a Gremium is saved.
+async def test_the_team_of_the_view_must_exist(session: AsyncSession) -> None:
+    """An unknown Team of the view answers 422, a Team is saved.
 
     Rule: (spec 000259).
     """
     t = await _tree(session, enabled=False)
-    gremium = await _gremium(session)
-    saved = await t.svc.update_node(t.exp.id, BudgetNodeUpdate(viewGremiumId=gremium))
-    assert saved.view_gremium_id == gremium
+    team = await _team(session)
+    saved = await t.svc.update_node(t.exp.id, BudgetNodeUpdate(viewTeamId=team))
+    assert saved.view_team_id == team
     with pytest.raises(ValidationProblem) as unknown:
-        await t.svc.update_node(t.exp.id, BudgetNodeUpdate(viewGremiumId=uuid.uuid4()))
-    assert _code(unknown) == "view_gremium_invalid"
-    cleared = await t.svc.update_node(t.exp.id, BudgetNodeUpdate(viewGremiumId=None))
-    assert cleared.view_gremium_id is None
+        await t.svc.update_node(t.exp.id, BudgetNodeUpdate(viewTeamId=uuid.uuid4()))
+    assert _code(unknown) == "view_team_invalid"
+    cleared = await t.svc.update_node(t.exp.id, BudgetNodeUpdate(viewTeamId=None))
+    assert cleared.view_team_id is None
 
 
 async def test_a_year_changes_only_through_its_own_budget(session: AsyncSession) -> None:
@@ -2812,11 +2808,11 @@ async def test_a_year_changes_only_through_its_own_budget(session: AsyncSession)
     assert (year.year, year.active, year.closed_at) == (2026, own.fy.active, None)
 
 
-@pytest.mark.parametrize("field", ["viewGremiumId", "decisionGremiumId"])
-async def test_the_delete_of_a_gremium_waits_for_the_lock_of_a_tree_that_names_it(
+@pytest.mark.parametrize("field", ["viewTeamId", "decisionTeamId"])
+async def test_the_delete_of_a_team_waits_for_the_lock_of_a_tree_that_names_it(
     session: AsyncSession, field: str
 ) -> None:
-    """The delete of a Gremium takes the lock of each tree that names the Gremium first.
+    """The delete of a Team takes the lock of each tree that names the Team first.
 
     It waits for a write in that tree and then clears the field, and it ends in no error.
     Rule: (spec 000927).
@@ -2824,15 +2820,15 @@ async def test_the_delete_of_a_gremium_waits_for_the_lock_of_a_tree_that_names_i
     from app.modules.admin.service import ConfigService
 
     t = await _tree(session, enabled=False)
-    gremium = await _gremium(session)
-    await t.svc.update_node(t.exp.id, BudgetNodeUpdate.model_validate({field: gremium}))
+    team = await _team(session)
+    await t.svc.update_node(t.exp.id, BudgetNodeUpdate.model_validate({field: team}))
     await session.commit()
     maker = async_sessionmaker(session.bind, expire_on_commit=False)
 
     async def run() -> None:
         async with maker() as other:
-            await ConfigService(other).delete_gremium(
-                gremium,
+            await ConfigService(other).delete_team(
+                team,
                 Principal(sub="admin", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)),
             )
 
@@ -2845,8 +2841,8 @@ async def test_the_delete_of_a_gremium_waits_for_the_lock_of_a_tree_that_names_i
     await asyncio.wait_for(task, 10)
     node = await session.get_one(Budget, t.exp.id)
     await session.refresh(node)
-    assert (node.view_gremium_id, node.decision_gremium_id) == (None, None)
-    assert await meeting_team(session, gremium) is None
+    assert (node.view_team_id, node.decision_team_id) == (None, None)
+    assert await meeting_team(session, team) is None
 
 
 async def test_the_fiscal_year_writes_its_audit_entries(session: AsyncSession) -> None:
@@ -2879,17 +2875,17 @@ async def test_the_fiscal_year_writes_its_audit_entries(session: AsyncSession) -
     assert {e.data["budgetId"] for e in entries} == {str(t.top.id)}
 
 
-async def test_a_gremium_with_a_budget_is_not_deleted(session: AsyncSession) -> None:
-    """The delete of a Gremium with a budget answers 409, and the budget and its plan stay.
+async def test_a_team_with_a_budget_is_not_deleted(session: AsyncSession) -> None:
+    """The delete of a Team with a budget answers 409, and the budget and its plan stay.
 
     Rule: (spec 000844).
     """
     from app.modules.admin.service import ConfigService
 
-    gremium = await _gremium(session)
+    team = await _team(session)
     svc = BudgetTreeService(session, actor="tester")
     top = await svc.create_node(
-        BudgetNodeCreate(key=f"G{uuid.uuid4().hex[:8]}", name="Gremium", gremiumId=gremium)
+        BudgetNodeCreate(key=f"G{uuid.uuid4().hex[:8]}", name="Team", teamId=team)
     )
     exp = await svc.create_node(BudgetNodeCreate(key="8", name="Ausgaben", parentId=top.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
@@ -2897,64 +2893,64 @@ async def test_a_gremium_with_a_budget_is_not_deleted(session: AsyncSession) -> 
     await session.commit()
     admin = Principal(sub="admin", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     with pytest.raises(ConflictError) as refused:
-        await ConfigService(session).delete_gremium(gremium, admin)
-    assert _code(refused) == "gremium_has_budget"
+        await ConfigService(session).delete_team(team, admin)
+    assert _code(refused) == "team_has_budget"
     await session.rollback()
     assert (await svc.get_plan(top.id, fy.id)).fiscal_year_id == fy.id
     assert await session.get(Budget, exp.id) is not None
     await session.execute(delete(Budget).where(Budget.id == exp.id))
     await session.execute(delete(Budget).where(Budget.id == top.id))
     await session.commit()
-    await ConfigService(session).delete_gremium(gremium, admin)
-    assert await meeting_team(session, gremium) is None
+    await ConfigService(session).delete_team(team, admin)
+    assert await meeting_team(session, team) is None
 
 
-@pytest.mark.parametrize("field", ["viewGremiumId", "decisionGremiumId"])
-async def test_a_gremium_that_went_while_a_write_waited_is_not_valid(
+@pytest.mark.parametrize("field", ["viewTeamId", "decisionTeamId"])
+async def test_a_team_that_went_while_a_write_waited_is_not_valid(
     session: AsyncSession, field: str
 ) -> None:
-    """A write that names a Gremium beside the delete of that Gremium answers 422.
+    """A write that names a Team beside the delete of that Team answers 422.
 
-    The write waits for the delete and then reads that the Gremium is gone. Without the
+    The write waits for the delete and then reads that the Team is gone. Without the
     wait the write passes its check and breaks the foreign key at its flush.
     Rule: (spec 000842).
     """
     t = await _tree(session, enabled=False)
-    gremium = await _gremium(session)
+    team = await _team(session)
     maker = async_sessionmaker(session.bind, expire_on_commit=False)
 
     async def run() -> str:
         async with maker() as other:
             svc = BudgetTreeService(other, actor="tester")
             try:
-                await svc.update_node(t.exp.id, BudgetNodeUpdate.model_validate({field: gremium}))
+                await svc.update_node(t.exp.id, BudgetNodeUpdate.model_validate({field: team}))
             except ValidationProblem as exc:
                 return exc.code
             return "saved"
 
     async with maker() as holder:
-        await holder.execute(delete(Team).where(Team.id == gremium))
+        await holder.execute(delete(Team).where(Team.id == team))
         task = asyncio.create_task(run())
         await asyncio.sleep(0.3)
         assert not task.done()
         await holder.commit()
-    code = "view_gremium_invalid" if field == "viewGremiumId" else "decision_gremium_invalid"
+    code = "view_team_invalid" if field == "viewTeamId" else "decision_team_invalid"
     assert await asyncio.wait_for(task, 10) == code
 
 
-async def test_a_budget_for_a_gremium_that_goes_beside_the_create_is_not_found(
+async def test_a_budget_for_a_team_that_goes_beside_the_create_is_not_found(
     session: AsyncSession,
 ) -> None:
-    """The create of a budget beside the delete of its Gremium answers 404.
+    """The create of a budget beside the delete of its Team answers 404.
 
     Rule: (spec 000842).
     """
-    gremium = await _gremium(session)
+    team = await _team(session)
     maker = async_sessionmaker(session.bind, expire_on_commit=False)
 
     async def run() -> str:
         async with maker() as other:
-            node = BudgetNodeCreate(key=f"N{uuid.uuid4().hex[:8]}", name="Neu", gremiumId=gremium)
+            node = BudgetNodeCreate(key=f"N{uuid.uuid4().hex[:8]}", name="Neu", teamId=team)
             try:
                 await BudgetTreeService(other, actor="tester").create_node(node)
             except NotFoundError:
@@ -2962,7 +2958,7 @@ async def test_a_budget_for_a_gremium_that_goes_beside_the_create_is_not_found(
             return "saved"
 
     async with maker() as holder:
-        await holder.execute(delete(Team).where(Team.id == gremium))
+        await holder.execute(delete(Team).where(Team.id == team))
         task = asyncio.create_task(run())
         await asyncio.sleep(0.3)
         assert not task.done()
@@ -2975,7 +2971,7 @@ async def test_only_a_taken_key_is_a_key_conflict(
 ) -> None:
     """Another error of the write of a key stays an error and is no 409 for the key.
 
-    A Gremium that goes away between its check and the write breaks a foreign key. The
+    A Team that goes away between its check and the write breaks a foreign key. The
     key is free then, so the answer must not name the key.
     Rule: (spec 000246).
     """
@@ -2983,18 +2979,16 @@ async def test_only_a_taken_key_is_a_key_conflict(
 
     t = await _tree(session, enabled=False)
 
-    async def unchecked(_gremium: object, _field: str) -> None:
+    async def unchecked(_team: object, _field: str) -> None:
         return None
 
-    monkeypatch.setattr(t.svc, "_check_gremium", unchecked)
+    monkeypatch.setattr(t.svc, "_check_team", unchecked)
     with pytest.raises(IntegrityError):
-        await t.svc.update_node(t.exp.id, BudgetNodeUpdate(key="77", viewGremiumId=uuid.uuid4()))
+        await t.svc.update_node(t.exp.id, BudgetNodeUpdate(key="77", viewTeamId=uuid.uuid4()))
     await session.rollback()
     with pytest.raises(IntegrityError):
         await t.svc.create_node(
-            BudgetNodeCreate(
-                key="78", name="Neu", parentId=t.exp.id, decisionGremiumId=uuid.uuid4()
-            )
+            BudgetNodeCreate(key="78", name="Neu", parentId=t.exp.id, decisionTeamId=uuid.uuid4())
         )
     await session.rollback()
 
@@ -3191,10 +3185,10 @@ async def test_a_state_by_hand_ends_the_open_vote_of_the_version(session: AsyncS
     Rules: (spec 000855), (spec 000838).
     """
     t = await _tree(session)
-    gremium = await _gremium(session)
-    await _steps(t, "Beschluss", gremium_id=gremium)
+    team = await _team(session)
+    await _steps(t, "Beschluss", team_id=team)
     vid = _version(await _balanced_draft(t)).id
-    vote_id = await _ask(session, t, vid, gremium)
+    vote_id = await _ask(session, t, vid, team)
     await VotingService(session).open(vote_id, now=datetime.now(UTC), actor="mgr")
     await session.commit()
     done = _version(await t.svc.set_state_by_hand(vid, _by_hand("in_force")))

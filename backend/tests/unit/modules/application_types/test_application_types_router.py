@@ -54,7 +54,7 @@ class _FakeService:
             active=True,
             activeFormVersionId=uuid4(),
             key="finanz",
-            gremiumId=uuid4() if admin else None,
+            teamId=uuid4() if admin else None,
         )
         return Page(items=[item], total=1, limit=limit, offset=offset)
 
@@ -92,7 +92,7 @@ def _as_user(app: FastAPI) -> None:
 
 
 def test_list_public_ok_camel_case(app_client: TestClient, fake_service: _FakeService) -> None:
-    """The public view gives the key and hides the Gremium (spec 001172)."""
+    """The public view gives the key and hides the Team (spec 001172)."""
     r = app_client.get("/api/application-types")
     assert r.status_code == 200
     body = r.json()
@@ -106,7 +106,7 @@ def test_list_public_ok_camel_case(app_client: TestClient, fake_service: _FakeSe
     assert call["admin"] is False
     assert call["include_inactive"] is False
     assert item["key"] == "finanz"
-    assert item["gremiumId"] is None
+    assert item["teamId"] is None
 
 
 def test_list_default_paging_passed_through(
@@ -150,7 +150,7 @@ def test_list_admin_sees_extra_fields(
     assert call["include_inactive"] is True
     item = r.json()["items"][0]
     assert item["key"] == "finanz"
-    assert item["gremiumId"] is not None
+    assert item["teamId"] is not None
 
 
 @pytest.mark.parametrize("limit", [0, 201])

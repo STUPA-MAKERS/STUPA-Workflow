@@ -51,7 +51,7 @@ from app.shared.antiabuse import get_altcha_verifier, get_rate_limiter
 from app.shared.ratelimit import InMemoryRateLimiter
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.statute import set_statute_rules
-from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, meeting_team_role
 
 pytestmark = pytest.mark.integration
 
@@ -128,7 +128,7 @@ def ctx(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Iterator[
 
 @dataclass
 class Seed:
-    gremium_id: uuid.UUID
+    team_id: uuid.UUID
     meeting_id: uuid.UUID
     public_item: uuid.UUID
     secret_item: uuid.UUID
@@ -152,7 +152,7 @@ async def seed(
     """
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = await add_meeting_team(
+        team = await add_meeting_team(
             session,
             name=f"Fachschaft {tag}",
             slug=f"fs-{tag}",
@@ -166,7 +166,7 @@ async def seed(
         await session.flush()
         keeper = existing or lead
         meeting = Meeting(
-            gremium_id=gremium.id,
+            team_id=team.id,
             title="7. Sitzung",
             date=_date(2026, 10, 6),
             start_time=_time(18, 0),
@@ -201,7 +201,7 @@ async def seed(
             await session.flush()
             items.append(item.id)
         members = []
-        role = await gremium_role(session, gremium.id, f"member-{tag}", ["vote.cast"])
+        role = await meeting_team_role(session, team.id, f"member-{tag}", ["vote.cast"])
         await session.flush()
         for n in range(present):
             p = PrincipalRow(sub=f"m{n}-{tag}", display_name=f"M{n}", email=f"m{n}-{tag}@x.de")
@@ -213,7 +213,7 @@ async def seed(
             )
             members.append(p.id)
         await session.commit()
-        return Seed(gremium.id, meeting.id, items[0], items[1], items[2], members)
+        return Seed(team.id, meeting.id, items[0], items[1], items[2], members)
 
 
 async def code_of(maker: async_sessionmaker[AsyncSession], meeting_id: uuid.UUID) -> str:
@@ -279,7 +279,7 @@ async def test_create_and_patch_public_settings(
         resp = lead.post(
             "/api/meetings",
             json={
-                "gremiumId": str(s.gremium_id),
+                "teamId": str(s.team_id),
                 "title": "Neu",
                 "date": "2026-11-01",
                 "startTime": "18:00",
@@ -369,7 +369,7 @@ async def test_join_admit_and_guest_view_without_non_public_content(
     assert entry.actor == LEAD_SUB
     assert entry.data == {
         "meetingId": str(s.meeting_id),
-        "gremiumId": str(s.gremium_id),
+        "teamId": str(s.team_id),
         "guestId": listed[0]["id"],
     }
     assert "Jana" not in str(entry.data)
@@ -821,7 +821,7 @@ async def test_close_purges_requests_and_finalize_pseudonymizes(
     assert [(r.display_name, r.status) for r in rows] == [(None, "admitted")]
     assert rows[0].token_hash is None
     async with maker() as session:
-        protocol = Protocol(meeting_id=s.meeting_id, gremium_id=s.gremium_id, status="draft")
+        protocol = Protocol(meeting_id=s.meeting_id, team_id=s.team_id, status="draft")
         session.add(protocol)
         await session.commit()
         await ProtocolService(session).start_finalize(protocol.id, actor=LEAD_SUB)
@@ -969,10 +969,10 @@ async def test_altcha_csrf_and_rate_limits(
     c.app.dependency_overrides.clear()
 
 
-async def test_guests_of_a_gremium_with_a_quorum_vote_while_the_setting_is_off(
+async def test_guests_of_a_team_with_a_quorum_vote_while_the_setting_is_off(
     maker: async_sessionmaker[AsyncSession], ctx: Ctx
 ) -> None:
-    """Rule: (spec 000905), (spec 003285). Off, the Gremium follows its switch."""
+    """Rule: (spec 000905), (spec 003285). Off, the Team follows its switch."""
     s = await seed(maker, status="planned", public_join=False, quorum_percent=50)
     async with maker() as session:
         await set_statute_rules(session, guests_watch_with_quorum=False)
@@ -981,7 +981,7 @@ async def test_guests_of_a_gremium_with_a_quorum_vote_while_the_setting_is_off(
             resp = lead.patch(
                 f"/api/meetings/{s.meeting_id}", json={"publicJoin": True, "guestsMode": "vote"}
             )
-            defaults = lead.get(f"/api/committees/{s.gremium_id}/meeting-defaults").json()
+            defaults = lead.get(f"/api/teams/{s.team_id}/meeting-defaults").json()
     finally:
         async with maker() as session:
             await set_statute_rules(session, guests_watch_with_quorum=True)
@@ -990,10 +990,10 @@ async def test_guests_of_a_gremium_with_a_quorum_vote_while_the_setting_is_off(
     assert defaults["guestsVoteAllowed"] is True
 
 
-async def test_a_gremium_with_a_quorum_lets_guests_only_watch(
+async def test_a_team_with_a_quorum_lets_guests_only_watch(
     maker: async_sessionmaker[AsyncSession], ctx: Ctx
 ) -> None:
-    """Switch public participation on for a Gremium with a quorum.
+    """Switch public participation on for a Team with a quorum.
 
     (spec 000905): the meeting is public in the mode "nur zuschauen", and
     the mode "Gäste dürfen abstimmen" gives 422.
@@ -1009,7 +1009,7 @@ async def test_a_gremium_with_a_quorum_lets_guests_only_watch(
         created = lead.post(
             "/api/meetings",
             json={
-                "gremiumId": str(s.gremium_id),
+                "teamId": str(s.team_id),
                 "title": "Neu",
                 "date": "2026-11-01",
                 "startTime": "18:00",
@@ -1021,14 +1021,14 @@ async def test_a_gremium_with_a_quorum_lets_guests_only_watch(
         refused = lead.post(
             "/api/meetings",
             json={
-                "gremiumId": str(s.gremium_id),
+                "teamId": str(s.team_id),
                 "title": "Neu 2",
                 "publicJoin": True,
                 "guestsMode": "vote",
             },
         )
         assert refused.status_code == 422
-        defaults = lead.get(f"/api/committees/{s.gremium_id}/meeting-defaults").json()
+        defaults = lead.get(f"/api/teams/{s.team_id}/meeting-defaults").json()
         assert defaults == {
             "guestsVoteAllowed": False,
             "quorumPercent": 50,
@@ -1037,7 +1037,7 @@ async def test_a_gremium_with_a_quorum_lets_guests_only_watch(
         }
 
 
-async def test_guest_mode_follows_the_switch_of_the_gremium(
+async def test_guest_mode_follows_the_switch_of_the_team(
     maker: async_sessionmaker[AsyncSession], ctx: Ctx
 ) -> None:
     """Set the guest mode of a meeting.
@@ -1054,16 +1054,14 @@ async def test_guest_mode_follows_the_switch_of_the_gremium(
         resp = lead.patch(f"/api/meetings/{off.meeting_id}", json={"guestsMode": "vote"})
         assert resp.status_code == 422 and resp.json()["code"] == "guests_vote_off"
         created = lead.post(
-            "/api/meetings", json={"gremiumId": str(off.gremium_id), "title": "A", **WHEN}
+            "/api/meetings", json={"teamId": str(off.team_id), "title": "A", **WHEN}
         )
         assert created.status_code == 200, created.text
         assert created.json()["guestsMode"] == "watch"
         assert created.json()["guestsVoteAllowed"] is False
         allowed = lead.patch(f"/api/meetings/{on.meeting_id}", json={"guestsMode": "vote"})
         assert allowed.status_code == 200 and allowed.json()["guestsMode"] == "vote"
-        created = lead.post(
-            "/api/meetings", json={"gremiumId": str(on.gremium_id), "title": "B", **WHEN}
-        )
+        created = lead.post("/api/meetings", json={"teamId": str(on.team_id), "title": "B", **WHEN})
         assert created.status_code == 200, created.text
         assert created.json()["guestsMode"] == "vote"
         assert created.json()["guestsVoteAllowed"] is True
@@ -1076,20 +1074,18 @@ async def test_meeting_kind_place_and_form(
 
     (spec 000903): a new meeting is `ordinary`, and the kind changes only
     while the meeting is planned (409). (spec 000940): a repeat meeting
-    names an earlier meeting of the Gremium as its first meeting (422), and another
+    names an earlier meeting of the Team as its first meeting (422), and another
     kind stores none. (spec 000907): the place and the
     form are stored, a new meeting is `presence`, a place over 200 characters gives 422.
     """
     s = await seed(maker, status="live", public_join=False)
     with TestClient(ctx.app) as lead:
-        plain = lead.post(
-            "/api/meetings", json={"gremiumId": str(s.gremium_id), "title": "A", **WHEN}
-        )
+        plain = lead.post("/api/meetings", json={"teamId": str(s.team_id), "title": "A", **WHEN})
         assert plain.status_code == 200, plain.text
         body = plain.json()
         assert (body["kind"], body["location"], body["form"]) == ("ordinary", None, "presence")
         repeat = {
-            "gremiumId": str(s.gremium_id),
+            "teamId": str(s.team_id),
             "title": "B",
             **WHEN,
             "kind": "repeat",

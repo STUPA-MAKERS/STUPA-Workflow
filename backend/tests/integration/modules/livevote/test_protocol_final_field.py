@@ -45,7 +45,7 @@ async def test_protocol_final_in_list_and_read(
     await _reader(maker, api)
     with TestClient(api) as client:
         read = client.get(f"/api/meetings/{s.meeting_id}")
-        listed = client.get("/api/meetings", params={"gremiumId": str(s.gremium_id)})
+        listed = client.get("/api/meetings", params={"teamId": str(s.team_id)})
     assert read.status_code == 200, read.text
     assert listed.status_code == 200, listed.text
     row = next(m for m in listed.json() if m["id"] == str(s.meeting_id))

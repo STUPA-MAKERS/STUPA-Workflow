@@ -202,7 +202,7 @@ async def plan_pdf(
 ) -> bytes:
     """The PDF of a plan version: the current version of its document (spec 003335).
 
-    ``correspondent`` is the name of the Gremium of the budget (spec 003325) and ``path``
+    ``correspondent`` is the name of the Team of the budget (spec 003325) and ``path``
     the address of the plan on the platform. A file without a version (the kept file of a
     vote on a deleted draft) and an Anlage of a protocol (``stored`` false) are no
     document; their PDF is not stored (spec 003337).
@@ -242,7 +242,7 @@ async def plan_version_pdf(
     today: date,
     compare: bool = True,
 ) -> tuple[bytes, PlanExport, PlanOut]:
-    """The document of a plan version with its Gremium and its address (spec 003335).
+    """The document of a plan version with its Team and its address (spec 003335).
 
     Returns:
         The PDF, the export of the version and the plan.
@@ -254,14 +254,14 @@ async def plan_version_pdf(
     plan = await service.plan_of_version(version_id)
     export = await service.plan_export(version_id, today)
     budget = await store.session.get(Budget, plan.budget_id)
-    gremium_id = budget.gremium_id if budget is not None else None
-    gremium = await meeting_team(store.session, gremium_id) if gremium_id else None
+    team_id = budget.team_id if budget is not None else None
+    team = await meeting_team(store.session, team_id) if team_id else None
     pdf = await plan_pdf(
         store,
         plan_export.plan_file(export),
         version_id,
         actor,
-        correspondent=gremium.name if gremium is not None else None,
+        correspondent=team.name if team is not None else None,
         path=f"/budget/plan?budget={plan.budget_id}&fy={plan.fiscal_year_id}",
         compare=compare,
     )

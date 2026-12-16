@@ -2,10 +2,10 @@
 
 The mentionable persons are exactly the readers of the internal comments: the holders
 of ``application.read`` and ``application.read_all``, the active members of the
-committee Gremien (budget view Gremium on an ancestor, vote Team, the Gremium of a
+team Teams (budget view Team on an ancestor, vote Team, the Team of a
 meeting that voted) and the creator with a member right. A creator without one, a
 member of another Team, an inactive and an erased account drop out.
-``committee_gremium_ids`` and ``_committee_can_read`` agree on every member.
+``actor_team_ids`` and ``_team_can_read`` agree on every member.
 
 The comment service refuses a mention outside the set and any mention without
 ``may_mention`` (422 ``mention_not_member``), removes duplicates, reports the added
@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.admin.service.forms import FormVersionWriter
 from app.modules.application_types.models import ApplicationType
-from app.modules.applications.access import _committee_can_read, committee_gremium_ids
+from app.modules.applications.access import _team_can_read, actor_team_ids
 from app.modules.applications.mention_mails import send_comment_mentions
 from app.modules.applications.mentions import mentionable_people
 from app.modules.applications.models import Application, Comment
@@ -47,7 +47,7 @@ from app.modules.voting.models import Vote
 from app.settings import load_settings
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ValidationProblem
-from tests._support.teams_db import add_meeting_team, add_membership, gremium_role, team_role
+from tests._support.teams_db import add_meeting_team, add_membership, meeting_team_role, team_role
 from tests.integration.conftest import clear_privacy_tables
 
 pytestmark = pytest.mark.integration
@@ -68,7 +68,7 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 class _World:
     ids: dict[str, uuid.UUID]
     subs: dict[str, str]
-    gremien: dict[str, uuid.UUID]
+    teams: dict[str, uuid.UUID]
     app: uuid.UUID
     plain_app: uuid.UUID
 
@@ -81,13 +81,14 @@ async def _role(session: AsyncSession, perm: str) -> uuid.UUID:
 
 async def _seed(session: AsyncSession) -> _World:
     tag = uuid.uuid4().hex[:8]
-    gremien = {
+    teams = {
         k: await add_meeting_team(session, name=k, slug=f"{k}-{tag}")
         for k in ("vote", "view", "meet", "other")
     }
     await session.flush()
     roles = {
-        k: await gremium_role(session, g.id, "member", ("vote.cast",)) for k, g in gremien.items()
+        k: await meeting_team_role(session, g.id, "member", ("vote.cast",))
+        for k, g in teams.items()
     }
 
     names = {
@@ -127,7 +128,7 @@ async def _seed(session: AsyncSession) -> _World:
     for key in ("vote", "view", "meet", "other"):
         await add_membership(session, rows[key].id, roles[key])
     app_type = ApplicationType(
-        gremium_id=gremien["vote"].id, key=f"t-{tag}", name_i18n={}, has_budget=True
+        team_id=teams["vote"].id, key=f"t-{tag}", name_i18n={}, has_budget=True
     )
     session.add(app_type)
     await session.commit()
@@ -150,7 +151,7 @@ async def _seed(session: AsyncSession) -> _World:
         key=f"VS{tag}",
         path_key=f"VS{tag}",
         name="Top",
-        view_gremium_id=gremien["view"].id,
+        view_team_id=teams["view"].id,
     )
     session.add(top)
     await session.flush()
@@ -172,15 +173,15 @@ async def _seed(session: AsyncSession) -> _World:
     app, _ = await svc.create(_payload(), actor=rows["creator"].sub)
     plain_app, _ = await svc.create(_payload(), actor=rows["plain"].sub)
     app.budget_id = leaf.id
-    app.vote_gremium_id = gremien["vote"].id
-    meeting = Meeting(gremium_id=gremien["meet"].id, title="Sitzung", status="closed")
+    app.vote_team_id = teams["vote"].id
+    meeting = Meeting(team_id=teams["meet"].id, title="Sitzung", status="closed")
     session.add(meeting)
     await session.flush()
     session.add(
         Vote(
             application_id=app.id,
             meeting_id=meeting.id,
-            eligible_group=str(gremien["meet"].id),
+            eligible_group=str(teams["meet"].id),
             config={},
             status="closed",
             result="passed",
@@ -190,7 +191,7 @@ async def _seed(session: AsyncSession) -> _World:
     return _World(
         ids={k: r.id for k, r in rows.items()},
         subs={k: r.sub for k, r in rows.items()},
-        gremien={k: g.id for k, g in gremien.items()},
+        teams={k: g.id for k, g in teams.items()},
         app=app.id,
         plain_app=plain_app.id,
     )
@@ -215,15 +216,15 @@ async def test_the_mentionable_persons_are_the_internal_readers(session: AsyncSe
     assert plain == {w.ids["reader"], w.ids["read_all"]}
 
 
-async def test_the_committee_set_mirrors_the_read_check(session: AsyncSession) -> None:
+async def test_the_team_set_mirrors_the_read_check(session: AsyncSession) -> None:
     w = await _seed(session)
-    gremien = await committee_gremium_ids(session, w.app)
-    assert gremien == {w.gremien["vote"], w.gremien["view"], w.gremien["meet"]}
-    assert await committee_gremium_ids(session, w.plain_app) == set()
-    assert await committee_gremium_ids(session, uuid.uuid4()) == set()
+    teams = await actor_team_ids(session, w.app)
+    assert teams == {w.teams["vote"], w.teams["view"], w.teams["meet"]}
+    assert await actor_team_ids(session, w.plain_app) == set()
+    assert await actor_team_ids(session, uuid.uuid4()) == set()
     for key in ("vote", "view", "meet", "other"):
         member = Principal(sub=w.subs[key])
-        assert await _committee_can_read(session, w.app, member) is (key != "other")
+        assert await _team_can_read(session, w.app, member) is (key != "other")
 
 
 async def _add(

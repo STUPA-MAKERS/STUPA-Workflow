@@ -38,7 +38,6 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.people import person_of
 from app.modules.auth.principal import Principal
 from app.modules.teams import features, holders
-from app.modules.teams.members import gremien_of_teams
 from app.modules.teams.models import Team
 from app.modules.todos.models import TodoAssignee, TodoBoard
 from app.modules.todos.schemas import TodoMember
@@ -66,14 +65,6 @@ def token_reads(principal: Principal) -> bool:
 def reads_all(principal: Principal) -> bool:
     """Tell if a role of the root team reads the board of every team (spec 003538)."""
     return principal.has(TODO_READ)
-
-
-async def member_gremium_ids(session: AsyncSession, principal: Principal) -> frozenset[uuid.UUID]:
-    """The gremien where the principal is an active member, read now."""
-    account = await holders.account_id_of_sub(session, principal.sub)
-    if account is None:
-        return frozenset()
-    return await holders.team_ids_of_account(session, account)
 
 
 def live_team_boards() -> ColumnElement[bool]:
@@ -279,24 +270,17 @@ class BoardAccess:
             return False
         return await self.role(board, principal) >= MANAGE
 
-    async def gremium_of(self, board: TodoBoard) -> uuid.UUID | None:
-        """The Gremium of the team of a board, when the team is a Gremium."""
-        if board.team_id is None:
-            return None
-        return (await gremien_of_teams(self.session, (board.team_id,))).get(board.team_id)
+    async def agenda_teams(self, board: TodoBoard) -> set[uuid.UUID]:
+        """The teams whose meetings take a card of the board (spec 003585).
 
-    async def agenda_gremien(self, board: TodoBoard) -> set[uuid.UUID]:
-        """The gremien whose meetings take a card of the board (spec 003585).
-
-        The Gremium of the team of the board, when the team has ``meetings`` on. A
+        The Team of the team of the board, when the team has ``meetings`` on. A
         personal board and a team without ``meetings`` bring none.
         """
         if board.team_id is None or not await features.is_on(
             self.session, board.team_id, features.MEETINGS
         ):
             return set()
-        gremium = await self.gremium_of(board)
-        return {gremium} if gremium is not None else set()
+        return {board.team_id}
 
     async def members(self, board: TodoBoard) -> list[TodoMember]:
         """Return the people that the board accepts as assignees, by name."""

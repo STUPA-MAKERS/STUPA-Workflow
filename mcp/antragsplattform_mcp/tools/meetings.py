@@ -53,8 +53,8 @@ async def vote_draw_lot(vote_id: str) -> dict:
 
     The server draws the open seats among the tied candidates and records who drew the
     lot. 409 `no_lot_pending` when the result is not `tie`, 409 `lot_already_drawn` on
-    a second call, 409 `not_an_election` for a motion. Requires the gremium permission
-    `vote.manage` or `session.manage` in the gremium of the vote (or admin). Audited.
+    a second call, 409 `not_an_election` for a motion. Requires the team permission
+    `vote.manage` or `session.manage` in the team of the vote (or admin). Audited.
     """
     return await api().post(f"/votes/{vote_id}/draw-lot")
 
@@ -68,8 +68,8 @@ async def vote_next_round(vote_id: str) -> dict:
     the draft of the next Wahlgang on the same agenda item; the protokollant opens it.
     The third Wahlgang takes the simple majority and has the two candidates with the
     most votes; the server draws the lot for a tied place. 409 `no_next_round`,
-    `next_round_exists`, `not_an_election` or `meeting_closed`. Requires the gremium
-    permission `vote.manage` or `session.manage` in the gremium of the vote (or admin).
+    `next_round_exists`, `not_an_election` or `meeting_closed`. Requires the team
+    permission `vote.manage` or `session.manage` in the team of the vote (or admin).
     """
     return await api().post(f"/votes/{vote_id}/next-round")
 
@@ -78,10 +78,10 @@ async def vote_next_round(vote_id: str) -> dict:
 async def create_application_vote(application_id: str, vote: S.VoteCreate) -> dict:
     """Create a vote bound to an application.
 
-    `eligibleGroup` is the UUID of the gremium of the application. The server counts
-    the eligible voters. Requires the gremium permission `vote.manage` or
-    `session.manage` in that gremium (or admin). If the application and its state name
-    no gremium, only admin can create the vote (403).
+    `eligibleGroup` is the UUID of the team of the application. The server counts
+    the eligible voters. Requires the team permission `vote.manage` or
+    `session.manage` in that team (or admin). If the application and its state name
+    no team, only admin can create the vote (403).
 
     `proposal` (approved amount and conditions) becomes the decision of the
     application when the vote passes.
@@ -93,9 +93,9 @@ async def create_application_vote(application_id: str, vote: S.VoteCreate) -> di
 async def open_vote(vote_id: str) -> dict:
     """Open a vote for balloting.
 
-    Requires the gremium permission `vote.manage` or `session.manage` in the gremium of
+    Requires the team permission `vote.manage` or `session.manage` in the team of
     the vote (or admin). A vote on an application in a vote state opens only when its
-    gremium decides that state (`voteGremiumId`), else 409 `vote_gremium_mismatch`.
+    team decides that state (`voteTeamId`), else 409 `vote_team_mismatch`.
     """
     return await api().post(f"/votes/{vote_id}/open")
 
@@ -113,7 +113,7 @@ async def close_vote(vote_id: str) -> dict:
     `application.force_status` moves the application with "Set status" (force status),
     or fires a manual exit of the vote state that is not a branch, if the flow has one.
     An agent manages a vote but cannot cast a ballot. Casting is human-only. Requires
-    the gremium permission `vote.manage` or `session.manage` in the gremium of the vote
+    the team permission `vote.manage` or `session.manage` in the team of the vote
     (or admin).
     """
     return await api().post(f"/votes/{vote_id}/close")
@@ -125,8 +125,8 @@ async def cancel_vote(vote_id: str) -> dict:
 
     The status becomes `cancelled`. There is no result and no flow branch. The
     application stays in its vote state. This is the way out when the quorum cannot be
-    reached, because `close_vote` is blocked then. Requires the gremium permission
-    `vote.manage` or `session.manage` in the gremium of the vote (or admin).
+    reached, because `close_vote` is blocked then. Requires the team permission
+    `vote.manage` or `session.manage` in the team of the vote (or admin).
     """
     return await api().post(f"/votes/{vote_id}/cancel")
 
@@ -149,7 +149,7 @@ async def get_meeting(meeting_id: str) -> dict:
 
 @group.tool
 async def create_meeting(meeting: S.MeetingCreate) -> dict:
-    """Create a meeting. Requires session.manage in the target gremium (or admin)."""
+    """Create a meeting. Requires session.manage in the target team (or admin)."""
     return await api().post("/meetings", json=dump_create(meeting))
 
 
@@ -159,8 +159,8 @@ async def update_meeting(meeting_id: str, patch: S.MeetingPatch) -> dict:
 
     The fields are `status` (planned, live or closed), `title`, `date`, `startTime`,
     `protokollantId` and `activeApplicationId`. Title, date, time and minute-taker need
-    session.manage in the meeting's gremium (or admin). Status and active application
-    need write access (session.manage or protocol.write in the gremium, or the
+    session.manage in the meeting's team (or admin). Status and active application
+    need write access (session.manage or protocol.write in the team, or the
     assigned minute-taker).
 
     The status runs only planned -> live -> closed. A repeat of the current status
@@ -174,7 +174,7 @@ async def update_meeting(meeting_id: str, patch: S.MeetingPatch) -> dict:
     The start has an open window (`opensAt` on the meeting): before `opensAt` it gives
     409 `meeting_too_early`.
 
-    A new minute-taker needs protocol.write in the gremium (422
+    A new minute-taker needs protocol.write in the team (422
     `protokollant_needs_protocol_write`). While the meeting is live, a new
     minute-taker is a handover with mode `now` (see `protokollant_handover`). The
     same minute-taker again changes nothing.
@@ -195,9 +195,9 @@ async def protokollant_handover(
     current agenda item starts it. A new plan replaces the old one. The rights that
     follow the minute-taker move with the handover (agenda item change and votes).
 
-    Callers: session.manage in the meeting's gremium (or admin), or the current
+    Callers: session.manage in the meeting's team (or admin), or the current
     minute-taker. The new minute-taker must be an active member (403) with
-    protocol.write in the gremium (422 `protokollant_needs_protocol_write`). 409
+    protocol.write in the team (422 `protokollant_needs_protocol_write`). 409
     `meeting_not_live` outside a live meeting, `already_protokollant` for the current
     minute-taker, `no_next_item` for `next_item` on the last agenda item. Every
     handover goes into the audit log (`protokollant_handover`). Returns the meeting
@@ -221,7 +221,7 @@ async def cancel_protokollant_handover(meeting_id: str) -> dict:
 
 @group.tool
 async def delete_meeting(meeting_id: str) -> dict:
-    """Delete a meeting. Requires session.manage in the meeting's gremium (or admin).
+    """Delete a meeting. Requires session.manage in the meeting's team (or admin).
 
     This is also the way to cancel a planned meeting that does not take place. A
     meeting with a final protocol also needs `meeting.delete_finalized`. A meeting
@@ -256,7 +256,7 @@ async def set_attendance(
     """Set the attendance of a member or of a delegate for a meeting as the meeting lead.
 
     Requires write access to the meeting: session.manage or protocol.write in its
-    gremium, the assigned minute-taker, or admin. Rules:
+    team, the assigned minute-taker, or admin. Rules:
     - Only while the meeting is planned or live; a closed meeting gives 409.
     - The lead's value wins: the member can no longer change it until the lead
       resets it with `reset_attendance`.
@@ -308,12 +308,12 @@ async def add_agenda_item(
     """Add an agenda item to a meeting.
 
     Give EXACTLY ONE of `application_id` for an application item, `plan_version_id`
-    for a version of a Haushaltsplan that waits for the Gremium of the meeting
+    for a version of a Haushaltsplan that waits for the Team of the meeting
     (`list_assignable_agenda_plans`), or `title` for a free-text item. A plan that
     does not wait gives 409 `plan_step_not_waiting`, a plan already on this agenda
     409 `plan_already_on_agenda`. `description` goes only with `title`: the text of the new item
     starts with it as a Markdown block quote, so it goes into the protocol. Requires
-    write access to the meeting: session.manage or protocol.write in its gremium, the
+    write access to the meeting: session.manage or protocol.write in its team, the
     assigned minute-taker, or admin. Only a planned or live meeting takes a new item;
     a closed meeting gives 409 `meeting_closed`. `estimated_minutes` (1 to 480) is the
     estimated duration of the item; the agenda computes a time plan from it. Returns the
@@ -360,7 +360,7 @@ async def update_agenda_item(
 
     The `body` sets the markdown text. The `title` renames a free-text item. An
     application item inherits its title. Requires write access to the meeting: session.manage
-    or protocol.write in its gremium, the assigned minute-taker, or admin.
+    or protocol.write in its team, the assigned minute-taker, or admin.
 
     The `body` and the `title` change while the meeting is planned or live, and
     after the close until the protocol is final (409 `protocol_final` then). The
@@ -381,11 +381,11 @@ async def delete_agenda_item(meeting_id: str, item_id: str) -> dict:
     """Remove an agenda item from a meeting.
 
     Requires write access to the meeting: session.manage
-    or protocol.write in its gremium, the assigned minute-taker, or admin. Only a
+    or protocol.write in its team, the assigned minute-taker, or admin. Only a
     planned or live meeting removes an item (409 `meeting_closed` otherwise). An item
     with an open or closed vote stays (409 `agenda_item_has_vote`). Its draft and
     cancelled votes are deleted with it. To delete these votes you also need the
-    vote right of the meeting (manager, minute-taker or gremium vote.manage), else
+    vote right of the meeting (manager, minute-taker or team vote.manage), else
     403.
     """
     return await api().delete(f"/meetings/{meeting_id}/agenda/{item_id}")
@@ -396,7 +396,7 @@ async def reorder_agenda(meeting_id: str, item_ids: list[str]) -> dict:
     """Reorder the agenda. Give `item_ids` in the desired order.
 
     Requires write access to the meeting: session.manage
-    or protocol.write in its gremium, the assigned minute-taker, or admin. Only a
+    or protocol.write in its team, the assigned minute-taker, or admin. Only a
     planned or live meeting changes its order (409 `meeting_closed` otherwise).
     """
     return await api().put(f"/meetings/{meeting_id}/agenda/order", json={"itemIds": item_ids})
@@ -412,8 +412,8 @@ async def list_assignable_agenda_items(meeting_id: str) -> dict:
 async def list_assignable_agenda_plans(meeting_id: str) -> dict:
     """List the versions of a Haushaltsplan that the agenda of the meeting can take.
 
-    The answer has `decides` (the Gremium of the meeting decides a plan in a step) and
-    `plans`: the versions that wait for the Gremium and the drafts for a reading
+    The answer has `decides` (the Team of the meeting decides a plan in a step) and
+    `plans`: the versions that wait for the Team and the drafts for a reading
     (`reading: true`). Each row has `planVersionId`, `budgetName`, `fiscalYear`,
     `number`, `step` and the `title` of the agenda item. Requires write access to the
     meeting.
@@ -427,11 +427,11 @@ async def create_meeting_vote(meeting_id: str, vote: S.MeetingVoteOpenBody) -> d
 
     With `draft: true` the vote is only prepared: it stays a draft, also in a planned
     meeting, until `open_meeting_vote` opens it. Without it the meeting must be live.
-    The agenda item can be a free-text item or an application item. The gremium of the
+    The agenda item can be a free-text item or an application item. The team of the
     meeting votes, and the server counts its eligible voters. Requires the lead of the
-    meeting, the minute-taker, or the gremium permission `vote.manage`. An application
-    item needs the application in a vote state that the gremium of the meeting decides
-    (`voteGremiumId`), else 409 `vote_gremium_mismatch`.
+    meeting, the minute-taker, or the team permission `vote.manage`. An application
+    item needs the application in a vote state that the team of the meeting decides
+    (`voteTeamId`), else 409 `vote_team_mismatch`.
 
     In a public meeting where guests vote, `guestsVote` (default on for a public item)
     lets the admitted guests vote too: such a vote has no quorum, the majority of the
@@ -462,7 +462,7 @@ async def open_meeting_vote(meeting_id: str, vote_id: str) -> dict:
 async def delete_meeting_vote(meeting_id: str, vote_id: str) -> dict:
     """Delete a meeting vote.
 
-    Requires the lead of the meeting, the minute-taker, or the gremium permission
+    Requires the lead of the meeting, the minute-taker, or the team permission
     `vote.manage`. Only a planned or live meeting deletes a vote; after the close the
     vote is part of the record (409 `meeting_closed`). Only a draft or cancelled vote
     can go; an open or closed vote gives 409 `vote_not_deletable` (cancel an open vote
@@ -471,7 +471,7 @@ async def delete_meeting_vote(meeting_id: str, vote_id: str) -> dict:
     return await api().delete(f"/meetings/{meeting_id}/votes/{vote_id}")
 
 
-# Public meeting with a QR code. The meeting lead (session.manage in the gremium,
+# Public meeting with a QR code. The meeting lead (session.manage in the team,
 # or admin) decides on the join requests. Guests vote themselves on their phones; no
 # tool casts a ballot.
 
@@ -481,7 +481,7 @@ async def list_meeting_guests(meeting_id: str) -> list[dict]:
     """List the join requests and the guests of a public meeting.
 
     The open requests (`pending`) come first. `displayName` is null once a guest is
-    pseudonymized ("Gast {number}"). Requires session.manage in the meeting's gremium.
+    pseudonymized ("Gast {number}"). Requires session.manage in the meeting's team.
     """
     return await api().get(f"/meetings/{meeting_id}/guests")
 
@@ -555,7 +555,7 @@ async def get_or_create_protocol(meeting_id: str) -> dict:
 
     The call is idempotent. A meeting holds exactly one protocol.
     Requires write access to the meeting: session.manage
-    or protocol.write in its gremium, the assigned minute-taker, or admin.
+    or protocol.write in its team, the assigned minute-taker, or admin.
     """
     return await api().post(f"/meetings/{meeting_id}/protocol")
 
@@ -570,11 +570,11 @@ async def update_protocol(
 
     Send at least one of the two. `markdown` gives a 409 while the protocol is final
     or rendering, and requires write access to the meeting: session.manage or
-    protocol.write in its gremium, the assigned minute-taker, or admin.
+    protocol.write in its team, the assigned minute-taker, or admin.
 
     `public_withheld=True` holds back this protocol from the public protocols page of
-    a public Gremium; `False` releases it. It works also on a final protocol, needs
-    the gremium permission protocol.finalize (or admin), and goes into the audit log
+    a public Team; `False` releases it. It works also on a final protocol, needs
+    the team permission protocol.finalize (or admin), and goes into the audit log
     (`protocol_publication`).
     """
     body: dict[str, object] = {
@@ -589,7 +589,7 @@ async def embed_protocol_votes(protocol_id: str, vote_ids: list[str]) -> dict:
     """Append closed votes to the protocol as markdown snippets.
 
     The call is idempotent per vote. Requires write access to the meeting: session.manage
-    or protocol.write in its gremium, the assigned minute-taker, or admin. Only the
+    or protocol.write in its team, the assigned minute-taker, or admin. Only the
     votes of the protocol's own meeting: any other vote gives 422 `vote_not_in_meeting`.
     """
     return await api().post(f"/protocols/{protocol_id}/votes", json={"voteIds": vote_ids})
@@ -606,10 +606,10 @@ async def finalize_protocol(protocol_id: str, public_withheld: bool | None = Non
     It sends NO mail: call `send_protocol` once the protocol is final. Re-fetch with
     `get_or_create_protocol(meeting_id)` until `status` is `final`. A fall back to
     `draft` means the render failed. Fix the content and finalize again. Requires the
-    write access to the meeting AND the gremium permission protocol.finalize in its
-    gremium (or admin). The start goes into the audit log (`protocol_finalize`).
+    write access to the meeting AND the team permission protocol.finalize in its
+    team (or admin). The start goes into the audit log (`protocol_finalize`).
 
-    In a Gremium that publishes its protocols, the final protocol appears on the
+    In a Team that publishes its protocols, the final protocol appears on the
     public protocols page (public TOPs only, attendance as counts). Pass
     `public_withheld=True` to hold it back or `False` to release it; leave it out to
     keep the stored value (a draft held back with `update_protocol` stays held back).
@@ -621,7 +621,7 @@ async def finalize_protocol(protocol_id: str, public_withheld: bool | None = Non
 
 @group.tool
 async def send_protocol_draft(protocol_id: str) -> dict:
-    """Mail the PDF of a protocol draft to the members of its Gremium.
+    """Mail the PDF of a protocol draft to the members of its Team.
 
     Each page of the PDF has the watermark "Entwurf". The protocol stays a draft.
     Requires the write access to the protocol. A protocol that is not a draft gives
@@ -636,10 +636,10 @@ async def send_protocol_draft(protocol_id: str) -> dict:
 
 @group.tool
 async def send_protocol(protocol_id: str) -> dict:
-    """Mail the PDF of a final protocol to the members and the mailing list of the Gremium.
+    """Mail the PDF of a final protocol to the members and the mailing list of the Team.
 
-    Requires the gremium permission protocol.finalize. A protocol that is not final gives
-    409 `protocol_not_final`, a Gremium without a recipient 409 `protocol_no_recipients`,
+    Requires the team permission protocol.finalize. A protocol that is not final gives
+    409 `protocol_not_final`, a Team without a recipient 409 `protocol_no_recipients`,
     a protocol without a stored PDF of the variant to send 409 `protocol_pdf_missing`, and
     a PDF that cannot be read 503; then nothing is sent.
     A repeat sends the mail again, so ask the user before you call it, and check
@@ -654,8 +654,8 @@ async def set_protocol_approval(protocol_id: str, approved_in_meeting_id: str | 
     """Mark a final protocol as approved, or remove the mark.
 
     `approved_in_meeting_id` is the meeting that approved the protocol: another
-    meeting of the same Gremium (else 422 `invalid_approval_meeting`). `None` removes
-    the mark. Requires the gremium permission protocol.finalize. A protocol that is
+    meeting of the same Team (else 422 `invalid_approval_meeting`). `None` removes
+    the mark. Requires the team permission protocol.finalize. A protocol that is
     not final gives 409 `protocol_not_final`. The change goes into the audit log
     (`protocol_approval`).
     """
@@ -669,7 +669,7 @@ async def set_protocol_approval(protocol_id: str, approved_in_meeting_id: str | 
 async def reopen_protocol(protocol_id: str) -> dict:
     """Set a final protocol back to draft, so that it can be corrected.
 
-    Requires the gremium permission protocol.finalize. A protocol that is not final
+    Requires the team permission protocol.finalize. A protocol that is not final
     gives 409 `protocol_not_final`, and one with an approval mark 409
     `protocol_approved`: remove the mark first. The public pages no longer show the
     protocol until it is final again. The next finalize sends nothing; `send_protocol`
@@ -704,10 +704,10 @@ async def create_delegation(delegation: S.DelegationCreate) -> dict:
 
     The delegation can also transfer the vote. Without `delegatorId` the caller
     delegates for themselves while the meeting is planned. With `delegatorId` the
-    meeting lead (session.manage in the gremium) enters a substitution for a missing
+    meeting lead (session.manage in the team) enters a substitution for a missing
     member (no attendance record, excused or absent) while the meeting is live. The
-    delegate must then be in the substitute pool of the gremium for that member: a
-    personal entry for the member or a gremium-wide entry. The lead cannot name
+    delegate must then be in the substitute pool of the team for that member: a
+    personal entry for the member or a team-wide entry. The lead cannot name
     themselves as the delegate.
     """
     return await api().post("/delegations", json=dump_create(delegation))
@@ -724,9 +724,9 @@ async def revoke_delegation(delegation_id: str) -> dict:
 
 
 @group.tool
-async def list_substitutes(gremium_id: str) -> dict:
-    """List the substitute pool (personal and gremium-wide stand-ins) of one Gremium."""
-    return await api().get("/delegations/substitutes", params=params(gremiumId=gremium_id))
+async def list_substitutes(team_id: str) -> dict:
+    """List the substitute pool (personal and team-wide stand-ins) of one Team."""
+    return await api().get("/delegations/substitutes", params=params(teamId=team_id))
 
 
 # The upload allowlist of the platform (`backend/app/modules/files/mime.py`,
@@ -1093,7 +1093,7 @@ async def list_meeting_timeline(
     direction: Literal["past", "upcoming"] = "upcoming",
     cursor: str | None = None,
     limit: int | None = None,
-    gremium_id: str | None = None,
+    team_id: str | None = None,
     q: str | None = None,
 ) -> dict:
     """List meetings around now, page by page (the meetings page).
@@ -1103,14 +1103,14 @@ async def list_meeting_timeline(
     """
     return await api().get(
         "/meetings/timeline",
-        params=params(direction=direction, cursor=cursor, limit=limit, gremiumId=gremium_id, q=q),
+        params=params(direction=direction, cursor=cursor, limit=limit, teamId=team_id, q=q),
     )
 
 
 @group.tool
-async def list_meeting_gremien() -> list:
-    """List the Gremien in which the caller can read at least one meeting."""
-    return await api().get("/meetings/committees")
+async def list_meeting_teams() -> list:
+    """List the Teams in which the caller can read at least one meeting."""
+    return await api().get("/meetings/teams")
 
 
 @group.tool

@@ -19,7 +19,7 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.meetings.models import Meeting
 from app.modules.teams.holders import local_today, root_team_id
-from app.modules.teams.members import ensure_gremium_team
+from app.modules.teams.members import ensure_meeting_team
 from app.modules.teams.models import Membership, Role, TeamIdAlias
 from tests._support.teams_db import add_meeting_team, add_membership, team_role
 from tests.integration.app_support import ADMIN, Api
@@ -49,13 +49,13 @@ async def _person(
         return Principal(sub=sub, display_name=name), row.id
 
 
-async def _gremium(maker: async_sessionmaker[AsyncSession]) -> uuid.UUID:
+async def _team(maker: async_sessionmaker[AsyncSession]) -> uuid.UUID:
     async with maker() as session:
         row = await add_meeting_team(
             session, name=f"Rat {uuid.uuid4().hex[:4]}", slug=f"rat-{uuid.uuid4().hex[:8]}"
         )
         await session.flush()
-        await ensure_gremium_team(session, row.id, row.name)
+        await ensure_meeting_team(session, row.id, row.name)
         await session.commit()
         return row.id
 
@@ -116,9 +116,9 @@ async def test_meetings_off_is_blocked_by_a_live_meeting(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """A live meeting keeps meetings on; after its end the switch works and the meeting 404s."""
-    gid = await _gremium(maker)
+    gid = await _team(maker)
     async with maker() as session:
-        meeting = Meeting(gremium_id=gid, title="Sitzung", status="live")
+        meeting = Meeting(team_id=gid, title="Sitzung", status="live")
         session.add(meeting)
         await session.commit()
         meeting_id = meeting.id
@@ -135,14 +135,14 @@ async def test_meetings_off_is_blocked_by_a_live_meeting(
             await session.commit()
         _ok(client.patch(f"/api/teams/{gid}", json={"features": ["board", "info"]}))
         _problem(client.get(f"/api/meetings/{meeting_id}"), 404)
-        _problem(client.get(f"/api/committees/{gid}/meetings"), 404)
+        _problem(client.get(f"/api/teams/{gid}/meetings"), 404)
         _ok(client.patch(f"/api/teams/{gid}", json={"features": ["meetings", "board", "info"]}))
         _ok(client.get(f"/api/meetings/{meeting_id}"))
 
 
 async def test_team_visibility(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
     """team.view in the team or in a root role or admin.teams reads; others get 404."""
-    gid = await _gremium(maker)
+    gid = await _team(maker)
     viewer, viewer_id = await _person(maker, "Vera")
     blind, blind_id = await _person(maker, "Bert")
     stranger, _ = await _person(maker, "Sina")
@@ -167,7 +167,7 @@ async def test_archive_ends_memberships_and_reads_for_old_members(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """The archive ends today's memberships, deletes later ones; old members still read."""
-    gid = await _gremium(maker)
+    gid = await _team(maker)
     member, member_id = await _person(maker, "Mia")
     later, later_id = await _person(maker, "Leo")
     manager, manager_id = await _person(maker, "Max")
@@ -218,7 +218,7 @@ async def test_archive_is_blocked_and_the_root_stays(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """An OIDC mapping blocks the archive; the root team is neither archived nor deleted."""
-    gid = await _gremium(maker)
+    gid = await _team(maker)
     async with maker() as session:
         root = await root_team_id(session)
     api.login(ADMIN)
@@ -270,8 +270,8 @@ def _lead(client: TestClient, team_id: str) -> str:
 
 
 async def test_old_team_id_and_slug(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
-    """An old id of the own team answers the Gremium (003525); a used slug is 409 (003531)."""
-    gid = await _gremium(maker)
+    """An old id of the own team answers the Team (003525); a used slug is 409 (003531)."""
+    gid = await _team(maker)
     old = uuid.uuid4()
     async with maker() as session:
         session.add(TeamIdAlias(old_id=old, team_id=gid))

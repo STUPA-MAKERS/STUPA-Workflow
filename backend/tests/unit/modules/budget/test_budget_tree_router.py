@@ -97,7 +97,7 @@ def _node_out() -> BudgetNodeOut:
     return BudgetNodeOut(
         id=_BID,
         parentId=None,
-        gremiumId=_GID,
+        teamId=_GID,
         key="VS",
         pathKey="VS",
         name="VS-Mittel",
@@ -137,15 +137,15 @@ class _FakeService:
         self.session = _FakeAuditSession()
 
     async def get_tree(
-        self, *, gremium_id: Any = None, visible_gremium_ids: Any = None
+        self, *, team_id: Any = None, visible_team_ids: Any = None
     ) -> list[BudgetTreeNodeOut]:
-        self.calls["tree"] = gremium_id
-        self.calls["scope"] = visible_gremium_ids
+        self.calls["tree"] = team_id
+        self.calls["scope"] = visible_team_ids
         return [
             BudgetTreeNodeOut(
                 id=_BID,
                 parentId=None,
-                gremiumId=_GID,
+                teamId=_GID,
                 key="VS",
                 pathKey="VS",
                 name="VS-Mittel",
@@ -282,16 +282,14 @@ def client(fake: _FakeService) -> TestClient:
 
 
 def test_list_tree(client: TestClient, fake: _FakeService) -> None:
-    resp = client.get("/api/budgets", params={"gremium": str(_GID)})
+    resp = client.get("/api/budgets", params={"team": str(_GID)})
     assert resp.status_code == 200
     assert resp.json()[0]["pathKey"] == "VS"
     assert fake.calls["tree"] == _GID
 
 
 def test_create_node(client: TestClient, fake: _FakeService) -> None:
-    resp = client.post(
-        "/api/budgets", json={"key": "VS", "name": "VS-Mittel", "gremiumId": str(_GID)}
-    )
+    resp = client.post("/api/budgets", json={"key": "VS", "name": "VS-Mittel", "teamId": str(_GID)})
     assert resp.status_code == 201
     assert resp.json()["pathKey"] == "VS"
     assert "create" in fake.calls
@@ -482,20 +480,20 @@ def test_invoice_create_requires_book(fake: _FakeService) -> None:
     assert forbidden.status_code == 403
 
 
-def test_tree_without_permission_is_gremium_scoped(
+def test_tree_without_permission_is_team_scoped(
     fake: _FakeService, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Without a budget.* permission the tree returns the Gremium scope.
+    """Without a budget.* permission the tree returns the Team scope.
 
-    The router passes the member Gremien as visible_gremium_ids. Without a membership the
+    The router passes the member Teams as visible_team_ids. Without a membership the
     tree stays empty.
     """
-    import app.modules.gremien.gremium_roles as gr
+    import app.modules.teams.held_roles as gr
 
     async def _members(session, sub, now=None):
         return set()
 
-    monkeypatch.setattr(gr, "gremium_reader_ids", _members)
+    monkeypatch.setattr(gr, "team_member_ids", _members)
     app = create_app()
     app.dependency_overrides[get_budget_tree_service] = lambda: fake
     app.dependency_overrides[get_current_principal] = lambda: Principal(sub="x", permissions=set())
@@ -543,7 +541,7 @@ def test_budget_export_xlsx(fake: _FakeService) -> None:
         sub="fin", permissions={"finance.export"}
     )
     app.dependency_overrides[get_current_applicant] = lambda: None
-    resp = TestClient(app).get("/api/budget/export.xlsx", params={"gremium": str(_GID)})
+    resp = TestClient(app).get("/api/budget/export.xlsx", params={"team": str(_GID)})
     assert resp.status_code == 200
     assert resp.headers["content-type"].startswith(_XLSX)
     assert "budget.xlsx" in resp.headers["content-disposition"]

@@ -20,7 +20,7 @@ from app.modules.flow.context import (
     _compare_type,
     _field_types,
     build_context,
-    committee_ids_for_sub,
+    team_ids_for_sub,
 )
 from app.shared.guards import GuardContext
 from tests._support.flow_fakes import fake_session, result
@@ -42,20 +42,20 @@ def test_compare_type_mapping(field_type: str, expected: str) -> None:
     assert _compare_type(field_type) == expected
 
 
-async def testcommittee_ids_for_sub_empty_sub_short_circuits() -> None:
+async def testteam_ids_for_sub_empty_sub_short_circuits() -> None:
     """Return an empty set for a falsy sub without a DB read."""
     session = fake_session()
-    assert await committee_ids_for_sub(session, None) == frozenset()
-    assert await committee_ids_for_sub(session, "") == frozenset()
+    assert await team_ids_for_sub(session, None) == frozenset()
+    assert await team_ids_for_sub(session, "") == frozenset()
     assert session.statements == []
 
 
-async def testcommittee_ids_for_sub_maps_rows_to_str() -> None:
-    """The committees are the teams of the account, as text (spec 003522)."""
+async def testteam_ids_for_sub_maps_rows_to_str() -> None:
+    """The teams are the teams of the account, as text (spec 003522)."""
     g1, g2 = uuid4(), uuid4()
     session = fake_session(result(g1, g2))
     session.scalar_results.append(uuid4())
-    out = await committee_ids_for_sub(session, "sub-1")
+    out = await team_ids_for_sub(session, "sub-1")
     assert out == frozenset({str(g1), str(g2)})
 
 
@@ -134,7 +134,7 @@ def _ctx_app(
         data=data,
         created_by=created_by,
         budget_id=budget_id,
-        vote_gremium_id=None,
+        vote_team_id=None,
         fiscal_year_id=fiscal,
         amount=amount,
         form_version_id=uuid4(),
@@ -173,13 +173,13 @@ def _principal(**over: object) -> Principal:
 
 
 @pytest.fixture
-def _no_committees(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Make `committee_ids_for_sub` return frozenset() without a DB."""
+def _no_teams(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make `team_ids_for_sub` return frozenset() without a DB."""
 
     async def _cs(_session: object, _sub: str | None) -> frozenset[str]:
         return frozenset()
 
-    monkeypatch.setattr(flow_context, "committee_ids_for_sub", _cs)
+    monkeypatch.setattr(flow_context, "team_ids_for_sub", _cs)
 
 
 @pytest.fixture
@@ -198,7 +198,7 @@ def _budget_no_fit(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(flow_context, "_budget_fits", _bf)
 
 
-@pytest.mark.usefixtures("_no_committees", "_no_field_types", "_budget_no_fit")
+@pytest.mark.usefixtures("_no_teams", "_no_field_types", "_budget_no_fit")
 async def test_build_context_manual_actor_is_creator() -> None:
     """Mark the creator as applicant on a manual fire; the roles are the held ones (003523)."""
     app = _ctx_app(
@@ -218,7 +218,7 @@ async def test_build_context_manual_actor_is_creator() -> None:
     assert ctx.budget_fits is False
 
 
-@pytest.mark.usefixtures("_no_committees", "_no_field_types", "_budget_no_fit")
+@pytest.mark.usefixtures("_no_teams", "_no_field_types", "_budget_no_fit")
 async def test_build_context_manual_as_applicant_magic_link() -> None:
     """Mark the magic-link applicant as applicant when the creator differs."""
     app = _ctx_app(data={}, created_by="someone-else")
@@ -228,7 +228,7 @@ async def test_build_context_manual_as_applicant_magic_link() -> None:
     assert ctx.actor_is_applicant is True
 
 
-@pytest.mark.usefixtures("_no_committees", "_no_field_types", "_budget_no_fit")
+@pytest.mark.usefixtures("_no_teams", "_no_field_types", "_budget_no_fit")
 async def test_build_context_manual_not_applicant() -> None:
     """Do not mark a foreign actor without a magic link."""
     app = _ctx_app(data={}, created_by="someone-else")
@@ -236,7 +236,7 @@ async def test_build_context_manual_not_applicant() -> None:
     assert ctx.actor_is_applicant is False
 
 
-@pytest.mark.usefixtures("_no_committees", "_no_field_types", "_budget_no_fit")
+@pytest.mark.usefixtures("_no_teams", "_no_field_types", "_budget_no_fit")
 async def test_build_context_manual_created_by_none() -> None:
     """Do not mark the actor when the application has no creator."""
     app = _ctx_app(data={}, created_by=None)
@@ -244,9 +244,9 @@ async def test_build_context_manual_created_by_none() -> None:
     assert ctx.actor_is_applicant is False
 
 
-@pytest.mark.usefixtures("_no_committees", "_no_field_types", "_budget_no_fit")
+@pytest.mark.usefixtures("_no_teams", "_no_field_types", "_budget_no_fit")
 async def test_build_context_automatic_strips_actor_signals() -> None:
-    """Leave the roles and the actor committees empty on an automatic fire.
+    """Leave the roles and the actor teams empty on an automatic fire.
 
     The manual gate also blocks actor_is_applicant. A budget_id of None stays None.
     """
@@ -256,12 +256,12 @@ async def test_build_context_automatic_strips_actor_signals() -> None:
     )
     assert ctx.manual is False
     assert ctx.roles == frozenset()
-    assert ctx.actor_committees == frozenset()
+    assert ctx.actor_teams == frozenset()
     assert ctx.actor_is_applicant is False
     assert ctx.budget_id is None
 
 
-@pytest.mark.usefixtures("_no_committees", "_no_field_types", "_budget_no_fit")
+@pytest.mark.usefixtures("_no_teams", "_no_field_types", "_budget_no_fit")
 async def test_build_context_data_not_dict_and_roles_not_list() -> None:
     """Start with empty field values for non-dict data; a creator without a role has none."""
     app = _ctx_app(data=None, created_by="nobody")
@@ -271,12 +271,12 @@ async def test_build_context_data_not_dict_and_roles_not_list() -> None:
 
 
 @pytest.mark.usefixtures("_no_field_types", "_budget_no_fit")
-async def test_build_context_committees_propagate(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_build_context_teams_propagate(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _cs(_session: object, _sub: str | None) -> frozenset[str]:
         return frozenset({"g-1"})
 
-    monkeypatch.setattr(flow_context, "committee_ids_for_sub", _cs)
+    monkeypatch.setattr(flow_context, "team_ids_for_sub", _cs)
     app = _ctx_app(data={}, created_by="actor-1")
     ctx = await build_context(fake_session(), cast("Any", app), _principal(), manual=True)
-    assert ctx.actor_committees == frozenset({"g-1"})
-    assert ctx.applicant_committees == frozenset({"g-1"})
+    assert ctx.actor_teams == frozenset({"g-1"})
+    assert ctx.applicant_teams == frozenset({"g-1"})

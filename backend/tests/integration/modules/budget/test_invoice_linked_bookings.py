@@ -1,8 +1,8 @@
 """Integration (real Postgres): the bookings that reference an invoice.
 
 `InvoiceOut.linkedBookings` lists the bookings with the invoice. The full budget view
-sees all of them. A gremium scope sees only the bookings on cost centres in the subtree
-of a node whose `view_gremium_id` is a member Team, as the budget tree does.
+sees all of them. A team scope sees only the bookings on cost centres in the subtree
+of a node whose `view_team_id` is a member Team, as the budget tree does.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _gremium(session: AsyncSession, name: str) -> Team:
+async def _team(session: AsyncSession, name: str) -> Team:
     g = await add_meeting_team(session, name=name, slug=f"g-{uuid.uuid4().hex[:8]}")
     await session.commit()
     return g
@@ -51,15 +51,15 @@ async def test_linked_bookings_follow_the_budget_visibility(session: AsyncSessio
     A booking without the invoice never shows up.
     """
     svc = BudgetTreeService(session)
-    culture = await _gremium(session, "Kulturreferat")
-    sport = await _gremium(session, "Sportreferat")
+    culture = await _team(session, "Kulturreferat")
+    sport = await _team(session, "Sportreferat")
     suffix = uuid.uuid4().hex[:6]
 
     top_a = await svc.create_node(BudgetNodeCreate(key=f"A{suffix}", name="Kultur"))
-    await svc.update_node(top_a.id, BudgetNodeUpdate(viewGremiumId=culture.id))
+    await svc.update_node(top_a.id, BudgetNodeUpdate(viewTeamId=culture.id))
     child_a = await svc.create_node(BudgetNodeCreate(key="1", name="Theater", parentId=top_a.id))
     top_b = await svc.create_node(BudgetNodeCreate(key=f"B{suffix}", name="Sport"))
-    await svc.update_node(top_b.id, BudgetNodeUpdate(viewGremiumId=sport.id))
+    await svc.update_node(top_b.id, BudgetNodeUpdate(viewTeamId=sport.id))
     fy_a = await svc.create_fiscal_year(top_a.id, FiscalYearCreate(year=2026))
     fy_b = await svc.create_fiscal_year(top_b.id, FiscalYearCreate(year=2026))
 
@@ -106,15 +106,15 @@ async def test_linked_bookings_follow_the_budget_visibility(session: AsyncSessio
     assert theatre.fiscal_year_id == fy_a.id
     assert theatre.amount == Decimal("60.00")
 
-    culture_view = await svc.get_invoice(invoice.id, visible_gremium_ids={culture.id})
+    culture_view = await svc.get_invoice(invoice.id, visible_team_ids={culture.id})
     assert [b.id for b in culture_view.linked_bookings] == [on_a.id]
-    sport_view = await svc.get_invoice(invoice.id, visible_gremium_ids={sport.id})
+    sport_view = await svc.get_invoice(invoice.id, visible_team_ids={sport.id})
     assert [b.id for b in sport_view.linked_bookings] == [on_b.id]
-    no_view = await svc.get_invoice(invoice.id, visible_gremium_ids={uuid.uuid4()})
+    no_view = await svc.get_invoice(invoice.id, visible_team_ids={uuid.uuid4()})
     assert no_view.linked_bookings == []
-    assert (await svc.get_invoice(invoice.id, visible_gremium_ids=set())).linked_bookings == []
+    assert (await svc.get_invoice(invoice.id, visible_team_ids=set())).linked_bookings == []
 
-    page = await svc.list_invoices_paged(invoice_id=invoice.id, visible_gremium_ids={culture.id})
+    page = await svc.list_invoices_paged(invoice_id=invoice.id, visible_team_ids={culture.id})
     assert [b.id for b in page.items[0].linked_bookings] == [on_a.id]
 
     updated = await svc.update_invoice(invoice.id, InvoiceUpdate(note="geprüft"))

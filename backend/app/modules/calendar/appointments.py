@@ -5,8 +5,8 @@ decisions. No method commits; the router commits and then sends the mails that a
 returns (`Written.mails`).
 
 An invited team stands for its members at the time of the read (`team_person_ids`,
-F/collaboration/teams/003069). The team of a Gremium holds the members and the substitute
-pool of the Gremium. A holder of ``meeting.view`` is not invited by that, because the
+F/collaboration/teams/003069). The team of a Team holds the members and the substitute
+pool of the Team. A holder of ``meeting.view`` is not invited by that, because the
 permission is a view and no membership.
 """
 
@@ -37,7 +37,7 @@ from app.modules.calendar.schemas import (
     PersonOut,
     TeamRefOut,
 )
-from app.modules.teams.members import gremien_of_teams, member_ids, member_team_ids, team_infos
+from app.modules.teams.members import meeting_teams_of, member_ids, member_team_ids, team_infos
 from app.modules.teams.models import Team
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 from app.shared.search import escape_like
@@ -299,17 +299,17 @@ class AppointmentService:
 
     async def _teams(self, ids: Collection[UUID]) -> dict[UUID, TeamRefOut]:
         return {
-            t.id: TeamRefOut(id=t.id, name=t.name, gremium_id=t.gremium_id)
+            t.id: TeamRefOut(id=t.id, name=t.name, team_id=t.id if t.has_meetings else None)
             for t in await team_infos(self.session, ids=ids)
         }
 
     async def invited_teams(self, loaded: Sequence[Loaded]) -> dict[UUID, TeamRefOut]:
-        """Every team that the Termine invite, with its name and its Gremium."""
+        """Every team that the Termine invite, with its name and its Team."""
         return await self._teams({tid for item in loaded for tid in item.targets.team_ids})
 
-    async def gremium_of(self, team_ids: Collection[UUID]) -> Mapping[UUID, UUID]:
-        """The Gremium of each inherent team among ``team_ids``."""
-        return await gremien_of_teams(self.session, team_ids)
+    async def team_of(self, team_ids: Collection[UUID]) -> Mapping[UUID, UUID]:
+        """The Team of each inherent team among ``team_ids``."""
+        return await meeting_teams_of(self.session, team_ids)
 
     async def out(self, viewer: Viewer, item: Loaded) -> AppointmentOut:
         """Build the body of one Termin for the viewer."""

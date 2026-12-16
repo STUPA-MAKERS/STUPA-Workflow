@@ -1,6 +1,6 @@
 """A Haushaltsplan is decided in a meeting: as an agenda item with one vote.
 
-A plan version that waits for a Gremium goes on the agenda of a meeting of that Gremium.
+A plan version that waits for a Team goes on the agenda of a meeting of that Team.
 The vote on that item opens only while the step waits. An accepted vote passes the step,
 and a refused vote sends the version back to the draft.
 """
@@ -50,12 +50,12 @@ _TITLE = "Haushaltsplan VS-Mittel 2026: Beschluss"
 
 
 async def _waiting(
-    maker: async_sessionmaker[AsyncSession], gremium_id: uuid.UUID, *, ask: bool = True
+    maker: async_sessionmaker[AsyncSession], team_id: uuid.UUID, *, ask: bool = True
 ) -> uuid.UUID:
     """Write a balanced plan whose one step names the Team, and ask for its decision."""
     async with maker() as session:
         t = await _tree(session)
-        await _steps(t, "Beschluss", gremium_id=gremium_id)
+        await _steps(t, "Beschluss", team_id=team_id)
         vid = _version(await _balanced_draft(t)).id
         if ask:
             await t.svc.request_step(vid)
@@ -80,15 +80,15 @@ def _add(client: TestClient, s: Seed, vid: uuid.UUID) -> dict[str, object]:
     return next(i for i in resp.json() if i["planVersionId"] == str(vid))
 
 
-async def test_the_agenda_offers_the_waiting_plans_of_its_gremium(
+async def test_the_agenda_offers_the_waiting_plans_of_its_team(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     """(spec 000838): the lead adds a waiting plan as an agenda item, once."""
     s = await seed(maker, status="planned", items=0)
     other = await seed(maker, status="planned", items=0)
     closed = await seed(maker, status="closed", items=0)
-    vid = await _waiting(maker, s.gremium_id)
-    draft = await _waiting(maker, s.gremium_id, ask=False)
+    vid = await _waiting(maker, s.team_id)
+    draft = await _waiting(maker, s.team_id, ask=False)
     with TestClient(api) as client:
         offered = _offered(client, s)["plans"]
         waiting = [p for p in offered if not p["reading"]]
@@ -125,7 +125,7 @@ async def test_the_agenda_offers_the_waiting_plans_of_its_gremium(
         assert [m["id"] for m in plan["versions"][-1]["meetings"]] == [str(s.meeting_id)]
 
         api.dependency_overrides[get_current_principal] = lambda: Principal(
-            sub="member", groups={vote_group_key(s.gremium_id)}
+            sub="member", groups={vote_group_key(s.team_id)}
         )
         reader = client.get(f"/api/meetings/{s.meeting_id}/agenda/assignable-plans")
         assert reader.status_code == 403
@@ -138,7 +138,7 @@ async def test_a_plan_on_the_agenda_of_a_closed_meeting_is_refused(
 ) -> None:
     """(spec 000838): a closed meeting takes no plan."""
     s = await seed(maker, status="closed", items=0)
-    vid = await _waiting(maker, s.gremium_id)
+    vid = await _waiting(maker, s.team_id)
     with TestClient(api) as client:
         resp = client.post(f"/api/meetings/{s.meeting_id}/agenda", json={"planVersionId": str(vid)})
     assert (resp.status_code, resp.json()["code"]) == (409, "meeting_closed"), resp.text
@@ -153,7 +153,7 @@ async def test_the_item_of_a_plan_takes_one_motion_of_the_members(
     the body asks for.
     """
     s = await seed(maker, status="planned", items=0)
-    vid = await _waiting(maker, s.gremium_id)
+    vid = await _waiting(maker, s.team_id)
     with TestClient(api) as client:
         item = _add(client, s, vid)
         base = {
@@ -207,7 +207,7 @@ async def test_the_item_of_a_plan_takes_the_rule_of_the_settings(
 ) -> None:
     """Rule: (spec 000899), (spec 003285). The vote of a plan takes ``planVoteRule``."""
     s = await seed(maker, status="planned", items=0)
-    vid = await _waiting(maker, s.gremium_id)
+    vid = await _waiting(maker, s.team_id)
     async with maker() as session:
         await set_statute_rules(session, plan_vote_rule="two_thirds")
     try:
@@ -239,7 +239,7 @@ async def test_the_vote_of_the_meeting_decides_the_step(
     Rules: (spec 000838).
     """
     s = await seed(maker, status="live", items=0)
-    vid = await _waiting(maker, s.gremium_id)
+    vid = await _waiting(maker, s.team_id)
     with TestClient(api) as client:
         item = _add(client, s, vid)
         made = client.post(
@@ -258,7 +258,7 @@ async def test_the_vote_of_the_meeting_decides_the_step(
         voting = VotingService(session)
         await voting.cast(
             vote_id,
-            Principal(sub="v1", groups={vote_group_key(s.gremium_id)}),
+            Principal(sub="v1", groups={vote_group_key(s.team_id)}),
             choice,
             now=datetime.now(UTC),
         )
@@ -286,7 +286,7 @@ async def test_a_removed_plan_item_goes_into_another_meeting(
 ) -> None:
     """(spec 000838): the step still waits after its agenda item is removed."""
     s = await seed(maker, status="planned", items=0)
-    vid = await _waiting(maker, s.gremium_id)
+    vid = await _waiting(maker, s.team_id)
     with TestClient(api) as client:
         item = _add(client, s, vid)
         removed = client.delete(f"/api/meetings/{s.meeting_id}/agenda/{item['id']}")
@@ -302,7 +302,7 @@ async def test_a_draft_is_an_agenda_item_for_a_reading(
 ) -> None:
     """(spec 000876): a draft goes on the agenda once, and takes no vote."""
     s = await seed(maker, status="planned", items=0)
-    draft = await _waiting(maker, s.gremium_id, ask=False)
+    draft = await _waiting(maker, s.team_id, ask=False)
     with TestClient(api) as client:
         offered = _offered(client, s)["plans"]
         [row] = [p for p in offered if p["planVersionId"] == str(draft)]
@@ -391,8 +391,8 @@ async def test_the_protocol_appends_the_plans_of_its_agenda(
     Rule: (spec 000876).
     """
     s = await seed(maker, status="live", items=1, protocol="draft")
-    voted = await _waiting(maker, s.gremium_id)
-    reading = await _waiting(maker, s.gremium_id, ask=False)
+    voted = await _waiting(maker, s.team_id)
+    reading = await _waiting(maker, s.team_id, ask=False)
     with TestClient(api) as client:
         item = _add(client, s, voted)
         read_item = _add(client, s, reading)
@@ -406,7 +406,7 @@ async def test_the_protocol_appends_the_plans_of_its_agenda(
         await voting.open(vote_id, now=datetime.now(UTC), actor="mgr")
         await voting.cast(
             vote_id,
-            Principal(sub="v1", groups={vote_group_key(s.gremium_id)}),
+            Principal(sub="v1", groups={vote_group_key(s.team_id)}),
             "no",
             now=datetime.now(UTC),
         )

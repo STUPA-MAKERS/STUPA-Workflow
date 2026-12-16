@@ -76,11 +76,11 @@ async def test_list_boards_sorts_counts_and_creates_the_personal_board(
         scalars=[[team, stupa, personal, asta], [stupa.team_id, asta.team_id], [stupa.team_id]],
         execute=[[(stupa.id, 3), (personal.id, 1)]],
     )
-    out = await _svc(session).list_boards(USER, gremium_id=stupa.team_id)
+    out = await _svc(session).list_boards(USER, team_id=stupa.team_id)
     assert [b.name for b in out] == ["Meine To-Dos", "asta", "Plattform", "StuPa"]
     assert [b.open_count for b in out] == [1, 0, 0, 3]
     assert all(b.can_write and b.can_configure for b in out)
-    assert [b.agenda_gremium_ids for b in out] == [(), (), (), (stupa.team_id,)]
+    assert [b.agenda_team_ids for b in out] == [(), (), (), (stupa.team_id,)]
     assert ensured == [ME]
     assert "todo_board.team_id =" in str(session.statements[0])
 

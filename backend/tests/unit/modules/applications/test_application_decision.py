@@ -113,7 +113,7 @@ def _app(**kw: Any) -> Application:
         "amount": Decimal("1000.00"),
         "approved_amount": None,
         "budget_id": uuid.uuid4(),
-        "gremium_id": None,
+        "team_id": None,
     }
     base.update(kw)
     return cast("Application", SimpleNamespace(**base))
@@ -128,7 +128,7 @@ def _row(**kw: Any) -> ApplicationDecision:
         "status_event_id": None,
         "decided_at": NOW,
         "superseded_at": None,
-        "basis_gremium_id": None,
+        "basis_team_id": None,
         "amend_reason": None,
         "previous_amount": None,
         "basis_date": None,
@@ -472,36 +472,34 @@ def _vote(**kw: Any) -> SimpleNamespace:
     return SimpleNamespace(**base)
 
 
-async def test_source_of_a_manual_decision_names_the_app_gremium() -> None:
-    gremium_id = uuid.uuid4()
+async def test_source_of_a_manual_decision_names_the_app_team() -> None:
+    team_id = uuid.uuid4()
     session = _Session(scalar=["StuPa"])
-    out = await decision_source(_s(session), _app(gremium_id=gremium_id), _row())
-    assert out == mod.DecisionSource(gremium_name="StuPa")
+    out = await decision_source(_s(session), _app(team_id=team_id), _row())
+    assert out == mod.DecisionSource(team_name="StuPa")
 
 
-async def test_source_without_any_gremium() -> None:
+async def test_source_without_any_team() -> None:
     out = await decision_source(_s(_Session()), _app(), _row())
     assert out == mod.DecisionSource()
 
 
 async def test_source_of_a_meeting_vote_with_agenda_number() -> None:
-    meeting_id, item_id, gremium_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    meeting_id, item_id, team_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     vote = _vote(meeting_id=meeting_id, agenda_item_id=item_id)
-    meeting = SimpleNamespace(gremium_id=gremium_id, title="Sitzung 3")
+    meeting = SimpleNamespace(team_id=team_id, title="Sitzung 3")
     session = _Session(
         scalar=[4, "AStA"],
         objects={("Vote", vote.id): vote, ("Meeting", meeting_id): meeting},
     )
     out = await decision_source(_s(session), _app(), _row(vote_id=vote.id))
-    assert out == mod.DecisionSource(
-        gremium_name="AStA", meeting_title="Sitzung 3", agenda_position=4
-    )
+    assert out == mod.DecisionSource(team_name="AStA", meeting_title="Sitzung 3", agenda_position=4)
 
 
 async def test_source_of_a_meeting_vote_without_agenda_rank() -> None:
-    meeting_id, gremium_id = uuid.uuid4(), uuid.uuid4()
+    meeting_id, team_id = uuid.uuid4(), uuid.uuid4()
     vote = _vote(meeting_id=meeting_id, agenda_item_id=uuid.uuid4())
-    meeting = SimpleNamespace(gremium_id=gremium_id, title="S")
+    meeting = SimpleNamespace(team_id=team_id, title="S")
     session = _Session(
         scalar=[None, "AStA"],
         objects={("Vote", vote.id): vote, ("Meeting", meeting_id): meeting},
@@ -511,26 +509,24 @@ async def test_source_of_a_meeting_vote_without_agenda_rank() -> None:
 
 
 async def test_source_of_a_vote_without_meeting_reads_eligible_group() -> None:
-    gremium_id = uuid.uuid4()
-    vote = _vote(eligible_group=str(gremium_id))
+    team_id = uuid.uuid4()
+    vote = _vote(eligible_group=str(team_id))
     session = _Session(scalar=["FSR"], objects={("Vote", vote.id): vote})
     out = await decision_source(_s(session), _app(), _row(vote_id=vote.id))
-    assert out == mod.DecisionSource(gremium_name="FSR")
+    assert out == mod.DecisionSource(team_name="FSR")
 
 
 async def test_source_of_a_vote_with_a_deleted_meeting_and_bad_group() -> None:
     vote = _vote(meeting_id=uuid.uuid4(), agenda_item_id=None, eligible_group="all")
     session = _Session(objects={("Vote", vote.id): vote})
-    out = await decision_source(_s(session), _app(gremium_id=uuid.uuid4()), _row(vote_id=vote.id))
+    out = await decision_source(_s(session), _app(team_id=uuid.uuid4()), _row(vote_id=vote.id))
     assert out == mod.DecisionSource()
 
 
 async def test_source_of_a_deleted_vote_falls_back_to_the_app() -> None:
     session = _Session(scalar=["StuPa"])
-    out = await decision_source(
-        _s(session), _app(gremium_id=uuid.uuid4()), _row(vote_id=uuid.uuid4())
-    )
-    assert out.gremium_name == "StuPa"
+    out = await decision_source(_s(session), _app(team_id=uuid.uuid4()), _row(vote_id=uuid.uuid4()))
+    assert out.team_name == "StuPa"
 
 
 async def test_clear_decision_supersedes_the_valid_decision(

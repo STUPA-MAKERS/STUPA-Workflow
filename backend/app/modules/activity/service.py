@@ -77,7 +77,8 @@ from app.modules.flow.models import State
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.meetings.rules import MeetingRules
 from app.modules.site_config.features import Feature, active_features
-from app.modules.todos.access import BoardAccess, member_gremium_ids, token_reads
+from app.modules.teams.members import member_team_ids
+from app.modules.todos.access import BoardAccess, token_reads
 from app.modules.todos.links import card_url
 from app.modules.todos.models import TodoAssignee, TodoBoard, TodoCard, TodoComment, TodoEvent
 from app.shared.errors import ForbiddenError, NotFoundError, ValidationProblem
@@ -166,17 +167,17 @@ def _bad_cursor() -> ValidationProblem:
 
 @dataclass(frozen=True, slots=True)
 class Me:
-    """The reader: the principal, its row id, its e-mail, the language and its Gremien.
+    """The reader: the principal, its row id, its e-mail, the language and its Teams.
 
     ``lang`` is the language of the texts that the server resolves (a state label).
-    ``gremien`` holds the Gremien where the reader is an active member (spec 001271).
+    ``teams`` holds the Teams where the reader is an active member (spec 001271).
     """
 
     principal: Principal
     id: uuid.UUID | None
     email: str | None
     lang: str = "de"
-    gremien: frozenset[uuid.UUID] = frozenset()
+    teams: frozenset[uuid.UUID] = frozenset()
 
     @property
     def sub(self) -> str:
@@ -218,7 +219,7 @@ class Gate:
     Attributes:
         internal: The reader sees internal comments and notes.
         applicant_view: The reader reads an Antrag as its applicant, so a member shows
-            as the Gremium (``committee``), never by name.
+            as the Team (``team``), never by name.
     """
 
     title: str | None
@@ -480,7 +481,7 @@ class ActivityService:
     # ------------------------------------------------------------------ the reader
 
     async def _me(self, principal: Principal, lang: str = "de") -> Me:
-        """Load the row id, the e-mail and the Gremien of the reader."""
+        """Load the row id, the e-mail and the Teams of the reader."""
         row = (
             await self.session.execute(
                 select(PrincipalRow.id, PrincipalRow.email).where(PrincipalRow.sub == principal.sub)
@@ -488,8 +489,8 @@ class ActivityService:
         ).first()
         if row is None:
             return Me(principal, None, principal.email, lang)
-        gremien = await member_gremium_ids(self.session, principal)
-        return Me(principal, row.id, row.email or principal.email, lang, gremien)
+        teams = await member_team_ids(self.session, principal)
+        return Me(principal, row.id, row.email or principal.email, lang, teams)
 
     async def _seen_at(self, me: Me) -> datetime | None:
         """The last visit of the reader, or ``None``."""
@@ -792,7 +793,7 @@ class ActivityService:
     def _my_meetings(self, me: Me) -> Select[str]:
         """The meetings of the reader as text ids (spec 001271).
 
-        A meeting of a Gremium of the reader, or one the reader created, keeps the minutes
+        A meeting of a Team of the reader, or one the reader created, keeps the minutes
         of or attended.
         """
         held = (
@@ -807,9 +808,9 @@ class ActivityService:
             if me.id is not None
             else ()
         )
-        of_gremien = (Meeting.gremium_id.in_(me.gremien),) if me.gremien else ()
+        of_teams = (Meeting.team_id.in_(me.teams),) if me.teams else ()
         return select(sql_cast(Meeting.id, Text)).where(
-            or_(Meeting.created_by == me.sub, *held, *of_gremien)
+            or_(Meeting.created_by == me.sub, *held, *of_teams)
         )
 
     async def _meeting_updates(
@@ -1008,5 +1009,5 @@ def _actor(
     if ref == "applicant":
         return ActivityActor(kind="applicant")
     if gate.applicant_view and not own:
-        return ActivityActor(kind="committee")
+        return ActivityActor(kind="team")
     return ActivityActor(kind="person", name=names.get(ref))

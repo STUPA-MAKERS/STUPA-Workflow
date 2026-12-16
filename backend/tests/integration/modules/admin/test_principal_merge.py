@@ -108,7 +108,7 @@ from tests._support.teams_db import (
     add_membership,
     add_substitute,
     give_root_role,
-    gremium_role,
+    meeting_team_role,
     team_role,
 )
 
@@ -152,7 +152,7 @@ def _cleanup(engine: Engine) -> Iterator[None]:
                 ("auth_session", "principal_id"),
                 ("notification_preference", "principal_id"),
                 ("role_assignment", "principal_id"),
-                ("gremium_membership", "principal_id"),
+                ("team_membership", "principal_id"),
                 ("delegation_substitute", "substitute_principal_id"),
                 ("delegation_substitute", "member_principal_id"),
                 ("erasure_request", "principal_id"),
@@ -185,7 +185,7 @@ class World:
     new_id: uuid.UUID
     new_sub: str
     other_id: uuid.UUID
-    gremium_id: uuid.UUID
+    team_id: uuid.UUID
     app_id: uuid.UUID
     meeting_id: uuid.UUID
     second_meeting_id: uuid.UUID
@@ -250,8 +250,8 @@ async def _admin_actor(session: AsyncSession) -> uuid.UUID:
     return actor.id
 
 
-async def _meeting(session: AsyncSession, gremium_id: uuid.UUID, title: str) -> Meeting:
-    meeting = Meeting(gremium_id=gremium_id, title=title, date=date(2025, 3, 1))
+async def _meeting(session: AsyncSession, team_id: uuid.UUID, title: str) -> Meeting:
+    meeting = Meeting(team_id=team_id, title=title, date=date(2025, 3, 1))
     session.add(meeting)
     await session.flush()
     return meeting
@@ -259,13 +259,13 @@ async def _meeting(session: AsyncSession, gremium_id: uuid.UUID, title: str) -> 
 
 async def _vote(
     session: AsyncSession,
-    gremium_id: uuid.UUID,
+    team_id: uuid.UUID,
     question: str,
     *,
     meeting_id: uuid.UUID | None = None,
 ) -> Vote:
     vote = Vote(
-        eligible_group=str(gremium_id),
+        eligible_group=str(team_id),
         question=question,
         config={**_VOTE_CONFIG, "secret": True},
         status="closed",
@@ -353,10 +353,10 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
             )
         )
 
-        meeting = await _meeting(session, seed.gremium_id, f"Sitzung A {tag}")
+        meeting = await _meeting(session, seed.team_id, f"Sitzung A {tag}")
         meeting.created_by = old.sub
         meeting.protokollant_id = old.id
-        second = await _meeting(session, seed.gremium_id, f"Sitzung B {tag}")
+        second = await _meeting(session, seed.team_id, f"Sitzung B {tag}")
         session.add_all(
             [
                 ProtocolKeeperPeriod(meeting_id=meeting.id, principal_id=old.id),
@@ -376,7 +376,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
                 ),
                 Protocol(
                     meeting_id=meeting.id,
-                    gremium_id=seed.gremium_id,
+                    team_id=seed.team_id,
                     author=old.sub,
                     approved_by=old.sub,
                     approved_at=datetime.now(UTC),
@@ -386,14 +386,14 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
                 ),
                 MeetingDelegation(
                     meeting_id=meeting.id,
-                    gremium_id=seed.gremium_id,
+                    team_id=seed.team_id,
                     delegator_principal_id=other.id,
                     delegate_principal_id=old.id,
                     created_by=other.sub,
                 ),
                 MeetingDelegation(
                     meeting_id=second.id,
-                    gremium_id=seed.gremium_id,
+                    team_id=seed.team_id,
                     delegator_principal_id=old.id,
                     delegate_principal_id=other.id,
                     delegate_voting=True,
@@ -402,8 +402,8 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
             ]
         )
 
-        first_vote = await _vote(session, seed.gremium_id, "Erste Frage")
-        secret_vote = await _vote(session, seed.gremium_id, "Geheime Frage")
+        first_vote = await _vote(session, seed.team_id, "Erste Frage")
+        secret_vote = await _vote(session, seed.team_id, "Geheime Frage")
         session.add_all(
             [
                 VotedMarker(vote_id=first_vote.id, voter_sub=old.sub),
@@ -415,7 +415,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
             ]
         )
 
-        await add_substitute(session, seed.gremium_id, old.id, (other.id,), granted_by=old.sub)
+        await add_substitute(session, seed.team_id, old.id, (other.id,), granted_by=old.sub)
 
         budget = Budget(parent_id=None, key=f"M{tag}", path_key=f"M{tag}", name="Merge")
         session.add(budget)
@@ -581,7 +581,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
                 ),
             ]
         )
-        await add_member(session, seed.gremium_id, old.id)
+        await add_member(session, seed.team_id, old.id)
         await AuditService(session).record(
             actor=old.sub, action="login", target_type="principal", target_id=str(old.id)
         )
@@ -596,7 +596,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
             new_id=new.id,
             new_sub=new.sub,
             other_id=other.id,
-            gremium_id=seed.gremium_id,
+            team_id=seed.team_id,
             app_id=app_id,
             meeting_id=meeting.id,
             second_meeting_id=second.id,
@@ -743,7 +743,7 @@ async def test_duplicates_are_combined(maker: async_sessionmaker[AsyncSession]) 
     """Combine a duplicate preference, attendance and the overlapping memberships.
 
     The new account holds the root role ``member`` and is a substitute for itself in the
-    Gremium; the old account holds the same roles. Each pair of memberships of one role
+    Team; the old account holds the same roles. Each pair of memberships of one role
     becomes one (spec 003511). The represented list joins and loses the target itself,
     because a person never represents themselves.
     """
@@ -758,7 +758,7 @@ async def test_duplicates_are_combined(maker: async_sessionmaker[AsyncSession]) 
             ]
         )
         await add_membership(session, w.new_id, await _role(session, "member"))
-        await add_substitute(session, w.gremium_id, w.new_id, (w.old_id,))
+        await add_substitute(session, w.team_id, w.new_id, (w.old_id,))
         await session.commit()
 
     async with maker() as session:
@@ -770,7 +770,7 @@ async def test_duplicates_are_combined(maker: async_sessionmaker[AsyncSession]) 
     assert counts["notifications"] == {"rewritten": 0, "combined": 1, "removed": 0}
     assert counts["attendance"] == {"rewritten": 0, "combined": 1, "removed": 0}
     assert counts["memberships"]["combined"] == 2
-    # The Gremium membership moves, and the represented row of the old account points
+    # The Team membership moves, and the represented row of the old account points
     # at the target first; the join then drops it, because nobody represents themselves.
     assert counts["memberships"]["rewritten"] == 2
     assert _areas(preview)["memberships"]["combined"] == 2
@@ -871,7 +871,7 @@ async def _conflict_world(
             maker,
             MeetingDelegation(
                 meeting_id=w.second_meeting_id,
-                gremium_id=w.gremium_id,
+                team_id=w.team_id,
                 delegator_principal_id=w.new_id,
                 delegate_principal_id=w.other_id,
             ),
@@ -889,7 +889,7 @@ async def _conflict_world(
                 session.add(
                     MeetingDelegation(
                         meeting_id=w.meeting_id,
-                        gremium_id=w.gremium_id,
+                        team_id=w.team_id,
                         delegator_principal_id=delegator,
                         delegate_principal_id=delegate,
                         delegate_voting=True,
@@ -908,7 +908,7 @@ async def _conflict_world(
             session.add(
                 MeetingDelegation(
                     meeting_id=w.second_meeting_id,
-                    gremium_id=w.gremium_id,
+                    team_id=w.team_id,
                     delegator_principal_id=third.id,
                     delegate_principal_id=w.new_id,
                 )
@@ -920,7 +920,7 @@ async def _conflict_world(
             maker,
             MeetingDelegation(
                 meeting_id=w.meeting_id,
-                gremium_id=w.gremium_id,
+                team_id=w.team_id,
                 delegator_principal_id=w.new_id,
                 delegate_principal_id=w.old_id,
             ),
@@ -1273,12 +1273,12 @@ async def test_merge_conflict_is_problem_json(
 async def test_merged_principal_gets_no_membership_and_no_bootstrap_admin(
     migrated: tuple[str, str], maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """A merged principal gets no gremium membership and no bootstrap admin.
+    """A merged principal gets no team membership and no bootstrap admin.
 
     The test deletes its mapping, because the mapping table is not cleared between tests.
     """
     from app.modules.auth.bootstrap import ensure_bootstrap_admins
-    from app.modules.gremien.membership_sync import sync_all_memberships
+    from app.modules.auth.membership_sync import sync_all_memberships
     from app.settings import load_settings
 
     w = await _seed(maker)
@@ -1289,7 +1289,7 @@ async def test_merged_principal_gets_no_membership_and_no_bootstrap_admin(
         old = await session.get(PrincipalRow, w.old_id)
         assert old is not None
         old.oidc_groups = [group]
-        role = await gremium_role(session, w.gremium_id, "member")
+        role = await meeting_team_role(session, w.team_id, "member")
         session.add(OidcMapping(oidc_group=group, role_id=role))
         await session.commit()
     async with maker() as session:
@@ -1332,7 +1332,7 @@ async def test_extra_rights_of_the_source_block_a_merge_by_a_weaker_actor(
 ) -> None:
     """A holder of the merge right cannot take over the admin role of another account.
 
-    Without the admin role the extra right is the gremium right of the old membership.
+    Without the admin role the extra right is the team right of the old membership.
     With the admin role the old account holds every right, and one entry says so.
     """
     w = await _seed(maker)
@@ -1341,11 +1341,11 @@ async def test_extra_rights_of_the_source_block_a_merge_by_a_weaker_actor(
         preview = await PrincipalMergeService(session).preview(w.old_id, w.new_id, actor=actor)
     assert preview.can_merge is False
     assert preview.actor_holds_extra is False
-    assert ("vote.cast", "StuPa") in {(p.key, p.gremium) for p in preview.extra_permissions}
+    assert ("vote.cast", "StuPa") in {(p.key, p.team) for p in preview.extra_permissions}
     await _give_old_admin(maker, w)
     async with maker() as session:
         preview = await PrincipalMergeService(session).preview(w.old_id, w.new_id, actor=actor)
-    assert [(p.key, p.gremium) for p in preview.extra_permissions] == [("admin", None)]
+    assert [(p.key, p.team) for p in preview.extra_permissions] == [("admin", None)]
     async with maker() as session:
         with pytest.raises(ConflictError) as exc:
             await PrincipalMergeService(session).merge(w.old_id, w.new_id, actor=actor)
@@ -1385,8 +1385,8 @@ async def test_the_own_old_account_merges_when_the_target_holds_its_rights(
     """
     w = await _seed(maker)
     async with maker() as session:
-        await add_member(session, w.gremium_id, w.new_id)
-        await add_substitute(session, w.gremium_id, w.new_id)
+        await add_member(session, w.team_id, w.new_id)
+        await add_substitute(session, w.team_id, w.new_id)
         await add_membership(session, w.new_id, await _role(session, "member"))
         new = await session.get(PrincipalRow, w.new_id)
         assert new is not None

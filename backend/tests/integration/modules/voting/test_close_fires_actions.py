@@ -78,11 +78,9 @@ async def _seed(
 ) -> _Seed:
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = await add_meeting_team(session, name="G", slug=f"g-{tag}")
+        team = await add_meeting_team(session, name="G", slug=f"g-{tag}")
         await session.flush()
-        app_type = ApplicationType(
-            gremium_id=gremium.id, key=f"t-{tag}", name_i18n={}, has_budget=True
-        )
+        app_type = ApplicationType(team_id=team.id, key=f"t-{tag}", name_i18n={}, has_budget=True)
         budget = Budget(parent_id=None, key=f"K{tag}", path_key=f"K{tag}", name="Topf")
         hook = Webhook(
             name=f"h-{tag}",
@@ -123,7 +121,7 @@ async def _seed(
             edit_allowed=False,
             is_initial=True,
             kind="vote",
-            config={"gremiumId": str(gremium.id)},
+            config={"teamId": str(team.id)},
         )
         approved = State(flow_version_id=flow.id, key="approved", label_i18n={}, edit_allowed=False)
         rejected = State(flow_version_id=flow.id, key="rejected", label_i18n={}, edit_allowed=False)
@@ -172,7 +170,7 @@ async def _seed(
         ).model_dump(by_alias=True)
         vote = Vote(
             application_id=app.id,
-            eligible_group=str(gremium.id),
+            eligible_group=str(team.id),
             config=config,
             status="open",
             closes_at=closes_at,

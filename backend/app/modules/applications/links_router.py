@@ -120,7 +120,7 @@ async def get_links(
     """Read the Vorgänger, the Folgeanträge and the link history of an application.
 
     A linked application appears only when the caller can open it, also in the history.
-    The applicant view names the Gremium as the actor of a change by a member.
+    The applicant view names the Team as the actor of a change by a member.
     """
     return await _links_out(service, access)
 

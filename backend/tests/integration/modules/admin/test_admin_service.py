@@ -22,8 +22,8 @@ from app.modules.admin.schemas import (
     ApplicationTypeCreate,
     ApplicationTypeUpdate,
     FlowVersionCreate,
-    GremiumCreate,
-    GremiumUpdate,
+    TeamCreate,
+    TeamUpdate,
     WebhookCreate,
     WebhookUpdate,
 )
@@ -39,7 +39,7 @@ from app.modules.teams.members import meeting_team
 from app.modules.teams.models import Role as TeamRole
 from app.modules.webhooks.models import Webhook
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
-from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, meeting_team_role
 
 pytestmark = pytest.mark.integration
 
@@ -75,11 +75,9 @@ def _clean_admin(migrated: tuple[str, str]) -> Iterator[None]:
 
 
 async def _make_type(session: AsyncSession) -> ApplicationType:
-    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
-    app_type = ApplicationType(
-        gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={"de": "Antrag"}
-    )
+    app_type = ApplicationType(team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={"de": "Antrag"})
     session.add(app_type)
     await session.commit()
     return app_type
@@ -231,28 +229,28 @@ async def test_global_flow_save_keeps_prior_states_and_timeline(
     assert still_there == 1
 
 
-async def test_gremium_crud_and_slug_conflict(session: AsyncSession) -> None:
+async def test_team_crud_and_slug_conflict(session: AsyncSession) -> None:
     svc = ConfigService(session)
     slug = f"asta-{uuid.uuid4().hex[:8]}"
-    created = await svc.create_gremium(GremiumCreate(name="AStA", slug=slug), _ACTOR)
+    created = await svc.create_team(TeamCreate(name="AStA", slug=slug), _ACTOR)
     assert created.cd_variant_id is None
     with pytest.raises(ConflictError):
-        await svc.create_gremium(GremiumCreate(name="Dup", slug=slug), _ACTOR)
-    updated = await svc.update_gremium(created.id, GremiumUpdate(name="AStA neu"), _ACTOR)
+        await svc.create_team(TeamCreate(name="Dup", slug=slug), _ACTOR)
+    updated = await svc.update_team(created.id, TeamUpdate(name="AStA neu"), _ACTOR)
     assert updated.name == "AStA neu"
 
 
-async def test_admin_gremien_list_counts_members_and_roles(session: AsyncSession) -> None:
-    """The admin list counts the current members and the roles of each gremium.
+async def test_admin_teams_list_counts_members_and_roles(session: AsyncSession) -> None:
+    """The admin list counts the current members and the roles of each team.
 
-    A deactivated principal does not count. A new gremium has the roles of a new team.
+    A deactivated principal does not count. A new team has the roles of a new team.
     """
     svc = ConfigService(session)
-    full = await svc.create_gremium(
-        GremiumCreate(name="Zählgremium", slug=f"z-{uuid.uuid4().hex[:8]}"), _ACTOR
+    full = await svc.create_team(
+        TeamCreate(name="Zählteam", slug=f"z-{uuid.uuid4().hex[:8]}"), _ACTOR
     )
-    empty = await svc.create_gremium(
-        GremiumCreate(name="Leergremium", slug=f"l-{uuid.uuid4().hex[:8]}"), _ACTOR
+    empty = await svc.create_team(
+        TeamCreate(name="Leerteam", slug=f"l-{uuid.uuid4().hex[:8]}"), _ACTOR
     )
     roles = (await session.scalars(select(TeamRole).where(TeamRole.team_id == full.id))).all()
     member_role = next(r.id for r in roles if r.key == "mitglied")
@@ -267,7 +265,7 @@ async def test_admin_gremien_list_counts_members_and_roles(session: AsyncSession
     await add_membership(session, inactive.id, member_role)
     await session.commit()
 
-    by_id = {g.id: g for g in await svc.list_gremien_admin()}
+    by_id = {g.id: g for g in await svc.list_teams_admin()}
     assert by_id[full.id].member_count == 2
     assert by_id[full.id].role_count == len(roles)
     assert by_id[empty.id].member_count == 0
@@ -407,29 +405,29 @@ async def test_site_config_save_cycle(session: AsyncSession) -> None:
     assert acts.count("config_activation") == 2
 
 
-async def test_gremium_names_one_of_its_roles_as_the_vorsitz_role(session: AsyncSession) -> None:
-    """(spec 003381): an own role saves, a role of another gremium is 422, a delete clears."""
+async def test_team_names_one_of_its_roles_as_the_vorsitz_role(session: AsyncSession) -> None:
+    """(spec 003381): an own role saves, a role of another team is 422, a delete clears."""
     svc = ConfigService(session)
-    own = await svc.create_gremium(
-        GremiumCreate(name="Vorsitzgremium", slug=f"v-{uuid.uuid4().hex[:8]}"), _ACTOR
+    own = await svc.create_team(
+        TeamCreate(name="Vorsitzteam", slug=f"v-{uuid.uuid4().hex[:8]}"), _ACTOR
     )
-    other = await svc.create_gremium(
-        GremiumCreate(name="Anderes", slug=f"o-{uuid.uuid4().hex[:8]}"), _ACTOR
+    other = await svc.create_team(
+        TeamCreate(name="Anderes", slug=f"o-{uuid.uuid4().hex[:8]}"), _ACTOR
     )
-    chair_id = await gremium_role(session, own.id, "vorsitz")
-    foreign_id = await gremium_role(session, other.id, "vorsitz")
+    chair_id = await meeting_team_role(session, own.id, "vorsitz")
+    foreign_id = await meeting_team_role(session, other.id, "vorsitz")
     await session.commit()
     assert own.chair_role_id is None
-    saved = await svc.update_gremium(
-        own.id, GremiumUpdate.model_validate({"chairRoleId": str(chair_id)}), _ACTOR
+    saved = await svc.update_team(
+        own.id, TeamUpdate.model_validate({"chairRoleId": str(chair_id)}), _ACTOR
     )
     assert saved.chair_role_id == chair_id
     with pytest.raises(ValidationProblem):
-        await svc.update_gremium(
-            own.id, GremiumUpdate.model_validate({"chairRoleId": str(foreign_id)}), _ACTOR
+        await svc.update_team(
+            own.id, TeamUpdate.model_validate({"chairRoleId": str(foreign_id)}), _ACTOR
         )
     await session.rollback()
-    kept = await svc.update_gremium(own.id, GremiumUpdate(name="Vorsitzgremium"), _ACTOR)
+    kept = await svc.update_team(own.id, TeamUpdate(name="Vorsitzteam"), _ACTOR)
     assert kept.chair_role_id == chair_id
     await session.delete(await session.get(TeamRole, chair_id))
     await session.commit()
@@ -437,7 +435,7 @@ async def test_gremium_names_one_of_its_roles_as_the_vorsitz_role(session: Async
     assert row is not None
     await session.refresh(row)
     assert row.chair_role_id is None
-    cleared = await svc.update_gremium(
-        own.id, GremiumUpdate.model_validate({"chairRoleId": None}), _ACTOR
+    cleared = await svc.update_team(
+        own.id, TeamUpdate.model_validate({"chairRoleId": None}), _ACTOR
     )
     assert cleared.chair_role_id is None

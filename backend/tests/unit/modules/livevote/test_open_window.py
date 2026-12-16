@@ -19,8 +19,8 @@ from app.modules.livevote.open_window import (
     MeetingSettingsService,
     OpenWindow,
     check_open,
-    gremium_defaults,
     load_meeting_settings,
+    meeting_setting_defaults,
     open_window,
 )
 from app.modules.meetings.models import Meeting, MeetingSettings
@@ -30,7 +30,7 @@ TZ = "Europe/Berlin"
 
 
 def _meeting(status: str = "planned", day: date | None = date(2026, 10, 20)) -> Meeting:
-    m = Meeting(gremium_id=uuid4(), title="GV")
+    m = Meeting(team_id=uuid4(), title="GV")
     m.status = status
     m.date = day
     m.start_time = time(18, 0)
@@ -122,13 +122,13 @@ async def test_update_creates_the_row_and_audits(monkeypatch: pytest.MonkeyPatch
     assert entry["data"] == {"openLeadMinutes": {"from": 60, "to": 120}}
 
 
-async def test_gremium_defaults_start_with_the_values_of_the_satzung() -> None:
+async def test_team_defaults_start_with_the_values_of_the_satzung() -> None:
     """A missing row gives the defaults 40, 25, off, off, 120 and 2.
 
     (spec 000906).
     """
     row = await MeetingSettingsService(_Session()).get()  # type: ignore[arg-type]
-    assert gremium_defaults(row) == {
+    assert meeting_setting_defaults(row) == {
         "quorumPercent": 40,
         "repeatQuorumPercent": 25,
         "guestsMayVote": False,
@@ -138,7 +138,7 @@ async def test_gremium_defaults_start_with_the_values_of_the_satzung() -> None:
     }
 
 
-async def test_update_gremium_defaults_audits_only_the_change(
+async def test_update_team_defaults_audits_only_the_change(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Replace the defaults: the audit entry names only the changed values.
@@ -160,15 +160,15 @@ async def test_update_gremium_defaults_audits_only_the_change(
         "delegationLeadMinutes": 120,
         "delegationMaxPerDelegate": 2,
     }
-    row = await MeetingSettingsService(session).update_gremium_defaults(  # type: ignore[arg-type]
+    row = await MeetingSettingsService(session).update_meeting_setting_defaults(  # type: ignore[arg-type]
         values, actor="adm"
     )
-    assert gremium_defaults(row) == values
+    assert meeting_setting_defaults(row) == values
     assert row.updated_by == "adm" and session.commits == 0
     assert row.open_lead_minutes == 60
     [entry] = calls
     assert entry["data"] == {
-        "gremiumDefaults": {
+        "meetingDefaults": {
             "quorumPercent": {"from": 40, "to": 50},
             "repeatQuorumPercent": {"from": 25, "to": None},
             "allowVoteDelegation": {"from": False, "to": True},

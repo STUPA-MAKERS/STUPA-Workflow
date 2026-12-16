@@ -23,9 +23,9 @@ from app.modules.site_config.models import SiteConfigVersion
 from app.modules.teams.models import TeamMeetingSettings
 from tests.integration.modules.calendar.conftest import CalendarApi
 from tests.integration.modules.todos.conftest import (
-    add_gremium,
     add_member,
     add_person,
+    add_team,
     team_of,
 )
 
@@ -59,7 +59,7 @@ async def test_the_calendar_omits_the_entries_of_a_feature_that_is_off(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     anna, anna_id = await add_person(maker, "Anna")
-    stupa, board = await add_gremium(maker, "StuPa")
+    stupa, board = await add_team(maker, "StuPa")
     await add_member(maker, stupa, anna_id, "todo.write")
     team = await team_of(maker, stupa)
     async with maker() as session:
@@ -70,7 +70,7 @@ async def test_the_calendar_omits_the_entries_of_a_feature_that_is_off(
         )
         session.add(
             Meeting(
-                gremium_id=stupa,
+                team_id=stupa,
                 title="Sitzung Mai",
                 date=date(2031, 5, 6),
                 start_time=time(18, 0),

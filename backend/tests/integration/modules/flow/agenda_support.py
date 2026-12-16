@@ -1,7 +1,7 @@
 """Seed helpers for the agenda tests of the flow engine.
 
 The flow has the states `review` (initial), `voting` (a vote state of the Team) and
-`done`. The transition `review → voting` carries `addToNextSession` for the Gremium.
+`done`. The transition `review → voting` carries `addToNextSession` for the Team.
 The transition `review → done` carries the same action but leads into a normal state,
 which the engine must refuse with a meeting.
 """
@@ -31,8 +31,8 @@ from tests._support.teams_db import add_meeting_team
 
 @dataclass
 class AgendaFlow:
-    gremium: Team
-    other_gremium: Team
+    team: Team
+    other_team: Team
     app_type: ApplicationType
     states: dict[str, State]
     to_vote: Transition
@@ -50,12 +50,10 @@ def admin() -> Principal:
 
 async def seed_agenda_flow(session: AsyncSession) -> AgendaFlow:
     tag = uuid.uuid4().hex[:8]
-    gremium = await add_meeting_team(session, name="StuPa", slug=f"stupa-{tag}")
+    team = await add_meeting_team(session, name="StuPa", slug=f"stupa-{tag}")
     other = await add_meeting_team(session, name="AStA", slug=f"asta-{tag}")
     await session.flush()
-    app_type = ApplicationType(
-        gremium_id=gremium.id, key=f"t-{tag}", name_i18n={}, has_budget=False
-    )
+    app_type = ApplicationType(team_id=team.id, key=f"t-{tag}", name_i18n={}, has_budget=False)
     session.add(app_type)
     await session.commit()
     await FormVersionWriter(session).create_form_version(
@@ -83,7 +81,7 @@ async def seed_agenda_flow(session: AsyncSession) -> AgendaFlow:
             label_i18n={"de": "Abst."},
             edit_allowed=False,
             kind="vote",
-            config={"gremiumId": str(gremium.id)},
+            config={"teamId": str(team.id)},
         ),
         "done": State(
             flow_version_id=flow.id, key="done", label_i18n={"de": "Fertig"}, edit_allowed=False
@@ -91,7 +89,7 @@ async def seed_agenda_flow(session: AsyncSession) -> AgendaFlow:
     }
     session.add_all(list(states.values()))
     await session.flush()
-    action = {"type": "addToNextSession", "gremiumId": str(gremium.id)}
+    action = {"type": "addToNextSession", "teamId": str(team.id)}
     to_vote = Transition(
         flow_version_id=flow.id,
         from_state_id=states["review"].id,
@@ -118,7 +116,7 @@ async def seed_agenda_flow(session: AsyncSession) -> AgendaFlow:
     )
     session.add_all([to_vote, to_done, plain])
     await session.commit()
-    return AgendaFlow(gremium, other, app_type, states, to_vote, to_done, plain)
+    return AgendaFlow(team, other, app_type, states, to_vote, to_done, plain)
 
 
 async def make_application(session: AsyncSession, flow: AgendaFlow) -> Application:
@@ -138,13 +136,13 @@ async def make_application(session: AsyncSession, flow: AgendaFlow) -> Applicati
 
 async def make_meeting(
     session: AsyncSession,
-    gremium: Team,
+    team: Team,
     *,
     day: date | None,
     status: str = "planned",
     title: str = "Sitzung",
 ) -> Meeting:
-    meeting = Meeting(gremium_id=gremium.id, title=title, date=day, status=status)
+    meeting = Meeting(team_id=team.id, title=title, date=day, status=status)
     session.add(meeting)
     await session.commit()
     return meeting

@@ -1,7 +1,7 @@
 """Rows of the organisation model for integration tests (spec 003513).
 
 A test gives a person a role in a team with these helpers instead of the tables of the
-old model. A Gremium has a team with its own id (spec 003514); ``gremium_role`` makes
+old model. A Team has a team with its own id (spec 003514); ``meeting_team_role`` makes
 that team when it is missing. A membership starts on 2000-01-01 by default, so that it
 counts for every date of a test.
 """
@@ -22,9 +22,9 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.auth.rbac import resolve_principal
 from app.modules.teams.holders import root_team_id
-from app.modules.teams.members import ensure_gremium_team
+from app.modules.teams.members import ensure_meeting_team
 from app.modules.teams.models import (
-    GREMIUM_FEATURES,
+    MEETING_TEAM_FEATURES,
     Membership,
     MembershipRepresents,
     Role,
@@ -33,16 +33,16 @@ from app.modules.teams.models import (
     TeamMeetingSettings,
 )
 
-#: The reads that the migration gives each role of the team of a Gremium (spec 003562).
-GREMIUM_ROLE_READS = ("team.view", "meeting.view", "todo.read")
+#: The reads that the migration gives each role of the team of a Team (spec 003562).
+MEETING_TEAM_ROLE_READS = ("team.view", "meeting.view", "todo.read")
 
 #: The first day of a membership that a test makes.
 SINCE = date(2000, 1, 1)
 
 
-async def _gremium_team(session: AsyncSession, gremium_id: uuid.UUID) -> None:
-    team = await session.get(Team, gremium_id)
-    await ensure_gremium_team(session, gremium_id, team.name if team else None)
+async def _meeting_team(session: AsyncSession, team_id: uuid.UUID) -> None:
+    team = await session.get(Team, team_id)
+    await ensure_meeting_team(session, team_id, team.name if team else None)
 
 
 async def add_meeting_team(
@@ -52,7 +52,7 @@ async def add_meeting_team(
     team = Team(
         name=name,
         slug=slug if slug is not None else f"t-{uuid.uuid4().hex[:12]}",
-        features=list(GREMIUM_FEATURES),
+        features=list(MEETING_TEAM_FEATURES),
     )
     session.add(team)
     await session.flush()
@@ -90,22 +90,24 @@ async def team_role(
     return role_id
 
 
-async def gremium_role(
+async def meeting_team_role(
     session: AsyncSession,
-    gremium_id: uuid.UUID,
+    team_id: uuid.UUID,
     key: str,
     permissions: Iterable[str] = (),
     *,
     name: str | None = None,
 ) -> uuid.UUID:
-    """Return the role ``key`` of the team of a Gremium; make the team when missing.
+    """Return the role ``key`` of the team of a Team; make the team when missing.
 
     The team gets the name and the slug of the Team, as the admin service gives them.
     Each role also gets ``team.view``, ``meeting.view`` and ``todo.read``, as the
-    migration gives them to each role of the team of a Gremium (spec 003562).
+    migration gives them to each role of the team of a Team (spec 003562).
     """
-    await _gremium_team(session, gremium_id)
-    return await team_role(session, gremium_id, key, (*GREMIUM_ROLE_READS, *permissions), name=name)
+    await _meeting_team(session, team_id)
+    return await team_role(
+        session, team_id, key, (*MEETING_TEAM_ROLE_READS, *permissions), name=name
+    )
 
 
 async def root_role(session: AsyncSession, key: str) -> uuid.UUID:
@@ -143,7 +145,7 @@ async def add_membership(
 
 async def add_member(
     session: AsyncSession,
-    gremium_id: uuid.UUID,
+    team_id: uuid.UUID,
     principal_id: uuid.UUID,
     permissions: Iterable[str] = ("vote.cast",),
     *,
@@ -151,8 +153,8 @@ async def add_member(
     valid_from: date = SINCE,
     valid_until: date | None = None,
 ) -> uuid.UUID:
-    """Give a person the role ``key`` of a Gremium team; return the membership id."""
-    role_id = await gremium_role(session, gremium_id, key, permissions)
+    """Give a person the role ``key`` of a Team team; return the membership id."""
+    role_id = await meeting_team_role(session, team_id, key, permissions)
     return await add_membership(
         session, principal_id, role_id, valid_from=valid_from, valid_until=valid_until
     )
@@ -160,25 +162,25 @@ async def add_member(
 
 async def add_substitute(
     session: AsyncSession,
-    gremium_id: uuid.UUID,
+    team_id: uuid.UUID,
     principal_id: uuid.UUID,
     represents: Iterable[uuid.UUID] = (),
     *,
     granted_by: str = "test",
 ) -> uuid.UUID:
-    """Make a person a substitute of a Gremium team (spec 003524).
+    """Make a person a substitute of a Team team (spec 003524).
 
     The team gets the feature ``substitutes``; ``represents`` lists the represented
     members, empty for all.
     """
-    await _gremium_team(session, gremium_id)
+    await _meeting_team(session, team_id)
     await session.execute(
         update(Team)
-        .where(Team.id == gremium_id)
+        .where(Team.id == team_id)
         .values(features=Team.features + ["substitutes"])
         .where(literal("substitutes") != all_(Team.features))
     )
-    role_id = await gremium_role(session, gremium_id, "substitute", ("delegation.substitute",))
+    role_id = await meeting_team_role(session, team_id, "substitute", ("delegation.substitute",))
     membership_id = await add_membership(session, principal_id, role_id, granted_by=granted_by)
     for member in represents:
         session.add(MembershipRepresents(membership_id=membership_id, principal_id=member))

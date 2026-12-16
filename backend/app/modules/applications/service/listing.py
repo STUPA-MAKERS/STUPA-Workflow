@@ -1,4 +1,4 @@
-"""Filtered application listing, Gremium read scope, open tasks, export name maps."""
+"""Filtered application listing, Team read scope, open tasks, export name maps."""
 
 from __future__ import annotations
 
@@ -50,13 +50,13 @@ if TYPE_CHECKING:
 
 
 class ListingOps(ApplicationsServiceBase):
-    """List and filter applications, Gremium read scope, tasks and export helpers."""
+    """List and filter applications, Team read scope, tasks and export helpers."""
 
     async def list_applications(
         self,
         *,
         state_ids: Sequence[UUID] | None = None,
-        gremium_id: UUID | None = None,
+        team_id: UUID | None = None,
         type_id: UUID | None = None,
         budget_id: UUID | None = None,
         q: str | None = None,
@@ -68,7 +68,7 @@ class ListingOps(ApplicationsServiceBase):
         sort: str = "createdAt",
         order: str = "desc",
         owner_sub: str | None = None,
-        committee_sub: str | None = None,
+        team_sub: str | None = None,
         observer_email: str | None = None,
         hide_pii_in_search: bool = False,
         limit: int,
@@ -79,12 +79,12 @@ class ListingOps(ApplicationsServiceBase):
         `owner_sub` limits the result to applications with that `created_by`. Set it for
         a user without `application.read` who may see only own applications.
 
-        `committee_sub` adds the Gremium read scope. The result then holds an
-        application in a view cost center of a member Gremium. It also holds an
-        application in a `vote` state of such a Gremium.
+        `team_sub` adds the Team read scope. The result then holds an
+        application in a view cost center of a member Team. It also holds an
+        application in a `vote` state of such a Team.
 
         `observer_email` marks each row that the address observes (``observed``) unless
-        `owner_sub` created it. With `committee_sub` (a restricted reader) it also adds
+        `owner_sub` created it. With `team_sub` (a restricted reader) it also adds
         the applications that the address observes to the read scope.
 
         The query combines both limits with OR. If the caller sets neither, the list
@@ -121,8 +121,8 @@ class ListingOps(ApplicationsServiceBase):
         """
         read_scope = await self._read_scope(
             owner_sub=owner_sub,
-            committee_sub=committee_sub,
-            observer_email=observer_email if committee_sub is not None else None,
+            team_sub=team_sub,
+            observer_email=observer_email if team_sub is not None else None,
         )
         budget_scope = await self._budget_scope(budget_id) if budget_id is not None else None
         search = (
@@ -134,7 +134,7 @@ class ListingOps(ApplicationsServiceBase):
             read_scope,
             _archived_filter(archived),
             Application.current_state_id.in_(set(state_ids)) if state_ids else None,
-            Application.gremium_id == gremium_id if gremium_id is not None else None,
+            Application.team_id == team_id if team_id is not None else None,
             Application.type_id == type_id if type_id is not None else None,
             budget_scope,
             search[0] if search is not None else None,
@@ -235,20 +235,18 @@ class ListingOps(ApplicationsServiceBase):
         self,
         *,
         owner_sub: str | None,
-        committee_sub: str | None,
+        team_sub: str | None,
         observer_email: str | None = None,
     ) -> ColumnElement[bool] | None:
         """Build the read scope of the list as one SQL clause.
 
-        The clause holds the own applications (`owner_sub`) OR the Gremium read scope
-        (`committee_sub`, see `_committee_read_clauses`) OR the applications that the
+        The clause holds the own applications (`owner_sub`) OR the Team read scope
+        (`team_sub`, see `_team_read_clauses`) OR the applications that the
         address observes (`observer_email`). None means no limit: the full view of
         `application.read`, `application.read_all` and admin.
         """
         owner = (Application.created_by == owner_sub,) if owner_sub is not None else ()
-        committee = (
-            await self._committee_read_clauses(committee_sub) if committee_sub is not None else []
-        )
+        team = await self._team_read_clauses(team_sub) if team_sub is not None else []
         observer = (
             (
                 Application.id.in_(
@@ -260,7 +258,7 @@ class ListingOps(ApplicationsServiceBase):
             if observer_email
             else ()
         )
-        clauses = (*owner, *committee, *observer)
+        clauses = (*owner, *team, *observer)
         return or_(*clauses) if clauses else None
 
     async def read_scope_for(self, principal: Principal) -> ColumnElement[bool] | None:
@@ -268,7 +266,7 @@ class ListingOps(ApplicationsServiceBase):
 
         This is the rule of `GET /applications` without `mine`: a principal with
         `principal_reads_all` reads every application. Every other principal reads the
-        own applications and the Gremium read scope. `access.resolve_app_read` gives
+        own applications and the Team read scope. `access.resolve_app_read` gives
         the same answer for one application.
         """
         from app.modules.applications.access import principal_reads_all
@@ -276,7 +274,7 @@ class ListingOps(ApplicationsServiceBase):
         if principal_reads_all(principal):
             return None
         return await self._read_scope(
-            owner_sub=principal.sub, committee_sub=principal.sub, observer_email=principal.email
+            owner_sub=principal.sub, team_sub=principal.sub, observer_email=principal.email
         )
 
     async def member_scope_for(self, principal: Principal) -> ColumnElement[bool] | None:
@@ -291,7 +289,7 @@ class ListingOps(ApplicationsServiceBase):
 
         if principal_reads_all(principal):
             return None
-        clauses = await self._committee_read_clauses(principal.sub)
+        clauses = await self._team_read_clauses(principal.sub)
         return or_(*clauses) if clauses else false()
 
     async def subtree_scope(self, budget_id: UUID) -> ColumnElement[bool]:
@@ -338,24 +336,24 @@ class ListingOps(ApplicationsServiceBase):
             return projected
         return case((Application.created_by == owner_sub, full), else_=projected)
 
-    async def _committee_read_clauses(self, sub: str) -> list[ColumnElement[bool]]:
-        """Build the Gremium read scope as SQL clauses.
+    async def _team_read_clauses(self, sub: str) -> list[ColumnElement[bool]]:
+        """Build the Team read scope as SQL clauses.
 
         The caller combines these clauses with the owner filter through OR. A member
-        Gremium is a membership or a substitute pool (`gremium_reader_ids`). The three
-        paths mirror `access._committee_can_read`, which the detail view uses:
+        Team is a membership or a substitute pool (`team_member_ids`). The three
+        paths mirror `access._team_can_read`, which the detail view uses:
 
-        * a cost center (the node or an ancestor) with `view_gremium_id` in a member
+        * a cost center (the node or an ancestor) with `view_team_id` in a member
           Team, which opens the whole subtree through the prefix of the tree path,
-        * the current `vote` state decided by a member Gremium (the snapshot
-          `application.vote_gremium_id`), and
+        * the current `vote` state decided by a member Team (the snapshot
+          `application.vote_team_id`), and
         * legacy: a vote in a meeting of a member Team, found over `vote` and
-          `meeting.gremium_id`.
+          `meeting.team_id`.
 
         Both functions must cover the same paths. A listed application must also be
         openable, and an openable application must also be listed.
 
-        Path (a) first collects the root paths with a matching `view_gremium_id`, then takes
+        Path (a) first collects the root paths with a matching `view_team_id`, then takes
         every application whose `budget_id` points at such a path or a descendant. Path (b) is a
         plain filter, because the flow engine keeps the snapshot in sync with the state.
 
@@ -363,9 +361,9 @@ class ListingOps(ApplicationsServiceBase):
             An empty list when the principal holds no active membership. The caller
             then adds no extra scope.
         """
-        from app.modules.gremien.gremium_roles import gremium_reader_ids
+        from app.modules.teams.held_roles import team_member_ids
 
-        member_ids = await gremium_reader_ids(self.session, sub)
+        member_ids = await team_member_ids(self.session, sub)
         if not member_ids:
             return []
         root_paths = (
@@ -379,16 +377,16 @@ class ListingOps(ApplicationsServiceBase):
         voted_app_ids = (
             select(Vote.application_id)
             .join(Meeting, Meeting.id == Vote.meeting_id)
-            .where(Vote.application_id.is_not(None), Meeting.gremium_id.in_(member_ids))
+            .where(Vote.application_id.is_not(None), Meeting.team_id.in_(member_ids))
         )
         return [
             *budget_scope,
-            Application.vote_gremium_id.in_(member_ids),
+            Application.vote_team_id.in_(member_ids),
             Application.id.in_(voted_app_ids),
         ]
 
     async def name_maps(self, locale: str = "de") -> tuple[dict[UUID, str], dict[UUID, str]]:
-        """Return `(type_names, gremium_names)` for the application xlsx export."""
+        """Return `(type_names, team_names)` for the application xlsx export."""
         type_rows = (
             await self.session.execute(select(ApplicationType.id, ApplicationType.name_i18n))
         ).all()
@@ -396,15 +394,15 @@ class ListingOps(ApplicationsServiceBase):
             tid: (n or {}).get(locale) or (n or {}).get("de") or (n or {}).get("en") or ""
             for tid, n in type_rows
         }
-        gremium_rows = (
+        team_rows = (
             await self.session.execute(
                 select(Team.id, Team.name).join(
                     TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id
                 )
             )
         ).all()
-        gremium_names = {gid: name or "" for gid, name in gremium_rows}
-        return type_names, gremium_names
+        team_names = {gid: name or "" for gid, name in team_rows}
+        return type_names, team_names
 
     async def list_for_applicant(
         self, application_ids: frozenset[str], observed_ids: frozenset[str] = frozenset()
@@ -655,7 +653,7 @@ def _list_item(
         typeName=type_name or {},
         title=_title_of(app.data),
         state=state,
-        gremiumId=app.gremium_id,
+        teamId=app.team_id,
         amount=app.amount,
         approvedAmount=app.approved_amount,
         currency=app.currency,

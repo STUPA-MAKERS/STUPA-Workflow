@@ -16,7 +16,7 @@ _U2 = str(uuid.uuid4())
 
 
 def test_collects_top_level_uuid_values() -> None:
-    assert data_uuid_strings({"gremiumId": _U1, "budgetId": _U2}) == {_U1, _U2}
+    assert data_uuid_strings({"teamId": _U1, "budgetId": _U2}) == {_U1, _U2}
 
 
 def test_ignores_non_uuid_values_and_reads_uuid_keys() -> None:

@@ -19,7 +19,7 @@ from app.modules.applications.models import Application
 from app.modules.auth.principal import Principal
 from app.modules.forms.models import FormField
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
+from tests.integration.modules.todos.conftest import Api, add_member, add_person, add_team
 from tests.integration.modules.todos.test_todos_events import _money
 
 pytestmark = pytest.mark.integration
@@ -71,8 +71,8 @@ async def test_board_reader_reads_linked_booking_without_budget_read(
     """Spec 000487: the grant, its limits and the link check."""
     ids = await _money(maker)
     await _form_answers(maker, ids["app"])
-    gid, board = await add_gremium(maker, "Kultur")
-    _hid, hidden_board = await add_gremium(maker, "AStA")
+    gid, board = await add_team(maker, "Kultur")
+    _hid, hidden_board = await add_team(maker, "AStA")
     admin, _aid = await add_person(maker, "Admin")
     reader, rid = await add_person(maker, "Ada")
     await add_member(maker, gid, rid, "todo.write")

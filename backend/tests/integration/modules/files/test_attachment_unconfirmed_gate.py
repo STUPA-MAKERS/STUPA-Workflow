@@ -5,7 +5,7 @@ The tests run against a real Postgres through testcontainers.
 An unconfirmed guest submission (`email_confirmed_at IS NULL`) stays invisible in
 `list_applications` and `list_tasks`. These tests prove that the `AttachmentService` read
 paths (`list_for_application`, `signed_url`, `download_stream`) also answer 404 for a
-principal or Gremium read (`allow_unconfirmed=False`). They do not hand out the
+principal or Team read (`allow_unconfirmed=False`). They do not hand out the
 separated PII, the attachments, of the unconfirmed submission. The owning applicant
 still reads them over a magic link, where `allow_unconfirmed` defaults to True.
 Confirmed applications stay readable as well.
@@ -96,10 +96,10 @@ async def _seed_type(session: AsyncSession) -> tuple[ApplicationType, State]:
 
     This is the canonical seed, the same one as `test_applications_service._seed_type`.
     """
-    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
-        gremium_id=gremium.id,
+        team_id=team.id,
         key=f"t-{uuid.uuid4()}",
         name_i18n={},
         has_budget=False,

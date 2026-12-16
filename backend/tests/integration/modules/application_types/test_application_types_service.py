@@ -40,12 +40,10 @@ async def _seed_type(
     active: bool = True,
 ) -> ApplicationType:
     """Create an application type. With `active`, link an active form version to it."""
-    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
 
-    app_type = ApplicationType(
-        gremium_id=gremium.id, key=key, name_i18n=name, has_budget=has_budget
-    )
+    app_type = ApplicationType(team_id=team.id, key=key, name_i18n=name, has_budget=has_budget)
     session.add(app_type)
     await session.flush()
 
@@ -70,7 +68,7 @@ async def test_public_lists_only_active_types(session: AsyncSession) -> None:
 
     assert page.total == 1
     assert [i.key for i in page.items] == ["aktiv"]
-    assert [i.gremium_id for i in page.items] == [None]
+    assert [i.team_id for i in page.items] == [None]
     assert [i.name for i in page.items] == ["Aktiv"]
     assert page.items[0].active is True
 
@@ -89,7 +87,7 @@ async def test_admin_lists_inactive_with_extra_fields(session: AsyncSession) -> 
     assert by_key["aktiv"].active is True
     assert by_key["inaktiv"].active is False
     assert by_key["inaktiv"].active_form_version_id is None
-    assert by_key["aktiv"].gremium_id is not None
+    assert by_key["aktiv"].team_id is not None
 
 
 async def test_paging_limits_and_counts(session: AsyncSession) -> None:

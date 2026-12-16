@@ -10,7 +10,7 @@ guard, empty and None path gets its own test.
 This file adds the methods that `test_budget_tree_service_unit` does not touch:
 expenses, invoices, transfer, ZUGFeRD import, `can_view_node`,
 `list_applications`, `_rename_key`, search and paging, and `_actor_names`. It also
-covers the remaining `get_tree` branches (remaining <= 0 and Gremium scope).
+covers the remaining `get_tree` branches (remaining <= 0 and Team scope).
 """
 
 from __future__ import annotations
@@ -199,17 +199,17 @@ def _budget(
     id=None,
     parent_id=None,
     path_key="VS",
-    gremium_id=None,
+    team_id=None,
     key="VS",
     name="N",
     currency="EUR",
     fiscal_start_month=1,
     fiscal_start_day=1,
-    view_gremium_id=None,
+    view_team_id=None,
 ):
     b = Budget(
         parent_id=parent_id,
-        gremium_id=gremium_id,
+        team_id=team_id,
         key=key,
         path_key=path_key,
         name=name,
@@ -217,7 +217,7 @@ def _budget(
         active=True,
         fiscal_start_month=fiscal_start_month,
         fiscal_start_day=fiscal_start_day,
-        view_gremium_id=view_gremium_id,
+        view_team_id=view_team_id,
     )
     b.id = id or uuid.uuid4()
     return b
@@ -439,9 +439,9 @@ async def test_can_view_node_empty_member_set() -> None:
 
 
 async def test_can_view_node_match_on_ancestor() -> None:
-    """A view_gremium_id on an ancestor path prefix opens the node.
+    """A view_team_id on an ancestor path prefix opens the node.
 
-    The rows hold view_gremium_id per path prefix: VS carries g, the other prefixes are
+    The rows hold view_team_id per path prefix: VS carries g, the other prefixes are
     None.
     """
     g = uuid.uuid4()
@@ -452,7 +452,7 @@ async def test_can_view_node_match_on_ancestor() -> None:
 
 
 async def test_can_view_node_no_match() -> None:
-    """No view_gremium_id on any path prefix hides the node."""
+    """No view_team_id on any path prefix hides the node."""
     node = _budget(id=uuid.uuid4(), path_key="VS", key="VS")
     sess = fake_session(result(node), result(None))
     svc = BudgetTreeService(sess)
@@ -1660,28 +1660,28 @@ async def test_get_tree_denied_excluded() -> None:
     assert view.requested == Decimal("0")
 
 
-async def test_get_tree_with_gremium_scope() -> None:
-    """Reach scope_forest with visible_gremium_ids set.
+async def test_get_tree_with_team_scope() -> None:
+    """Reach scope_forest with visible_team_ids set.
 
     The fake session serves the top, three empty reads, no income Titel for the
     bookings (spec 001262), no plan line (spec 001260), two empty plan reads, no income Titel
     (spec 001030) and the scoped ids.
     """
     g = uuid.uuid4()
-    top = _budget(id=uuid.uuid4(), path_key="VS", key="VS", view_gremium_id=g)
+    top = _budget(id=uuid.uuid4(), path_key="VS", key="VS", view_team_id=g)
     empty = tuple(result() for _ in range(8))
     sess = fake_session(result(top), *empty, result(top.id))
     svc = BudgetTreeService(sess)
-    tree = await svc.get_tree(visible_gremium_ids={g})
+    tree = await svc.get_tree(visible_team_ids={g})
     assert len(tree) == 1
     assert tree[0].path_key == "VS"
 
 
-async def test_get_tree_gremium_scope_no_match_empty() -> None:
-    top = _budget(id=uuid.uuid4(), path_key="VS", key="VS", view_gremium_id=uuid.uuid4())
+async def test_get_tree_team_scope_no_match_empty() -> None:
+    top = _budget(id=uuid.uuid4(), path_key="VS", key="VS", view_team_id=uuid.uuid4())
     sess = fake_session(result(top), result(), result(), result())
     svc = BudgetTreeService(sess)
-    tree = await svc.get_tree(visible_gremium_ids={uuid.uuid4()})
+    tree = await svc.get_tree(visible_team_ids={uuid.uuid4()})
     assert tree == []
 
 
@@ -2485,11 +2485,11 @@ async def test_list_invoices_paged_carries_linked_bookings_full_view() -> None:
 async def test_list_invoices_paged_without_rows_runs_no_booking_query() -> None:
     """An empty page runs no booking query and reads nothing extra.
 
-    The fake session serves the root paths of the member Gremien (none), the counts, the
+    The fake session serves the root paths of the member Teams (none), the counts, the
     count and no rows.
     """
     sess = fake_session(result(), counts(), result(0), result())
-    page = await BudgetTreeService(sess).list_invoices_paged(visible_gremium_ids={uuid.uuid4()})
+    page = await BudgetTreeService(sess).list_invoices_paged(visible_team_ids={uuid.uuid4()})
     assert page.items == []
     assert sess._results == []
 
@@ -2497,22 +2497,22 @@ async def test_list_invoices_paged_without_rows_runs_no_booking_query() -> None:
 async def test_get_invoice_scoped_to_member_subtrees() -> None:
     """A scoped read shows the bookings of the member subtrees.
 
-    The fake session serves the root paths of the member Gremien, the subtree ids, then
+    The fake session serves the root paths of the member Teams, the subtree ids, then
     the scoped bookings.
     """
     inv = _invoice()
     visible = uuid.uuid4()
     row = _booking_row(inv, budget_id=visible, path="VS-800-04", name="Theater")
     sess = fake_session(result("VS-800"), result(visible), result(row), gets=[inv])
-    out = await BudgetTreeService(sess).get_invoice(inv.id, visible_gremium_ids={uuid.uuid4()})
+    out = await BudgetTreeService(sess).get_invoice(inv.id, visible_team_ids={uuid.uuid4()})
     assert [b.budget_id for b in out.linked_bookings] == [visible]
 
 
-async def test_get_invoice_scope_without_member_gremien_hides_all_bookings() -> None:
-    """A reader without member Gremien sees no booking, and no query runs."""
+async def test_get_invoice_scope_without_member_teams_hides_all_bookings() -> None:
+    """A reader without member Teams sees no booking, and no query runs."""
     inv = _invoice()
     sess = fake_session(result(("never-read",)), gets=[inv])
-    out = await BudgetTreeService(sess).get_invoice(inv.id, visible_gremium_ids=set())
+    out = await BudgetTreeService(sess).get_invoice(inv.id, visible_team_ids=set())
     assert out.linked_bookings == []
     assert len(sess._results) == 1
 
@@ -2521,7 +2521,7 @@ async def test_get_invoice_scope_without_view_nodes_hides_all_bookings() -> None
     """A reader without a root path sees no booking, and the booking query does not run."""
     inv = _invoice()
     sess = fake_session(result(), result(("never-read",)), gets=[inv])
-    out = await BudgetTreeService(sess).get_invoice(inv.id, visible_gremium_ids={uuid.uuid4()})
+    out = await BudgetTreeService(sess).get_invoice(inv.id, visible_team_ids={uuid.uuid4()})
     assert out.linked_bookings == []
     assert len(sess._results) == 1
 

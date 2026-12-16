@@ -113,7 +113,7 @@ def _action(
 
 async def test_dispatch_ignores_other_action_types() -> None:
     session = _Session()
-    await FlowExtrasActionDispatcher(_maker(session)).dispatch([_action("notify", group="gremium")])
+    await FlowExtrasActionDispatcher(_maker(session)).dispatch([_action("notify", group="team")])
     assert session.committed == 0
 
 
@@ -126,16 +126,16 @@ async def test_dispatch_swallows_action_errors() -> None:
     assert session.committed == 0
 
 
-async def test_add_to_next_session_without_gremium_id_skipped() -> None:
+async def test_add_to_next_session_without_team_id_skipped() -> None:
     session = _Session()
     await FlowExtrasActionDispatcher(_maker(session)).dispatch([_action("addToNextSession")])
     assert session.committed == 0
 
 
-async def test_add_to_next_session_invalid_gremium_id_skipped() -> None:
+async def test_add_to_next_session_invalid_team_id_skipped() -> None:
     session = _Session()
     await FlowExtrasActionDispatcher(_maker(session)).dispatch(
-        [_action("addToNextSession", gremiumId="not-a-uuid")]
+        [_action("addToNextSession", teamId="not-a-uuid")]
     )
     assert session.committed == 0
 
@@ -143,7 +143,7 @@ async def test_add_to_next_session_invalid_gremium_id_skipped() -> None:
 async def test_add_to_next_session_no_upcoming_meeting_skipped() -> None:
     session = _Session(meeting=None)
     await FlowExtrasActionDispatcher(_maker(session)).dispatch(
-        [_action("addToNextSession", gremiumId=str(uuid4()))]
+        [_action("addToNextSession", teamId=str(uuid4()))]
     )
     assert session.committed == 0
 
@@ -159,7 +159,7 @@ async def test_add_to_next_session_adds_to_agenda(monkeypatch: pytest.MonkeyPatc
 
     monkeypatch.setattr(extras_mod, "AgendaService", _FakeAgenda)
     meeting = SimpleNamespace(id=uuid4())
-    action = _action("addToNextSession", gremiumId=str(uuid4()))
+    action = _action("addToNextSession", teamId=str(uuid4()))
     await FlowExtrasActionDispatcher(_maker(_Session(meeting=meeting))).dispatch([action])
     assert calls == [(meeting.id, action.application_id)]
 
@@ -178,7 +178,7 @@ async def test_add_to_next_session_agenda_conflict_is_logged(
     monkeypatch.setattr(extras_mod, "AgendaService", _FakeAgenda)
     session = _Session(meeting=SimpleNamespace(id=uuid4()))
     await FlowExtrasActionDispatcher(_maker(session)).dispatch(
-        [_action("addToNextSession", gremiumId=str(uuid4()))]
+        [_action("addToNextSession", teamId=str(uuid4()))]
     )
 
 
@@ -194,7 +194,7 @@ async def test_add_to_next_session_agenda_not_found_is_logged(
     monkeypatch.setattr(extras_mod, "AgendaService", _FakeAgenda)
     session = _Session(meeting=SimpleNamespace(id=uuid4()))
     await FlowExtrasActionDispatcher(_maker(session)).dispatch(
-        [_action("addToNextSession", gremiumId=str(uuid4()))]
+        [_action("addToNextSession", teamId=str(uuid4()))]
     )
 
 

@@ -5,11 +5,11 @@ Recipient kinds:
 ``{"kind":"group","ref":"stupa"}``: principals in the OIDC group ``ref``.
 ``{"kind":"role","ref":"<id or key>"}``: holders of the role ``ref`` (a role id, or the
 key of a role of the root team).
-``{"kind":"gremium","ref":"<id>"}``: the members that the team ``ref`` counts.
+``{"kind":"team","ref":"<id>"}``: the members that the team ``ref`` counts.
 ``{"kind":"email","ref":"a@b.c"}``: one fixed literal address.
 ``{"kind":"permission","ref":"x.y"}``: active principals that hold the permission.
 
-Three kinds need an application: ``applicant``, ``voteGremium`` and ``budgetGremium``.
+Three kinds need an application: ``applicant``, ``voteTeam`` and ``budgetTeam``.
 The resolver does not read an application. The caller gives it an expander
 (`app.modules.applications.mail_data.application_specs`) that turns such a spec into
 plain specs. Without an expander these kinds give no address.
@@ -58,8 +58,8 @@ def principal_rows_with_permission_stmt(
     )
 
 
-#: Turns a spec that needs an application (``applicant``, ``voteGremium``,
-#: ``budgetGremium``) into plain specs. `app.modules.applications.mail_data` has it.
+#: Turns a spec that needs an application (``applicant``, ``voteTeam``,
+#: ``budgetTeam``) into plain specs. `app.modules.applications.mail_data` has it.
 type SpecExpander = Callable[[AsyncSession, str, uuid.UUID], Awaitable[list[dict[str, Any]]]]
 
 
@@ -93,8 +93,8 @@ class RecipientResolver:
                 return await self._emails_for_group(str(ref))
             case "role", ref, _ if ref:
                 return await self._emails_for_role(str(ref))
-            case "gremium", ref, _ if ref:
-                return await self._emails_for_gremium(str(ref))
+            case "team", ref, _ if ref:
+                return await self._emails_for_team(str(ref))
             case "email", ref, _ if ref:
                 return [str(ref).strip()]
             case "permission", ref, _ if ref:
@@ -130,13 +130,13 @@ class RecipientResolver:
         )
         return [e for e in rows.all() if e]
 
-    async def _emails_for_gremium(self, gremium_ref: str) -> list[str]:
+    async def _emails_for_team(self, team_ref: str) -> list[str]:
         """Return the addresses of the members that the team counts (spec 003563)."""
         try:
-            gremium_id = uuid.UUID(gremium_ref)
+            team_id = uuid.UUID(team_ref)
         except (ValueError, AttributeError):
             return []
-        members = await holders.counted_member_ids_stmt(self.session, gremium_id)
+        members = await holders.counted_member_ids_stmt(self.session, team_id)
         rows = await self.session.scalars(
             select(Principal.email).where(Principal.id.in_(members), Principal.email.is_not(None))
         )

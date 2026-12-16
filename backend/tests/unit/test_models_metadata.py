@@ -107,7 +107,7 @@ def test_application_filterable_fk_indexes() -> None:
     names = {i.name for i in _table("application").indexes}
     assert {
         "ix_application_current_state_id",
-        "ix_application_gremium_id",
+        "ix_application_team_id",
         "ix_application_type_id",
         "ix_application_created_at",
     } <= names

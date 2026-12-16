@@ -86,8 +86,8 @@ async def test_create_stores_the_proposal() -> None:
     app = SimpleNamespace(
         id=uuid4(),
         current_state_id=None,
-        gremium_id=GID,
-        vote_gremium_id=None,
+        team_id=GID,
+        vote_team_id=None,
         amount=Decimal("1000"),
     )
     db = fake_session(result(app), result(uuid4()))
@@ -105,8 +105,8 @@ async def test_create_refuses_an_amount_above_the_requested_one() -> None:
         id=uuid4(),
         amount=Decimal("500"),
         current_state_id=None,
-        gremium_id=GID,
-        vote_gremium_id=None,
+        team_id=GID,
+        vote_team_id=None,
     )
     db = fake_session(result(app))
     db.scalar_results = [GID]
@@ -115,14 +115,14 @@ async def test_create_refuses_an_amount_above_the_requested_one() -> None:
     assert exc.value.code == CODE_AMOUNT_EXCEEDS
 
 
-async def test_create_checks_the_gremium_before_the_proposal_amount() -> None:
-    """A manager of another Gremium cannot probe the requested amount."""
+async def test_create_checks_the_team_before_the_proposal_amount() -> None:
+    """A manager of another Team cannot probe the requested amount."""
     app = SimpleNamespace(
         id=uuid4(),
         amount=Decimal("500"),
         current_state_id=None,
-        gremium_id=uuid4(),
-        vote_gremium_id=None,
+        team_id=uuid4(),
+        vote_team_id=None,
     )
     db = fake_session(result(app))
     db.scalar_results = [GID]
@@ -223,7 +223,7 @@ async def test_close_passed_without_proposal_writes_no_decision(
     assert recorder.calls == []
 
 
-async def test_close_with_gremium_mismatch_writes_no_decision(
+async def test_close_with_team_mismatch_writes_no_decision(
     _patch_flow: type[_FakeFlow],
     monkeypatch: pytest.MonkeyPatch,
     recorder: _Recorder,
@@ -231,7 +231,7 @@ async def test_close_with_gremium_mismatch_writes_no_decision(
     async def _mismatch(self: VotingService, vote: Any) -> bool:
         return True
 
-    monkeypatch.setattr(VotingService, "vote_gremium_mismatch", _mismatch)
+    monkeypatch.setattr(VotingService, "vote_team_mismatch", _mismatch)
     vote = _vote(proposal=PROPOSAL)
     db = fake_session(result(vote), result("yes"))
     out = await VotingService(db).close(vote.id, _voter())

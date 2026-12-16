@@ -38,7 +38,7 @@ class TransitionOut(FrozenCamelModel, frozen=True):
         requires_action: The transition counts as an open task in the tasks tab.
         adds_to_agenda: The transition carries an `addToNextSession` action and leads
             into a vote state, so a fire takes a `meetingId`. The UI then offers the
-            "put on the agenda" dialog with the planned meetings of `agendaGremiumId`.
+            "put on the agenda" dialog with the planned meetings of `agendaTeamId`.
             With the action into a normal state the value is `false`: the transition
             fires without a meeting, and the action picks the next planned meeting
             after the commit.
@@ -62,7 +62,7 @@ class TransitionOut(FrozenCamelModel, frozen=True):
     color: str | None = None
     requires_action: bool = Field(default=True, alias="requiresAction")
     adds_to_agenda: bool = Field(default=False, alias="addsToAgenda")
-    agenda_gremium_id: UUID | None = Field(default=None, alias="agendaGremiumId")
+    agenda_team_id: UUID | None = Field(default=None, alias="agendaTeamId")
     allows_decision: bool = Field(default=False, alias="allowsDecision")
     to_terminal: bool = Field(default=False, alias="toTerminal")
     requires_amount: bool = Field(default=False, alias="requiresAmount")

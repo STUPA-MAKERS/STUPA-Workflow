@@ -106,7 +106,7 @@ async def test_the_page_lists_filters_and_exports(
         "Regal",
         "Drucker",
     ]
-    assert len(_titles(api.get("/api/orders", params={"gremium": str(uuid.uuid4())}))) == 0
+    assert len(_titles(api.get("/api/orders", params={"team": str(uuid.uuid4())}))) == 0
     assert _titles(api.get("/api/orders", params={"kind": "outlay"})) == ["Drucker"]
     assert _titles(api.get("/api/orders", params={"buyer": str(buyer_id)})) == ["Drucker"]
     assert _titles(api.get("/api/orders", params={"q": "ON-4711-XK"})) == ["Regal"]

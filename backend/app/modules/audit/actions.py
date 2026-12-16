@@ -47,7 +47,7 @@ class AuditAction(StrEnum):
             a member is not recorded.
         APPLICATION_DELETE: Irreversible admin delete. It cascades to PII, versions,
             status events, magic links, comments, budget entries and votes.
-        APPLICATION_CREATE: ``data`` carries the type, the gremium, the initial state
+        APPLICATION_CREATE: ``data`` carries the type, the team, the initial state
             and whether the email still needs a confirmation.
         APPLICATION_CREATE_ON_BEHALF: Application captured for an applicant. The actor
             is the capturing person. ``data`` carries the applicant kind
@@ -56,7 +56,7 @@ class AuditAction(StrEnum):
             e-mail matched an active account (``matchedByEmail``).
         GUEST_APPLICATION_DISCARD: An application without a confirmed email was
             discarded after ``guest_application_settings.confirm_ttl_hours``.
-            ``data`` carries the type, the gremium, the attachment count and the
+            ``data`` carries the type, the team, the attachment count and the
             window.
         APPLICATION_OWNER_MATCH: A guest application whose e-mail was just confirmed
             went to the active account of that e-mail. The actor is
@@ -94,22 +94,22 @@ class AuditAction(StrEnum):
         PROTOCOL_DELETE: Draft protocol removed. The route refuses to delete a
             finalized protocol, because it is a signed record.
         PROTOCOL_FINALIZE: Start of a finalization. ``data`` carries the meeting and
-            the gremium. A failed render sets the protocol back to a draft, and a new
+            the team. A failed render sets the protocol back to a draft, and a new
             finalization writes a new entry.
         PROTOCOL_PUBLICATION: A protocol held back from the public protocols page or
-            released. ``data`` carries the meeting, the gremium and the old and new
+            released. ``data`` carries the meeting, the team and the old and new
             ``publicWithheld``.
         PROTOCOL_DRAFT_MAIL: The draft of a protocol sent to the members of the
-            Gremium. ``data`` carries the meeting, the gremium and the number of
+            Team. ``data`` carries the meeting, the team and the number of
             recipients, never an address.
         PROTOCOL_SEND: A final protocol sent to its mailing list (spec 003019).
-            ``data`` carries the meeting, the gremium and the number of recipients,
+            ``data`` carries the meeting, the team and the number of recipients,
             never an address.
         PROTOCOL_APPROVAL: A final protocol marked as approved, or the mark removed.
-            ``data`` carries the meeting, the gremium and the approving meeting
+            ``data`` carries the meeting, the team and the approving meeting
             (``approvedMeetingId``, null for a removed mark).
         PROTOCOL_REOPEN: A final protocol set back to draft before its approval
-            (spec 000983). ``data`` carries the meeting and the Gremium.
+            (spec 000983). ``data`` carries the meeting and the Team.
         PROTOKOLLANT_HANDOVER: Handover of the minutes in a live meeting. ``data``
             carries the ``mode`` (``now``, ``next_item``, ``activate`` when an agenda
             move starts the planned period, ``cancel`` when the planned handover goes
@@ -203,7 +203,7 @@ class AuditAction(StrEnum):
             old principal stay unchanged; the display resolves its ``sub`` through
             ``principal.merged_into``.
         PRINCIPAL_ACCESS_REVOKE: Revoke the rights of a person who no longer logs in.
-            ``data`` holds the gremium ids, the removed SSO group names, the ids of the
+            ``data`` holds the team ids, the removed SSO group names, the ids of the
             deleted role assignments, pool entries and revoked delegations, and the
             ``deactivate`` flag.
         BUDGET_NODE_CREATE: The ``BUDGET_*`` entries cover cost-center CRUD,
@@ -217,14 +217,11 @@ class AuditAction(StrEnum):
             contents. A restore replaces the database, so the BACKUP_RESTORE entry
             lands in the chain of the restored state, after the safety backup that the
             restore takes first.
-        GREMIUM_INFO_UPDATE: A save of the Info tab of a Gremium (``info.write``).
-            ``data`` carries the gremium id, the new version, the length of the text
-            and the number of links, never the text or a link.
-        TEAM_INFO_UPDATE: A save of the Info tab of a free team (a manager of the team).
-            ``data`` carries the team id, the new version, the length of the text and the
-            number of links, never the text or a link.
-        GREMIUM_NOTIFY: A message of a Gremium to its members (``members.notify``).
-            ``data`` carries the gremium id, the subject and the number of recipients,
+        TEAM_INFO_UPDATE: A save of the Info tab of a team (``info.write``). ``data``
+            carries the team id, the new version, the length of the text and the number
+            of links, never the text or a link.
+        TEAM_NOTIFY: A message of a Team to its members (``members.notify``).
+            ``data`` carries the team id, the subject and the number of recipients,
             never an address or the text.
     """
 
@@ -339,8 +336,7 @@ class AuditAction(StrEnum):
     BACKUP_EXPORT = "backup_export"
     BACKUP_IMPORT = "backup_import"
     BACKUP_RESTORE = "backup_restore"
-    GREMIUM_INFO_UPDATE = "gremium_info_update"
-    GREMIUM_NOTIFY = "gremium_notify"
+    TEAM_NOTIFY = "team_notify"
     TEAM_INFO_UPDATE = "team_info_update"
     PAPERLESS_CONNECTION = "paperless_connection"
     PAPERLESS_FILED = "paperless_filed"

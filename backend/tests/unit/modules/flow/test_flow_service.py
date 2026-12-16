@@ -80,7 +80,7 @@ def _app(state_id: object, flow_id: object) -> SimpleNamespace:
         form_version_id=uuid4(),
         data={},
         budget_id=None,
-        vote_gremium_id=None,
+        vote_team_id=None,
         replaces_id=None,
     )
 
@@ -441,7 +441,7 @@ async def test_auto_advance_never_fires_out_of_vote_states() -> None:
     app = _app(voting, flow_id)
     auto_exit = _transition(flow_id=flow_id, from_id=voting, to_id=uuid4())
     auto_exit.automatic = True
-    vote_state = SimpleNamespace(id=voting, kind="vote", config={"gremiumId": "g"})
+    vote_state = SimpleNamespace(id=voting, kind="vote", config={"teamId": "g"})
     db = fake_session(result(app), result(vote_state))
     res = await FlowService(db).auto_advance(app.id, _principal())
     assert res is None
@@ -755,20 +755,17 @@ async def test_list_states_unknown_application_404() -> None:
         await FlowService(db).list_states(uuid4())
 
 
-def test_agenda_gremium_id_reads_the_first_agenda_action() -> None:
-    """Read the Gremium of the first agenda action."""
+def test_agenda_team_id_reads_the_first_agenda_action() -> None:
+    """Read the Team of the first agenda action."""
     gid = uuid4()
-    assert flow_service.agenda_gremium_id(None) is None
-    assert flow_service.agenda_gremium_id([{"type": "notify"}]) is None
+    assert flow_service.agenda_team_id(None) is None
+    assert flow_service.agenda_team_id([{"type": "notify"}]) is None
     assert (
-        flow_service.agenda_gremium_id(
-            ["junk", {"type": "addToNextSession", "gremiumId": str(gid)}]
-        )
+        flow_service.agenda_team_id(["junk", {"type": "addToNextSession", "teamId": str(gid)}])
         == gid
     )
     assert (
-        flow_service.agenda_gremium_id([{"type": "addToNextSession", "gremiumId": "not-a-uuid"}])
-        is None
+        flow_service.agenda_team_id([{"type": "addToNextSession", "teamId": "not-a-uuid"}]) is None
     )
 
 
@@ -780,13 +777,13 @@ async def test_available_flags_the_agenda_only_into_a_vote_state() -> None:
     """
     flow_id, draft, voting, done, gid = uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
     app = _app(draft, flow_id)
-    action = [{"type": "addToNextSession", "gremiumId": str(gid)}]
+    action = [{"type": "addToNextSession", "teamId": str(gid)}]
     to_vote = _transition(flow_id=flow_id, from_id=draft, to_id=voting, actions=action)
     to_done = _transition(flow_id=flow_id, from_id=draft, to_id=done, actions=action)
     plain = _transition(flow_id=flow_id, from_id=draft, to_id=voting)
     db = fake_session(result(app), result(to_vote, to_done, plain))
     vote_state = SimpleNamespace(
-        id=voting, kind="vote", is_approved=False, is_terminal=False, config={"gremiumId": str(gid)}
+        id=voting, kind="vote", is_approved=False, is_terminal=False, config={"teamId": str(gid)}
     )
     done_state = SimpleNamespace(
         id=done, kind="normal", is_approved=False, is_terminal=True, config={}
@@ -794,9 +791,9 @@ async def test_available_flags_the_agenda_only_into_a_vote_state() -> None:
     db.get_results = [vote_state, done_state, vote_state]
 
     out = {t.id: t for t in await FlowService(db).available_transitions(app.id, _principal())}
-    assert (out[to_vote.id].adds_to_agenda, out[to_vote.id].agenda_gremium_id) == (True, gid)
-    assert (out[to_done.id].adds_to_agenda, out[to_done.id].agenda_gremium_id) == (False, None)
-    assert (out[plain.id].adds_to_agenda, out[plain.id].agenda_gremium_id) == (False, None)
+    assert (out[to_vote.id].adds_to_agenda, out[to_vote.id].agenda_team_id) == (True, gid)
+    assert (out[to_done.id].adds_to_agenda, out[to_done.id].agenda_team_id) == (False, None)
+    assert (out[plain.id].adds_to_agenda, out[plain.id].agenda_team_id) == (False, None)
 
 
 async def test_fire_with_meeting_adds_in_tx_and_skips_the_action(
@@ -809,7 +806,7 @@ async def test_fire_with_meeting_adds_in_tx_and_skips_the_action(
         flow_id=flow_id,
         from_id=draft,
         to_id=voting,
-        actions=[{"type": "addToNextSession", "gremiumId": str(gid)}],
+        actions=[{"type": "addToNextSession", "teamId": str(gid)}],
     )
     calls: list[tuple[str, object]] = []
 
@@ -846,7 +843,7 @@ async def test_fire_with_meeting_adds_in_tx_and_skips_the_action(
 
 
 def _agenda_transition(gid: object | None = None) -> SimpleNamespace:
-    actions = [{"type": "addToNextSession", "gremiumId": str(gid)}] if gid is not None else []
+    actions = [{"type": "addToNextSession", "teamId": str(gid)}] if gid is not None else []
     return _transition(flow_id=uuid4(), from_id=uuid4(), to_id=uuid4(), actions=actions)
 
 
@@ -896,22 +893,22 @@ async def test_check_agenda_meeting_refuses_the_transition(
         await _check(transition, to_state=to_state)
 
 
-@pytest.mark.parametrize("case", ["hidden", "missing", "live", "other_gremium"])
+@pytest.mark.parametrize("case", ["hidden", "missing", "live", "other_team"])
 async def test_check_agenda_meeting_refuses_the_meeting(
     meeting_svc: type[_MeetingSvc], case: str
 ) -> None:
     from app.shared.errors import ValidationProblem
 
     gid = uuid4()
-    meeting: object = SimpleNamespace(status="planned", gremium_id=gid)
+    meeting: object = SimpleNamespace(status="planned", team_id=gid)
     if case == "hidden":
         meeting_svc.error = ForbiddenError("no")
     elif case == "missing":
         meeting = None
     elif case == "live":
-        meeting = SimpleNamespace(status="live", gremium_id=gid)
+        meeting = SimpleNamespace(status="live", team_id=gid)
     else:
-        meeting = SimpleNamespace(status="planned", gremium_id=uuid4())
+        meeting = SimpleNamespace(status="planned", team_id=uuid4())
     with pytest.raises(ValidationProblem) as exc:
         await _check(
             _agenda_transition(gid), to_state=SimpleNamespace(kind="vote"), meeting=meeting
@@ -926,7 +923,7 @@ async def test_check_agenda_meeting_accepts_a_fitting_meeting(
     await _check(
         _agenda_transition(gid),
         to_state=SimpleNamespace(kind="vote"),
-        meeting=SimpleNamespace(status="planned", gremium_id=gid),
+        meeting=SimpleNamespace(status="planned", team_id=gid),
     )
 
 

@@ -25,12 +25,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.admin.principal_revoke import PrincipalRevokeService
 from app.modules.admin.schemas import PrincipalRevokeIn
 from app.modules.audit.models import AuditEntry
+from app.modules.auth.membership_sync import sync_principal_memberships
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.membership_sync import sync_principal_memberships
 from app.modules.privacy.service import PrincipalService
 from app.modules.teams.holders import local_today, root_team_id
-from app.modules.teams.members import ensure_gremium_team
+from app.modules.teams.members import ensure_meeting_team
 from app.modules.teams.models import Membership, OidcMapping, Role
 from tests._support.teams_db import add_meeting_team, add_membership, principal_of, team_role
 from tests.integration.app_support import ADMIN, Api, add_principal
@@ -38,13 +38,11 @@ from tests.integration.app_support import ADMIN, Api, add_principal
 pytestmark = pytest.mark.integration
 
 
-async def _gremium(maker: async_sessionmaker[AsyncSession]) -> uuid.UUID:
+async def _team(maker: async_sessionmaker[AsyncSession]) -> uuid.UUID:
     async with maker() as session:
-        row = await add_meeting_team(
-            session, name="Rollengremium", slug=f"r-{uuid.uuid4().hex[:8]}"
-        )
+        row = await add_meeting_team(session, name="Rollenteam", slug=f"r-{uuid.uuid4().hex[:8]}")
         await session.flush()
-        await ensure_gremium_team(session, row.id, row.name)
+        await ensure_meeting_team(session, row.id, row.name)
         await session.commit()
         return row.id
 
@@ -72,7 +70,7 @@ async def test_holder_limit_terms_and_holders(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """A role with the limit 1 takes a second holder only after the first term ends."""
-    team = await _gremium(maker)
+    team = await _team(maker)
     ada = await add_principal(maker, name="Ada")
     bo = await add_principal(maker, name="Bo")
     today = local_today()
@@ -102,8 +100,8 @@ async def test_holder_limit_terms_and_holders(
 async def test_a_team_role_holds_team_permissions_only(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """An organisation permission in a role of a Gremium team is 422."""
-    team = await _gremium(maker)
+    """An organisation permission in a role of a Team team is 422."""
+    team = await _team(maker)
     api.login(ADMIN)
     with TestClient(api.app) as client:
         res = client.post(
@@ -120,7 +118,7 @@ async def test_a_role_with_memberships_is_not_deleted(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """The delete of a used role is 409; without memberships it goes."""
-    team = await _gremium(maker)
+    team = await _team(maker)
     ada = await add_principal(maker, name="Ada")
     api.login(ADMIN)
     with TestClient(api.app) as client:
@@ -139,7 +137,7 @@ async def test_team_roles_assigns_no_voting_role(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """A holder of ``team.roles`` assigns a plain role, but not one with ``vote.cast``."""
-    team = await _gremium(maker)
+    team = await _team(maker)
     ada = await add_principal(maker, name="Ada")
     api.login(ADMIN)
     with TestClient(api.app) as client:
@@ -204,7 +202,7 @@ async def test_revoke_ends_the_oidc_memberships_only(
     """(spec 000158): the revoke ends the two oidc memberships; the manual one stays."""
     group = f"grp-{uuid.uuid4().hex[:8]}"
     ada = await add_principal(maker, name="Ada", groups=[group])
-    team = await _gremium(maker)
+    team = await _team(maker)
     since = local_today() - timedelta(days=30)
     async with maker() as session:
         for key, source in (("a", "oidc"), ("b", "oidc"), ("c", "manual")):
@@ -238,7 +236,7 @@ async def test_erasure_keeps_the_memberships_as_history(
 ) -> None:
     """(spec 003558): the running membership ends yesterday; the history shows no name."""
     ada = await add_principal(maker, name="Ada Erased")
-    team = await _gremium(maker)
+    team = await _team(maker)
     today = local_today()
     async with maker() as session:
         role = Role(team_id=team, key="kasse", name_i18n={}, source="manual")
@@ -281,7 +279,7 @@ async def test_membership_changes_are_audited_and_revert(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """(spec 003551): add, change, remove give three entries; the revert follows the rules."""
-    team = await _gremium(maker)
+    team = await _team(maker)
     ada = await add_principal(maker, name="Ada")
     bo = await add_principal(maker, name="Bo")
     today = local_today()
@@ -321,7 +319,7 @@ async def test_team_view_of_a_root_role_reads_each_team(
 
     The role ``member`` gives ``team.view`` only in the root team (spec 003540).
     """
-    gremium = await _gremium(maker)
+    team = await _team(maker)
     async with maker() as session:
         root = await root_team_id(session)
         assert root is not None
@@ -338,7 +336,7 @@ async def test_team_view_of_a_root_role_reads_each_team(
     async with maker() as session:
         sees = await principal_of(session, reader.sub)
         not_sees = await principal_of(session, plain.sub)
-    assert sees.has("team.view") and sees.has_in(gremium, "team.view")
+    assert sees.has("team.view") and sees.has_in(team, "team.view")
     assert not not_sees.has("team.view")
-    assert not not_sees.has_in(gremium, "team.view")
+    assert not not_sees.has_in(team, "team.view")
     assert not_sees.has_in(root, "team.view")

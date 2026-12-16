@@ -56,7 +56,7 @@ def _out(app_id: UUID, *, with_pii: bool) -> ApplicationOut:
         id=app_id,
         typeId=uuid4(),
         state=_state(),
-        gremiumId=None,
+        teamId=None,
         amount=Decimal("10.00"),
         currency="EUR",
         data={"title": "X"},
@@ -609,7 +609,7 @@ def test_an_applicant_cannot_archive(app: FastAPI, client: TestClient) -> None:
     """Refuse the archive to an applicant.
 
     The applicant token authenticates for one application, and archiving is a decision about
-    the working list of the committee.
+    the working list of the team.
     """
     app_id = uuid4()
     _as_applicant(app, app_id)
@@ -709,13 +709,13 @@ def test_list_applications_filters_passed(
     With application.read there is no owner filter, and the search covers the PII values.
     """
     _as_principal(app, "application.read")
-    state, gremium = uuid4(), uuid4()
-    r = client.get(f"/api/applications?state={state}&gremium={gremium}&q=foo&limit=10")
+    state, team = uuid4(), uuid4()
+    r = client.get(f"/api/applications?state={state}&team={team}&q=foo&limit=10")
     assert r.status_code == 200
     body = r.json()
     assert body["total"] == 1
     assert fake_service.list_kwargs["state_ids"] == [state]
-    assert fake_service.list_kwargs["gremium_id"] == gremium
+    assert fake_service.list_kwargs["team_id"] == team
     assert fake_service.list_kwargs["q"] == "foo"
     assert fake_service.list_kwargs["limit"] == 10
     assert fake_service.list_kwargs["owner_sub"] is None
@@ -727,7 +727,7 @@ def test_list_applications_without_read_scopes_to_own(
 ) -> None:
     """Scope the list to the own applications without application.read and without admin.
 
-    The search skips the isPII values of the committee-scope applications.
+    The search skips the isPII values of the team-scope applications.
     """
     _as_principal(app)
     r = client.get("/api/applications")
@@ -799,13 +799,13 @@ def test_applications_export_xlsx(
 ) -> None:
     """Export and audit in one transaction."""
     _as_principal(app, "application.export")
-    gremium = uuid4()
-    r = client.get(f"/api/applications/export.xlsx?gremium={gremium}&q=foo")
+    team = uuid4()
+    r = client.get(f"/api/applications/export.xlsx?team={team}&q=foo")
     assert r.status_code == 200
     assert r.headers["content-type"].startswith(_XLSX)
     assert "applications.xlsx" in r.headers["content-disposition"]
     assert r.content[:2] == b"PK"
-    assert fake_service.list_kwargs["gremium_id"] == gremium
+    assert fake_service.list_kwargs["team_id"] == team
     assert fake_service.list_kwargs["q"] == "foo"
     assert fake_service.name_maps_called is True
     (entry,) = fake_service.session.entries

@@ -12,7 +12,7 @@ move locks the board and then updates the card, and the other order deadlocks.
 minute. From 07:00 Europe/Berlin on, it reminds the assignees of every open card
 (not archived, not in a done column) that is due tomorrow (Europe/Berlin) with the
 mail ``todo_due``. An assignee who is no longer a member of the board (an ended
-gremium membership, a lost team permission) gets no reminder, because the mail
+team membership, a lost team permission) gets no reminder, because the mail
 carries the card title and the board name that the person can no longer read; the
 row in ``todo_assignee`` stays. ``todo_card.due_reminded_on`` keeps the due date of the last
 reminder, so a card gets one reminder per due date, also after the arq job id of

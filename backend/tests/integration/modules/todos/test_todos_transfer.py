@@ -1,6 +1,6 @@
 """Integration: a card moves to another board (real Postgres).
 
-Covers the transfer from one gremium board to another and back, the labels kept by
+Covers the transfer from one team board to another and back, the labels kept by
 name and dropped without a match, the assignees dropped without membership, the entry
 into the done column, the ETag of both boards,
 the block of a shared card into a personal board (403 ``transfer_to_personal``), the
@@ -26,9 +26,9 @@ from app.shared.errors import ConflictError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import (
     Api,
-    add_gremium,
     add_member,
     add_person,
+    add_team,
     add_team_board,
     resolve,
 )
@@ -52,16 +52,16 @@ def _transfer(client: TestClient, card_id: str, board_id: str, **kw: Any) -> Any
     return client.post(f"/api/todos/cards/{card_id}/transfer", json={"boardId": board_id, **kw})
 
 
-async def test_a_card_moves_to_another_gremium_board_and_back(
+async def test_a_card_moves_to_another_team_board_and_back(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Move a card to another gremium board and back.
+    """Move a card to another team board and back.
 
     Both boards change: the card leaves the one and is on the other. Back in the first
     column of the first board, the card is open again and keeps the label by name.
     """
-    gid, gboard = await add_gremium(maker, "StuPa")
-    aid, aboard = await add_gremium(maker, "AStA")
+    gid, gboard = await add_team(maker, "StuPa")
+    aid, aboard = await add_team(maker, "AStA")
     me, me_id = await add_person(maker, "Mia")
     _other, other_id = await add_person(maker, "Otto")
     await add_member(maker, gid, me_id, "todo.write", "todo.configure", "team.manage")
@@ -172,7 +172,7 @@ async def test_a_shared_card_never_moves_into_a_personal_board(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """Never move a shared card into a personal board; shared to shared stays allowed."""
-    gid, gboard = await add_gremium(maker)
+    gid, gboard = await add_team(maker)
     me, me_id = await add_person(maker, "Mia")
     team = await add_team_board(maker, me_id)
     await add_member(maker, gid, me_id, "todo.write")
@@ -193,7 +193,7 @@ async def test_a_card_of_my_personal_board_stays_mine(
 
     When I am not a member of the target, the card moves without an assignee.
     """
-    gid, gboard = await add_gremium(maker)
+    gid, gboard = await add_team(maker)
     me, me_id = await add_person(maker, "Mia")
     await add_member(maker, gid, me_id, "todo.write")
     admin, _admin_id = await add_person(maker, "Admin")
@@ -221,7 +221,7 @@ async def test_the_transfer_errors(api: Api, maker: async_sessionmaker[AsyncSess
 
     Someone without the board cannot move a card onto it.
     """
-    gid, gboard = await add_gremium(maker)
+    gid, gboard = await add_team(maker)
     me, me_id = await add_person(maker, "Mia")
     other, _ = await add_person(maker, "Otto")
     await add_member(maker, gid, me_id, "todo.write")
@@ -254,7 +254,7 @@ async def test_a_parallel_transfer_wins(maker: async_sessionmaker[AsyncSession])
     me, me_id = await add_person(maker, "Ada")
     board, _columns = await _personal(maker, me_id)
     team = await add_team_board(maker, me_id)
-    _gid, gboard = await add_gremium(maker)
+    _gid, gboard = await add_team(maker)
     principal = await resolve(maker, Principal(sub=me.sub))
     async with maker() as session:
         payload = CardCreate.model_validate({"boardId": str(board.id), "title": "A"})

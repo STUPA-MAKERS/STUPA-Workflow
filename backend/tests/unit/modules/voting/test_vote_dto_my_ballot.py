@@ -21,11 +21,11 @@ OPENED = datetime(2026, 10, 1, 10, 0, tzinfo=UTC)
 CLOSED = datetime(2026, 10, 1, 10, 5, tzinfo=UTC)
 
 
-def _row(*, meeting_id, gremium):
+def _row(*, meeting_id, team):
     return SimpleNamespace(
         id=uuid4(),
         meeting_id=meeting_id,
-        eligible_group=str(gremium),
+        eligible_group=str(team),
     )
 
 
@@ -68,14 +68,14 @@ async def test_ballots_of_reads_own_marker_and_represented() -> None:
     two votes; "boss" cast in one of them and in a third. The represented ballot counts
     from the voted marker of "boss".
     """
-    meeting, gremium = uuid4(), uuid4()
-    mine = _row(meeting_id=meeting, gremium=gremium)
-    both = _row(meeting_id=meeting, gremium=gremium)
-    proxied = _row(meeting_id=meeting, gremium=gremium)
-    untouched = _row(meeting_id=None, gremium=gremium)
+    meeting, team = uuid4(), uuid4()
+    mine = _row(meeting_id=meeting, team=team)
+    both = _row(meeting_id=meeting, team=team)
+    proxied = _row(meeting_id=meeting, team=team)
+    untouched = _row(meeting_id=None, team=team)
     sess = _QueueSession(
         executes=[
-            res((meeting, gremium, "boss")),
+            res((meeting, team, "boss")),
             res((mine.id, "me"), (both.id, "me"), (both.id, "boss"), (proxied.id, "boss")),
         ]
     )
@@ -94,13 +94,13 @@ async def test_ballots_of_reads_own_marker_and_represented() -> None:
 async def test_ballots_of_needs_every_delegator_and_the_election_switch() -> None:
     """Two delegators: the vote is represented when both have a ballot.
 
-    An election counts the delegators only for a Gremium with
+    An election counts the delegators only for a Team with
     ``delegation_in_elections`` (spec 000910).
     """
-    meeting, gremium = uuid4(), uuid4()
-    half = _row(meeting_id=meeting, gremium=gremium)
-    full = _row(meeting_id=meeting, gremium=gremium)
-    election = _row(meeting_id=meeting, gremium=gremium)
+    meeting, team = uuid4(), uuid4()
+    half = _row(meeting_id=meeting, team=team)
+    full = _row(meeting_id=meeting, team=team)
+    election = _row(meeting_id=meeting, team=team)
     election.kind = "election"
     markers = res(
         (half.id, "boss"),
@@ -109,12 +109,12 @@ async def test_ballots_of_needs_every_delegator_and_the_election_switch() -> Non
         (election.id, "boss"),
         (election.id, "chief"),
     )
-    rows = res((meeting, gremium, "boss"), (meeting, gremium, "chief"))
+    rows = res((meeting, team, "boss"), (meeting, team, "chief"))
     votes = [half, full, election]
     off = MeetingService(_QueueSession(executes=[rows, markers]))  # type: ignore[arg-type]
     _, represented = await off._ballots_of("me", votes)  # type: ignore[arg-type]
     assert represented == {full.id}
-    session = _QueueSession(executes=[rows, markers], scalars_q=[[gremium]])
+    session = _QueueSession(executes=[rows, markers], scalars_q=[[team]])
     on = MeetingService(session)  # type: ignore[arg-type]
     _, represented = await on._ballots_of("me", votes)  # type: ignore[arg-type]
     assert represented == {full.id, election.id}

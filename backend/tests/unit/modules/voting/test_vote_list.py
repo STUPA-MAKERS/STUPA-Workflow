@@ -2,7 +2,7 @@
 
 A result-queue fake drives every branch of ``app.modules.voting.listing``: the read
 scope (meeting scope, ``application.read``, voter and manager keys), the search, the
-gremium filter, the page decoration and the own ballots. The integration suite runs
+team filter, the page decoration and the own ballots. The integration suite runs
 the same queries against Postgres.
 """
 
@@ -68,7 +68,7 @@ def _sql(clause: Any) -> str:
 
 @pytest.fixture
 def scope(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    """Stub the meeting read scope and the gremium manage rights."""
+    """Stub the meeting read scope and the team manage rights."""
     state: dict[str, Any] = {"visible": {GID}, "delegated": set(), "manage": {}}
 
     async def _meeting_scope(_self: MeetingRules, _p: Principal) -> tuple[Any, Any]:
@@ -78,7 +78,7 @@ def scope(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         return set(state["manage"].get(perm, set()))
 
     monkeypatch.setattr(MeetingRules, "meeting_read_scope", _meeting_scope)
-    monkeypatch.setattr(listing, "held_gremium_ids", _ids_for)
+    monkeypatch.setattr(listing, "held_team_ids", _ids_for)
     return state
 
 
@@ -92,10 +92,10 @@ async def test_scope_reader_of_applications_reads_every_standalone_vote(
     assert "eligible_group IN" not in sql
 
 
-async def test_scope_application_reader_does_not_read_gremium_polls(
+async def test_scope_application_reader_does_not_read_team_polls(
     scope: dict[str, Any],
 ) -> None:
-    """An application reader reads the standalone application votes, never a Gremium poll."""
+    """An application reader reads the standalone application votes, never a Team poll."""
     reader = Principal(sub="r", permissions={"application.read"})
     sql = _sql(await listing.read_scope(fake_session(), reader))
     assert "vote.kind NOT IN" in sql
@@ -112,7 +112,7 @@ async def test_scope_admin_reads_every_standalone_vote_and_poll(scope: dict[str,
     assert "vote.kind" not in sql
 
 
-async def test_scope_application_reader_with_a_gremium_key_reads_its_polls(
+async def test_scope_application_reader_with_a_team_key_reads_its_polls(
     scope: dict[str, Any],
 ) -> None:
     reader = Principal(sub="r", permissions={"application.read"}, groups={vote_group_key(GID)})
@@ -127,7 +127,7 @@ async def test_scope_all_meetings_for_view_all(scope: dict[str, Any]) -> None:
         fake_session(), Principal(sub="r", permissions={"application.read_all"})
     )
     sql = _sql(clause)
-    assert "meeting.gremium_id IN" not in sql
+    assert "meeting.team_id IN" not in sql
     assert "vote.meeting_id IS NOT NULL" in sql
 
 
@@ -139,7 +139,7 @@ async def test_scope_voter_and_manager_keys(scope: dict[str, Any]) -> None:
     params = clause.compile(dialect=postgresql.dialect()).params
     keys = [v for v in params.values() if isinstance(v, list) and v and isinstance(v[0], str)]
     assert sorted([str(GID), str(OTHER)]) in keys
-    assert "meeting.gremium_id IN" in _sql(clause)
+    assert "meeting.team_id IN" in _sql(clause)
 
 
 async def test_scope_without_any_key_reads_no_standalone_vote(scope: dict[str, Any]) -> None:
@@ -165,7 +165,7 @@ def test_search_clause_escapes_wildcards() -> None:
 async def test_list_orders_decorates_and_reads_own_ballots(scope: dict[str, Any]) -> None:
     """The list orders the votes, adds names and agenda numbers, and reads the own ballots.
 
-    The fake session serves the gremium names, the agenda numbers and the voted markers.
+    The fake session serves the team names, the agenda numbers and the voted markers.
     """
     meeting_id, item_id = uuid4(), uuid4()
     live = _vote(meeting_id=meeting_id, agenda_item_id=item_id)
@@ -188,7 +188,7 @@ async def test_list_orders_decorates_and_reads_own_ballots(scope: dict[str, Any]
         principal,
         statuses=["open", "open", "closed", "cancelled"],
         q="Sitzung",
-        gremium_id=GID,
+        team_id=GID,
         limit=10,
         offset=0,
     )
@@ -196,19 +196,19 @@ async def test_list_orders_decorates_and_reads_own_ballots(scope: dict[str, Any]
     first, second, third = page.items
     assert first.meeting_title == "34. Sitzung"
     assert first.agenda_position == 3
-    assert first.gremium_name == "Studierendenparlament"
+    assert first.team_name == "Studierendenparlament"
     assert first.my_ballot == MyBallot(cast=True)
     assert first.can_cast is True
     assert second.secret is True
     assert second.my_ballot == MyBallot(cast=True, choice=None)
     assert second.agenda_position is None
-    assert third.gremium_id is None
-    assert third.gremium_name is None
+    assert third.team_id is None
+    assert third.team_name is None
     assert third.my_ballot == MyBallot(cast=False)
     assert third.can_cast is False
     row_sql = _sql(db.statements[0])
     assert "ORDER BY CASE" in row_sql
-    assert "coalesce(CAST(meeting.gremium_id AS TEXT), vote.eligible_group)" in row_sql
+    assert "coalesce(CAST(meeting.team_id AS TEXT), vote.eligible_group)" in row_sql
 
 
 async def test_list_empty_page_skips_decoration(scope: dict[str, Any]) -> None:
@@ -226,8 +226,8 @@ async def test_list_empty_page_skips_decoration(scope: dict[str, Any]) -> None:
     assert "vote.status IN ('open', 'closed', 'cancelled')" in sql
 
 
-async def test_list_without_gremium_or_agenda_skips_those_queries(scope: dict[str, Any]) -> None:
-    """Votes without gremium or agenda item read the rows, then only the voted markers."""
+async def test_list_without_team_or_agenda_skips_those_queries(scope: dict[str, Any]) -> None:
+    """Votes without team or agenda item read the rows, then only the voted markers."""
     legacy = _vote(eligible_group="free-key")
     db = fake_session(result((legacy, None, None)), result())
     db.scalar_results = [1]
@@ -239,7 +239,7 @@ async def test_list_without_gremium_or_agenda_skips_those_queries(scope: dict[st
 async def test_list_votes_without_agenda_skip_the_agenda_query(
     scope: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Votes without an agenda item read the rows, the gremium names and the markers."""
+    """Votes without an agenda item read the rows, the team names and the markers."""
 
     async def _manages(self: VotingService, vote: Any, principal: Principal) -> bool:
         return True
@@ -250,7 +250,7 @@ async def test_list_votes_without_agenda_skip_the_agenda_query(
     db.scalar_results = [1]
     page = await listing.list_votes(db, Principal(sub="x"), limit=5, offset=0)
     assert page.items[0].my_ballot == MyBallot(cast=False)
-    assert page.items[0].gremium_name == "StuPa"
+    assert page.items[0].team_name == "StuPa"
     assert page.items[0].can_manage is True
     assert len(db.statements) == 3
 
@@ -267,7 +267,7 @@ async def test_service_delegates_to_listing(monkeypatch: pytest.MonkeyPatch) -> 
     assert out.total == 0
     assert seen == {
         "statuses": None,
-        "gremium_id": None,
+        "team_id": None,
         "q": "x",
         "kind": None,
         "cancelled_reason": None,
@@ -290,7 +290,7 @@ async def test_meeting_read_scope_all_and_scoped() -> None:
     async def _delegated(_sub: str) -> set[UUID]:
         return {mid}
 
-    svc._visible_gremium_ids = _visible  # type: ignore[method-assign]
+    svc._visible_team_ids = _visible  # type: ignore[method-assign]
     svc._delegated_meeting_ids = _delegated  # type: ignore[method-assign]
     assert await svc.meeting_read_scope(Principal(sub="m")) == ({GID}, {mid})
 
@@ -327,7 +327,7 @@ def test_router_list_passes_filters() -> None:
         params=[
             ("status", "open"),
             ("status", "draft"),
-            ("gremiumId", str(GID)),
+            ("teamId", str(GID)),
             ("q", "x"),
             ("kind", "poll"),
             ("cancelledReason", "objection"),
@@ -348,7 +348,7 @@ def test_router_list_passes_filters() -> None:
     assert svc.kw == {
         "sub": "p",
         "statuses": ["open", "draft"],
-        "gremium_id": GID,
+        "team_id": GID,
         "q": "x",
         "kind": "poll",
         "cancelled_reason": "objection",

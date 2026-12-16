@@ -1,6 +1,6 @@
 """The protocol embeds only the votes of its own meeting.
 
-A vote of another meeting, maybe of another gremium, or a vote without a meeting
+A vote of another meeting, maybe of another team, or a vote without a meeting
 gives 422 `vote_not_in_meeting`. Nothing is embedded then. A vote of the meeting
 embeds as before.
 """
@@ -34,7 +34,7 @@ async def test_embed_refuses_a_vote_of_another_meeting(
         loose = Vote(
             application_id=None,
             meeting_id=None,
-            eligible_group=str(own.gremium_id),
+            eligible_group=str(own.team_id),
             config=CONFIG,
             status="closed",
             result="passed",

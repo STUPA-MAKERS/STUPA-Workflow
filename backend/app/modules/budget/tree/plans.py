@@ -160,19 +160,17 @@ class PlanOps(NodeOps, AllocationOps):
     async def _budget_step_records(self, top_id: UUID) -> list[dict[str, Any]]:
         """Return the steps of a top-level node as the record a version keeps."""
         return plan_rules.step_snapshot(
-            [(step.name, step.gremium_id) for step in await self._budget_steps(top_id)]
+            [(step.name, step.team_id) for step in await self._budget_steps(top_id)]
         )
 
     async def _steps_out(
         self, records: list[list[dict[str, Any]]]
     ) -> list[tuple[PlanStepOut, ...]]:
-        """Turn step records into DTOs with the name of each Gremium.
+        """Turn step records into DTOs with the name of each Team.
 
         One query resolves the names of all lists, so the page never shows an id.
         """
-        ids = {
-            UUID(step["gremiumId"]) for steps in records for step in steps if step.get("gremiumId")
-        }
+        ids = {UUID(step["teamId"]) for steps in records for step in steps if step.get("teamId")}
         rows = (
             await self.session.execute(
                 select(Team.id, Team.name)
@@ -196,8 +194,8 @@ class PlanOps(NodeOps, AllocationOps):
             tuple(
                 PlanStepOut(
                     name=step["name"],
-                    gremiumId=step.get("gremiumId"),
-                    gremiumName=names.get(step.get("gremiumId") or ""),
+                    teamId=step.get("teamId"),
+                    teamName=names.get(step.get("teamId") or ""),
                     passedAt=step.get("passedAt"),
                     requestedAt=step.get("requestedAt"),
                     byHand=bool(step.get("byHand")),
@@ -374,14 +372,14 @@ class PlanOps(NodeOps, AllocationOps):
         a draft and each later version.
 
         Raises:
-            ValidationProblem: `plan_top_level_only` (422), `plan_step_gremium_invalid`
-                (422) for a Gremium that does not exist.
+            ValidationProblem: `plan_top_level_only` (422), `plan_step_team_invalid`
+                (422) for a Team that does not exist.
             ConflictError: `plan_not_enabled` (409) when the plan switch is off.
         """
         await self._lock_tree(budget_id)
         top = await self._plan_top(budget_id, "The plan steps belong")
         self._require_enabled(top)
-        wanted = {step.gremium_id for step in payload.steps if step.gremium_id is not None}
+        wanted = {step.team_id for step in payload.steps if step.team_id is not None}
         known = await self.session.scalars(
             select(Team.id)
             .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
@@ -391,12 +389,12 @@ class PlanOps(NodeOps, AllocationOps):
         found = set(known.all())
         if wanted - found:
             raise ValidationProblem(
-                "A step names a Gremium that does not exist.",
-                code="plan_step_gremium_invalid",
-                errors=[{"field": "steps", "msg": "gremiumId is not the id of a Gremium"}],
+                "A step names a Team that does not exist.",
+                code="plan_step_team_invalid",
+                errors=[{"field": "steps", "msg": "teamId is not the id of a Team"}],
             )
         before = [
-            {"name": step.name, "gremiumId": str(step.gremium_id) if step.gremium_id else None}
+            {"name": step.name, "teamId": str(step.team_id) if step.team_id else None}
             for step in await self._budget_steps(top.id)
         ]
         await self.session.execute(delete(BudgetPlanStep).where(BudgetPlanStep.budget_id == top.id))
@@ -407,7 +405,7 @@ class PlanOps(NodeOps, AllocationOps):
                     budget_id=top.id,
                     position=position,
                     name=step.name,
-                    gremium_id=step.gremium_id,
+                    team_id=step.team_id,
                 )
                 for position, step in enumerate(payload.steps)
             ]
@@ -422,7 +420,7 @@ class PlanOps(NodeOps, AllocationOps):
                 "after": [
                     {
                         "name": step.name,
-                        "gremiumId": str(step.gremium_id) if step.gremium_id else None,
+                        "teamId": str(step.team_id) if step.team_id else None,
                     }
                     for step in payload.steps
                 ],
@@ -1665,7 +1663,7 @@ class PlanOps(NodeOps, AllocationOps):
                 "versionId": str(version.id),
                 "number": version.number,
                 "step": steps[index]["name"],
-                "gremiumId": steps[index]["gremiumId"],
+                "teamId": steps[index]["teamId"],
                 "voteId": str(by_vote) if by_vote else None,
             },
         )
@@ -1686,11 +1684,11 @@ class PlanOps(NodeOps, AllocationOps):
         )
 
     async def request_step(self, version_id: UUID) -> PlanOut:
-        """Ask the Gremium of the next step for its decision.
+        """Ask the Team of the next step for its decision.
 
         The request creates no vote: the step then waits for a meeting of its Team,
         which takes the plan as an agenda item and votes on it. A draft version leaves
-        the draft with this call (`_open_step`), because the Gremium must decide on a
+        the draft with this call (`_open_step`), because the Team must decide on a
         plan that does not change.
 
         Raises:
@@ -1699,25 +1697,25 @@ class PlanOps(NodeOps, AllocationOps):
                 `plan_no_step_left` (409), `plan_step_waits` (409) when the decision
                 of the step was asked for before.
             ValidationProblem: `plan_not_balanced` or `plan_amount_too_large` (422) for
-                a draft, `plan_step_no_gremium` (422) for a step without a Gremium.
+                a draft, `plan_step_no_team` (422) for a step without a Team.
         """
         version, plan, fy, top = await self._version_context(version_id)
         steps, index = await self._open_step(version, top)
         step = steps[index]
-        if not step["gremiumId"]:
+        if not step["teamId"]:
             raise ValidationProblem(
-                "The step names no Gremium.",
-                code="plan_step_no_gremium",
-                errors=[{"field": "step", "msg": "no gremium"}],
+                "The step names no Team.",
+                code="plan_step_no_team",
+                errors=[{"field": "step", "msg": "no team"}],
             )
-        if await meeting_team(self.session, UUID(step["gremiumId"])) is None:
+        if await meeting_team(self.session, UUID(step["teamId"])) is None:
             raise ValidationProblem(
-                "The Gremium of the step does not exist.",
-                code="plan_step_no_gremium",
-                errors=[{"field": "step", "msg": "the gremium is gone"}],
+                "The Team of the step does not exist.",
+                code="plan_step_no_team",
+                errors=[{"field": "step", "msg": "the team is gone"}],
             )
         if step.get("requestedAt"):
-            raise ConflictError("The step waits for its Gremium already.", code="plan_step_waits")
+            raise ConflictError("The step waits for its Team already.", code="plan_step_waits")
         self._keep_steps(
             version, plan_rules.with_step_requested(steps, index, datetime.now(UTC).isoformat())
         )
@@ -1732,7 +1730,7 @@ class PlanOps(NodeOps, AllocationOps):
                 "versionId": str(version.id),
                 "number": version.number,
                 "step": step["name"],
-                "gremiumId": step["gremiumId"],
+                "teamId": step["teamId"],
             },
         )
         return await self._plan_out(plan, top.id)
@@ -1753,7 +1751,7 @@ class PlanOps(NodeOps, AllocationOps):
             title=plan_rules.step_title(top.name, year, version.number, step),
         )
 
-    async def waiting_plans(self, gremium_id: UUID) -> list[WaitingPlanOut]:
+    async def waiting_plans(self, team_id: UUID) -> list[WaitingPlanOut]:
         """List the versions that wait for the decision of a Team, by budget and year.
 
         A version of a closed fiscal year takes no step, so it does not wait.
@@ -1774,12 +1772,11 @@ class PlanOps(NodeOps, AllocationOps):
         return [
             self._waiting_out(version, fy, top)
             for version, fy, top in rows
-            if plan_rules.waiting_gremium(version.state, list(version.steps or []))
-            == str(gremium_id)
+            if plan_rules.waiting_team(version.state, list(version.steps or [])) == str(team_id)
         ]
 
-    async def waiting_plan(self, version_id: UUID, gremium_id: UUID) -> WaitingPlanOut:
-        """Return a version that waits for the decision of this Gremium.
+    async def waiting_plan(self, version_id: UUID, team_id: UUID) -> WaitingPlanOut:
+        """Return a version that waits for the decision of this Team.
 
         An agenda takes a plan with this call, and a meeting prepares its vote with it.
 
@@ -1789,19 +1786,19 @@ class PlanOps(NodeOps, AllocationOps):
                 wait for this Team, `fiscal_year_closed` (409).
         """
         version, _plan, fy, top = await self._version_context(version_id)
-        self._require_waiting(version, gremium_id)
+        self._require_waiting(version, team_id)
         return self._waiting_out(version, fy, top)
 
     @staticmethod
-    def _require_waiting(version: BudgetPlanVersion, gremium_id: UUID) -> None:
-        if plan_rules.waiting_gremium(version.state, list(version.steps or [])) != str(gremium_id):
+    def _require_waiting(version: BudgetPlanVersion, team_id: UUID) -> None:
+        if plan_rules.waiting_team(version.state, list(version.steps or [])) != str(team_id):
             raise ConflictError(
-                "The plan does not wait for the decision of this Gremium.",
+                "The plan does not wait for the decision of this Team.",
                 code="plan_step_not_waiting",
             )
 
-    async def take_step_vote(self, version_id: UUID, vote_id: UUID, gremium_id: UUID) -> None:
-        """Bind the vote that opens to the step that waits for its Gremium.
+    async def take_step_vote(self, version_id: UUID, vote_id: UUID, team_id: UUID) -> None:
+        """Bind the vote that opens to the step that waits for its Team.
 
         The open of a meeting vote on a plan calls this in its own transaction, after
         it locked the vote. The step keeps the id of the vote, so only this vote decides
@@ -1813,7 +1810,7 @@ class PlanOps(NodeOps, AllocationOps):
                 `plan_step_vote_runs` (409) when another vote of the step is open.
         """
         version, plan, fy, top = await self._version_context(version_id)
-        self._require_waiting(version, gremium_id)
+        self._require_waiting(version, team_id)
         steps = list(version.steps or [])
         index = plan_rules.next_step(steps) or 0
         if await self._vote_status(steps[index].get("voteId")) == "open":
@@ -1830,7 +1827,7 @@ class PlanOps(NodeOps, AllocationOps):
                 "versionId": str(version.id),
                 "number": version.number,
                 "step": steps[index]["name"],
-                "gremiumId": steps[index]["gremiumId"],
+                "teamId": steps[index]["teamId"],
                 "voteId": str(vote_id),
             },
         )
@@ -1916,7 +1913,7 @@ class PlanOps(NodeOps, AllocationOps):
         """Open the step again that a deleted, passed vote passed (spec 003145), no commit.
 
         The delete of the vote calls this after it locked the vote. The step then waits
-        for its Gremium again, so the Gremium can vote again. A draft version took the
+        for its Team again, so the Team can vote again. A draft version took the
         steps back already, so the call changes nothing there and says False.
 
         Raises:
@@ -1950,7 +1947,7 @@ class PlanOps(NodeOps, AllocationOps):
                 "versionId": str(version.id),
                 "number": version.number,
                 "step": steps[index]["name"],
-                "gremiumId": steps[index]["gremiumId"],
+                "teamId": steps[index]["teamId"],
                 "voteId": str(vote_id),
                 "reopened": True,
             },
@@ -2269,7 +2266,7 @@ class PlanOps(NodeOps, AllocationOps):
         node = Budget(
             id=uuid.uuid4(),
             parent_id=parent.id,
-            gremium_id=parent.gremium_id,
+            team_id=parent.team_id,
             key=payload.key,
             path_key=tree_rules.path_key_of(tree_path),
             tree_path=tree_path,
@@ -2286,8 +2283,8 @@ class PlanOps(NodeOps, AllocationOps):
             target_id=str(node.id),
             data={
                 "pathKey": node.path_key,
-                "gremiumId": str(parent.gremium_id) if parent.gremium_id else None,
-                "decisionGremiumId": None,
+                "teamId": str(parent.team_id) if parent.team_id else None,
+                "decisionTeamId": None,
             },
         )
         await self.session.flush()

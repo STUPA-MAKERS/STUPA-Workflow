@@ -27,11 +27,11 @@ except Exception:
 
 # Ask for the full curated set by default. The server caps the grant at the rights of the
 # user and never grants vote.cast, because only a human may cast a ballot. The scope also
-# caps the gremium rights: `meetings:write` lets session.manage, protocol.write and
+# caps the team rights: `meetings:write` lets session.manage, protocol.write and
 # protocol.finalize through, `votes:write` lets vote.manage through, `todos:write` lets
 # todo.write and todo.configure through, `read` lets todo.read through,
-# `committees:write` lets info.write and members.notify through (the Info tab of a
-# Gremium and the message to its members). The set mirrors the platform's
+# `teams:write` lets info.write and members.notify through (the Info tab of a
+# Team and the message to its members). The set mirrors the platform's
 # `oauth.DEFAULT_SCOPE`. Narrow it with ANTRAGSPLATTFORM_SCOPE.
 # The opt-in scope `paperless:use` (the links with Paperless documents) is in the default
 # too: the consent page shows it only to a holder of paperless.use and starts it
@@ -40,7 +40,7 @@ except Exception:
 # the person) is in the default as well, and starts unticked for each person.
 DEFAULT_SCOPE = (
     "read applications:write votes:write budget:write meetings:write "
-    "todos:write committees:write paperless:use nextcloud:use forms:write flows:write "
+    "todos:write teams:write paperless:use nextcloud:use forms:write flows:write "
     "admin:write"
 )
 

@@ -21,7 +21,7 @@ TZ = "Europe/Berlin"
 def _meeting(**kw: Any) -> Any:
     base: dict[str, Any] = {
         "id": uuid4(),
-        "gremium_id": uuid4(),
+        "team_id": uuid4(),
         "status": "closed",
         "date": date(2026, 7, 15),
         "start_time": time(18, 10),

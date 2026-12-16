@@ -53,7 +53,7 @@ async def _present_voters(
             select(
                 MeetingAttendance.meeting_id,
                 MeetingAttendance.principal_id,
-                Meeting.gremium_id,
+                Meeting.team_id,
             )
             .join(Meeting, Meeting.id == MeetingAttendance.meeting_id)
             .where(

@@ -65,7 +65,7 @@ async def test_create_template_duplicate_conflict() -> None:
 async def test_list_templates() -> None:
     """Merge the full builtin catalog with the rows outside the catalog.
 
-    A builtin default has no database id and the source 'builtin'; the committee notify
+    A builtin default has no database id and the source 'builtin'; the team notify
     default is editable too. An override outside the catalog goes to the end with the source
     'override'.
     """
@@ -244,7 +244,7 @@ async def test_notify_without_template_key_splits_applicant_and_team() -> None:
     """Without a templateKey the send splits by recipient kind.
 
     The applicant gets `status_update`. Every other recipient kind gets the
-    Gremium-facing `status_update_team` wording.
+    Team-facing `status_update_team` wording.
 
     Each send reads the preference filter, then the template (builtin). The applicant spec
     resolves apart from the rest, and the template key is part of the idempotency parts, so
@@ -259,7 +259,7 @@ async def test_notify_without_template_key_splits_applicant_and_team() -> None:
         {
             "type": "notify",
             "recipients": [
-                {"kind": "gremium", "ref": "g1"},
+                {"kind": "team", "ref": "g1"},
                 {"kind": "applicant"},
                 {"kind": "email", "ref": "b@x.de"},
             ],
@@ -276,7 +276,7 @@ async def test_notify_without_template_key_splits_applicant_and_team() -> None:
     assert applicant_msg.idempotency_key != team_msg.idempotency_key
     assert resolver.calls[0][0] == [{"kind": "applicant"}]
     assert resolver.calls[1][0] == [
-        {"kind": "gremium", "ref": "g1"},
+        {"kind": "team", "ref": "g1"},
         {"kind": "email", "ref": "b@x.de"},
     ]
 
@@ -365,7 +365,7 @@ async def test_notify_split_sends_filter_preferences_as_status_update(
 ) -> None:
     """The applicant send filters on `status_update`, the team send on `status_update_team`.
 
-    The team kind is off by default, so a status change mails no Gremium member who did
+    The team kind is off by default, so a status change mails no Team member who did
     not switch it on.
     """
     import app.modules.notifications.service as svc_mod
@@ -387,7 +387,7 @@ async def test_notify_split_sends_filter_preferences_as_status_update(
             "type": "notify",
             "recipients": [
                 {"kind": "applicant"},
-                {"kind": "gremium", "ref": "g1"},
+                {"kind": "team", "ref": "g1"},
             ],
         },
     )
@@ -471,8 +471,8 @@ async def test_resolve_application_lang_takes_the_application_language() -> None
     assert lang == "en"
 
 
-async def test_resolve_application_lang_takes_the_gremium_default() -> None:
-    """Take the gremium default when the application holds no language."""
+async def test_resolve_application_lang_takes_the_team_default() -> None:
+    """Take the team default when the application holds no language."""
     session = FakeSession(executes=[[(None, uuid.uuid4())]], scalar=["en"])
     lang = await resolve_application_lang(
         session,  # type: ignore[arg-type]
@@ -483,7 +483,7 @@ async def test_resolve_application_lang_takes_the_gremium_default() -> None:
 
 
 async def test_resolve_application_lang_falls_back_to_the_settings_default() -> None:
-    """Take the settings default when neither the application nor its gremium holds one."""
+    """Take the settings default when neither the application nor its team holds one."""
     session = FakeSession(executes=[[(None, uuid.uuid4())]], scalar=[None])
     lang = await resolve_application_lang(
         session,  # type: ignore[arg-type]
@@ -493,7 +493,7 @@ async def test_resolve_application_lang_falls_back_to_the_settings_default() -> 
     assert lang == SETTINGS.mail_default_lang
 
 
-async def test_resolve_application_lang_without_gremium() -> None:
+async def test_resolve_application_lang_without_team() -> None:
     session = FakeSession(executes=[[(None, None)]])
     lang = await resolve_application_lang(
         session,  # type: ignore[arg-type]

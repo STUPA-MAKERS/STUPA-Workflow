@@ -1,4 +1,4 @@
-"""The public decisions of the gremien that publish their protocols (spec 000926).
+"""The public decisions of the teams that publish their protocols (spec 000926).
 
 A decision of a meeting is public only as a part of a public protocol. The list reads
 the stored public version (`protocol.public_content`) of each visible protocol, so it
@@ -9,7 +9,7 @@ gives its question and its date only, so the elected persons stay out. A TOP wit
 than one vote on the same question gives only the last one (spec 000945).
 
 A circular vote stands in no protocol. The list reads each closed circular vote of a
-Gremium with `protocols_public` from its row, from the close of the vote on
+Team with `protocols_public` from its row, from the close of the vote on
 (spec 000949). Its result and its sums are read only for a vote of the
 returned page. A vote that an objection cancelled is not closed, so it
 stays out.
@@ -31,9 +31,9 @@ from app.modules.protocol.public import (
     CircularRow,
     PublicDecision,
     PublicFilter,
-    PublicGremiumRef,
     PublicProtocolService,
     PublicSnapshot,
+    PublicTeamRef,
     VoteResult,
     meeting_day,
     semester_of,
@@ -51,7 +51,7 @@ class PublicDecisionOut(FrozenCamelModel, frozen=True):
     """
 
     protocol_id: UUID | None = Field(default=None, alias="protocolId")
-    gremium: PublicGremiumRef
+    team: PublicTeamRef
     date: _date
     semester: str
     kind: Literal["motion", "election", "circular"] = "motion"
@@ -71,13 +71,13 @@ class PublicDecisionPage(FrozenCamelModel, frozen=True):
 
 
 def _decision_out(
-    decision: PublicDecision, protocol: Protocol, meeting: Meeting, gremium: Team
+    decision: PublicDecision, protocol: Protocol, meeting: Meeting, team: Team
 ) -> PublicDecisionOut:
     day = meeting_day(meeting)
     election = decision.kind == "election"
     return PublicDecisionOut(
         protocolId=protocol.id,
-        gremium=PublicGremiumRef(id=gremium.id, name=gremium.name or "", slug=gremium.slug or ""),
+        team=PublicTeamRef(id=team.id, name=team.name or ""),
         date=day,
         semester=semester_of(day),
         kind=decision.kind,
@@ -112,7 +112,7 @@ def last_results(decisions: Sequence[PublicDecision]) -> list[PublicDecision]:
 
 
 def decisions_of(
-    protocol: Protocol, meeting: Meeting, gremium: Team, *, q: str | None = None
+    protocol: Protocol, meeting: Meeting, team: Team, *, q: str | None = None
 ) -> list[PublicDecisionOut]:
     """Return the public decisions of one visible protocol, in the agenda order.
 
@@ -128,7 +128,7 @@ def decisions_of(
         for decision in last_results(top.decisions)
     ]
     return [
-        _decision_out(decision, protocol, meeting, gremium)
+        _decision_out(decision, protocol, meeting, team)
         for decision in of_tops
         if _matches(decision, needle)
     ]
@@ -155,9 +155,9 @@ def circular_out(row: CircularRow, tz: ZoneInfo) -> PublicDecisionOut | None:
     if row.closed_at is None:
         return None
     day = row.closed_at.astimezone(tz).date()
-    gremium = row.gremium
+    team = row.team
     return PublicDecisionOut(
-        gremium=PublicGremiumRef(id=gremium.id, name=gremium.name or "", slug=gremium.slug or ""),
+        team=PublicTeamRef(id=team.id, name=team.name or ""),
         date=day,
         semester=semester_of(day),
         kind="circular",
@@ -205,8 +205,8 @@ async def list_public_decisions(
     rows = await service.visible_rows(flt)
     of_meetings: list[tuple[PublicDecisionOut, UUID | None]] = [
         (out, None)
-        for protocol, meeting, gremium in rows
-        for out in decisions_of(protocol, meeting, gremium, q=flt.q)
+        for protocol, meeting, team in rows
+        for out in decisions_of(protocol, meeting, team, q=flt.q)
     ]
     circular = circular_decisions(
         await service.circular_rows(flt), flt, ZoneInfo(get_settings().local_timezone)

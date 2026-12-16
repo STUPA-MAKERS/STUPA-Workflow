@@ -41,16 +41,16 @@ from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
 #: The problem code of a second cast (REST 409 and the live-vote error frame).
 ALREADY_VOTED = "already_voted"
 
-#: 409 code and audit reason: the Gremium of a vote does not decide the current vote
-#: state of its application (`application.vote_gremium_id`).
-VOTE_GREMIUM_MISMATCH = "vote_gremium_mismatch"
+#: 409 code and audit reason: the Team of a vote does not decide the current vote
+#: state of its application (`application.vote_team_id`).
+VOTE_TEAM_MISMATCH = "vote_team_mismatch"
 
 
-def vote_gremium_mismatch_error() -> ConflictError:
-    """Build the 409 for a vote of a Gremium that does not decide the application."""
+def vote_team_mismatch_error() -> ConflictError:
+    """Build the 409 for a vote of a Team that does not decide the application."""
     return ConflictError(
-        "The Gremium of this vote does not decide the current vote of the application.",
-        code=VOTE_GREMIUM_MISMATCH,
+        "The Team of this vote does not decide the current vote of the application.",
+        code=VOTE_TEAM_MISMATCH,
     )
 
 
@@ -88,32 +88,28 @@ def secret_only(secret: bool | None, *, field: str) -> bool:
     return True
 
 
-async def holds_gremium_vote_role(
-    session: AsyncSession, gremium_id: UUID, principal: Principal
-) -> bool:
-    """Tell whether a gremium role gives ``vote.manage`` or ``session.manage`` here.
+async def holds_team_vote_role(session: AsyncSession, team_id: UUID, principal: Principal) -> bool:
+    """Tell whether a team role gives ``vote.manage`` or ``session.manage`` here.
 
-    Both go through ``policy.holds_gremium_permission``, so the OAuth scope cap
+    Both go through ``policy.holds_team_permission``, so the OAuth scope cap
     applies. The read rule of a vote without a meeting
     (``VotingService.assert_can_read``) uses this part alone, because that rule
     checks the admin role before, with a read right instead of ``vote.manage``.
     """
-    from app.modules.auth.policy import holds_gremium_permission
+    from app.modules.auth.policy import holds_team_permission
 
     for perm in ("vote.manage", "session.manage"):
-        if await holds_gremium_permission(session, principal, perm, gremium_id):
+        if await holds_team_permission(session, principal, perm, team_id):
             return True
     return False
 
 
-async def manages_votes_in_gremium(
-    session: AsyncSession, gremium_id: UUID, principal: Principal
-) -> bool:
-    """Tell whether the principal manages the votes of this gremium.
+async def manages_votes_in_team(session: AsyncSession, team_id: UUID, principal: Principal) -> bool:
+    """Tell whether the principal manages the votes of this team.
 
-    This is the single source of the gremium rule of vote management: the admin role
-    (``admin_bypass`` with ``vote.manage``) or a gremium role with ``vote.manage`` or
-    ``session.manage`` (``holds_gremium_vote_role``). The OAuth scope cap applies to
+    This is the single source of the team rule of vote management: the admin role
+    (``admin_bypass`` with ``vote.manage``) or a team role with ``vote.manage`` or
+    ``session.manage`` (``holds_team_vote_role``). The OAuth scope cap applies to
     every path, so an admin token with only the ``read`` scope cannot manage.
     ``VotingService.can_manage_group`` applies it to a vote without a meeting, and
     ``PermissionOps.can_manage_votes`` adds the session lead and the protokollant of
@@ -123,13 +119,13 @@ async def manages_votes_in_gremium(
 
     if admin_bypass(principal, "vote.manage"):
         return True
-    return await holds_gremium_vote_role(session, gremium_id, principal)
+    return await holds_team_vote_role(session, team_id, principal)
 
 
 def _refuse_open(rows: Sequence[Vote], *, owner: str) -> None:
     """Refuse a delete while one of the votes is open.
 
-    ``owner`` names the meeting or the Gremium in the conflict message.
+    ``owner`` names the meeting or the Team in the conflict message.
 
     Raises:
         ConflictError: A vote is open (``open_vote``).

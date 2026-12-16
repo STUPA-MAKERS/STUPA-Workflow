@@ -14,9 +14,9 @@ ROOT_TEAM_PERMISSIONS: frozenset[str] = frozenset(TEAM_PERMISSIONS) - ROOT_FORBI
 
 
 def patch_held(monkeypatch: Any, fake: Callable[..., Awaitable[Iterable[UUID]]]) -> None:
-    """Feed ``policy.held_gremium_ids`` from a fake of the old sub-based team lookup.
+    """Feed ``policy.held_team_ids`` from a fake of the old sub-based team lookup.
 
-    The fake takes ``(session, sub, permission)`` like ``gremium_ids_with_permission``.
+    The fake takes ``(session, sub, permission)`` like ``team_ids_with_permission``.
     The scope cap of the token still applies.
     """
     from app.modules.auth import policy
@@ -26,7 +26,7 @@ def patch_held(monkeypatch: Any, fake: Callable[..., Awaitable[Iterable[UUID]]])
             return set()
         return set(await fake(session, principal.sub, perm))
 
-    monkeypatch.setattr(policy, "held_gremium_ids", _held)
+    monkeypatch.setattr(policy, "held_team_ids", _held)
 
 
 def patch_holdings(

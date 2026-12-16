@@ -1,7 +1,7 @@
 """The PDF branding: the export logo and the footer graphic (spec 000891, 000892).
 
 The export logo is the one logo of the Antrag PDF and of the PDF of a Haushaltsplan,
-also as an Anlage of a protocol. The meeting protocol keeps the logos of its Gremium.
+also as an Anlage of a protocol. The meeting protocol keeps the logos of its Team.
 The footer graphic is the graphic at the foot of each page of every PDF that has one:
 the Antrag and the protocol.
 

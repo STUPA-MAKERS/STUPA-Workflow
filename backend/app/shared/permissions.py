@@ -19,7 +19,6 @@ from __future__ import annotations
 #: and in each team when the role belongs to the root team (spec 003538).
 TEAM_PERMISSIONS: tuple[str, ...] = (
     "team.view",
-    "team.manage",
     "team.roles",
     "info.write",
     "members.notify",
@@ -64,7 +63,6 @@ ORGANISATION_PERMISSIONS: tuple[str, ...] = (
     "document.view",
     "document.manage",
     "graph.view",
-    "team.create",
     "paperless.use",
     "pretix.use",
     "mcp.use",

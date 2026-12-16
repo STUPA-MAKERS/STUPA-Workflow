@@ -22,17 +22,17 @@ from app.modules.teams import holders
 VOTE_GROUP_PREFIX = "vote:"
 
 
-def vote_group_key(gremium_id: object) -> str:
-    """Build the namespaced group key for the voting eligibility in a Gremium.
+def vote_group_key(team_id: object) -> str:
+    """Build the namespaced group key for the voting eligibility in a Team.
 
-    The cast gate depends on a real `vote.cast` membership in the Gremium. It must never
+    The cast gate depends on a real `vote.cast` membership in the Team. It must never
     depend on a raw OIDC group claim. The prefix of the internal key, `vote:<uuid>`,
-    keeps the two apart: a claim that equals a Gremium UUID string misses the prefix,
+    keeps the two apart: a claim that equals a Team UUID string misses the prefix,
     and a claim that carries the prefix never enters the group set. `Vote.eligible_group`
     stays the bare UUID as text. The voting service derives this prefixed key from it for
     the membership check.
     """
-    return f"{VOTE_GROUP_PREFIX}{gremium_id}"
+    return f"{VOTE_GROUP_PREFIX}{team_id}"
 
 
 async def resolve_principal(db: AsyncSession, row: PrincipalRow, now: datetime) -> Principal:
@@ -44,10 +44,10 @@ async def resolve_principal(db: AsyncSession, row: PrincipalRow, now: datetime) 
     drops such a claim at the door, and a ``group_mapping`` on a reserved name stays
     without effect.
 
-    An active Gremium role with ``vote.cast`` is the only source of the voting
-    eligibility: ``vote.cast`` is no global permission, and a vote names a gremium
+    An active Team role with ``vote.cast`` is the only source of the voting
+    eligibility: ``vote.cast`` is no global permission, and a vote names a team
     UUID as its eligible group. The cast gate checks the namespaced key
-    ``vote:<gremium_id>`` from ``vote_group_key``, never the bare UUID, so a matching
+    ``vote:<team_id>`` from ``vote_group_key``, never the bare UUID, so a matching
     OIDC group claim cannot satisfy it. A user who only follows a meeting goes
     through ``MeetingService.is_member``, a separate query.
     """

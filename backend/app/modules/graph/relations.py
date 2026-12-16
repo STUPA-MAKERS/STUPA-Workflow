@@ -60,7 +60,7 @@ def builtin_reads() -> tuple[Builtin, ...]:
         ("order", "invoice", select(PurchaseOrder.id, PurchaseOrder.invoice_id)),
         ("order", "expense", select(BudgetExpense.order_id, BudgetExpense.id)),
         ("meeting", "agenda_item", select(item.meeting_id, item.id)),
-        ("meeting", "gremium", select(Meeting.id, Meeting.gremium_id)),
+        ("meeting", "team", select(Meeting.id, Meeting.team_id)),
         ("meeting", "vote", select(Vote.meeting_id, Vote.id).where(Vote.agenda_item_id.is_(None))),
         ("agenda_item", "vote", select(Vote.agenda_item_id, Vote.id)),
         ("agenda_item", "todo", select(item.id, item.todo_id)),
@@ -68,7 +68,7 @@ def builtin_reads() -> tuple[Builtin, ...]:
         ("expense", "budget", select(BudgetExpense.id, BudgetExpense.budget_id)),
         (
             "appointment",
-            "gremium",
+            "team",
             select(Invitation.appointment_id, TeamMeetingSettings.team_id).join(
                 TeamMeetingSettings, TeamMeetingSettings.team_id == Invitation.team_id
             ),
@@ -115,9 +115,7 @@ def _id_reads() -> Mapping[str, Select[Any]]:
         "protocol": select(Protocol.id),
         "vote": select(Vote.id),
         "appointment": select(Appointment.id),
-        "gremium": select(Team.id).join(
-            TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id
-        ),
+        "team": select(Team.id).join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id),
         "invoice": select(Invoice.id),
         "expense": select(BudgetExpense.id),
         "order": select(PurchaseOrder.id),
@@ -148,7 +146,7 @@ def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
     its TOPs, the start of
     a Termin, the invoice date of an invoice and of a Buchung, the order date of a
     Bestellung, the start of an Event, the due date of a card,
-    the date of a Paperless document, and else the creation. A Gremium and a cost centre
+    the date of a Paperless document, and else the creation. A Team and a cost centre
     have no date.
     """
     wanted = list(ids)
@@ -182,7 +180,7 @@ def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
             return select(Appointment.id, Appointment.starts_on, none).where(
                 Appointment.id.in_(wanted)
             )
-        case "gremium":
+        case "team":
             return (
                 select(Team.id, none, none)
                 .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)

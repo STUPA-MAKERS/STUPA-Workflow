@@ -12,7 +12,7 @@ TABLE: dict[str, set[str]] = {
     "read": {"team.view", "meeting.view", "todo.read"},
     "todos:write": {"todo.write", "todo.configure"},
     "meetings:write": {"agenda.write", "session.manage", "protocol.write", "protocol.finalize"},
-    "committees:write": {"info.write", "members.notify", "team.create", "team.manage"},
+    "teams:write": {"info.write", "members.notify"},
     "admin:write": {"admin.teams", "admin.statuses"},
 }
 #: The keys that no scope carries.

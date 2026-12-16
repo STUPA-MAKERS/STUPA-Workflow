@@ -3,7 +3,7 @@
 Each test starts without principals and boards: ``clear_privacy_tables`` truncates
 ``principal`` (and with it every board and card through CASCADE) before and after,
 and the ``engine`` fixture truncates ``todo_board``. A test writes the accounts,
-the gremien and the boards it needs with the helpers below.
+the teams and the boards it needs with the helpers below.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.deps import get_current_principal
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.teams.members import ensure_gremium_team
+from app.modules.teams.members import ensure_meeting_team
 from app.modules.todos.boards import ensure_team_board
 from app.modules.todos.models import TodoBoard
 from app.modules.todos.router import get_todo_mail_sender
@@ -107,14 +107,14 @@ async def add_person(
         return Principal(sub=sub, email=row.email, display_name=name), row.id
 
 
-async def add_gremium(
+async def add_team(
     maker: async_sessionmaker[AsyncSession], name: str = "StuPa"
 ) -> tuple[uuid.UUID, uuid.UUID]:
-    """Write a gremium with its inherent team and its board; return the gremium and board ids."""
+    """Write a team with its inherent team and its board; return the team and board ids."""
     async with maker() as session:
         row = await add_meeting_team(session, name=name, slug=f"todo-{uuid.uuid4().hex[:8]}")
         await session.flush()
-        team_id = await ensure_gremium_team(session, row.id, row.name)
+        team_id = await ensure_meeting_team(session, row.id, row.name)
         await ensure_team_board(session, team_id, name)
         await session.commit()
         board_id = (
@@ -125,21 +125,21 @@ async def add_gremium(
         return row.id, board_id
 
 
-async def team_of(maker: async_sessionmaker[AsyncSession], gremium_id: uuid.UUID) -> uuid.UUID:
-    """The id of the team of a gremium: the same id since the fold."""
+async def team_of(maker: async_sessionmaker[AsyncSession], team_id: uuid.UUID) -> uuid.UUID:
+    """The id of the team of a team: the same id since the fold."""
     async with maker() as session:
         return (
-            await session.execute(text("SELECT id FROM team WHERE id = :g"), {"g": gremium_id})
+            await session.execute(text("SELECT id FROM team WHERE id = :g"), {"g": team_id})
         ).scalar_one()
 
 
 async def add_member(
     maker: async_sessionmaker[AsyncSession],
-    gremium_id: uuid.UUID,
+    team_id: uuid.UUID,
     person_id: uuid.UUID,
     *permissions: str,
 ) -> None:
-    """Give an account a membership with a role of ``permissions`` in the gremium.
+    """Give an account a membership with a role of ``permissions`` in the team.
 
     A to-do permission brings ``team.view`` and ``todo.read`` with it, because a board
     without the read right answers 404 (spec 003587).
@@ -149,7 +149,7 @@ async def add_member(
         perms |= {"team.view", "todo.read"}
     async with maker() as session:
         await teams_db.add_member(
-            session, gremium_id, person_id, sorted(perms), key=f"r-{uuid.uuid4().hex[:8]}"
+            session, team_id, person_id, sorted(perms), key=f"r-{uuid.uuid4().hex[:8]}"
         )
         await session.commit()
 
@@ -157,7 +157,7 @@ async def add_member(
 async def add_team_board(
     maker: async_sessionmaker[AsyncSession], *managers: uuid.UUID
 ) -> uuid.UUID:
-    """Write the board "Plattform" of a team without a Gremium (spec 003282).
+    """Write the board "Plattform" of a team without a Team (spec 003282).
 
     The team has the given accounts as managers; the board has the default columns.
     """
@@ -169,7 +169,7 @@ async def add_team_board(
         team = Team(name="Plattform")
         session.add(team)
         await session.flush()
-        lead = await make_new_team_roles(session, team.id, None, "test")
+        lead = await make_new_team_roles(session, team.id)
         assert lead is not None
         for person in managers:
             await teams_db.add_membership(session, person, lead)

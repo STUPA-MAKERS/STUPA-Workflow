@@ -49,7 +49,7 @@ from tests._support.sales_fakes import (
     money,
 )
 from tests.integration.conftest import clear_privacy_tables
-from tests.integration.modules.todos.conftest import add_gremium, add_member, add_person, team_of
+from tests.integration.modules.todos.conftest import add_member, add_person, add_team, team_of
 
 pytestmark = pytest.mark.integration
 
@@ -272,8 +272,8 @@ async def _cost_centres(maker: Maker) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
 
 
 async def _person(maker: Maker, *permissions: str) -> tuple[Principal, uuid.UUID]:
-    """A member of a Gremium whose team holds the Events, with global permissions."""
-    gid, _board = await add_gremium(maker, "Kultur")
+    """A member of a Team whose team holds the Events, with global permissions."""
+    gid, _board = await add_team(maker, "Kultur")
     person, pid = await add_person(maker, "Ada")
     await add_member(maker, gid, pid)
     principal = Principal(

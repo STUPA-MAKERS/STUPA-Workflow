@@ -32,11 +32,11 @@ class PermissionOps(MeetingRuleOps, MeetingServiceBase):
     ) -> MeetingOut:
         """Build the `MeetingOut` with the permission flags of the principal."""
         name = await self._name_for(self.session, meeting.protokollant_id)
-        gremium_name = await self._gremium_name_for(meeting.gremium_id)
+        team_name = await self._team_name_for(meeting.team_id)
         agenda = (await self._agenda_summaries([meeting]))[meeting.id]
         keepers = (await keeper_summaries(self.session, [meeting.id]))[meeting.id]
         guests = (await self._guest_counts([meeting.id])).get(meeting.id, (0, 0))
-        allowed = await self.guests_vote_allowed(meeting.gremium_id)
+        allowed = await self.guests_vote_allowed(meeting.team_id)
         window = (await self._open_windows([meeting]))[meeting.id]
         seats = (await self._present_seats([meeting])).get(meeting.id, 0)
         if principal is None:
@@ -44,7 +44,7 @@ class PermissionOps(MeetingRuleOps, MeetingServiceBase):
                 meeting,
                 protocol_id,
                 protokollant_name=name,
-                gremium_name=gremium_name,
+                team_name=team_name,
                 votes=votes,
                 agenda=agenda,
                 keepers=keepers,
@@ -53,7 +53,7 @@ class PermissionOps(MeetingRuleOps, MeetingServiceBase):
                 guests_vote_allowed=allowed,
                 window=window,
             )
-        can_manage = await self.can_manage(meeting.gremium_id, principal)
+        can_manage = await self.can_manage(meeting.team_id, principal)
         final = (
             await self.session.scalar(
                 select(Protocol.status).where(Protocol.meeting_id == meeting.id)
@@ -72,7 +72,7 @@ class PermissionOps(MeetingRuleOps, MeetingServiceBase):
             can_finalize=await self.can_finalize(meeting, principal),
             is_protokollant=await self._is_protokollant(meeting, principal),
             protokollant_name=name,
-            gremium_name=gremium_name,
+            team_name=team_name,
             votes=votes,
             agenda=agenda,
             keepers=keepers,

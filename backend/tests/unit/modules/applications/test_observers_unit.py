@@ -34,7 +34,7 @@ _MANAGER = Principal(sub="x", roles=["member"], permissions={"application.manage
         (Access(_APP, _MEMBER, None, via="observer"), True, False),
         (Access(_APP, None, Applicant(email="a@example.org"), via="applicant"), False, True),
         (Access(_APP, _MEMBER, None, via="owner"), True, True),
-        (Access(_APP, _MEMBER, None, via="committee"), False, False),
+        (Access(_APP, _MEMBER, None, via="team"), False, False),
         (Access(_APP, _MANAGER, None), False, True),
         (Access(_APP, None, Applicant(email="o@example.org"), via="observer"), False, False),
     ],

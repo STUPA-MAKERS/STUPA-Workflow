@@ -172,7 +172,7 @@ class ApplicationOut(FrozenCamelModel, frozen=True):
     """One application with its current state and the view flags of the requester.
 
     Attributes:
-        vote_gremium_id: The Gremium that decides the current vote state (snapshot),
+        vote_team_id: The Team that decides the current vote state (snapshot),
             else null.
         can_edit: The requester may edit or delete: a manager, a holder of
             ``application.edit_any`` or the creator.
@@ -207,8 +207,8 @@ class ApplicationOut(FrozenCamelModel, frozen=True):
     #: The name of the Antragsart in every language (spec 003456).
     type_name: I18nMap = Field(default_factory=dict, alias="typeName")
     state: StateOut | None = None
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
-    vote_gremium_id: UUID | None = Field(default=None, alias="voteGremiumId")
+    team_id: UUID | None = Field(default=None, alias="teamId")
+    vote_team_id: UUID | None = Field(default=None, alias="voteTeamId")
     budget_id: UUID | None = Field(default=None, alias="budgetId")
     fiscal_year_id: UUID | None = Field(default=None, alias="fiscalYearId")
     amount: Decimal | None = None
@@ -245,7 +245,7 @@ class DecisionOut(FrozenCamelModel, frozen=True):
     conditions: list[str] = Field(default_factory=list)
     decided_at: datetime = Field(alias="decidedAt")
     vote_id: UUID | None = Field(default=None, alias="voteId")
-    gremium_name: str | None = Field(default=None, alias="gremiumName")
+    team_name: str | None = Field(default=None, alias="teamName")
     meeting_title: str | None = Field(default=None, alias="meetingTitle")
     agenda_position: int | None = Field(default=None, alias="agendaPosition")
 
@@ -333,7 +333,7 @@ class ApplicationPatch(FrozenCamelModel, frozen=True):
     data: dict[str, Any]
 
 
-ActorKind = Literal["principal", "applicant", "system", "gremium", "deleted"]
+ActorKind = Literal["principal", "applicant", "system", "team", "deleted"]
 
 
 class ActorOut(FrozenCamelModel, frozen=True):
@@ -350,15 +350,15 @@ class ActorOut(FrozenCamelModel, frozen=True):
     - ``system``: an automatic action. ``key`` names the source, for example
       ``deadlines`` for ``system:deadlines``. A plain ``system`` gives the key
       ``auto``.
-    - ``gremium``: the applicant view shows the Gremium for each action of a
-      member. ``displayName`` holds the Gremium name, or null when the
-      application has no Gremium.
+    - ``team``: the applicant view shows the Team for each action of a
+      member. ``displayName`` holds the Team name, or null when the
+      application has no Team.
     - ``deleted``: the stored ``sub`` names no known account, or the account was
       anonymized. No name and no id.
 
     Attributes:
         principal_id: Only for ``principal``. The applicant view never holds a member
-            id, because it shows the Gremium instead of the member.
+            id, because it shows the Team instead of the member.
     """
 
     kind: ActorKind
@@ -369,12 +369,12 @@ class ActorOut(FrozenCamelModel, frozen=True):
     def legacy(self, raw: str) -> str | None:
         """Return the old string value of the ``actor`` field for this actor.
 
-        A principal and a Gremium give the name. The applicant and the system give
+        A principal and a Team give the name. The applicant and the system give
         the stored key, for example ``applicant`` or ``system:deadlines``. A
         deleted account gives null, so that no raw ``sub`` leaves the server.
         """
         match self.kind:
-            case "principal" | "gremium":
+            case "principal" | "team":
                 return self.display_name
             case "applicant" | "system":
                 return raw
@@ -388,7 +388,7 @@ class CaptureOut(FrozenCamelModel, frozen=True):
     """How an application captured on behalf of the applicant came in.
 
     ``capturedBy`` follows the actor rules of the timeline: the applicant view shows
-    the Gremium instead of the member.
+    the Team instead of the member.
     """
 
     captured_by: ActorOut | None = Field(default=None, alias="capturedBy")
@@ -406,8 +406,8 @@ class OutsideDecisionOut(FrozenCamelModel, frozen=True):
 
     result: Literal["passed", "failed"]
     meeting_date: date = Field(alias="meetingDate")
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
-    gremium_name: str | None = Field(default=None, alias="gremiumName")
+    team_id: UUID | None = Field(default=None, alias="teamId")
+    team_name: str | None = Field(default=None, alias="teamName")
     yes: int | None = None
     no: int | None = None
     abstain: int | None = None
@@ -429,7 +429,7 @@ class AmountChangeOut(FrozenCamelModel, frozen=True):
     conditions: list[str] = Field(default_factory=list)
     reason: str | None = None
     decision_date: date | None = Field(default=None, alias="decisionDate")
-    gremium_name: str | None = Field(default=None, alias="gremiumName")
+    team_name: str | None = Field(default=None, alias="teamName")
 
 
 class OrderEventOut(FrozenCamelModel, frozen=True):
@@ -466,7 +466,7 @@ class BudgetSkipOut(FrozenCamelModel, frozen=True):
 class TimelineEventOut(FrozenCamelModel, frozen=True):
     """One status change of the timeline.
 
-    In the applicant view (magic link or creator), ``actor`` names the Gremium of the
+    In the applicant view (magic link or creator), ``actor`` names the Team of the
     application for every action that the applicant did not do.
 
     Attributes:
@@ -556,7 +556,7 @@ class ApplicationListItem(FrozenCamelModel, frozen=True):
     type_name: I18nMap = Field(default_factory=dict, alias="typeName")
     title: str | None = None
     state: StateOut | None = None
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
+    team_id: UUID | None = Field(default=None, alias="teamId")
     amount: Decimal | None = None
     approved_amount: Decimal | None = Field(default=None, alias="approvedAmount")
     currency: str | None = None

@@ -55,12 +55,12 @@ def test_default_scope_requests_the_new_scopes() -> None:
     assert "tickets:write" not in DEFAULT_SCOPE.split()
 
 
-def test_todo_boards_without_and_with_gremium(fake_api: _FakeApi) -> None:
+def test_todo_boards_without_and_with_team(fake_api: _FakeApi) -> None:
     asyncio.run(todos.todo_boards())
-    asyncio.run(todos.todo_boards(gremium_id="g1"))
+    asyncio.run(todos.todo_boards(team_id="g1"))
     assert fake_api.calls == [
         ("GET", "/todos/boards", {}),
-        ("GET", "/todos/boards", {"gremiumId": "g1"}),
+        ("GET", "/todos/boards", {"teamId": "g1"}),
     ]
 
 

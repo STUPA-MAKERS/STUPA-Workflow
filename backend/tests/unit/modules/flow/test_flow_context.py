@@ -2,7 +2,7 @@
 
 The actor-free base context and the pure actor overlay come from `build_context`.
 This suite covers every branch of the two extracted functions
-and the recomposed `build_context` semantics. The DB helpers (`committee_ids_for_sub`,
+and the recomposed `build_context` semantics. The DB helpers (`team_ids_for_sub`,
 `_field_types` and `_budget_fits`) keep their own branch coverage in
 `test_flow_context_cov`.
 
@@ -37,7 +37,7 @@ def _app(**over: Any) -> SimpleNamespace:
         "data": {},
         "created_by": None,
         "budget_id": None,
-        "vote_gremium_id": None,
+        "vote_team_id": None,
         "fiscal_year_id": None,
         "amount": Decimal("5"),
         "form_version_id": uuid4(),
@@ -55,7 +55,7 @@ def _principal(**over: object) -> Principal:
 
 @pytest.fixture(autouse=True)
 def _pure_helpers(monkeypatch: pytest.MonkeyPatch) -> None:
-    """DB-free helpers: roles and committees keyed by sub, static field types, no budget fit."""
+    """DB-free helpers: roles and teams keyed by sub, static field types, no budget fit."""
 
     async def _cs(_session: object, sub: str | None) -> frozenset[str]:
         return frozenset({f"g-{sub}"}) if sub else frozenset()
@@ -79,7 +79,7 @@ def _pure_helpers(monkeypatch: pytest.MonkeyPatch) -> None:
         )
 
     monkeypatch.setattr(flow_context.holders, "role_refs_of_sub", _refs)
-    monkeypatch.setattr(flow_context, "committee_ids_for_sub", _cs)
+    monkeypatch.setattr(flow_context, "team_ids_for_sub", _cs)
     monkeypatch.setattr(flow_context, "_field_types", _ft)
     monkeypatch.setattr(flow_context, "_budget_fits", _bf)
     monkeypatch.setattr(flow_context, "_application_type_key", _atk)
@@ -95,11 +95,11 @@ def test_with_actor_overlays_on_manual_context() -> None:
     ctx = with_actor(
         base,
         roles=frozenset({"chair"}),
-        committees=frozenset({"g-1"}),
+        teams=frozenset({"g-1"}),
         is_applicant=True,
     )
     assert ctx.roles == frozenset({"chair"})
-    assert ctx.actor_committees == frozenset({"g-1"})
+    assert ctx.actor_teams == frozenset({"g-1"})
     assert ctx.actor_is_applicant is True
     assert ctx.budget_fits is True
     assert ctx.applicant_roles == frozenset({"member"})
@@ -112,11 +112,11 @@ def test_with_actor_strips_on_automatic_context() -> None:
     ctx = with_actor(
         base,
         roles=frozenset({"chair"}),
-        committees=frozenset({"g-1"}),
+        teams=frozenset({"g-1"}),
         is_applicant=True,
     )
     assert ctx.roles == frozenset()
-    assert ctx.actor_committees == frozenset()
+    assert ctx.actor_teams == frozenset()
     assert ctx.actor_is_applicant is False
 
 
@@ -124,7 +124,7 @@ def test_with_actor_manual_not_applicant() -> None:
     ctx = with_actor(
         GuardContext(manual=True),
         roles=frozenset(),
-        committees=frozenset(),
+        teams=frozenset(),
         is_applicant=False,
     )
     assert ctx.actor_is_applicant is False
@@ -139,10 +139,10 @@ async def test_base_context_collects_actor_free_facts() -> None:
     ctx = await build_base_context(fake_session(), cast("Any", app), manual=True)
     assert ctx.manual is True
     assert ctx.roles == frozenset()
-    assert ctx.actor_committees == frozenset()
+    assert ctx.actor_teams == frozenset()
     assert ctx.actor_is_applicant is False
     assert ctx.applicant_roles == frozenset({"member"})
-    assert ctx.applicant_committees == frozenset({"g-creator"})
+    assert ctx.applicant_teams == frozenset({"g-creator"})
     assert ctx.budget_id == str(app.budget_id)
     assert ctx.budget_fits is False
     assert ctx.field_values["feld"] == 1
@@ -184,7 +184,7 @@ async def test_build_context_manual_creator_is_applicant() -> None:
     app = _app(created_by="actor-1")
     ctx = await build_context(fake_session(), cast("Any", app), _principal(), manual=True)
     assert ctx.roles == frozenset({"chair"})
-    assert ctx.actor_committees == frozenset({"g-actor-1"})
+    assert ctx.actor_teams == frozenset({"g-actor-1"})
     assert ctx.actor_is_applicant is True
 
 
@@ -216,6 +216,6 @@ async def test_build_context_automatic_strips_actor_signals() -> None:
     )
     assert ctx.manual is False
     assert ctx.roles == frozenset()
-    assert ctx.actor_committees == frozenset()
+    assert ctx.actor_teams == frozenset()
     assert ctx.actor_is_applicant is False
-    assert ctx.applicant_committees == frozenset({"g-actor-1"})
+    assert ctx.applicant_teams == frozenset({"g-actor-1"})

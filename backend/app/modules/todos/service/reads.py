@@ -95,7 +95,7 @@ class ReadOps(TodoServiceBase):
         which at least one live card (done ones too) names the caller as an assignee.
         A board comes with all its columns in their order and its labels; the read
         scope keeps out every board that the caller cannot read, also when a card of
-        it still names the caller. Order: the gremium boards by name, then team.
+        it still names the caller. Order: the team boards by name, then team.
 
         Raises:
             ForbiddenError: A token whose scope allows none of ``todo.write``,
@@ -107,7 +107,7 @@ class ReadOps(TodoServiceBase):
         """Every readable board with all its live cards (the meta-board "Alle").
 
         The personal board comes first (the call creates it when it is missing, like
-        ``list_boards``), then the gremium boards by name, then the team boards. A
+        ``list_boards``), then the team boards by name, then the team boards. A
         board comes with all its columns in their order, its labels and every live
         card; ``cardCount`` counts the live cards of each column.
 
@@ -165,7 +165,6 @@ class ReadOps(TodoServiceBase):
                 _in_column_order(per_board.get(b.id, ()), columns.get(b.id, ())),
                 facts,
                 can_write=await self.access.can_write(b, principal),
-                gremium_id=await self.access.gremium_of(b),
             )
             for b in sorted(boards.values(), key=_board_order)
         ]

@@ -1,7 +1,7 @@
 """The tables of the organisation model (spec 003513).
 
 Every group of persons is a ``team`` (spec 003514): the root team stands for the
-organisation, a Gremium is a team with the feature ``meetings`` and the id of the Team,
+organisation, a Team is a team with the feature ``meetings`` and the id of the Team,
 a free team and a free board are teams too. A team has roles (``team_role``) with
 permissions of one catalogue (``team_role_permission``, spec 003537). A person holds a
 role through a ``team_membership`` with a term and a source (spec 003518). An
@@ -35,8 +35,6 @@ from sqlalchemy.types import Uuid
 
 from app.db import Base, CreatedAtMixin, UUIDPkMixin
 
-#: The roles of a member of a free team in the old model (table ``team_member``).
-TEAM_ROLES: tuple[str, ...] = ("member", "manager")
 #: The features of a team (spec 003515).
 TEAM_FEATURES: tuple[str, ...] = ("meetings", "substitutes", "board", "info", "calendar")
 #: The features of a new team (spec 003533).
@@ -52,8 +50,8 @@ DEFAULT_DELEGATION_MAX_PER_DELEGATE = 2
 MAX_DELEGATIONS_PER_DELEGATE = 20
 #: The start month of a term when no setting gives one: October.
 DEFAULT_TERM_START_MONTH = 10
-#: The features of a team that the old model called a Gremium.
-GREMIUM_FEATURES: tuple[str, ...] = ("meetings", "board", "info", "calendar")
+#: The features of a team that the old model called a Team.
+MEETING_TEAM_FEATURES: tuple[str, ...] = ("meetings", "board", "info", "calendar")
 
 
 def _in(values: tuple[str, ...]) -> str:
@@ -67,8 +65,6 @@ class Team(UUIDPkMixin, CreatedAtMixin, Base):
 
     #: The name of the team.
     name: Mapped[str | None] = mapped_column(Text, nullable=True)
-    #: The unique slug of the team (spec 003531).
-    slug: Mapped[str | None] = mapped_column(Text, nullable=True, unique=True)
     #: True for the one root team (spec 003529).
     is_root: Mapped[bool] = mapped_column(Boolean, server_default="false", default=False)
     #: The features that are on (spec 003515).
@@ -109,7 +105,7 @@ class Team(UUIDPkMixin, CreatedAtMixin, Base):
 
 
 class TeamMeetingSettings(Base):
-    """The settings of the feature ``meetings`` of a team: the former columns of ``gremium``.
+    """The settings of the feature ``meetings`` of a team: the former columns of ``team``.
 
     A team keeps its row when ``meetings`` goes off (spec 003516); the row goes with the team.
     """
@@ -166,11 +162,10 @@ class TeamMeetingSettings(Base):
     )
 
 
-
 class TeamInfo(Base):
     """The Info tab of a free team: one Markdown text and a list of labelled links.
 
-    The same shape as ``gremium_info``: one row per team, created by the first save, the
+    The same shape as ``team_info``: one row per team, created by the first save, the
     links as ``[{"label": ..., "url": ...}]`` in the order of the editor, and ``version``
     counting the saves so two editors cannot overwrite each other unseen (409).
     """
@@ -276,7 +271,7 @@ class OidcMapping(UUIDPkMixin, Base):
 
 
 class TeamIdAlias(Base):
-    """The old id of the own team of a Gremium and the team it went into (spec 003525)."""
+    """The old id of the own team of a Team and the team it went into (spec 003525)."""
 
     __tablename__ = "team_id_alias"
 

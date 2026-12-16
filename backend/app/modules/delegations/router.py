@@ -3,14 +3,14 @@
 Member self-service for meeting-bound delegations. A member lists, creates and
 revokes the own delegations. A member also reads the meeting context with the
 deadline and the recipients, reads the vote status, and manages the substitute
-pool of a gremium.
+pool of a team.
 
 The server is authoritative for RBAC. Every route needs a session. The service
 checks the domain rules: gates, deadline, recipient circle and chains. A holder
 of `admin.offices` sees and revokes every delegation. During a live meeting
-the meeting lead (`session.manage` in the gremium) enters a substitution for a
+the meeting lead (`session.manage` in the team) enters a substitution for a
 missing member and revokes a delegation. A holder of `admin.offices`
-or of the gremium role with `session.manage` manages the pool. The routes
+or of the team role with `session.manage` manages the pool. The routes
 report errors as `ProblemDetail`.
 """
 
@@ -177,7 +177,7 @@ async def vote_status(
 async def list_substitutes(
     service: ServiceDep,
     principal: Member,
-    gremium_id: Annotated[UUID, Query(alias="gremiumId")],
+    team_id: Annotated[UUID, Query(alias="teamId")],
 ) -> list[SubstituteOut]:
-    """List the substitute pool of a gremium."""
-    return await service.substitutes_list(gremium_id, principal)
+    """List the substitute pool of a team."""
+    return await service.substitutes_list(team_id, principal)

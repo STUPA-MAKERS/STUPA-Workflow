@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.document_store.service import drop_keys, remove_element_documents
-from app.modules.files.cd_resolver import cd_variant_key_for_gremium
+from app.modules.files.cd_resolver import cd_variant_key_for_team
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol, ProtocolVoteRef
 from app.modules.protocol import approval
@@ -57,8 +57,8 @@ class DraftOps(ProtocolServiceBase):
                 "the meeting has not started — its minutes are created on start",
                 code="meeting_not_started",
             )
-        gremium = await meeting_team(self.session, meeting.gremium_id)
-        cd_variant = await cd_variant_key_for_gremium(self.session, gremium)
+        team = await meeting_team(self.session, meeting.team_id)
+        cd_variant = await cd_variant_key_for_team(self.session, team)
         await self.session.execute(
             pg_insert(Protocol)
             .values(**self._insert_values(meeting, cd_variant, author))
@@ -88,7 +88,7 @@ class DraftOps(ProtocolServiceBase):
         """Delete a protocol while it is still a draft.
 
         The draft gate is the whole guard. A `final` protocol is a signed
-        record that went out to the Gremium by mail, and a `rendering`
+        record that went out to the Team by mail, and a `rendering`
         protocol is frozen while the worker builds the PDF. Both answer 409,
         exactly as `update_markdown` does.
 
@@ -126,7 +126,7 @@ class DraftOps(ProtocolServiceBase):
             target_id=str(protocol_id),
             data={
                 "meetingId": str(protocol.meeting_id),
-                "gremiumId": str(protocol.gremium_id),
+                "teamId": str(protocol.team_id),
             },
         )
         keys = await remove_element_documents(self.session, "protocol", [protocol.id], None)
@@ -237,7 +237,7 @@ class DraftOps(ProtocolServiceBase):
 
         A vote that is already embedded gets no second snippet. An unknown vote gives
         404, which avoids an FK `IntegrityError`. A vote of another meeting gives 422,
-        which keeps a vote of another meeting, maybe of another gremium, out of these
+        which keeps a vote of another meeting, maybe of another team, out of these
         minutes. The insert uses `ON CONFLICT (protocol_id, vote_id) DO NOTHING`, so a
         parallel request that wrote the ref first causes no duplicate snippet, no
         `IntegrityError` and no 500.

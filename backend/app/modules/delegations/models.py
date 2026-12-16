@@ -1,15 +1,14 @@
 """Meeting delegation tables.
 
 `MeetingDelegation` holds a meeting-bound delegation. Each (meeting, delegator)
-pair has exactly one outgoing delegation. The gremium of the row is the gremium
+pair has exactly one outgoing delegation. The team of the row is the team
 of the meeting. `delegate_voting` transfers the voting right. A new row always
 sets it (spec 002900), and a false value is the history of an
 older rule in a held meeting. The transfer is exclusive and never a duplicate.
 The delegator cannot vote in that meeting.
 
-The substitute pool of a gremium (`DelegationSubstitute`) is in `gremien.models`,
-because the pool belongs to a gremium and gives its read scope
-(spec 000652).
+The substitutes of a team are the holders of its roles with ``delegation.substitute``
+(spec 003524, module ``teams.substitutes``).
 """
 
 from __future__ import annotations
@@ -39,9 +38,9 @@ class MeetingDelegation(UUIDPkMixin, CreatedAtMixin, Base):
     __tablename__ = "meeting_delegation"
 
     meeting_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("meeting.id", ondelete="CASCADE"))
-    #: Denormalized copy of the gremium of the meeting. It removes the join from
+    #: Denormalized copy of the team of the meeting. It removes the join from
     #: the hot voting-right check and from the "my delegations" queries.
-    gremium_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("team.id", ondelete="CASCADE"))
+    team_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("team.id", ondelete="CASCADE"))
     delegator_principal_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("principal.id", ondelete="CASCADE")
     )

@@ -1,7 +1,7 @@
 """A held team role with `vote.cast` adds a namespaced group key.
 
-The membership adds `vote:<gremium_id>` to `Principal.groups`, not the bare UUID as
-text. A coincident OIDC group claim can therefore not satisfy the Gremium cast
+The membership adds `vote:<team_id>` to `Principal.groups`, not the bare UUID as
+text. A coincident OIDC group claim can therefore not satisfy the Team cast
 eligibility.
 """
 

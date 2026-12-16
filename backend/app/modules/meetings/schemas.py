@@ -50,7 +50,7 @@ class RepresentedOut(FrozenCamelModel, frozen=True):
 
 
 class AttendanceOut(FrozenCamelModel, frozen=True):
-    """Attendance of a Gremium member or of a delegate for a meeting."""
+    """Attendance of a Team member or of a delegate for a meeting."""
 
     principal_id: UUID = Field(alias="principalId")
     display_name: str | None = Field(default=None, alias="displayName")
@@ -63,10 +63,10 @@ class AttendanceOut(FrozenCamelModel, frozen=True):
     note: str | None = None
     #: True when the requesting principal is this member, which allows self-marking.
     is_self: bool = Field(default=False, alias="isSelf")
-    #: The member holds the gremium permission ``protocol.write`` and can keep
+    #: The member holds the team permission ``protocol.write`` and can keep
     #: the minutes. The keeper pickers offer only these members.
     can_keep_protocol: bool = Field(default=False, alias="canKeepProtocol")
-    #: The member has an own vote now (gremium permission ``vote.cast``). Only such a
+    #: The member has an own vote now (team permission ``vote.cast``). Only such a
     #: member can delegate, so the lead offers "Vertretung eintragen" only for them.
     can_vote: bool = Field(default=False, alias="canVote")
     #: Until this moment the member can still change the own ``absent`` to ``excused``
@@ -77,18 +77,18 @@ class AttendanceOut(FrozenCamelModel, frozen=True):
     #: the order of their names. Empty for a person who represents nobody
     #: (spec 003150).
     represents: list[RepresentedOut] = Field(default_factory=list)
-    #: False when the person is no member of the Gremium now: a delegate from outside or
+    #: False when the person is no member of the Team now: a delegate from outside or
     #: from the pool, or a former member with a record.
     is_member: bool = Field(default=True, alias="isMember")
 
 
 class MeetingMemberOut(FrozenCamelModel, frozen=True):
-    """Current Gremium member, as a protokollant candidate for a new meeting."""
+    """Current Team member, as a protokollant candidate for a new meeting."""
 
     principal_id: UUID = Field(alias="principalId")
     display_name: str | None = Field(default=None, alias="displayName")
     email: str | None = None
-    #: Only a member with the gremium permission ``protocol.write`` can keep the
+    #: Only a member with the team permission ``protocol.write`` can keep the
     #: minutes. Another member gives 422 ``protokollant_needs_protocol_write``.
     can_keep_protocol: bool = Field(default=False, alias="canKeepProtocol")
 
@@ -128,7 +128,7 @@ class AgendaItemOut(FrozenCamelModel, frozen=True):
 
 
 class AssignableApplicationOut(FrozenCamelModel, frozen=True):
-    """Application of the meeting Gremium in a vote state, not yet on the agenda."""
+    """Application of the meeting Team in a vote state, not yet on the agenda."""
 
     application_id: UUID = Field(alias="applicationId")
     title: str | None = None

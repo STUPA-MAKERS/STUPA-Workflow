@@ -455,8 +455,8 @@ async def test_erased_account_is_refused(monkeypatch: pytest.MonkeyPatch) -> Non
     assert session.rolled_back == 1
 
 
-class _GremiumRows(_Session):
-    """`execute` answers the gremium rows (or names) queued for SELECT statements."""
+class _TeamRows(_Session):
+    """`execute` answers the team rows (or names) queued for SELECT statements."""
 
     def __init__(self, rows: list[list[tuple[Any, ...]]], actor: object = None) -> None:
         super().__init__(_pair())
@@ -486,7 +486,7 @@ async def test_effective_rights(monkeypatch: pytest.MonkeyPatch) -> None:
         )
 
     monkeypatch.setattr(merge_mod, "resolve_principal", resolve)
-    svc = _svc(_GremiumRows([]))
+    svc = _svc(_TeamRows([]))
     now = datetime.now(UTC)
     assert await svc._effective(None, now) == frozenset()
     assert await svc._effective(_any(_Row(OLD, "boss")), now) == frozenset({"*"})
@@ -507,33 +507,33 @@ async def test_privileges_extra_rights_and_actor_cover(monkeypatch: pytest.Monke
     """Find the extra rights of the source and check the actor cover.
 
     An admin target or the same rights give nothing extra, and the actor is not read. A
-    source that is admin and holds a gremium right needs an actor that holds both. An
+    source that is admin and holds a team right needs an actor that holds both. An
     actor with the admin role covers everything, and a global extra right needs no
-    gremium lookup. An actor that holds exactly the extra rights covers them too.
+    team lookup. An actor that holds exactly the extra rights covers them too.
     """
     gid = uuid4()
     source, target = (_any(r) for r in _pair())
     monkeypatch.setattr(PrincipalMergeService, "_effective", _rights({"old": {"*"}, "new": {"*"}}))
-    assert await _svc(_GremiumRows([]))._privileges(source, target, "x") == ([], True)
+    assert await _svc(_TeamRows([]))._privileges(source, target, "x") == ([], True)
     monkeypatch.setattr(
         PrincipalMergeService, "_effective", _rights({"old": {"a"}, "new": {"a", "b"}})
     )
-    assert await _svc(_GremiumRows([]))._privileges(source, target, "x") == ([], True)
+    assert await _svc(_TeamRows([]))._privileges(source, target, "x") == ([], True)
     monkeypatch.setattr(
         PrincipalMergeService,
         "_effective",
         _rights({"old": {"*", f"vote.manage@{gid}"}, "new": set(), "act": {"b"}}),
     )
-    session = _GremiumRows([[(gid, "StuPa")]], actor=_Row(uuid4(), "act"))
+    session = _TeamRows([[(gid, "StuPa")]], actor=_Row(uuid4(), "act"))
     extra, covered = await _svc(session)._privileges(source, target, "act")
     assert covered is False
-    assert [(p.key, p.gremium) for p in extra] == [("admin", None), ("vote.manage", "StuPa")]
+    assert [(p.key, p.team) for p in extra] == [("admin", None), ("vote.manage", "StuPa")]
     monkeypatch.setattr(
         PrincipalMergeService,
         "_effective",
         _rights({"old": {"budget.book"}, "new": set(), "act": {"*"}}),
     )
-    extra, covered = await _svc(_GremiumRows([], actor=_Row(uuid4(), "act")))._privileges(
+    extra, covered = await _svc(_TeamRows([], actor=_Row(uuid4(), "act")))._privileges(
         source, target, "act"
     )
     assert covered is True
@@ -543,7 +543,7 @@ async def test_privileges_extra_rights_and_actor_cover(monkeypatch: pytest.Monke
         "_effective",
         _rights({"old": {"budget.book"}, "new": set(), "act": {"budget.book"}}),
     )
-    _, covered = await _svc(_GremiumRows([], actor=_Row(uuid4(), "act")))._privileges(
+    _, covered = await _svc(_TeamRows([], actor=_Row(uuid4(), "act")))._privileges(
         source, target, "act"
     )
     assert covered is True
@@ -559,7 +559,7 @@ async def test_preview_and_merge_refuse_uncovered_rights(
     async def extra(_self: object, *_a: object) -> tuple[list[MergePermissionOut], bool]:
         rights = [
             MergePermissionOut(key="admin"),
-            MergePermissionOut(key="vote.cast", gremium="StuPa"),
+            MergePermissionOut(key="vote.cast", team="StuPa"),
         ]
         return rights, False
 

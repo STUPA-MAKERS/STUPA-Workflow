@@ -2,13 +2,13 @@
 
 The list applies the read rule of ``VotingService.assert_can_read`` in SQL:
 
-* A meeting vote follows the meeting: the gremien of the meeting read scope
+* A meeting vote follows the meeting: the teams of the meeting read scope
   (membership with any role, the substitute pool, ``meeting.view``, the admin
   role), or a meeting in which the caller receives a delegation.
 * A vote without a meeting is readable with ``application.read`` or
-  ``application.read_all``, for an eligible voter (the group key ``vote:<gremium>``),
-  and for a holder of the gremium permission ``vote.manage`` or ``session.manage`` in
-  the gremium of the vote.
+  ``application.read_all``, for an eligible voter (the group key ``vote:<team>``),
+  and for a holder of the team permission ``vote.manage`` or ``session.manage`` in
+  the team of the vote.
 
 The open votes come first, then the drafts, then the ended votes (closed and
 cancelled). Inside each group the newest vote comes first. A row carries the own
@@ -25,7 +25,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, Text, and_, case, false, func, or_, select, true
 from sqlalchemy import cast as sql_cast
 
-from app.modules.auth.policy import admin_bypass, held_gremium_ids
+from app.modules.auth.policy import admin_bypass, held_team_ids
 from app.modules.auth.rbac import VOTE_GROUP_PREFIX
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.teams.features import MEETINGS, has_feature
@@ -54,9 +54,9 @@ if TYPE_CHECKING:
 DEFAULT_STATUSES: tuple[VoteStatus, ...] = ("open", "closed", "cancelled")
 
 
-def _gremium_text() -> ColumnElement[Any]:
-    """The gremium of a vote as text: the gremium of its meeting, else its group."""
-    return func.coalesce(sql_cast(Meeting.gremium_id, Text), Vote.eligible_group)
+def _team_text() -> ColumnElement[Any]:
+    """The team of a vote as text: the team of its meeting, else its group."""
+    return func.coalesce(sql_cast(Meeting.team_id, Text), Vote.eligible_group)
 
 
 def reads_every_team_vote(principal: Principal) -> bool:
@@ -75,9 +75,9 @@ async def read_scope(session: AsyncSession, principal: Principal) -> ColumnEleme
     ``Meeting`` on ``Vote.meeting_id`` (outer join).
 
     The livevote import is local, because ``app.modules.livevote.service`` imports the
-    voting service. A poll of a Gremium is no application vote, so the global
-    application rights do not reach it, only the Gremium clause. The eligible voter
-    holds ``vote:<gremium>``, which ``resolve_principal`` writes for a gremium role with
+    voting service. A poll of a Team is no application vote, so the global
+    application rights do not reach it, only the Team clause. The eligible voter
+    holds ``vote:<team>``, which ``resolve_principal`` writes for a team role with
     ``vote.cast``. The manager holds ``vote.manage`` or ``session.manage``,
     scope-capped.
     """
@@ -89,7 +89,7 @@ async def read_scope(session: AsyncSession, principal: Principal) -> ColumnEleme
         if visible is None
         else and_(
             Vote.meeting_id.is_not(None),
-            or_(Meeting.gremium_id.in_(visible), Vote.meeting_id.in_(delegated)),
+            or_(Meeting.team_id.in_(visible), Vote.meeting_id.in_(delegated)),
         )
     )
     readable = (
@@ -106,7 +106,7 @@ def _feature_on() -> ColumnElement[bool]:
     A vote whose group names no team (an old row) stays.
     """
     off = select(sql_cast(Team.id, Text)).where(~has_feature(MEETINGS))
-    return _gremium_text().not_in(off)
+    return _team_text().not_in(off)
 
 
 async def _standalone_scope(
@@ -114,9 +114,9 @@ async def _standalone_scope(
 ) -> tuple[ColumnElement[bool], ColumnElement[bool]]:
     """Build the clauses of the read scope for the votes without a meeting.
 
-    The global application rights reach the application votes. The ``vote:<gremium>``
-    groups and the gremien with ``vote.manage`` or ``session.manage`` reach every vote of
-    their Gremium.
+    The global application rights reach the application votes. The ``vote:<team>``
+    groups and the teams with ``vote.manage`` or ``session.manage`` reach every vote of
+    their Team.
     """
     global_ok: ColumnElement[bool] = (
         and_(Vote.meeting_id.is_(None), Vote.kind.not_in(("poll", "circular")))
@@ -124,8 +124,7 @@ async def _standalone_scope(
         else false()
     )
     held = [
-        await held_gremium_ids(session, principal, perm)
-        for perm in ("vote.manage", "session.manage")
+        await held_team_ids(session, principal, perm) for perm in ("vote.manage", "session.manage")
     ]
     keys = frozenset(
         g.removeprefix(VOTE_GROUP_PREFIX)
@@ -159,7 +158,7 @@ async def list_votes(
     principal: Principal,
     *,
     statuses: Sequence[VoteStatus] | None = None,
-    gremium_id: UUID | None = None,
+    team_id: UUID | None = None,
     q: str | None = None,
     kind: VoteKind | None = None,
     cancelled_reason: CancelReason | None = None,
@@ -168,8 +167,8 @@ async def list_votes(
 ) -> Page[VoteListItem]:
     """Return one page of the votes that ``principal`` can read.
 
-    ``statuses`` defaults to ``DEFAULT_STATUSES``. ``gremium_id`` keeps the votes of
-    one gremium (the gremium of the meeting, else the group of the vote). ``q``
+    ``statuses`` defaults to ``DEFAULT_STATUSES``. ``team_id`` keeps the votes of
+    one team (the team of the meeting, else the group of the vote). ``q``
     searches the question and the meeting title (substring, case-insensitive).
     ``kind`` keeps the motions, the elections or the polls. ``cancelled_reason`` keeps
     of the cancelled votes only those with this reason (spec 000936).
@@ -179,7 +178,7 @@ async def list_votes(
         Vote.status.in_(wanted),
         await read_scope(session, principal),
         _search_clause(q),
-        *((_gremium_text() == str(gremium_id),) if gremium_id is not None else ()),
+        *((_team_text() == str(team_id),) if team_id is not None else ()),
         *((Vote.kind == kind,) if kind is not None else ()),
         *(
             (or_(Vote.status != "cancelled", Vote.cancel_reason == cancelled_reason),)
@@ -188,7 +187,7 @@ async def list_votes(
         ),
     )
     base = (
-        select(Vote, Meeting.title, Meeting.gremium_id)
+        select(Vote, Meeting.title, Meeting.team_id)
         .outerjoin(Meeting, Meeting.id == Vote.meeting_id)
         .where(*where)
     )
@@ -204,10 +203,10 @@ async def list_votes(
     return Page[VoteListItem](items=items, total=total, limit=limit, offset=offset)
 
 
-def _gremium_of(vote: Vote, meeting_gremium: UUID | None) -> UUID | None:
-    """The gremium of a vote: the gremium of its meeting, else its group as a UUID."""
-    if meeting_gremium is not None:
-        return meeting_gremium
+def _team_of(vote: Vote, meeting_team: UUID | None) -> UUID | None:
+    """The team of a vote: the team of its meeting, else its group as a UUID."""
+    if meeting_team is not None:
+        return meeting_team
     try:
         return UUID(vote.eligible_group)
     except (ValueError, TypeError):
@@ -219,26 +218,26 @@ async def _decorate(
     principal: Principal,
     rows: list[tuple[Vote, str | None, UUID | None]],
 ) -> list[VoteListItem]:
-    """Add the gremium names, the agenda numbers, the own ballots and ``canManage`` to the rows.
+    """Add the team names, the agenda numbers, the own ballots and ``canManage`` to the rows.
 
     Three queries for the whole page, not three per row. ``canManage`` is the flag of the
     read of one vote (spec 003430); it is asked once for each kind of right, so the rows of
-    one meeting or one Gremium share the answer.
+    one meeting or one Team share the answer.
     """
     if not rows:
         return []
     from app.modules.voting.service import VotingService
 
-    gremien = {_gremium_of(v, g) for v, _, g in rows} - {None}
+    teams = {_team_of(v, g) for v, _, g in rows} - {None}
     found = (
         (
             await session.execute(
                 select(Team.id, Team.name)
                 .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-                .where(Team.id.in_(gremien))
+                .where(Team.id.in_(teams))
             )
         ).all()
-        if gremien
+        if teams
         else ()
     )
     names: dict[UUID, str] = {gid: name or "" for gid, name in found}
@@ -251,14 +250,14 @@ async def _decorate(
         _list_item(
             vote,
             meeting_title,
-            _gremium_of(vote, meeting_gremium),
+            _team_of(vote, meeting_team),
             names=names,
             positions=positions,
             ballot=ballots.get(vote.id, MyBallot()),
             can_cast=voting.can_cast_own(vote, principal),
             can_manage=manage[_manage_key(vote)],
         )
-        for vote, meeting_title, meeting_gremium in rows
+        for vote, meeting_title, meeting_team in rows
     ]
 
 
@@ -293,8 +292,8 @@ def _list_item(
         meetingTitle=meeting_title,
         agendaItemId=vote.agenda_item_id,
         agendaPosition=positions.get(vote.agenda_item_id) if vote.agenda_item_id else None,
-        gremiumId=gid,
-        gremiumName=names.get(gid) if gid is not None else None,
+        teamId=gid,
+        teamName=names.get(gid) if gid is not None else None,
         createdAt=vote.created_at,
         openedAt=vote.opens_at,
         closedAt=vote.closed_at,

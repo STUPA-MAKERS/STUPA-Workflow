@@ -21,7 +21,7 @@ from app.modules.livevote.schemas import MeetingCreate, MeetingPatch
 from app.modules.livevote.service import MeetingService
 from app.modules.teams.models import Team
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, meeting_team_role
 
 pytestmark = pytest.mark.integration
 
@@ -35,12 +35,12 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _member(session: AsyncSession, gremium: Team) -> PrincipalRow:
-    """Create an active member with `protocol.write` in the gremium, as a protokollant needs."""
+async def _member(session: AsyncSession, team: Team) -> PrincipalRow:
+    """Create an active member with `protocol.write` in the team, as a protokollant needs."""
     p = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Max P", email="m@x.de")
     session.add(p)
     await session.flush()
-    role = await gremium_role(session, gremium.id, f"r-{uuid.uuid4()}", ["protocol.write"])
+    role = await meeting_team_role(session, team.id, f"r-{uuid.uuid4()}", ["protocol.write"])
     await session.flush()
     await add_membership(session, p.id, role)
     await session.flush()
@@ -55,16 +55,16 @@ async def test_protokollant_persists_and_shows_in_timeline(session: AsyncSession
     appears in the upcoming branch of the timeline. A fixed date would drop out of that
     list once it passes, and the lookup would raise StopIteration.
     """
-    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
-    member = await _member(session, gremium)
+    member = await _member(session, team)
     await session.commit()
 
     svc = MeetingService(session)
     admin = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     created = await svc.create(
         MeetingCreate(
-            gremiumId=gremium.id,
+            teamId=team.id,
             title="GV",
             date=date.today() + timedelta(days=7),
             startTime=time(18, 0),
@@ -81,7 +81,7 @@ async def test_protokollant_persists_and_shows_in_timeline(session: AsyncSession
     assert patched.protokollant_name == "Max P"
 
     page = await svc.list_timeline(
-        admin, direction="upcoming", cursor=None, limit=10, gremium_id=gremium.id
+        admin, direction="upcoming", cursor=None, limit=10, team_id=team.id
     )
     row = next(m for m in page.items if m.id == created.id)
     assert row.protokollant_id == member.id

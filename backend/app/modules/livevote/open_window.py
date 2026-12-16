@@ -26,16 +26,16 @@ from app.modules.meetings.models import (
     DEFAULT_ATTENDANCE_KINDS,
     DEFAULT_CIRCULAR_MIN_DAYS,
     DEFAULT_CIRCULAR_VOTE_RULE,
-    DEFAULT_GREMIUM_DELEGATION_LEAD_MINUTES,
-    DEFAULT_GREMIUM_DELEGATION_MAX_PER_DELEGATE,
-    DEFAULT_GREMIUM_QUORUM_PERCENT,
-    DEFAULT_GREMIUM_REPEAT_QUORUM_PERCENT,
     DEFAULT_GUESTS_WATCH_WITH_QUORUM,
     DEFAULT_INVITE_DAYS_EXTRAORDINARY,
     DEFAULT_INVITE_DAYS_ORDINARY,
     DEFAULT_LATE_EXCUSE_DAYS,
     DEFAULT_OPEN_LEAD_MINUTES,
     DEFAULT_PLAN_VOTE_RULE,
+    DEFAULT_TEAM_DELEGATION_LEAD_MINUTES,
+    DEFAULT_TEAM_DELEGATION_MAX_PER_DELEGATE,
+    DEFAULT_TEAM_QUORUM_PERCENT,
+    DEFAULT_TEAM_REPEAT_QUORUM_PERCENT,
     DEFAULT_TERM_START_MONTH,
     Meeting,
     MeetingSettings,
@@ -47,8 +47,8 @@ from app.shared.errors import ConflictError
 
 AUDIT_TARGET_TYPE = "meeting_settings"
 
-#: The Gremium defaults of the settings row, as (model attribute, JSON key).
-GREMIUM_DEFAULT_FIELDS: tuple[tuple[str, str], ...] = (
+#: The Team defaults of the settings row, as (model attribute, JSON key).
+TEAM_DEFAULT_FIELDS: tuple[tuple[str, str], ...] = (
     ("default_quorum_percent", "quorumPercent"),
     ("default_repeat_quorum_percent", "repeatQuorumPercent"),
     ("default_guests_may_vote", "guestsMayVote"),
@@ -58,9 +58,9 @@ GREMIUM_DEFAULT_FIELDS: tuple[tuple[str, str], ...] = (
 )
 
 
-def gremium_defaults(row: MeetingSettings) -> dict[str, Any]:
-    """Return the Gremium defaults of the settings row by their JSON keys."""
-    return {key: getattr(row, attr) for attr, key in GREMIUM_DEFAULT_FIELDS}
+def meeting_setting_defaults(row: MeetingSettings) -> dict[str, Any]:
+    """Return the Team defaults of the settings row by their JSON keys."""
+    return {key: getattr(row, attr) for attr, key in TEAM_DEFAULT_FIELDS}
 
 
 @dataclass(frozen=True)
@@ -77,12 +77,12 @@ def _defaults() -> MeetingSettings:
     return MeetingSettings(
         id=1,
         open_lead_minutes=DEFAULT_OPEN_LEAD_MINUTES,
-        default_quorum_percent=DEFAULT_GREMIUM_QUORUM_PERCENT,
-        default_repeat_quorum_percent=DEFAULT_GREMIUM_REPEAT_QUORUM_PERCENT,
+        default_quorum_percent=DEFAULT_TEAM_QUORUM_PERCENT,
+        default_repeat_quorum_percent=DEFAULT_TEAM_REPEAT_QUORUM_PERCENT,
         default_guests_may_vote=False,
         default_allow_vote_delegation=False,
-        default_delegation_lead_minutes=DEFAULT_GREMIUM_DELEGATION_LEAD_MINUTES,
-        default_delegation_max_per_delegate=DEFAULT_GREMIUM_DELEGATION_MAX_PER_DELEGATE,
+        default_delegation_lead_minutes=DEFAULT_TEAM_DELEGATION_LEAD_MINUTES,
+        default_delegation_max_per_delegate=DEFAULT_TEAM_DELEGATION_MAX_PER_DELEGATE,
         invite_days_ordinary=DEFAULT_INVITE_DAYS_ORDINARY,
         invite_days_extraordinary=DEFAULT_INVITE_DAYS_EXTRAORDINARY,
         late_excuse_days=DEFAULT_LATE_EXCUSE_DAYS,
@@ -196,17 +196,17 @@ class MeetingSettingsService:
         await self.session.refresh(row)
         return row
 
-    async def update_gremium_defaults(
+    async def update_meeting_setting_defaults(
         self, values: dict[str, Any], *, actor: str
     ) -> MeetingSettings:
-        """Replace the Gremium defaults and write a ``config_change`` audit entry.
+        """Replace the Team defaults and write a ``config_change`` audit entry.
 
-        ``values`` holds every default by its JSON key. The method touches no Gremium:
-        only the form of a new Gremium reads the defaults. The caller commits.
+        ``values`` holds every default by its JSON key. The method touches no Team:
+        only the form of a new Team reads the defaults. The caller commits.
         """
         row = await self.get()
-        before = gremium_defaults(row)
-        _write_fields(row, GREMIUM_DEFAULT_FIELDS, values, actor)
+        before = meeting_setting_defaults(row)
+        _write_fields(row, TEAM_DEFAULT_FIELDS, values, actor)
         await audit_record(
             self.session,
             actor=actor,
@@ -214,7 +214,7 @@ class MeetingSettingsService:
             target_type=AUDIT_TARGET_TYPE,
             target_id="1",
             data={
-                "gremiumDefaults": {
+                "meetingDefaults": {
                     key: {"from": before[key], "to": values[key]}
                     for key in before
                     if before[key] != values[key]
@@ -252,14 +252,14 @@ class MeetingSettingsService:
 
 
 async def _quorum_guests_only_watch(session: AsyncSession) -> None:
-    """Set the open meetings of the Gremien with a quorum to the guest mode ``watch``.
+    """Set the open meetings of the Teams with a quorum to the guest mode ``watch``.
 
     The setting ``guestsWatchWithQuorum`` went on, so their guests only watch (spec 000905).
     """
     await session.execute(
         update(Meeting)
         .where(
-            Meeting.gremium_id.in_(
+            Meeting.team_id.in_(
                 select(Team.id)
                 .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
                 .where(TeamMeetingSettings.quorum_percent.is_not(None))

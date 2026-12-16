@@ -1,4 +1,4 @@
-"""Tests for the public-protocol options of the gremium and protocol tools."""
+"""Tests for the public-protocol options of the team and protocol tools."""
 
 from __future__ import annotations
 

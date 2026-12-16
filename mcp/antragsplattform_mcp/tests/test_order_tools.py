@@ -71,7 +71,7 @@ def test_order_list_tools_send_the_filter(fake_api: _FakeApi) -> None:
     """(spec 002883), 003440, 003441: the list, the approved Anträge and the bookings."""
     asyncio.run(
         orders.order_list_all(
-            status=["ordered"], billing="unbooked", gremium="g1", q="Beamer", limit=50
+            status=["ordered"], billing="unbooked", team="g1", q="Beamer", limit=50
         )
     )
     asyncio.run(orders.order_list_all())
@@ -86,7 +86,7 @@ def test_order_list_tools_send_the_filter(fake_api: _FakeApi) -> None:
                 "status": ["ordered"],
                 "billing": "unbooked",
                 "limit": 50,
-                "gremium": "g1",
+                "team": "g1",
                 "q": "Beamer",
             },
         ),

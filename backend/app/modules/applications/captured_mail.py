@@ -72,7 +72,7 @@ async def notify_application_captured(
             name = await session.scalar(
                 select(Applicant.name).where(Applicant.application_id == application_id)
             )
-            gremium = await meeting_team(session, app.gremium_id) if app.gremium_id else None
+            team = await meeting_team(session, app.team_id) if app.team_id else None
             lang = await resolve_application_lang(
                 session, application_id=application_id, settings=settings
             )
@@ -80,7 +80,7 @@ async def notify_application_captured(
             context: dict[str, object] = {
                 "applicationTitle": str(title) if title else "",
                 "applicantName": name or "",
-                "gremiumName": gremium.name if gremium is not None else "",
+                "teamName": team.name if team is not None else "",
                 "receivedOn": _format_date(app.received_on, lang),
                 "intake": app.capture_intake or "",
                 "isGuest": guest,

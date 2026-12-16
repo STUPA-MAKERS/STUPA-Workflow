@@ -34,7 +34,7 @@ def _facts(view: Any) -> dict[str, tuple[str, str]]:
 
 async def test_a_kind_without_a_sheet_is_not_found() -> None:
     viewer = _viewer(ScriptedSession(), "ticket")
-    for kind in ("ticket", "gremium"):
+    for kind in ("ticket", "team"):
         with pytest.raises(NotFoundError):
             await viewer.view(kind, TID, USER)
 
@@ -137,7 +137,7 @@ async def test_meeting_shows_date_time_status_and_agenda() -> None:
     session = ScriptedSession(execute=[[(meeting, "StuPa")], items])
     view = await _viewer(session, "meeting").view("meeting", TID, USER)
     assert _facts(view) == {
-        "gremium": ("StuPa", "text"),
+        "team": ("StuPa", "text"),
         "date": ("2026-07-01", "date"),
         "startTime": ("18:30", "text"),
         "meetingStatus": ("planned", "text"),
@@ -153,7 +153,7 @@ async def test_meeting_without_start_time() -> None:
     meeting = SimpleNamespace(id=uuid.uuid4(), date=None, start_time=None, status="draft")
     session = ScriptedSession(execute=[[(meeting, "AStA")], []])
     view = await _viewer(session, "meeting").view("meeting", TID, USER)
-    assert _facts(view) == {"gremium": ("AStA", "text"), "meetingStatus": ("draft", "text")}
+    assert _facts(view) == {"team": ("AStA", "text"), "meetingStatus": ("draft", "text")}
     assert view.rows == []
 
 

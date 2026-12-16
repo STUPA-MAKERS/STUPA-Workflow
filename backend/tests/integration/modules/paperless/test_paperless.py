@@ -30,7 +30,7 @@ from app.modules.meetings.models import Meeting
 from app.modules.paperless.connection import ConnectionService
 from app.modules.paperless.router import get_connection_service
 from app.modules.paperless.schemas import ConnectionIn
-from app.modules.teams.members import ensure_gremium_team
+from app.modules.teams.members import ensure_meeting_team
 from app.settings import Settings
 from tests._support.guest_apps import build_api, guest_settings
 from tests._support.memory_storage import MemoryStorage
@@ -91,10 +91,10 @@ async def _meeting(maker: Maker) -> uuid.UUID:
     """Write a Sitzung and return its id."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = await add_meeting_team(session, name=f"StuPa {tag}", slug=f"pl-{tag}")
+        team = await add_meeting_team(session, name=f"StuPa {tag}", slug=f"pl-{tag}")
         await session.flush()
-        await ensure_gremium_team(session, gremium.id, gremium.name)
-        meeting = Meeting(gremium_id=gremium.id, title="3. Sitzung", date=date(2026, 11, 2))
+        await ensure_meeting_team(session, team.id, team.name)
+        meeting = Meeting(team_id=team.id, title="3. Sitzung", date=date(2026, 11, 2))
         session.add(meeting)
         await session.commit()
         return meeting.id

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 
 from sqlalchemy import func, select
@@ -12,7 +11,7 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.site_config.square_logos import logo_url_of, square_logo_variants
 from app.modules.teams import features
-from app.modules.teams.members import gremien_of_teams, team_infos
+from app.modules.teams.members import team_infos
 from app.modules.teams.models import Team
 from app.modules.todos.access import token_reads
 from app.modules.todos.boards import ensure_personal_board
@@ -45,11 +44,11 @@ class BoardOps(TodoServiceBase):
     """Board reads and writes."""
 
     async def list_boards(
-        self, principal: Principal, *, gremium_id: uuid.UUID | None = None
+        self, principal: Principal, *, team_id: uuid.UUID | None = None
     ) -> list[TodoBoardSummary]:
         """List the readable boards: personal, then the team boards by name.
 
-        ``gremium_id`` keeps the board of the inherent team of that Gremium.
+        ``team_id`` keeps the board of the inherent team of that Team.
 
         The first call of an account creates its personal board.
 
@@ -63,8 +62,8 @@ class BoardOps(TodoServiceBase):
         if me is not None:
             await ensure_personal_board(self.session, me)
         scope = await self.access.scope(principal)
-        of_gremium = (TodoBoard.team_id == gremium_id,) if gremium_id is not None else ()
-        stmt = select(TodoBoard).where(scope.condition(), *of_gremium)
+        of_team = (TodoBoard.team_id == team_id,) if team_id is not None else ()
+        stmt = select(TodoBoard).where(scope.condition(), *of_team)
         found = (await self.session.scalars(stmt)).all()
         if not found:
             return []
@@ -94,18 +93,16 @@ class BoardOps(TodoServiceBase):
                 )
             ).all()
         )
-        gremium_of = await gremien_of_teams(self.session, teams)
         return [
             TodoBoardSummary(
                 id=b.id,
                 name=b.name,
                 kind=b.kind,  # pyright: ignore[reportArgumentType]
                 team_id=b.team_id,
-                gremium_id=gremium_of.get(b.team_id) if b.team_id is not None else None,
                 can_write=await self.access.can_write(b, principal),
                 can_configure=await self.access.can_configure(b, principal),
                 open_count=counts.get(b.id, 0),
-                agenda_gremium_ids=_agenda_ids(b.team_id, meeting_teams, gremium_of),
+                agenda_team_ids=_agenda_ids(b.team_id, meeting_teams),
             )
             for b in boards
         ]
@@ -173,9 +170,9 @@ class BoardOps(TodoServiceBase):
                 EntryTeamOption(
                     id=t.id,
                     name=t.name,
-                    gremium_id=t.gremium_id,
+                    team_id=t.id if t.has_meetings else None,
                     parent_name=t.parent_name,
-                    logo_url=_logo(t.gremium_id, t.cd_variant_id, logos),
+                    logo_url=_logo(t.id if t.has_meetings else None, t.cd_variant_id, logos),
                 )
                 for t in teams
             ],
@@ -221,18 +218,17 @@ class BoardOps(TodoServiceBase):
 
 
 def _logo(
-    gremium_id: uuid.UUID | None, variant: uuid.UUID | None, logos: frozenset[uuid.UUID]
+    team_id: uuid.UUID | None, variant: uuid.UUID | None, logos: frozenset[uuid.UUID]
 ) -> str | None:
-    """The square logo of the Gremium of an inherent team, else None."""
-    return logo_url_of(gremium_id, variant, logos) if gremium_id is not None else None
+    """The square logo of the Team of an inherent team, else None."""
+    return logo_url_of(team_id, variant, logos) if team_id is not None else None
 
 
 def _agenda_ids(
     team_id: uuid.UUID | None,
     meeting_teams: AbstractSet[uuid.UUID],
-    gremium_of: Mapping[uuid.UUID, uuid.UUID],
 ) -> tuple[uuid.UUID, ...]:
-    """The Gremium of the team of a board when the team has ``meetings`` on (spec 003585)."""
-    if team_id is None or team_id not in meeting_teams or team_id not in gremium_of:
+    """The team of a board when the team has ``meetings`` on (spec 003585)."""
+    if team_id is None or team_id not in meeting_teams:
         return ()
-    return (gremium_of[team_id],)
+    return (team_id,)

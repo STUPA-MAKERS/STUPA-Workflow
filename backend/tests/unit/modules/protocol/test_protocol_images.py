@@ -82,8 +82,8 @@ def _visibleadd_image(snapshot: PublicSnapshot) -> tuple[Any, Any, Any]:
         public_content=snapshot.model_dump(mode="json", by_alias=True),
     )
     meeting = SimpleNamespace(title="Sitzung", date=_date(2026, 9, 29))
-    gremium = SimpleNamespace(id=uuid.uuid4(), name="StuPa", slug="stupa")
-    return protocol, meeting, gremium
+    team = SimpleNamespace(id=uuid.uuid4(), name="StuPa", slug="stupa")
+    return protocol, meeting, team
 
 
 async def test_public_image_ids_come_from_the_public_markdown_only() -> None:

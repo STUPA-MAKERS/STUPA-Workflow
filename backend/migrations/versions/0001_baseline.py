@@ -278,6 +278,49 @@ _GREMIUM_SHIM = (
     "REFERENCES team_role (id) ON DELETE SET NULL",
 )
 
+#: The models name the columns of a team ``team_id`` (spec 003702), but the later
+#: migrations of a fresh database still read the old names until 1c4971716c7c renames
+#: them. So the baseline gives each such column, its foreign key and its index the old
+#: name, gives ``team`` its slug and lists the old link kind (spec 003514, 003703).
+_OLD_TEAM_COLUMNS: tuple[tuple[str, str, str, bool, bool], ...] = (
+    ("application", "team_id", "gremium_id", True, True),
+    ("application", "vote_team_id", "vote_gremium_id", True, True),
+    ("application_decision", "basis_team_id", "basis_gremium_id", False, False),
+    ("application_type", "team_id", "gremium_id", True, False),
+    ("budget", "team_id", "gremium_id", True, True),
+    ("budget", "view_team_id", "view_gremium_id", True, True),
+    ("budget", "decision_team_id", "decision_gremium_id", True, True),
+    ("budget_plan_step", "team_id", "gremium_id", True, False),
+    ("meeting", "team_id", "gremium_id", True, True),
+    ("meeting_delegation", "team_id", "gremium_id", True, False),
+    ("protocol", "team_id", "gremium_id", True, True),
+    ("webhook", "team_ids", "gremium_ids", False, False),
+)
+
+
+def _old_team_names() -> list[str]:
+    """Return the DDL that gives the columns, the slug and the link kind the old names."""
+    from app.modules.todos.models import LINK_KINDS
+
+    out: list[str] = []
+    for table, new, old, has_fk, has_index in _OLD_TEAM_COLUMNS:
+        out.append(f"ALTER TABLE {table} RENAME COLUMN {new} TO {old}")
+        if has_fk:
+            out.append(
+                f"ALTER TABLE {table} RENAME CONSTRAINT fk_{table}_{new}_team "
+                f"TO fk_{table}_{old}_team"
+            )
+        if has_index:
+            out.append(f"ALTER INDEX IF EXISTS ix_{table}_{new} RENAME TO ix_{table}_{old}")
+    out.append("ALTER TABLE team ADD COLUMN slug TEXT, ADD CONSTRAINT uq_team_slug UNIQUE (slug)")
+    kinds = ", ".join(f"'{'gremium' if k == 'team' else k}'" for k in LINK_KINDS)
+    for side in ("a", "b"):
+        out.append(f"ALTER TABLE link DROP CONSTRAINT ck_link_{side}_kind")
+        out.append(
+            f"ALTER TABLE link ADD CONSTRAINT ck_link_{side}_kind CHECK ({side}_kind IN ({kinds}))"
+        )
+    return out
+
 
 def upgrade() -> None:
     """Create the extensions, the whole schema, the audit triggers and the views.
@@ -295,7 +338,7 @@ def upgrade() -> None:
     op.execute("CREATE EXTENSION IF NOT EXISTS btree_gist")
 
     Base.metadata.create_all(bind=bind)
-    for ddl in (*_FROZEN_TABLES, *_GREMIUM_SHIM):
+    for ddl in (*_FROZEN_TABLES, *_GREMIUM_SHIM, *_old_team_names()):
         op.execute(ddl)
 
     op.execute(_TRIGGER_FN)

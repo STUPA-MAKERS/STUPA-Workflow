@@ -2,7 +2,7 @@
 
 The feed token authenticates the `.ics` URL without a session or OIDC. Plaintext
 storage is acceptable here. The token only exposes the meeting titles and times
-of the Gremien of the principal, the title, dates, place and board of the Events
+of the Teams of the principal, the title, dates, place and board of the Events
 that the principal reads, the title, due date and board of the open cards assigned
 to the principal, and the Termine that the principal reads with the principal's own
 answer, which is low-sensitivity data, and the entries of the external calendars that
@@ -22,10 +22,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.models import calendar_token_hash
 from app.modules.calendar.ics import AppointmentEvent, CardEvent, DueCard, ExternalEvent
-from app.modules.gremien.gremium_roles import gremium_reader_ids
 from app.modules.meetings.models import Meeting
 from app.modules.site_config.features import Feature, feature_on
 from app.modules.teams.features import MEETINGS, on_clause
+from app.modules.teams.held_roles import team_member_ids
 from app.modules.teams.models import Team, TeamMeetingSettings
 
 #: 32 bytes give about 43 URL-safe characters. An unguessable token needs no rate limit.
@@ -85,31 +85,31 @@ async def principal_by_calendar_token(db: AsyncSession, token: str) -> Principal
 
 
 async def member_meetings(db: AsyncSession, sub: str) -> list[tuple[Meeting, str]]:
-    """List the dated meetings of the Gremien that `sub` is a member of.
+    """List the dated meetings of the Teams that `sub` is a member of.
 
-    A substitute of a team counts as a member (`gremium_reader_ids`, spec 003563), as in
+    A substitute of a team counts as a member (`team_member_ids`, spec 003563), as in
     the meeting list of the app.
 
     The query drops meetings without a date.
 
     Returns:
-        `(Meeting, gremium_name)` pairs sorted by date and start time. None while
+        `(Meeting, team_name)` pairs sorted by date and start time. None while
         `Sitzungen` is off.
     """
     if not await feature_on(db, Feature.MEETINGS):
         return []
-    gremium_ids = await gremium_reader_ids(db, sub)
-    if not gremium_ids:
+    team_ids = await team_member_ids(db, sub)
+    if not team_ids:
         return []
     rows = (
         await db.execute(
             select(Meeting, Team.name)
-            .join(Team, Team.id == Meeting.gremium_id)
+            .join(Team, Team.id == Meeting.team_id)
             .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(
-                Meeting.gremium_id.in_(gremium_ids),
+                Meeting.team_id.in_(team_ids),
                 Meeting.date.isnot(None),
-                on_clause(Meeting.gremium_id, MEETINGS),
+                on_clause(Meeting.team_id, MEETINGS),
             )
             .order_by(Meeting.date, Meeting.start_time)
         )

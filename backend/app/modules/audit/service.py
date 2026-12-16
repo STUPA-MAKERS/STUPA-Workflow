@@ -470,7 +470,7 @@ class AuditService:
         action keys whose shown label holds it (`_search_clause`); without words in
         ``q`` there is no search and ``label_actions`` has no effect.
 
-        This query has NO Gremium filter, on purpose. ``audit.read`` is a global,
+        This query has NO Team filter, on purpose. ``audit.read`` is a global,
         platform-wide read view. If the platform ever needs a scoped audit, restrict
         both this query and the resolvers to the teams of the
         caller.

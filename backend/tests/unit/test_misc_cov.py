@@ -12,7 +12,7 @@ columns. `dialect_of` with and without a bound engine. An empty query.
 rate limit returns 429.
 
 `app.modules.admin.router`: the service factory deps and the remaining endpoint bodies.
-These cover delete Team, Gremium roles and memberships, the global flow, the
+These cover delete Team, Team roles and memberships, the global flow, the
 principal toggle, delete role and the PWA manifest.
 
 `app.modules.applications.router`: the service factory and the injectable senders.
@@ -52,11 +52,11 @@ from app.middleware import (
 )
 from app.modules.admin.schemas import (
     FlowVersionOut,
-    GremiumOut,
     PrincipalOut,
     PublicSiteConfigOut,
     RoleOut,
     SiteConfigOut,
+    TeamOut,
 )
 from app.modules.applications.router import (
     _deliver_comment_mails,
@@ -439,12 +439,12 @@ async def test_write_rate_limit_default_limiter_from_request(
 
 class _AdminConfigFake:
     def __init__(self) -> None:
-        self.deleted_gremium: Any = None
+        self.deleted_team: Any = None
         self.toggled: tuple[Any, bool] | None = None
         self.deleted_role: Any = None
 
-    async def delete_gremium(self, gremium_id: Any, principal: Any) -> None:
-        self.deleted_gremium = gremium_id
+    async def delete_team(self, team_id: Any, principal: Any) -> None:
+        self.deleted_team = team_id
 
     async def create_global_flow_version(self, payload: Any, actor: str) -> FlowVersionOut:
         return FlowVersionOut(id=uuid4(), version=3, active=payload.activate)
@@ -873,7 +873,7 @@ def test_create_application_derives_name_from_principal_only() -> None:
     assert svc.created is True
 
 
-_ = (column, GremiumOut, contextlib)
+_ = (column, TeamOut, contextlib)
 
 
 async def _open_gate(*_args: object) -> None:

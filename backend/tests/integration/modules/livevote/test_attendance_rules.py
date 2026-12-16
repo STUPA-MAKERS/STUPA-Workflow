@@ -22,20 +22,20 @@ from app.deps import get_current_principal
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.meetings.models import Meeting, MeetingAttendance
-from tests._support.teams_db import add_membership, gremium_role, resolved
+from tests._support.teams_db import add_membership, meeting_team_role, resolved
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, admin, audit_actions, seed
 
 pytestmark = pytest.mark.integration
 
 
 async def _member(
-    maker: async_sessionmaker[AsyncSession], gremium_id: uuid.UUID, name: str
+    maker: async_sessionmaker[AsyncSession], team_id: uuid.UUID, name: str
 ) -> tuple[str, uuid.UUID]:
-    """Write a plain member of the gremium (no lead rights) and return sub and id."""
+    """Write a plain member of the team (no lead rights) and return sub and id."""
     sub = f"{name}-{uuid.uuid4().hex[:8]}"
     async with maker() as session:
         row = PrincipalRow(sub=sub, display_name=name, email=f"{sub}@x.de")
-        role = await gremium_role(session, gremium_id, f"m-{sub}", ["vote.cast"])
+        role = await meeting_team_role(session, team_id, f"m-{sub}", ["vote.cast"])
         session.add_all([row])
         await session.flush()
         await add_membership(session, row.id, role)
@@ -61,7 +61,7 @@ async def test_member_reports_present_or_excused_only(
     The own report is not audited.
     """
     s = await seed(maker, status=status, items=0)
-    sub, pid = await _member(maker, s.gremium_id, "Anna")
+    sub, pid = await _member(maker, s.team_id, "Anna")
     _as(api, sub)
     url = f"/api/meetings/{s.meeting_id}/attendance/me"
     with TestClient(api) as client:
@@ -86,7 +86,7 @@ async def test_lead_status_wins_until_reset(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     s = await seed(maker, status="live", items=0)
-    sub, pid = await _member(maker, s.gremium_id, "Anna")
+    sub, pid = await _member(maker, s.team_id, "Anna")
     me = f"/api/meetings/{s.meeting_id}/attendance/me"
     lead = f"/api/meetings/{s.meeting_id}/attendance/{pid}"
     with TestClient(api) as client:
@@ -115,8 +115,8 @@ async def test_member_cannot_set_or_reset_others(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     s = await seed(maker, status="live", items=0)
-    sub, _ = await _member(maker, s.gremium_id, "Anna")
-    _, other = await _member(maker, s.gremium_id, "Bert")
+    sub, _ = await _member(maker, s.team_id, "Anna")
+    _, other = await _member(maker, s.team_id, "Bert")
     _as(api, sub)
     url = f"/api/meetings/{s.meeting_id}/attendance/{other}"
     with TestClient(api) as client:
@@ -134,13 +134,13 @@ async def test_present_refused_while_delegation_is_active(
     Only the delegator is blocked, not the delegate.
     """
     s = await seed(maker, status="live", items=0)
-    _, delegator = await _member(maker, s.gremium_id, "Anna")
-    _, delegate = await _member(maker, s.gremium_id, "Bert")
+    _, delegator = await _member(maker, s.team_id, "Anna")
+    _, delegate = await _member(maker, s.team_id, "Bert")
     async with maker() as session:
         session.add(
             MeetingDelegation(
                 meeting_id=s.meeting_id,
-                gremium_id=s.gremium_id,
+                team_id=s.team_id,
                 delegator_principal_id=delegator,
                 delegate_principal_id=delegate,
                 delegate_voting=True,
@@ -165,13 +165,13 @@ async def test_own_present_refused_while_delegation_is_active(
 ) -> None:
     """The delegation rule holds for the own report. The delegator can still report an excuse."""
     s = await seed(maker, status="live", items=0)
-    sub, delegator = await _member(maker, s.gremium_id, "Anna")
-    _, delegate = await _member(maker, s.gremium_id, "Bert")
+    sub, delegator = await _member(maker, s.team_id, "Anna")
+    _, delegate = await _member(maker, s.team_id, "Bert")
     async with maker() as session:
         session.add(
             MeetingDelegation(
                 meeting_id=s.meeting_id,
-                gremium_id=s.gremium_id,
+                team_id=s.team_id,
                 delegator_principal_id=delegator,
                 delegate_principal_id=delegate,
                 delegate_voting=True,
@@ -193,8 +193,8 @@ async def test_note_only_for_the_member_and_the_lead(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     s = await seed(maker, status="planned", items=0)
-    anna, anna_id = await _member(maker, s.gremium_id, "Anna")
-    bert, _ = await _member(maker, s.gremium_id, "Bert")
+    anna, anna_id = await _member(maker, s.team_id, "Anna")
+    bert, _ = await _member(maker, s.team_id, "Bert")
     url = f"/api/meetings/{s.meeting_id}/attendance"
     with TestClient(api) as client:
         _as(api, anna)
@@ -220,7 +220,7 @@ async def test_lead_changes_are_audited_without_the_note(
     no change and writes no audit entry.
     """
     s = await seed(maker, status="live", items=0)
-    _, pid = await _member(maker, s.gremium_id, "Anna")
+    _, pid = await _member(maker, s.team_id, "Anna")
     url = f"/api/meetings/{s.meeting_id}/attendance/{pid}"
     with TestClient(api) as client:
         first = client.put(url, json={"status": "excused", "note": "Zahnarzt"})
@@ -261,7 +261,7 @@ async def test_closed_meeting_freezes_the_own_report_and_the_lead_corrects(
 ) -> None:
     """(spec 000951): the lead corrects until the protocol is final."""
     s = await seed(maker, status="closed", items=0, protocol="draft")
-    sub, pid = await _member(maker, s.gremium_id, "Anna")
+    sub, pid = await _member(maker, s.team_id, "Anna")
     async with maker() as session:
         meeting = await session.get(Meeting, s.meeting_id)
         assert meeting is not None
@@ -292,7 +292,7 @@ async def test_final_protocol_freezes_the_attendance(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     s = await seed(maker, status="closed", items=0, protocol="final")
-    _, pid = await _member(maker, s.gremium_id, "Anna")
+    _, pid = await _member(maker, s.team_id, "Anna")
     url = f"/api/meetings/{s.meeting_id}/attendance"
     with TestClient(api) as client:
         lead_set = client.put(f"{url}/{pid}", json={"status": "absent"})
@@ -307,7 +307,7 @@ async def test_database_refuses_a_new_self_absent_row(
 ) -> None:
     """The NOT VALID check still covers every new row."""
     s = await seed(maker, status="live", items=0)
-    _, pid = await _member(maker, s.gremium_id, "Anna")
+    _, pid = await _member(maker, s.team_id, "Anna")
     async with maker() as session:
         session.add(
             MeetingAttendance(

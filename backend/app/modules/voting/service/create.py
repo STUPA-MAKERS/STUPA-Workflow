@@ -34,7 +34,7 @@ from app.modules.voting.service.base import (
     _kind_of,
     _vote_config,
     secret_only,
-    vote_gremium_mismatch_error,
+    vote_team_mismatch_error,
 )
 from app.modules.voting.service.plan import VotePlanOps
 
@@ -47,21 +47,21 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
     ) -> VoteOut:
         """Create a draft application vote from the API body.
 
-        ``eligibleGroup`` must name an existing gremium. The vote must also belong to
-        the gremium of the application: the gremium that decides the current vote state
-        (``application.vote_gremium_id``) when set, else the ``gremiumId`` of the
-        current state, else ``application.gremium_id``. Without that check a
-        vote manager of another gremium could run the vote and fire the pass or fail
+        ``eligibleGroup`` must name an existing team. The vote must also belong to
+        the team of the application: the team that decides the current vote state
+        (``application.vote_team_id``) when set, else the ``teamId`` of the
+        current state, else ``application.team_id``. Without that check a
+        vote manager of another team could run the vote and fire the pass or fail
         branch of the application.
 
-        When neither names a gremium, no gremium can decide on the application. Then
+        When neither names a team, no team can decide on the application. Then
         only the admin role (``admin_bypass`` with ``vote.manage``) creates the vote.
-        Otherwise a vote manager of any gremium could fire the branch.
+        Otherwise a vote manager of any team could fire the branch.
 
         The caller must also pass ``assert_can_manage_group`` for ``eligibleGroup``.
         This method does not do that check.
 
-        The server sets ``eligible_count`` from the roster of the gremium (members
+        The server sets ``eligible_count`` from the roster of the team (members
         with ``vote.cast``). The client cannot send it. The vote is always secret
         (``secret_only``): ``config.secret`` false gives 422. A tie always rejects a
         motion (spec 000026), so ``tieBreak`` other than ``rejected``
@@ -70,16 +70,16 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         Only a meeting vote of a public meeting has guests. An unconfirmed guest
         application rests in the flow and gets 404 as on the flow routes, because a vote
         on it could fire its pass or fail branch on close. The proposal amount check
-        runs only after the gremium checks, because it would otherwise tell a manager of
-        another gremium the requested amount of the application.
+        runs only after the team checks, because it would otherwise tell a manager of
+        another team the requested amount of the application.
 
         Raises:
             NotFoundError: No application has this id, or its email is not confirmed
                 (404).
-            ForbiddenError: The application has no gremium and the principal is not
+            ForbiddenError: The application has no team and the principal is not
                 the admin role (403).
-            ValidationProblem: The gremium does not exist (``eligible_group_invalid``),
-                is not the gremium of the application (``eligible_group_mismatch``), or
+            ValidationProblem: The team does not exist (``eligible_group_invalid``),
+                is not the team of the application (``eligible_group_mismatch``), or
                 the body asks for an open vote (``open_vote_unavailable``), or the
                 body sets a ``tieBreak`` other than ``rejected``
                 (``tie_break_unavailable``) (422).
@@ -102,32 +102,32 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         config = payload.config.model_copy(
             update={"secret": secret_only(sent, field="config.secret")}
         )
-        gremium_id = payload.eligible_group
-        if not await self._gremium_exists(gremium_id):
+        team_id = payload.eligible_group
+        if not await self._team_exists(team_id):
             raise ValidationProblem(
-                "eligibleGroup is not the id of a gremium.",
+                "eligibleGroup is not the id of a team.",
                 code="eligible_group_invalid",
-                errors=[{"field": "eligibleGroup", "msg": "unknown gremium"}],
+                errors=[{"field": "eligibleGroup", "msg": "unknown team"}],
             )
         application = await self._get_application(application_id, confirmed_only=True)
-        expected = await self._application_gremium_id(application)
+        expected = await self._application_team_id(application)
         if expected is None and not admin_bypass(principal, "vote.manage"):
             raise ForbiddenError(
-                "the application has no gremium; only the admin role can create a vote"
+                "the application has no team; only the admin role can create a vote"
             )
-        if expected is not None and expected != gremium_id:
+        if expected is not None and expected != team_id:
             raise ValidationProblem(
-                "eligibleGroup must be the gremium of the application.",
+                "eligibleGroup must be the team of the application.",
                 code="eligible_group_mismatch",
-                errors=[{"field": "eligibleGroup", "msg": "not the gremium of the application"}],
+                errors=[{"field": "eligibleGroup", "msg": "not the team of the application"}],
             )
         self._check_proposal(application, payload.proposal)
         from app.modules.meetings.rules import MeetingRules
 
-        eligible = await MeetingRules(self.session).vote_eligible_count(gremium_id)
+        eligible = await MeetingRules(self.session).vote_eligible_count(team_id)
         internal = VoteCreateInternal(
             config=config,
-            eligibleGroup=gremium_id,
+            eligibleGroup=team_id,
             question=payload.question,
             eligibleCount=eligible,
             opensStateId=payload.opens_state_id,
@@ -137,25 +137,25 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         )
         return await self._insert(application_id, internal)
 
-    async def _gremium_exists(self, gremium_id: UUID) -> bool:
+    async def _team_exists(self, team_id: UUID) -> bool:
         from app.modules.teams.models import Team
 
         found = await self.session.scalar(
             select(Team.id)
             .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-            .where(Team.id == gremium_id)
+            .where(Team.id == team_id)
         )
         return found is not None
 
-    async def _application_gremium_id(self, application: Application) -> UUID | None:
-        """Return the gremium that decides on the application.
+    async def _application_team_id(self, application: Application) -> UUID | None:
+        """Return the team that decides on the application.
 
-        In a vote state only the snapshot ``vote_gremium_id`` counts. It can be None
-        (a vote state with ``gremiumSource: "budget"`` whose Gremium went away); then
-        no gremium decides and only the admin role creates a vote. There is no
-        fall back to ``application.gremium_id``: that Gremium does not decide here.
-        Outside a vote state the ``gremiumId`` of the current state counts when it is
-        a valid UUID, else ``application.gremium_id``, which can be None.
+        In a vote state only the snapshot ``vote_team_id`` counts. It can be None
+        (a vote state with ``teamsource: "budget"`` whose Team went away); then
+        no team decides and only the admin role creates a vote. There is no
+        fall back to ``application.team_id``: that Team does not decide here.
+        Outside a vote state the ``teamId`` of the current state counts when it is
+        a valid UUID, else ``application.team_id``, which can be None.
         """
         if application.current_state_id is not None:
             from app.modules.flow.models import State
@@ -166,15 +166,15 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
                 )
             ).first()
             if row is not None and row[0] == "vote":
-                return application.vote_gremium_id
+                return application.vote_team_id
             config = row[1] if row is not None else None
-            ref = config.get("gremiumId") if isinstance(config, dict) else None
+            ref = config.get("teamId") if isinstance(config, dict) else None
             if isinstance(ref, str) and ref:
                 try:
                     return UUID(ref)
                 except ValueError:
                     pass
-        return application.gremium_id
+        return application.team_id
 
     async def create_internal(
         self,
@@ -374,27 +374,27 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         never counts as met. A prepared meeting vote waits as a draft while the roster
         can change, so its caller counts the roster again and gives
         ``eligible_count``, which replaces the count of the create. A vote without a
-        meeting counts the roster of its Gremium again here, so a draft does not keep
+        meeting counts the roster of its Team again here, so a draft does not keep
         the count of the day it was made (spec 000939).
 
         A meeting vote opens only in a ``live`` meeting. The method locks the meeting
         row before the vote row, as the meeting close does.
 
-        A vote on an application in a vote state opens only when its Gremium is the
-        Gremium that decides that state (``application.vote_gremium_id``). A draft
+        A vote on an application in a vote state opens only when its Team is the
+        Team that decides that state (``application.vote_team_id``). A draft
         made before the application entered the state, or for another Team, gives
-        409 ``vote_gremium_mismatch``.
+        409 ``vote_team_mismatch``.
 
-        A poll of a Gremium opens only with its end at least one hour ahead. The audit
+        A poll of a Team opens only with its end at least one hour ahead. The audit
         entry records ``guestsVote``, because a vote with guests has no quorum.
 
         A vote on a version of a Haushaltsplan opens only in a meeting, and only while
-        the next step of the version waits for the Gremium of the vote. The step then
+        the next step of the version waits for the Team of the vote. The step then
         keeps the id of the vote.
 
         Raises:
             ConflictError: The vote is not in ``draft``, its meeting is not ``live``,
-                its Gremium does not decide the vote state of the application, or the
+                its Team does not decide the vote state of the application, or the
                 plan does not wait for it (``plan_step_not_waiting``,
                 ``plan_step_vote_runs``).
         """
@@ -405,8 +405,8 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         vote = await self._get_vote(vote_id, for_update=True)
         if vote.status != "draft":
             raise ConflictError(f"vote is {vote.status}, cannot open.", code="vote_not_draft")
-        if await self.vote_gremium_mismatch(vote):
-            raise vote_gremium_mismatch_error()
+        if await self.vote_team_mismatch(vote):
+            raise vote_team_mismatch_error()
         await poll_mod.PollService(cast("VotingService", self)).check_open(vote, now)
         await circular_mod.CircularService(cast("VotingService", self)).check_open(vote, now)
         await self._take_plan_step(vote, actor)
@@ -448,14 +448,14 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         return vote.eligible_count if counted is None else counted
 
     async def _roster_count(self, vote: Vote) -> int | None:
-        """Count the eligible members of the Gremium of ``vote`` now.
+        """Count the eligible members of the Team of ``vote`` now.
 
-        An old row with a free group key has no Gremium and gives None.
+        An old row with a free group key has no Team and gives None.
         """
         from app.modules.meetings.rules import MeetingRules
 
         try:
-            gremium_id = UUID(vote.eligible_group)
+            team_id = UUID(vote.eligible_group)
         except (ValueError, TypeError):
             return None
-        return await MeetingRules(self.session).vote_eligible_count(gremium_id)
+        return await MeetingRules(self.session).vote_eligible_count(team_id)

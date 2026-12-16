@@ -25,19 +25,19 @@ group = ToolGroup()
 
 
 @group.tool
-async def todo_boards(gremium_id: str | None = None) -> list:
+async def todo_boards(team_id: str | None = None) -> list:
     """List the to-do boards the caller can read.
 
     The order is the personal board ("Meine To-Dos", created on the first call), then
-    the team boards by name. Each entry carries `teamId`, `gremiumId` (the Gremium of
+    the team boards by name. Each entry carries `teamId`, `teamId` (the Team of
     the team), `canWrite`, `canConfigure`, `openCount` (cards not archived and not in
-    the done column) and `agendaGremiumIds` (the Gremium whose meetings take its cards,
+    the done column) and `agendaTeamIds` (the Team whose meetings take its cards,
     when the team has `meetings` on).
 
     Args:
-        gremium_id: Only the board of the team of this gremium.
+        team_id: Only the board of the team of this team.
     """
-    return await api().get("/todos/boards", params=params(gremiumId=gremium_id))
+    return await api().get("/todos/boards", params=params(teamId=team_id))
 
 
 @group.tool
@@ -55,7 +55,7 @@ async def todo_my_cards() -> list:
     """List my cards on the other boards, grouped by board.
 
     Each entry is a board that the caller can read and on which live cards (done
-    ones too) name the caller as an assignee: `id`, `name`, `kind`, `teamId`, `gremiumId`,
+    ones too) name the caller as an assignee: `id`, `name`, `kind`, `teamId`, `teamId`,
     `canWrite`, all `columns` in their order (`cardCount` counts my cards there), the
     board `labels` and only my `cards`. The personal board is left out; read it with
     `todo_board`. A board that the caller can no longer read is left out, also when
@@ -71,7 +71,7 @@ async def todo_all_boards() -> list:
 
     The meta-board "Alle": the personal board first (the call creates it), then the
     team boards by name, then the free boards. Each entry has `id`, `name`, `kind`,
-    `teamId`, `gremiumId`, `canWrite` (false on a board that the caller only reads), all
+    `teamId`, `teamId`, `canWrite` (false on a board that the caller only reads), all
     `columns` in their order (`cardCount` counts the live cards there), the board
     `labels` and every live `card`, done ones too; archived cards are left out. Move a
     card with `todo_card_move` on its own board, and with `todo_card_transfer` to

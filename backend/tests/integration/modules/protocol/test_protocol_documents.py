@@ -25,7 +25,7 @@ from app.modules.protocol.service import ProtocolService
 from app.modules.teams.members import meeting_team
 from app.modules.teams.models import Team
 from tests._support.document_service import FakeDocumentClient, echo_printer
-from tests._support.teams_db import add_membership, drop_memberships, gremium_role
+from tests._support.teams_db import add_membership, drop_memberships, meeting_team_role
 from tests.integration.modules.livevote.conftest import seed
 
 pytestmark = pytest.mark.integration
@@ -77,9 +77,9 @@ async def test_the_render_makes_one_document_per_variant_and_a_change_a_version(
             protocol = await session.get(Protocol, s.protocol_id)
             assert protocol is not None
             if round_ == 2:
-                gremium = await meeting_team(session, protocol.gremium_id)
-                assert gremium is not None
-                gremium.name = "Neuer Name"
+                team = await meeting_team(session, protocol.team_id)
+                assert team is not None
+                team.name = "Neuer Name"
             await _service(session, storage, client)._render_both(protocol, mail_public=False)
             await session.commit()
     async with maker() as session:
@@ -163,9 +163,9 @@ async def test_the_final_protocol_keeps_the_name_of_the_role_holder(
         bo = PrincipalRow(sub=f"bo-{tag}", display_name="Bo", email=f"bo-{tag}@x.de")
         session.add_all([ada, bo])
         await session.flush()
-        role = await gremium_role(session, s.gremium_id, f"chair-{tag}")
+        role = await meeting_team_role(session, s.team_id, f"chair-{tag}")
         await add_membership(session, ada.id, role)
-        team = await session.get(Team, s.gremium_id)
+        team = await session.get(Team, s.team_id)
         assert team is not None
         team.chair_role_id = role
         row = await session.scalar(select(DocumentType).where(DocumentType.kind == "protocol"))

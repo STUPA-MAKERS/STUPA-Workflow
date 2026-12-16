@@ -1,7 +1,7 @@
 """Integration: ``GET /api/todos/all/boards`` and the transfer to a place (real Postgres).
 
 Covers the meta-board "Alle": every readable board, the personal one first (the call
-creates it), then the gremium boards by name, then team; every live card (other
+creates it), then the team boards by name, then team; every live card (other
 people's too, done ones in, archived ones out) with ``cardCount`` per column; the read
 scope (a board without the right is left out, a foreign personal board too, a
 ``todo.read`` holder gets the shared boards with ``canWrite`` false); the ETag
@@ -20,9 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.auth.principal import Principal
 from tests.integration.modules.todos.conftest import (
     Api,
-    add_gremium,
     add_member,
     add_person,
+    add_team,
     add_team_board,
 )
 
@@ -50,9 +50,9 @@ async def test_all_boards_lists_every_readable_board_with_all_live_cards(
     A write changes the tag. A ``todo.read`` holder reads every shared board, writes
     none and sees no foreign personal board.
     """
-    stupa, stupa_board = await add_gremium(maker, "StuPa")
-    asta, _asta_board = await add_gremium(maker, "AStA")
-    _fsi, fsi_board = await add_gremium(maker, "FSI")
+    stupa, stupa_board = await add_team(maker, "StuPa")
+    asta, _asta_board = await add_team(maker, "AStA")
+    _fsi, fsi_board = await add_team(maker, "FSI")
     me, me_id = await add_person(maker, "Mara")
     team_board = await add_team_board(maker, me_id)
     other, other_id = await add_person(maker, "Olaf")
@@ -125,7 +125,7 @@ async def test_all_boards_lists_every_readable_board_with_all_live_cards(
 async def test_a_transfer_lands_between_two_neighbors(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    gid, gboard = await add_gremium(maker, "StuPa")
+    gid, gboard = await add_team(maker, "StuPa")
     me, me_id = await add_person(maker, "Mia")
     await add_member(maker, gid, me_id, "todo.write")
     api.login(me)

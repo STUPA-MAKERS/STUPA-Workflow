@@ -163,8 +163,8 @@ def meeting_quorate(
 ) -> bool:
     """Say if a meeting has its quorum, by the rule that closes its votes.
 
-    ``percent`` is the quorum of the Gremium for the kind of the meeting, and
-    ``min_present`` its least number of present persons. A Gremium with neither has
+    ``percent`` is the quorum of the Team for the kind of the meeting, and
+    ``min_present`` its least number of present persons. A Team with neither has
     no quorum, and each of its votes meets the quorum, so the meeting does too. The
     protocol reads this function, so its statement never differs from the votes.
     """

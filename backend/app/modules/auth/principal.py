@@ -87,7 +87,7 @@ class Principal:
 
         An unscoped session cookie lets every permission through. A scoped token lets
         through only the permissions of its scope set. This check also caps the
-        gremium permissions (`session.manage`, `protocol.write`, `vote.manage`,
+        team permissions (`session.manage`, `protocol.write`, `vote.manage`,
         `protocol.finalize`), which do not go through `has`.
         """
         return self.scope_permissions is None or perm in self.scope_permissions

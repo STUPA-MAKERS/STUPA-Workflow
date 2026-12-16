@@ -101,7 +101,7 @@ async def test_start_mail_goes_to_every_voter(mails: type[_Mails]) -> None:
     assert call["kind"] == "poll_started"
     assert call["context"] == {
         "question": "Wohin?",
-        "gremiumName": "StuPa",
+        "teamName": "StuPa",
         "closesAt": "30.10.2026, 12:00",
     }
     assert call["builtin_subject"] is polls.POLL_STARTED_SUBJECT
@@ -123,7 +123,7 @@ async def test_reminder_skips_the_members_who_answered(mails: type[_Mails]) -> N
     assert call["idempotency_parts"] == ("poll_reminder", str(vote.id), "b")
     assert call["kind"] == "poll_reminder"
     assert call["context"]["question"] == ""
-    assert call["context"]["gremiumName"] == ""
+    assert call["context"]["teamName"] == ""
 
 
 @pytest.mark.parametrize(

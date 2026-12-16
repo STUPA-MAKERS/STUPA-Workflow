@@ -41,7 +41,7 @@ from app.modules.voting.service import VotingService
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import BadRequestError, ConflictError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_meeting_team, add_membership, gremium_role
+from tests._support.teams_db import add_meeting_team, add_membership, meeting_team_role
 
 pytestmark = pytest.mark.integration
 
@@ -59,11 +59,11 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _gremium_and_application(session: AsyncSession) -> tuple[Team, Application]:
-    gremium = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+async def _team_and_application(session: AsyncSession) -> tuple[Team, Application]:
+    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
     await session.flush()
     app_type = ApplicationType(
-        gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
+        team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
     )
     session.add(app_type)
     await session.flush()
@@ -78,18 +78,18 @@ async def _gremium_and_application(session: AsyncSession) -> tuple[Team, Applica
     )
     session.add(application)
     await session.commit()
-    return gremium, application
+    return team, application
 
 
-async def _member(session: AsyncSession, gremium: Team) -> PrincipalRow:
-    """Create an active Gremium member as a candidate protocol writer.
+async def _member(session: AsyncSession, team: Team) -> PrincipalRow:
+    """Create an active Team member as a candidate protocol writer.
 
     The member holds `protocol.write`, so the member can keep the minutes.
     """
     p = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Max P", email="m@x.de")
     session.add(p)
     await session.flush()
-    role = await gremium_role(session, gremium.id, f"r-{uuid.uuid4()}", ["protocol.write"])
+    role = await meeting_team_role(session, team.id, f"r-{uuid.uuid4()}", ["protocol.write"])
     await session.flush()
     await add_membership(session, p.id, role)
     await session.flush()
@@ -103,14 +103,14 @@ async def test_meeting_crud_and_patch(session: AsyncSession) -> None:
     needs a date and a start time. A start without a protocol writer gives 409, because the
     protocol needs one.
     """
-    gremium, _ = await _gremium_and_application(session)
-    member = await _member(session, gremium)
+    team, _ = await _team_and_application(session)
+    member = await _member(session, team)
     await session.commit()
     svc = MeetingService(session)
     principal = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     created = await svc.create(
         MeetingCreate(
-            gremiumId=gremium.id,
+            teamId=team.id,
             title="GV",
             date=_date(2026, 6, 20),
             startTime=_time(18, 0),
@@ -144,12 +144,12 @@ async def test_list_timeline_keyset_pagination(session: AsyncSession) -> None:
     with the undated meeting last, and the cursor pages through the list. Past runs most
     recent first, going backward; undated and upcoming meetings stay out.
     """
-    gremium, _ = await _gremium_and_application(session)
+    team, _ = await _team_and_application(session)
     svc = MeetingService(session)
     principal = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
     async def mk(title: str, day: _date | None = None) -> None:
-        session.add(Meeting(gremium_id=gremium.id, title=title, date=day, status="planned"))
+        session.add(Meeting(team_id=team.id, title=title, date=day, status="planned"))
         await session.commit()
 
     await mk("past-2020", _date(2020, 1, 1))
@@ -162,7 +162,7 @@ async def test_list_timeline_keyset_pagination(session: AsyncSession) -> None:
     cursor: str | None = None
     while True:
         page = await svc.list_timeline(
-            principal, direction="upcoming", cursor=cursor, limit=2, gremium_id=gremium.id
+            principal, direction="upcoming", cursor=cursor, limit=2, team_id=team.id
         )
         up.extend(m.title for m in page.items)
         cursor = page.next_cursor
@@ -174,7 +174,7 @@ async def test_list_timeline_keyset_pagination(session: AsyncSession) -> None:
     cursor = None
     while True:
         page = await svc.list_timeline(
-            principal, direction="past", cursor=cursor, limit=1, gremium_id=gremium.id
+            principal, direction="past", cursor=cursor, limit=1, team_id=team.id
         )
         past.extend(m.title for m in page.items)
         cursor = page.next_cursor
@@ -190,16 +190,16 @@ async def test_list_timeline_rejects_bad_cursor(session: AsyncSession) -> None:
         await svc.list_timeline(principal, direction="past", cursor="!!not-base64!!")
 
 
-async def test_list_filter_gremien_visibility(session: AsyncSession) -> None:
-    """List only the Gremien that have at least ONE visible meeting.
+async def test_list_filter_teams_visibility(session: AsyncSession) -> None:
+    """List only the Teams that have at least ONE visible meeting.
 
-    `/meetings/committees` hides a Gremium of the member that has no
-    meeting. It also hides a Gremium with a meeting where the principal is NOT a member.
-    An admin sees every Gremium that has any meeting.
+    `/meetings/teams` hides a Team of the member that has no
+    meeting. It also hides a Team with a meeting where the principal is NOT a member.
+    An admin sees every Team that has any meeting.
 
     The member belongs to `g_with`, which has a meeting, and not to `g_other`. `g_empty` has
-    no meeting. Both `g_empty` and `g_other` drop out. An admin sees every Gremium with a
-    meeting, and never a Gremium without one.
+    no meeting. Both `g_empty` and `g_other` drop out. An admin sees every Team with a
+    meeting, and never a Team without one.
 
     The same member also joins `g_empty`, which has no meeting, and `g_empty` must not show
     up.
@@ -211,34 +211,34 @@ async def test_list_filter_gremien_visibility(session: AsyncSession) -> None:
     await session.flush()
 
     member = await _member(session, g_with)
-    role2 = await gremium_role(session, g_empty.id, f"r-{uuid.uuid4()}")
+    role2 = await meeting_team_role(session, g_empty.id, f"r-{uuid.uuid4()}")
     await session.flush()
     await add_membership(session, member.id, role2)
-    session.add(Meeting(gremium_id=g_with.id, title="A", date=_date(2026, 7, 1), status="planned"))
-    session.add(Meeting(gremium_id=g_other.id, title="B", date=_date(2026, 7, 2), status="planned"))
+    session.add(Meeting(team_id=g_with.id, title="A", date=_date(2026, 7, 1), status="planned"))
+    session.add(Meeting(team_id=g_other.id, title="B", date=_date(2026, 7, 2), status="planned"))
     await session.commit()
 
     member_principal = Principal(sub=member.sub, roles=[])
-    seen = await svc.list_filter_gremien(member_principal)
+    seen = await svc.list_filter_teams(member_principal)
     assert [g.name for g in seen] == ["Mit Sitzung"]
 
-    admin_gremien = await svc.list_filter_gremien(
+    admin_teams = await svc.list_filter_teams(
         Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     )
-    admin_seen = {g.name for g in admin_gremien}
+    admin_seen = {g.name for g in admin_teams}
     assert {"Mit Sitzung", "Fremd"} <= admin_seen
     assert "Ohne Sitzung" not in admin_seen
 
 
 async def test_open_vote_lookup(session: AsyncSession) -> None:
-    gremium, application = await _gremium_and_application(session)
-    meeting = Meeting(gremium_id=gremium.id, title="GV", status="live")
+    team, application = await _team_and_application(session)
+    meeting = Meeting(team_id=team.id, title="GV", status="live")
     session.add(meeting)
     await session.flush()
     vote = Vote(
         application_id=application.id,
         meeting_id=meeting.id,
-        eligible_group=str(gremium.id),
+        eligible_group=str(team.id),
         config=_CONFIG.model_dump(by_alias=True),
         eligible_count=5,
         status="open",
@@ -255,18 +255,18 @@ async def test_parallel_casts_yield_single_ballot(
 ) -> None:
     """Race: many parallel casts of the same voter give exactly one ballot.
 
-    A voter needs the gremium `vote.cast` in the Gremium of the vote, because `service.cast`
-    fails closed. The right is the namespaced key `vote:<gremium>`, which only a real
+    A voter needs the team `vote.cast` in the Team of the vote, because `service.cast`
+    fails closed. The right is the namespaced key `vote:<team>`, which only a real
     `vote.cast` membership sets; the bare UUID string does not work.
     """
-    gremium, application = await _gremium_and_application(session)
-    meeting = Meeting(gremium_id=gremium.id, title="GV", status="live")
+    team, application = await _team_and_application(session)
+    meeting = Meeting(team_id=team.id, title="GV", status="live")
     session.add(meeting)
     await session.flush()
     vote = Vote(
         application_id=application.id,
         meeting_id=meeting.id,
-        eligible_group=str(gremium.id),
+        eligible_group=str(team.id),
         config=_CONFIG.model_dump(by_alias=True),
         eligible_count=5,
         status="open",
@@ -276,7 +276,7 @@ async def test_parallel_casts_yield_single_ballot(
 
     from app.modules.auth.rbac import vote_group_key
 
-    principal = Principal(sub="alice", groups={vote_group_key(gremium.id)})
+    principal = Principal(sub="alice", groups={vote_group_key(team.id)})
     from datetime import UTC, datetime
 
     now = datetime.now(UTC)
@@ -408,9 +408,9 @@ async def test_agenda_set_body_renames_tops(session: AsyncSession) -> None:
     `applicationTitle`. A rename back to the application title removes the own title. With
     `body=None` the existing body stays, but the rename still happens.
     """
-    gremium, application = await _gremium_and_application(session)
+    team, application = await _team_and_application(session)
     application.data = {"title": "Antrag X"}
-    meeting = Meeting(gremium_id=gremium.id, title="GV", status="live")
+    meeting = Meeting(team_id=team.id, title="GV", status="live")
     session.add(meeting)
     await session.flush()
     free = MeetingAgendaItem(
@@ -449,15 +449,13 @@ async def test_list_timeline_fuzzy_search(session: AsyncSession) -> None:
 
     An active query merges past and upcoming into ONE list sorted by relevance with
     offset paging. The test hits the real trigram path. A typo still matches. Meetings
-    out of scope and other Gremien drop out. The match comes first.
+    out of scope and other Teams drop out. The match comes first.
 
-    An admin sees every Gremium. The typo "Haushaltsitzung" with one s still gives a trigram
-    match in one list. The search joins the Gremium name and therefore finds all three
+    An admin sees every Team. The typo "Haushaltsitzung" with one s still gives a trigram
+    match in one list. The search joins the Team name and therefore finds all three
     meetings.
     """
-    gremium = await add_meeting_team(
-        session, name="Studierendenparlament", slug=f"g-{uuid.uuid4()}"
-    )
+    team = await add_meeting_team(session, name="Studierendenparlament", slug=f"g-{uuid.uuid4()}")
     await session.commit()
     svc = MeetingService(session)
     principal = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
@@ -467,7 +465,7 @@ async def test_list_timeline_fuzzy_search(session: AsyncSession) -> None:
         ("Klausurtagung", _date(2026, 9, 5)),
     ):
         await svc.create(
-            MeetingCreate(gremiumId=gremium.id, title=title, date=day, startTime=_time(18, 0)),
+            MeetingCreate(teamId=team.id, title=title, date=day, startTime=_time(18, 0)),
             principal,
         )
 
@@ -475,10 +473,10 @@ async def test_list_timeline_fuzzy_search(session: AsyncSession) -> None:
     assert page.next_cursor is None
     assert [m.title for m in page.items] == ["Haushaltssitzung"]
 
-    by_gremium = await svc.list_timeline(
+    by_team = await svc.list_timeline(
         principal, direction="upcoming", q="Studierendenparlament", limit=20
     )
-    assert {m.title for m in by_gremium.items} == {
+    assert {m.title for m in by_team.items} == {
         "Haushaltssitzung",
         "Wahlausschuss",
         "Klausurtagung",

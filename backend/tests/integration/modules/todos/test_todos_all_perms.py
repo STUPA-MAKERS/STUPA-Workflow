@@ -25,9 +25,9 @@ from app.shared.errors import ForbiddenError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import (
     Api,
-    add_gremium,
     add_member,
     add_person,
+    add_team,
     add_team_board,
 )
 
@@ -48,7 +48,7 @@ def _problem(resp: Any, status: int, code: str) -> None:
 class _World:
     """The boards and the card that a writer prepared for the readers."""
 
-    gremium_id: uuid.UUID
+    team_id: uuid.UUID
     gboard: str
     team: str
     personal: str
@@ -66,13 +66,11 @@ class _World:
 
 async def _world(api: Api, maker: async_sessionmaker[AsyncSession]) -> _World:
     w = _World()
-    w.gremium_id, gboard = await add_gremium(maker, "StuPa")
+    w.team_id, gboard = await add_team(maker, "StuPa")
     w.gboard = str(gboard)
     writer, w.writer_id = await add_person(maker, "Wanda")
     w.team = str(await add_team_board(maker, w.writer_id))
-    await add_member(
-        maker, w.gremium_id, w.writer_id, "todo.write", "todo.configure", "team.manage"
-    )
+    await add_member(maker, w.team_id, w.writer_id, "todo.write", "todo.configure", "team.manage")
     reader, w.reader_id = await add_person(maker, "Rita")
     w.reader = Principal(sub=reader.sub, permissions={"todo.read"})
     api.login(writer)
@@ -180,7 +178,7 @@ def _write_calls(w: _World) -> list[tuple[str, str, dict[str, Any] | None]]:
 
 
 _WRITE_ROUTES = [
-    "create-gremium",
+    "create-team",
     "create-team",
     "patch",
     "move",
@@ -264,9 +262,7 @@ async def test_the_agenda_coupling_needs_the_write_right(
     w = await _world(api, maker)
     async with maker() as session:
         with pytest.raises(ForbiddenError) as agenda:
-            await TodoService(session).card_for_agenda(
-                uuid.UUID(w.card["id"]), w.gremium_id, w.reader
-            )
+            await TodoService(session).card_for_agenda(uuid.UUID(w.card["id"]), w.team_id, w.reader)
     assert agenda.value.code == "todo_write_required"
 
 

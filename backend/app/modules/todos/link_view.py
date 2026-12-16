@@ -1,7 +1,7 @@
 """The read sheet of a link target: what a card shows to its readers (spec 000487).
 
 A person who reads a card reads the elements that it links, also from a Kostenstelle or
-a Gremium that the person cannot read otherwise. The sheet is read only and shows the
+a Team that the person cannot read otherwise. The sheet is read only and shows the
 facts of one target:
 
 * application — the amounts and the form answers of the plain field types. A field that
@@ -16,7 +16,7 @@ facts of one target:
 * todo — the board, the column, the description and the checklist, without its links,
   because the access does not continue to the links of a linked card.
 
-A gremium has no sheet: the gremium page has its own gate.
+A team has no sheet: the team page has its own gate.
 """
 
 from __future__ import annotations
@@ -178,14 +178,14 @@ class LinkViewer:
         row = (
             await self.session.execute(
                 select(Meeting, Team.name)
-                .join(Team, Team.id == Meeting.gremium_id)
+                .join(Team, Team.id == Meeting.team_id)
                 .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
                 .where(Meeting.id == target_id)
             )
         ).first()
         if row is None:  # pragma: no cover - the resolver found it
             return (), []
-        meeting, gremium = row
+        meeting, team = row
         start = meeting.start_time
         items = (
             await self.session.execute(
@@ -208,7 +208,7 @@ class LinkViewer:
         ]
         return (
             _facts(
-                _fact("gremium", gremium),
+                _fact("team", team),
                 _fact("date", meeting.date, "date"),
                 _fact("startTime", start.strftime("%H:%M") if start is not None else None),
                 _fact("meetingStatus", meeting.status),

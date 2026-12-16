@@ -31,9 +31,9 @@ from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.flow.agenda_support import make_application, seed_agenda_flow
 from tests.integration.modules.todos.conftest import (
     Api,
-    add_gremium,
     add_member,
     add_person,
+    add_team,
     team_of,
 )
 
@@ -90,14 +90,14 @@ async def _money(maker: async_sessionmaker[AsyncSession]) -> dict[str, uuid.UUID
         assert done is not None
         done.is_approved = True
         app.current_state_id = done.id
-        meeting = Meeting(gremium_id=flow.gremium.id, title="StuPa 3", date=date(2026, 11, 1))
+        meeting = Meeting(team_id=flow.team.id, title="StuPa 3", date=date(2026, 11, 1))
         session.add(meeting)
         await session.flush()
         item = MeetingAgendaItem(meeting_id=meeting.id, title="Erstiparty", position=1)
         session.add(item)
         await session.flush()
         decided_by_vote = Vote(
-            eligible_group=str(flow.gremium.id),
+            eligible_group=str(flow.team.id),
             question="Antrag Erstiparty?",
             config={"options": ["yes", "no", "abstain"], "majorityRule": "simple"},
             status="closed",
@@ -107,7 +107,7 @@ async def _money(maker: async_sessionmaker[AsyncSession]) -> dict[str, uuid.UUID
             closed_at=datetime(2026, 11, 1, 19, tzinfo=UTC),
         )
         top_vote = Vote(
-            eligible_group=str(flow.gremium.id),
+            eligible_group=str(flow.team.id),
             question="Getränke vom Campus-Café?",
             config={"options": ["yes", "no", "abstain"], "majorityRule": "simple"},
             status="closed",
@@ -169,7 +169,7 @@ async def test_create_read_change_and_the_rights_of_the_team(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """003022-003026: number, fields, status, version, shop and the team rights."""
-    gid, _board = await add_gremium(maker, "Kultur")
+    gid, _board = await add_team(maker, "Kultur")
     team = await team_of(maker, gid)
     sub = await _sub_team(maker, team)
     person, pid = await add_person(maker, "Ada")
@@ -246,7 +246,7 @@ async def test_a_member_of_the_parent_team_only_gets_404(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """003026: a member of the parent team does not read the Event of a sub-team."""
-    gid, _board = await add_gremium(maker, "Kultur")
+    gid, _board = await add_team(maker, "Kultur")
     team = await team_of(maker, gid)
     sub = await _sub_team(maker, team)
     member, mid = await add_person(maker, "Ada")
@@ -268,7 +268,7 @@ async def test_totals_decisions_and_one_event_per_element(
 ) -> None:
     """003029, 003033 and 000479, 000481, 000482."""
     ids = await _money(maker)
-    gid, board = await add_gremium(maker, "Kultur")
+    gid, board = await add_team(maker, "Kultur")
     team = await team_of(maker, gid)
     person, pid = await add_person(maker, "Ada")
     await add_member(maker, gid, pid)
@@ -342,9 +342,9 @@ async def test_series_editions_status_and_period(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """003029, 003440, 003442 and 000483: the series, the editions, the status and the period."""
-    gid, _board = await add_gremium(maker, "Kultur")
+    gid, _board = await add_team(maker, "Kultur")
     team = await team_of(maker, gid)
-    other_gid, _other_board = await add_gremium(maker, "AStA")
+    other_gid, _other_board = await add_team(maker, "AStA")
     other_team = await team_of(maker, other_gid)
     person, pid = await add_person(maker, "Ada")
     stranger, sid = await add_person(maker, "Bo")
@@ -396,7 +396,7 @@ async def test_search_calendar_export_and_webhooks(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """003033 and 003034: the search, the calendar entries, the export and the events."""
-    gid, _board = await add_gremium(maker, "Kultur")
+    gid, _board = await add_team(maker, "Kultur")
     team = await team_of(maker, gid)
     person, pid = await add_person(maker, "Ada")
     await add_member(maker, gid, pid)

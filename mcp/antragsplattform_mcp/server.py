@@ -4,7 +4,7 @@ Auth is transparent. See `client` and `auth`. The first tool call starts a brows
 with OAuth2 and PKCE. The server caches the token and refreshes it automatically. The
 platform caps every right server-side, at the permissions of the user intersected with
 the granted scope. One thing is forbidden by design. There is no `cast_ballot` tool and
-no token ever gets the gremium permission `vote.cast`. An agent manages votes but never
+no token ever gets the team permission `vote.cast`. An agent manages votes but never
 votes.
 
 The tool definitions live in `tools`, one module per domain group. The `schemas` module
@@ -23,7 +23,7 @@ STUPA Workflow — act on a student-government application/budget/meeting platfo
 
 AUTH: the first tool call opens a browser login (OAuth2 + PKCE) and caches a token; it
 refreshes automatically. If a call returns an auth error, call `login` to re-authenticate.
-`whoami` shows your identity, roles, permissions and committees (gremien). Everything you do
+`whoami` shows your identity, roles, permissions and teams (teams). Everything you do
 is authorized server-side by YOUR permissions ∩ the granted scope — a tool may return 403
 if your account lacks the permission; that is expected, not a bug.
 
@@ -53,20 +53,20 @@ TYPICAL FLOWS:
   `form_update_field`, `form_remove_field`, `form_move_field`. Each op creates + activates
   a new form version. `create_form_version` replaces the whole field list.
 - Run a meeting: `create_meeting` → `add_agenda_item` → `create_meeting_vote` → `close_vote`.
-  Meeting rights are GREMIUM rights: `session.manage`, `protocol.write`,
-  `protocol.finalize` and `vote.manage` come from your role in the meeting's gremium (or
+  Meeting rights are TEAM rights: `session.manage`, `protocol.write`,
+  `protocol.finalize` and `vote.manage` come from your role in the meeting's team (or
   from admin), and the `meetings:write` / `votes:write` scope must let them through.
-- Votes are GREMIUM votes: `create_application_vote` takes the gremium UUID of the
-  application as `eligibleGroup`: `voteGremiumId` of `get_application` while the
+- Votes are TEAM votes: `create_application_vote` takes the team UUID of the
+  application as `eligibleGroup`: `voteTeamId` of `get_application` while the
   application sits in a vote state. There is no global vote right; `vote.manage` or
-  `session.manage` in that gremium manages the vote. `get_vote` returns `canManage`.
+  `session.manage` in that team manages the vote. `get_vote` returns `canManage`.
 - Minutes (Protokoll): `get_or_create_protocol(meeting_id)` → `update_protocol(markdown)` →
-  `finalize_protocol`. Finalize needs the gremium permission `protocol.finalize` on top of
+  `finalize_protocol`. Finalize needs the team permission `protocol.finalize` on top of
   the write access (`canFinalize` on the meeting). Finalize is ASYNC: re-fetch until
   `status` is `final`, a fall back to `draft` means the render failed.
-- Budget: `list_budgets` (tree, with the own and the inherited deciding Gremium per node:
-  `decisionGremiumId`, `effectiveDecisionGremiumId`, `decisionGremiumSourceId`),
-  `update_budget` (sets `decisionGremiumId`), `book_expense`, `set_allocation`,
+- Budget: `list_budgets` (tree, with the own and the inherited deciding Team per node:
+  `decisionTeamId`, `effectiveDecisionTeamId`, `decisionTeamsourceId`),
+  `update_budget` (sets `decisionTeamId`), `book_expense`, `set_allocation`,
   `create_budget_transfer`; bind an application via `assign_application_budget`. Browse all
   bookings flat/filtered with `list_expenses`.
 - Haushaltsplan: a budget with the plan switch on (`set_plan_switch`) plans each fiscal
@@ -74,7 +74,7 @@ TYPICAL FLOWS:
   (Stammplan, then each Nachtrag). Edit a draft with `set_plan_line`, `delete_plan_line`
   and `create_plan_cost_centre`; a cost center with children holds the sum of its children.
   The budget has its steps (`get_plan_steps`/`set_plan_steps`): `pass_plan_step` passes
-  one by hand, `request_plan_step` asks its Gremium, which votes on the plan as an agenda
+  one by hand, `request_plan_step` asks its Team, which votes on the plan as an agenda
   item of a meeting (`list_assignable_agenda_plans`, `add_agenda_item` with
   `plan_version_id`). Then `set_plan_state("in_force")` writes the
   allocations. `create_plan_nachtrag` starts a change, `delete_plan_version` drops a draft.
@@ -109,7 +109,7 @@ TYPICAL FLOWS:
   `todo_card_create` takes `checklist` too. `todo_card_assignee_add/_remove`,
   `todo_card_label_add/_remove`, `todo_card_archive`/`_restore`. Board setup
   (`manage`): `todo_column_*`, `todo_label_*`, `todo_board_update`.
-- Links between any two elements (Antrag, Sitzung, TOP, Abstimmung, Termin, Gremium,
+- Links between any two elements (Antrag, Sitzung, TOP, Abstimmung, Termin, Team,
   Rechnung, Buchung, Kostenstelle, Karte, Veranstaltung): `link_targets` finds an end,
   `link_add(a, b)`, `link_list(kind, target_id)`, `link_remove(link_id)`, `link_view`
   (the other end of a card link). A link has no direction; the caller reads both ends
@@ -130,18 +130,18 @@ TYPICAL FLOWS:
   `event_series`/`event_series_create` (the Reihen), `event_refs` and
   `export_events_xlsx`. The money comes from links: `link_add` an Antrag, a Buchung or
   an invoice to the kind `event`; each of them links at most one Event.
-- Gremien and Kalender: `gremien_overview`, `gremium_members`, `gremium_decisions`,
-  `gremium_attendance`, `get_gremium_info`/`set_gremium_info`, `get_team_info`/
+- Teams and Kalender: `teams_overview`, `team_members`, `team_decisions`,
+  `team_attendance`, `get_team_info`/`set_team_info`, `get_team_info`/
   `set_team_info`; `calendar_entries`, `create_appointment` (a Termin with invitations),
   `answer_appointment`.
-- Votes without a meeting: `create_gremium_vote` (a poll, or `kind: "circular"` for an
+- Votes without a meeting: `create_team_vote` (a poll, or `kind: "circular"` for an
   Umlaufverfahren), `list_votes`.
 - Chat files: `todo_comment` and `comment_application` take
   `file_paths` (local files, at most 5, same types and 10 MB cap as `upload_attachment`;
   the body may then be empty). The tool uploads each file as a draft and binds it to the
   message. The message lists `attachments` with `scanState`; `download_attachment` fetches
   a `clean` one. A comment file is not in `list_attachments`.
-- Teams and roles: every Gremium, team and the organisation is a team with roles. A
+- Teams and roles: every Team, team and the organisation is a team with roles. A
   person holds a role through a membership with a term (source `oidc`, `manual` or
   `bootstrap`). The tools only read: `list_teams`, `list_team_roles`, `get_role`,
   `list_role_holders` (the holders on a date), `list_role_memberships`,

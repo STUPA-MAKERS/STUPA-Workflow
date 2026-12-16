@@ -600,7 +600,7 @@ def test_multiselect_unhashable_element_is_422_not_500() -> None:
         validate_answers([f], {"m": [1, ["x"]]})
 
 
-@pytest.mark.parametrize("ftype", ["gremium_select", "budget_select"])
+@pytest.mark.parametrize("ftype", ["team_select", "budget_select"])
 def test_dynamic_select_uuid_valid_invalid(ftype: str) -> None:
     """Accept a uuid, reject other values, and skip an empty string of an optional field."""
     f = _field("ziel", ftype)

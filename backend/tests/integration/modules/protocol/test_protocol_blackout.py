@@ -75,15 +75,15 @@ async def _seed(
     agenda: bool = True,
     free_text: str = "",
 ) -> Protocol:
-    """Create a gremium that does not publish, a meeting with one public TOP, and its protocol."""
-    gremium = await add_meeting_team(
+    """Create a team that does not publish, a meeting with one public TOP, and its protocol."""
+    team = await add_meeting_team(
         session,
         name="StuPa",
         slug=f"g-{uuid.uuid4()}",
         protocol_recipients=["verteiler@example.org"],
     )
     await session.flush()
-    meeting = Meeting(gremium_id=gremium.id, title="Sitzung", status=status)
+    meeting = Meeting(team_id=team.id, title="Sitzung", status=status)
     session.add(meeting)
     await session.flush()
     if agenda:
@@ -92,9 +92,7 @@ async def _seed(
                 meeting_id=meeting.id, title="Antrag", body=body, position=0, non_public=False
             )
         )
-    protocol = Protocol(
-        meeting_id=meeting.id, gremium_id=gremium.id, markdown=free_text, status="draft"
-    )
+    protocol = Protocol(meeting_id=meeting.id, team_id=team.id, markdown=free_text, status="draft")
     session.add(protocol)
     await session.commit()
     return protocol

@@ -13,7 +13,7 @@ of the backend (`app.modules.auth.oauth`). A token without `applications:write` 
 
 Only the storage and the database are fakes: the service records the upload after the
 real `validate_upload` and `sanitize_display_name`, and the session stub knows no creator
-and no Gremium.
+and no Team.
 
 The test needs the backend dependencies. The CI job `mcp` does not install them, so
 there the module skips. Run it from the repository root with the backend venv:
@@ -137,7 +137,7 @@ class _Result:
 
 
 class _Db:
-    """No creator, no Gremium membership, no form version."""
+    """No creator, no Team membership, no form version."""
 
     async def scalar(self, *_a: object, **_k: object) -> None:
         return None

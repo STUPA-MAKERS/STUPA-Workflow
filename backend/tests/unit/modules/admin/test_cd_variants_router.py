@@ -5,7 +5,7 @@ The tests prove four things.
 1. Every `/admin/cd-variants*` route gates on `admin.cd_variants`. Without the
    key the answer is 403 problem+json, without a session it is 401.
 2. The slim option list `/api/cd-variants` also opens to `admin.teams`, so the
-   Gremien page can fill its dropdown without the write permission.
+   Teams page can fill its dropdown without the write permission.
 3. The DTOs serialize to camelCase.
 4. The logo download never echoes the stored type. A stored SVG comes back as an
    attachment with `application/octet-stream`, so it cannot render in the app
@@ -74,7 +74,7 @@ class _FakeCdVariants:
         return self._out()
 
     async def delete_variant(self, variant_id: UUID, actor: str) -> None:
-        raise ConflictError("cd variant is still referenced by a gremium")
+        raise ConflictError("cd variant is still referenced by a team")
 
     async def add_vendored_logo(
         self, variant_id: UUID, payload: Any, actor: str
@@ -280,7 +280,7 @@ def test_logo_download_is_always_an_attachment(app: FastAPI, client: TestClient)
     )
 
 
-def test_options_list_open_to_the_gremien_page(app: FastAPI, client: TestClient) -> None:
+def test_options_list_open_to_the_teams_page(app: FastAPI, client: TestClient) -> None:
     _as(app, "admin.teams")
     response = client.get("/api/cd-variants")
     assert response.status_code == 200

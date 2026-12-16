@@ -237,7 +237,7 @@ class CommentOps(ApplicationsServiceBase):
                 name="comment.created",
                 ids={"commentId": comment.id, "applicationId": app.id},
                 fields=fields,
-                gremium_id=app.gremium_id,
+                team_id=app.team_id,
                 type_id=app.type_id,
             ),
         )
@@ -269,7 +269,7 @@ class CommentOps(ApplicationsServiceBase):
         ``isOwn``. A principal matches on the stored author ``sub``. The
         magic-link applicant owns every applicant comment of the own application.
 
-        In the ``applicant_view`` a comment of a member names the Gremium of the
+        In the ``applicant_view`` a comment of a member names the Team of the
         application as its author. A comment of the logged-in creator
         keeps the own name, unless the creator submitted for another email
         and the viewer is the magic-link applicant. The applicant view also gets
@@ -322,7 +322,7 @@ class CommentOps(ApplicationsServiceBase):
     ) -> ActorOut:
         """Resolve the author of a comment that the viewer just wrote or changed.
 
-        The viewer is the author, so the Gremium mask of the applicant view does
+        The viewer is the author, so the Team mask of the applicant view does
         not apply.
         """
         if not author:

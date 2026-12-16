@@ -35,8 +35,8 @@ from app.modules.teams.models import TeamMeetingSettings
 from app.modules.voting.service.base import (
     VotingServiceBase,
     _with_stored_result,
-    holds_gremium_vote_role,
-    manages_votes_in_gremium,
+    holds_team_vote_role,
+    manages_votes_in_team,
 )
 
 
@@ -48,25 +48,25 @@ class VoteAccessOps(VotingServiceBase):
     ) -> tuple[Represented, ...]:
         """Return the represented members that a cast in ``vote`` writes a ballot for.
 
-        An election reads the gremium switch ``delegation_in_elections``
+        An election reads the team switch ``delegation_in_elections``
         (``counted_in``). Every other vote counts all of them without a read.
         """
         if not incoming or not election_mod.is_election(vote):
             return incoming
 
-        gremium_id = await self._vote_gremium_id(
+        team_id = await self._vote_team_id(
             meeting_id=vote.meeting_id, eligible_group=vote.eligible_group
         )
-        in_elections = gremium_id is not None and await self.session.scalar(
+        in_elections = team_id is not None and await self.session.scalar(
             select(TeamMeetingSettings.delegation_in_elections).where(
-                TeamMeetingSettings.team_id == gremium_id
+                TeamMeetingSettings.team_id == team_id
             )
         )
         return counted_in(vote, incoming, in_elections=bool(in_elections))
 
     @staticmethod
-    def _is_gremium_group(eligible_group: str) -> bool:
-        """Tell whether ``eligible_group`` names a gremium, that is a UUID as text."""
+    def _is_team_group(eligible_group: str) -> bool:
+        """Tell whether ``eligible_group`` names a team, that is a UUID as text."""
         try:
             UUID(eligible_group)
         except (ValueError, TypeError):
@@ -77,8 +77,8 @@ class VoteAccessOps(VotingServiceBase):
     def _may_cast(principal: Principal, eligible_group: str) -> bool:
         """Tell whether the principal may cast an OWN ballot in this vote.
 
-        Only the namespaced key ``vote:<gremium_id>`` decides. `resolve_principal`
-        writes it for an active membership whose gremium role carries ``vote.cast``,
+        Only the namespaced key ``vote:<team_id>`` decides. `resolve_principal`
+        writes it for an active membership whose team role carries ``vote.cast``,
         and for nothing else, so the key proves the right. A matching OIDC group claim
         cannot satisfy it. `MeetingRules.vote_eligible_count` builds the quorum
         denominator from exactly that roster, so both sides use the same rule.
@@ -86,7 +86,7 @@ class VoteAccessOps(VotingServiceBase):
         A free group key (not a UUID) is an old row. No global permission grants a
         vote right, so such a vote admits nobody.
         """
-        if not VoteAccessOps._is_gremium_group(eligible_group):
+        if not VoteAccessOps._is_team_group(eligible_group):
             return False
         return principal.in_group(vote_group_key(eligible_group))
 
@@ -94,7 +94,7 @@ class VoteAccessOps(VotingServiceBase):
         """Tell whether the principal may cast an own ballot (the ``canCast`` flag).
 
         The rule is the roster side of ``cast``: a human session (no OAuth token) and
-        ``vote.cast`` in the gremium of the vote. A delegated ballot has its own check.
+        ``vote.cast`` in the team of the vote. A delegated ballot has its own check.
         """
         return principal.scope_permissions is None and self._may_cast(
             principal, vote.eligible_group
@@ -124,13 +124,13 @@ class VoteAccessOps(VotingServiceBase):
         ``application.read`` or ``application.read_all``, for an eligible voter of the
         vote, and for a holder of ``vote.manage`` or ``session.manage`` in the team of
         the vote or in the root team (spec 003538). Without this
-        check any logged-in user could read the tally of another gremium through
+        check any logged-in user could read the tally of another team through
         ``GET /api/votes/{id}``, including closed SECRET votes.
 
         The admin role reaches this through `Principal.has`, not through a
         `principal.roles` read: `has` is where the OAuth scope cap applies.
 
-        A poll and an Umlaufverfahren of a Gremium (``kind = poll`` or ``circular``, no
+        A poll and an Umlaufverfahren of a Team (``kind = poll`` or ``circular``, no
         meeting) are no application votes, so the global application rights do not
         reach them: only an eligible voter and a manager in its team or in the root team
         read it.
@@ -154,12 +154,8 @@ class VoteAccessOps(VotingServiceBase):
             return
         if self._may_cast(principal, vote.eligible_group):
             return
-        gremium_id = await self._vote_gremium_id(
-            meeting_id=None, eligible_group=vote.eligible_group
-        )
-        if gremium_id is not None and await holds_gremium_vote_role(
-            self.session, gremium_id, principal
-        ):
+        team_id = await self._vote_team_id(meeting_id=None, eligible_group=vote.eligible_group)
+        if team_id is not None and await holds_team_vote_role(self.session, team_id, principal):
             return
         raise ForbiddenError("not allowed to view this vote")
 
@@ -207,23 +203,19 @@ class VoteAccessOps(VotingServiceBase):
         represented = await self._represented_in(vote, incoming)
         return bool(represented) and await self._all_cast(vote, represented)
 
-    async def _vote_gremium_id(
-        self, *, meeting_id: UUID | None, eligible_group: str
-    ) -> UUID | None:
-        """Resolve the gremium of a vote.
+    async def _vote_team_id(self, *, meeting_id: UUID | None, eligible_group: str) -> UUID | None:
+        """Resolve the team of a vote.
 
-        A meeting-bound vote inherits the gremium of the meeting. A vote without a
-        meeting (application vote) carries the gremium in ``eligible_group`` as the
-        gremium UUID in text form. If ``eligible_group`` is a free group key and not a
-        UUID (an old row), no gremium resolves and the method returns ``None``. Only
+        A meeting-bound vote inherits the team of the meeting. A vote without a
+        meeting (application vote) carries the team in ``eligible_group`` as the
+        team UUID in text form. If ``eligible_group`` is a free group key and not a
+        UUID (an old row), no team resolves and the method returns ``None``. Only
         the admin role then grants access.
         """
         if meeting_id is not None:
             from app.modules.meetings.models import Meeting
 
-            gid = await self.session.scalar(
-                select(Meeting.gremium_id).where(Meeting.id == meeting_id)
-            )
+            gid = await self.session.scalar(select(Meeting.team_id).where(Meeting.id == meeting_id))
             if gid is not None:
                 return gid
         try:
@@ -238,11 +230,11 @@ class VoteAccessOps(VotingServiceBase):
         open, close and delete buttons from it. This gate must therefore admit exactly
         the people that flag names, or the UI offers an action that the API refuses.
         ``MeetingRules.can_manage_votes`` is the single source of that rule: the
-        session manager, the protokollant, or the gremium rule
-        (``manages_votes_in_gremium``).
+        session manager, the protokollant, or the team rule
+        (``manages_votes_in_team``).
 
-        The protokollant is an active member of the gremium of the meeting, which
-        ``_resolve_protokollant`` enforces, so this reaches no other gremium. The same
+        The protokollant is an active member of the team of the meeting, which
+        ``_resolve_protokollant`` enforces, so this reaches no other team. The same
         people already create, open and delete the votes of the meeting through
         ``/meetings/{id}/votes``, so the close and the cancel add no right that the
         delete does not already carry.
@@ -260,33 +252,31 @@ class VoteAccessOps(VotingServiceBase):
     ) -> bool:
         """Tell whether the principal may manage a vote of this group and meeting.
 
-        The rule is fail-closed and gremium-scoped, symmetric to ``assert_can_read``.
+        The rule is fail-closed and team-scoped, symmetric to ``assert_can_read``.
         It covers create, open, close, cancel and delete. The checks run in this
         order:
 
         1. For a meeting-bound vote, the meeting rule
            (``PermissionOps.can_manage_votes``). It keeps the enforced right equal to
-           the advertised ``canManageVotes`` flag, and it holds the gremium rule.
-        2. The gremium rule (``manages_votes_in_gremium``) in the gremium of the vote:
-           the admin role or a gremium role with ``vote.manage`` or
+           the advertised ``canManageVotes`` flag, and it holds the team rule.
+        2. The team rule (``manages_votes_in_team``) in the team of the vote:
+           the admin role or a team role with ``vote.manage`` or
            ``session.manage``. This covers the application vote that no meeting holds,
            and a vote whose meeting is gone.
 
-        A vote with a free group key resolves no gremium, so only the admin role
+        A vote with a free group key resolves no team, so only the admin role
         passes.
         """
         if meeting_id is not None and await self._meeting_grants_vote_management(
             meeting_id, principal
         ):
             return True
-        gremium_id = await self._vote_gremium_id(
-            meeting_id=meeting_id, eligible_group=eligible_group
-        )
-        if gremium_id is None:
+        team_id = await self._vote_team_id(meeting_id=meeting_id, eligible_group=eligible_group)
+        if team_id is None:
             from app.modules.auth.policy import admin_bypass
 
             return admin_bypass(principal, "vote.manage")
-        return await manages_votes_in_gremium(self.session, gremium_id, principal)
+        return await manages_votes_in_team(self.session, team_id, principal)
 
     async def assert_can_manage_group(
         self, eligible_group: str, meeting_id: UUID | None, principal: Principal
@@ -302,21 +292,19 @@ class VoteAccessOps(VotingServiceBase):
     async def can_manage(self, vote: Vote, principal: Principal) -> bool:
         """Like ``can_manage_group`` but for an already-loaded vote.
 
-        A poll and an Umlaufverfahren of a Gremium (no meeting) take the right that creates them
+        A poll and an Umlaufverfahren of a Team (no meeting) take the right that creates them
         (``PollService.can_create``: ``vote.manage`` or the admin role), so
         ``session.manage`` alone cannot edit, open, close, cancel or delete a poll
         that it cannot create.
         """
         if (poll_mod.is_poll(vote) or circular_mod.is_circular(vote)) and vote.meeting_id is None:
-            gremium_id = await self._vote_gremium_id(
-                meeting_id=None, eligible_group=vote.eligible_group
-            )
-            if gremium_id is None:
+            team_id = await self._vote_team_id(meeting_id=None, eligible_group=vote.eligible_group)
+            if team_id is None:
                 from app.modules.auth.policy import admin_bypass
 
                 return admin_bypass(principal, "vote.manage")
             return await poll_mod.PollService(cast("VotingService", self)).can_create(
-                gremium_id, principal
+                team_id, principal
             )
         return await self.can_manage_group(vote.eligible_group, vote.meeting_id, principal)
 
@@ -358,7 +346,7 @@ class VoteAccessOps(VotingServiceBase):
         """Load the vote and run ``assert_can_manage`` on it.
 
         The ``/votes/{id}/{open,close,cancel}`` router calls this before the lifecycle
-        call. Open, close and cancel are therefore fail-closed and gremium-scoped like
+        call. Open, close and cancel are therefore fail-closed and team-scoped like
         ``get_scoped``. The internal live-vote and cron path calls the lifecycle
         methods directly with its own gate. It bypasses this check on purpose.
 
@@ -374,7 +362,7 @@ class VoteAccessOps(VotingServiceBase):
         principal: Principal,
         *,
         statuses: Sequence[VoteStatus] | None = None,
-        gremium_id: UUID | None = None,
+        team_id: UUID | None = None,
         q: str | None = None,
         kind: VoteKind | None = None,
         cancelled_reason: CancelReason | None = None,
@@ -392,7 +380,7 @@ class VoteAccessOps(VotingServiceBase):
             self.session,
             principal,
             statuses=statuses,
-            gremium_id=gremium_id,
+            team_id=team_id,
             q=q,
             kind=kind,
             cancelled_reason=cancelled_reason,
@@ -416,12 +404,12 @@ class VoteAccessOps(VotingServiceBase):
         tally_out = await self._tally_out(vote, config, counts, vote.eligible_count or 0)
         return self._to_out(vote, config, _with_stored_result(tally_out, vote))
 
-    async def vote_gremium_mismatch(self, vote: Vote) -> bool:
-        """Tell whether the Gremium of ``vote`` does not decide its application now.
+    async def vote_team_mismatch(self, vote: Vote) -> bool:
+        """Tell whether the Team of ``vote`` does not decide its application now.
 
         The check applies only while the application sits in a ``vote`` state. The
-        Gremium of the vote (the meeting Team, else ``eligible_group``) must be the
-        snapshot ``application.vote_gremium_id``. A missing snapshot counts as a
+        Team of the vote (the meeting Team, else ``eligible_group``) must be the
+        snapshot ``application.vote_team_id``. A missing snapshot counts as a
         mismatch (fail closed). A vote without an application, and an application
         outside a vote state, give False: nothing fires a branch there.
         """
@@ -431,14 +419,14 @@ class VoteAccessOps(VotingServiceBase):
 
         row = (
             await self.session.execute(
-                select(Application.vote_gremium_id, State.kind)
+                select(Application.vote_team_id, State.kind)
                 .join(State, State.id == Application.current_state_id)
                 .where(Application.id == vote.application_id)
             )
         ).first()
         if row is None or row[1] != "vote":
             return False
-        actual = await self._vote_gremium_id(
+        actual = await self._vote_team_id(
             meeting_id=vote.meeting_id, eligible_group=vote.eligible_group
         )
         return row[0] is None or actual != row[0]

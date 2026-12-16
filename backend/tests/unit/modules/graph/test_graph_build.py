@@ -29,7 +29,7 @@ OLD_APP = _ref("application", 2)
 MEETING = _ref("meeting", 3)
 TOP = _ref("agenda_item", 4)
 INVOICE = _ref("invoice", 5)
-GREMIUM = _ref("gremium", 6)
+TEAM = _ref("team", 6)
 CARD = _ref("todo", 7)
 LONELY = _ref("invoice", 8)
 
@@ -118,23 +118,23 @@ def test_the_kind_filter_drops_nodes_and_their_lines() -> None:
 @pytest.mark.parametrize(
     ("start", "end", "expected"),
     [
-        (date(2026, 6, 1), None, {TOP, GREMIUM}),
-        (None, date(2026, 5, 31), {APP, GREMIUM}),
-        (date(2026, 5, 1), date(2026, 6, 1), {APP, TOP, GREMIUM}),
+        (date(2026, 6, 1), None, {TOP, TEAM}),
+        (None, date(2026, 5, 31), {APP, TEAM}),
+        (date(2026, 5, 1), date(2026, 6, 1), {APP, TOP, TEAM}),
         (date(2027, 1, 1), None, set()),
     ],
 )
 def test_the_period_keeps_dated_nodes_inside_and_undated_kinds(
     start: date | None, end: date | None, expected: set[Ref]
 ) -> None:
-    """Spec 001425: a Gremium has no date and passes every period, a meeting without a date not."""
+    """Spec 001425: a Team has no date and passes every period, a meeting without a date not."""
     candidates = _nodes(
-        _node(APP, date(2026, 5, 1)), _node(TOP, date(2026, 6, 1)), _node(GREMIUM), _node(MEETING)
+        _node(APP, date(2026, 5, 1)), _node(TOP, date(2026, 6, 1)), _node(TEAM), _node(MEETING)
     )
     relations = [
-        Relation(APP, GREMIUM, "link"),
-        Relation(TOP, GREMIUM, "link"),
-        Relation(MEETING, GREMIUM, "builtin"),
+        Relation(APP, TEAM, "link"),
+        Relation(TOP, TEAM, "link"),
+        Relation(MEETING, TEAM, "builtin"),
     ]
     nodes, _ = shown(candidates, relations, Filters(start=start, end=end))
     assert set(_refs(nodes)) == expected
@@ -213,7 +213,7 @@ def test_the_neighbours_of_a_hit_show_up_to_the_steps() -> None:
         Node(ref=APP, accessible=True, title="Erstiparty", date=date(2026, 5, 1)),
         Node(ref=TOP, accessible=True, title="TOP 3", date=date(2020, 6, 1)),
         Node(ref=MEETING, accessible=True, title="Sitzung", date=date(2020, 6, 1)),
-        Node(ref=GREMIUM, accessible=True, title="StuPa"),
+        Node(ref=TEAM, accessible=True, title="StuPa"),
         Node(ref=CARD, accessible=True, title="Karte", date=date(2020, 1, 1)),
         Node(ref=INVOICE, accessible=False),
         Node(ref=LONELY, accessible=True, title="Ticket", date=date(2020, 1, 1)),
@@ -222,7 +222,7 @@ def test_the_neighbours_of_a_hit_show_up_to_the_steps() -> None:
         Relation(APP, TOP, "link"),
         Relation(TOP, MEETING, "link"),
         Relation(MEETING, CARD, "link"),
-        Relation(TOP, GREMIUM, "builtin"),
+        Relation(TOP, TEAM, "builtin"),
         Relation(APP, INVOICE, "link"),
         Relation(INVOICE, LONELY, "link"),
     ]
@@ -251,32 +251,32 @@ def test_the_neighbours_of_a_hit_show_up_to_the_steps() -> None:
     }
 
     every, lines = shown(candidates, relations, replace(hit, depth=2))
-    assert set(_refs(every)) == {APP, TOP, MEETING, GREMIUM}
+    assert set(_refs(every)) == {APP, TOP, MEETING, TEAM}
     assert _pairs(lines) == {
         frozenset((APP, TOP)),
         frozenset((TOP, MEETING)),
-        frozenset((TOP, GREMIUM)),
+        frozenset((TOP, TEAM)),
     }
 
 
 def test_a_node_without_a_date_comes_with_its_newest_neighbour() -> None:
-    """Spec 001426: the newest first, a Gremium next to the element that it connects."""
+    """Spec 001426: the newest first, a Team next to the element that it connects."""
     candidates = _nodes(
         _node(APP, date(2026, 5, 1)),
         _node(OLD_APP, date(2025, 1, 1)),
         _node(TOP, date(2026, 6, 1)),
-        _node(GREMIUM),
+        _node(TEAM),
         _node(CARD),
         _node(MEETING),
     )
     relations = [
-        Relation(GREMIUM, APP, "link"),
-        Relation(GREMIUM, OLD_APP, "link"),
+        Relation(TEAM, APP, "link"),
+        Relation(TEAM, OLD_APP, "link"),
         Relation(TOP, OLD_APP, "builtin"),
         Relation(CARD, MEETING, "link"),
     ]
     nodes, _ = shown(candidates, relations, Filters())
-    assert _refs(nodes) == [TOP, APP, GREMIUM, OLD_APP, MEETING, CARD]
+    assert _refs(nodes) == [TOP, APP, TEAM, OLD_APP, MEETING, CARD]
 
 
 def test_a_page_holds_each_line_once_and_never_before_its_nodes() -> None:

@@ -1,6 +1,6 @@
 """Meeting table that the live votes bind to.
 
-`Meeting` is one meeting of a Gremium. `status` drives the live-vote channel
+`Meeting` is one meeting of a Team. `status` drives the live-vote channel
 and runs from `planned` over `live` to `closed`. No other transition exists: a
 meeting never goes back, and a meeting that does not take place is deleted.
 `active_application_id` is the application that the beamer shows now.
@@ -37,11 +37,11 @@ from app.modules.teams.models import DEFAULT_TERM_START_MONTH
 
 
 class Meeting(UUIDPkMixin, CreatedAtMixin, Base):
-    """A meeting of a Gremium and anchor of the live-vote channel `meeting:{id}`."""
+    """A meeting of a Team and anchor of the live-vote channel `meeting:{id}`."""
 
     __tablename__ = "meeting"
 
-    gremium_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("team.id", ondelete="CASCADE"))
+    team_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("team.id", ondelete="CASCADE"))
     title: Mapped[str] = mapped_column(Text)
     date: Mapped[_date | None] = mapped_column(Date, nullable=True)
     #: Planned start time, not the time the meeting really starts.
@@ -95,7 +95,7 @@ class Meeting(UUIDPkMixin, CreatedAtMixin, Base):
     #: meetings that are not closed.
     join_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     #: The first meeting of a Wiederholungssitzung (`kind = repeat`, spec 000940): the
-    #: earlier meeting of the same Gremium that had no quorum. NULL for each other kind
+    #: earlier meeting of the same Team that had no quorum. NULL for each other kind
     #: and for a repeat meeting from before the column.
     repeat_of_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("meeting.id", ondelete="SET NULL"), nullable=True
@@ -118,7 +118,7 @@ class Meeting(UUIDPkMixin, CreatedAtMixin, Base):
             "kind IN ('ordinary','extraordinary','repeat','constituent')", name="meeting_kind"
         ),
         CheckConstraint("form IN ('presence','hybrid','video')", name="meeting_form"),
-        Index("ix_meeting_gremium_id", "gremium_id"),
+        Index("ix_meeting_team_id", "team_id"),
         Index(
             "uq_meeting_join_code_open",
             "join_code",
@@ -353,12 +353,12 @@ class MeetingGuest(UUIDPkMixin, CreatedAtMixin, Base):
 DEFAULT_OPEN_LEAD_MINUTES = 60
 #: One week. A larger lead time makes the window useless.
 MAX_LEAD_MINUTES = 10080
-#: The values that the form of a new Gremium starts with. They come from the
+#: The values that the form of a new Team starts with. They come from the
 #: Organisationssatzung and the Geschäftsordnung, and the deadlines page changes them.
-DEFAULT_GREMIUM_QUORUM_PERCENT = 40
-DEFAULT_GREMIUM_REPEAT_QUORUM_PERCENT = 25
-DEFAULT_GREMIUM_DELEGATION_LEAD_MINUTES = 120
-DEFAULT_GREMIUM_DELEGATION_MAX_PER_DELEGATE = 2
+DEFAULT_TEAM_QUORUM_PERCENT = 40
+DEFAULT_TEAM_REPEAT_QUORUM_PERCENT = 25
+DEFAULT_TEAM_DELEGATION_LEAD_MINUTES = 120
+DEFAULT_TEAM_DELEGATION_MAX_PER_DELEGATE = 2
 #: The least number of days that an Umlaufverfahren runs (`circularMinDays`).
 DEFAULT_CIRCULAR_MIN_DAYS = 3
 #: The periods of the Geschäftsordnung (spec 000917).
@@ -370,7 +370,7 @@ MAX_PERIOD_DAYS = 365
 MAX_ABSENCE_LIMIT = 50
 #: The rules of the statute (spec 003285). The start values keep the behaviour before
 #: the settings: the members majority for a plan and an Umlaufverfahren, guests of a
-#: Gremium with a quorum only watch, and the attendance counts the ordinary meetings.
+#: Team with a quorum only watch, and the attendance counts the ordinary meetings.
 DEFAULT_PLAN_VOTE_RULE: Final = "members_majority"
 DEFAULT_CIRCULAR_VOTE_RULE: Final = "members_majority"
 DEFAULT_GUESTS_WATCH_WITH_QUORUM = True
@@ -383,8 +383,8 @@ class MeetingSettings(Base):
     `open_lead_minutes` is the earliest open of a meeting, in minutes before its
     planned start.
 
-    The `default_*` columns are the values that the form of a new Gremium starts
-    with. A change never touches a Gremium that exists.
+    The `default_*` columns are the values that the form of a new Team starts
+    with. A change never touches a Team that exists.
     """
 
     __tablename__ = "meeting_settings"
@@ -396,14 +396,14 @@ class MeetingSettings(Base):
     default_quorum_percent: Mapped[int | None] = mapped_column(
         Integer,
         nullable=True,
-        server_default=str(DEFAULT_GREMIUM_QUORUM_PERCENT),
-        default=DEFAULT_GREMIUM_QUORUM_PERCENT,
+        server_default=str(DEFAULT_TEAM_QUORUM_PERCENT),
+        default=DEFAULT_TEAM_QUORUM_PERCENT,
     )
     default_repeat_quorum_percent: Mapped[int | None] = mapped_column(
         Integer,
         nullable=True,
-        server_default=str(DEFAULT_GREMIUM_REPEAT_QUORUM_PERCENT),
-        default=DEFAULT_GREMIUM_REPEAT_QUORUM_PERCENT,
+        server_default=str(DEFAULT_TEAM_REPEAT_QUORUM_PERCENT),
+        default=DEFAULT_TEAM_REPEAT_QUORUM_PERCENT,
     )
     default_guests_may_vote: Mapped[bool] = mapped_column(
         Boolean, server_default="false", default=False
@@ -447,7 +447,7 @@ class MeetingSettings(Base):
     circular_vote_rule: Mapped[str] = mapped_column(
         Text, server_default=DEFAULT_CIRCULAR_VOTE_RULE, default=DEFAULT_CIRCULAR_VOTE_RULE
     )
-    #: Guests of a meeting of a Gremium with a quorum only watch (spec 000905).
+    #: Guests of a meeting of a Team with a quorum only watch (spec 000905).
     guests_watch_with_quorum: Mapped[bool] = mapped_column(
         Boolean, server_default="true", default=DEFAULT_GUESTS_WATCH_WITH_QUORUM
     )
@@ -457,13 +457,13 @@ class MeetingSettings(Base):
     )
     default_delegation_lead_minutes: Mapped[int] = mapped_column(
         Integer,
-        server_default=str(DEFAULT_GREMIUM_DELEGATION_LEAD_MINUTES),
-        default=DEFAULT_GREMIUM_DELEGATION_LEAD_MINUTES,
+        server_default=str(DEFAULT_TEAM_DELEGATION_LEAD_MINUTES),
+        default=DEFAULT_TEAM_DELEGATION_LEAD_MINUTES,
     )
     default_delegation_max_per_delegate: Mapped[int] = mapped_column(
         Integer,
-        server_default=str(DEFAULT_GREMIUM_DELEGATION_MAX_PER_DELEGATE),
-        default=DEFAULT_GREMIUM_DELEGATION_MAX_PER_DELEGATE,
+        server_default=str(DEFAULT_TEAM_DELEGATION_MAX_PER_DELEGATE),
+        default=DEFAULT_TEAM_DELEGATION_MAX_PER_DELEGATE,
     )
     updated_at: Mapped[_datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

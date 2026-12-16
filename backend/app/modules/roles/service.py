@@ -26,10 +26,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.models import AuditEntry
 from app.modules.audit.service import record as audit_record
+from app.modules.auth.membership_sync import sync_all_memberships
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.flow.models import FlowVersion, Transition
-from app.modules.gremien.membership_sync import sync_all_memberships
 from app.modules.roles.schemas import (
     HolderOut,
     MembershipCreate,

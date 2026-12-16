@@ -65,7 +65,7 @@ def _rules_of(version: FormVersion | None) -> tuple[FormRule, ...]:
 BudgetOptions = Callable[[AsyncSession], Awaitable[list[FieldOption]]]
 
 #: Field types whose options the server injects at render time, not the form builder.
-DYNAMIC_OPTION_TYPES: frozenset[str] = frozenset({"gremium_select", "budget_select"})
+DYNAMIC_OPTION_TYPES: frozenset[str] = frozenset({"team_select", "budget_select"})
 
 
 def _inject_dynamic_options(
@@ -73,8 +73,8 @@ def _inject_dynamic_options(
 ) -> tuple[FormFieldDef, ...]:
     """Set the server-side options on the dynamic picker fields.
 
-    ``options_by_type`` maps a field type to its options. ``gremium_select`` gets the
-    Gremien, ``budget_select`` gets the budget tree, or only the subtree below the root of
+    ``options_by_type`` maps a field type to its options. ``team_select`` gets the
+    Teams, ``budget_select`` gets the budget tree, or only the subtree below the root of
     the field (`below_root`). The function keeps every other field as it is. It copies
     only the affected fields, because ``FormFieldDef`` is immutable.
     """
@@ -199,14 +199,12 @@ class FormsService:
         version = await self.session.get(FormVersion, version_id)
 
         present = {f.type for s in sections for f in s.fields} & DYNAMIC_OPTION_TYPES
-        gremium_options = (
-            await self._gremium_field_options() if "gremium_select" in present else None
-        )
+        team_options = await self._team_field_options() if "team_select" in present else None
         budget_options = await self._budget_field_options() if "budget_select" in present else None
         options_by_type = {
             field_type: options
             for field_type, options in (
-                ("gremium_select", gremium_options),
+                ("team_select", team_options),
                 ("budget_select", budget_options),
             )
             if options is not None
@@ -239,11 +237,11 @@ class FormsService:
             raise RuntimeError("The cost-center options of the form are not wired.")
         return await self.budget_options(self.session)
 
-    async def _gremium_field_options(self) -> list[FieldOption]:
-        """Return the current Gremien as `select` options for `gremium_select`.
+    async def _team_field_options(self) -> list[FieldOption]:
+        """Return the current Teams as `select` options for `team_select`.
 
-        The stored answer value is the UUID of the Gremium. The label is the name in both
-        languages, because a Gremium name has no i18n split.
+        The stored answer value is the UUID of the Team. The label is the name in both
+        languages, because a Team name has no i18n split.
         """
         rows = (
             await self.session.execute(

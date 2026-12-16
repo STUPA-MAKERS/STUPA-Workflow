@@ -102,7 +102,7 @@ def test_record_outside_decision(fake_api: _FakeApi) -> None:
             {
                 "result": "passed",
                 "meetingDate": "2026-11-18",
-                "gremiumId": "g1",
+                "teamId": "g1",
                 "yes": 5,
                 "no": 1,
                 "decision": {"approvedAmount": "100.00"},
@@ -110,7 +110,7 @@ def test_record_outside_decision(fake_api: _FakeApi) -> None:
         ),
         (
             "/applications/a1/outside-decision",
-            {"result": "failed", "meetingDate": "2026-11-18", "gremiumId": "g1"},
+            {"result": "failed", "meetingDate": "2026-11-18", "teamId": "g1"},
         ),
     ]
 
@@ -126,7 +126,7 @@ def test_change_approved_amount(fake_api: _FakeApi) -> None:
                 "approvedAmount": "122.00",
                 "reason": "Mehrkosten Druck",
                 "decisionDate": "2026-11-18",
-                "gremiumId": "g1",
+                "teamId": "g1",
             },
         )
     ]

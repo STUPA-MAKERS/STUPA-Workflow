@@ -231,7 +231,7 @@ class FlowOps(ConfigServiceBase):
                 updated_at=Application.updated_at,
             )
         )
-        await self._move_vote_gremium(list(state_by_key.values()))
+        await self._move_vote_team(list(state_by_key.values()))
 
         await ConfigRevisionService(self.session).record(
             entity_type=ENTITY_FLOW,
@@ -271,7 +271,7 @@ class FlowOps(ConfigServiceBase):
         """Refuse a graph whose cost-center actions name an unknown cost center.
 
         `assignBudgetFromMap` names a cost center per field value, and
-        `assignBudgetFromApplicantGremium` may name the root of its search. Both must
+        `assignBudgetFromApplicantTeam` may name the root of its search. Both must
         exist, or the action could never assign anything.
 
         Raises:
@@ -301,43 +301,43 @@ class FlowOps(ConfigServiceBase):
                 ],
             )
 
-    async def _move_vote_gremium(self, states: list[State]) -> None:
-        """Re-derive the vote Gremium snapshot of the moved applications.
+    async def _move_vote_team(self, states: list[State]) -> None:
+        """Re-derive the vote Team snapshot of the moved applications.
 
         Every application now sits in a state of the new version. The snapshot
         follows that state:
 
         * a non-vote state clears it,
-        * a vote state with a fixed `gremiumId` sets that Gremium (as the old code,
+        * a vote state with a fixed `teamId` sets that Team (as the old code,
           which read the state config, did after an edit of the Team),
-        * a vote state with `gremiumSource: "budget"` keeps a snapshot that exists.
+        * a vote state with `teamsource: "budget"` keeps a snapshot that exists.
           The vote runs on, and the snapshot stays what the application got on entry.
-          An application without a snapshot gets the effective deciding Gremium of
+          An application without a snapshot gets the effective deciding Team of
           its cost center, or none. Such an application stays in the state; nobody
           but an admin can then vote on it, and a person moves it on by hand.
 
         The rows keep `updated_at`, like the state remap.
         """
         from app.modules.applications.models import Application
-        from app.modules.flow.vote_gremium import gremium_from_budget, resolve_vote_gremium
+        from app.modules.flow.vote_team import resolve_vote_team, team_from_budget
 
         vote_states = [s for s in states if s.kind == "vote"]
-        set_ones = update(Application).where(Application.vote_gremium_id.is_not(None))
+        set_ones = update(Application).where(Application.vote_team_id.is_not(None))
         clear = (
             set_ones.where(Application.current_state_id.not_in([s.id for s in vote_states]))
             if vote_states
             else set_ones
         )
         await self.session.execute(
-            clear.values(vote_gremium_id=None, updated_at=Application.updated_at)
+            clear.values(vote_team_id=None, updated_at=Application.updated_at)
         )
         for state in vote_states:
-            if not gremium_from_budget(state):
+            if not team_from_budget(state):
                 await self.session.execute(
                     update(Application)
                     .where(Application.current_state_id == state.id)
                     .values(
-                        vote_gremium_id=await resolve_vote_gremium(self.session, state, None),
+                        vote_team_id=await resolve_vote_team(self.session, state, None),
                         updated_at=Application.updated_at,
                     )
                 )
@@ -346,15 +346,15 @@ class FlowOps(ConfigServiceBase):
                 await self.session.execute(
                     select(Application.id, Application.budget_id).where(
                         Application.current_state_id == state.id,
-                        Application.vote_gremium_id.is_(None),
+                        Application.vote_team_id.is_(None),
                     )
                 )
             ).all()
             for app_id, budget_id in rows:
-                gremium = await resolve_vote_gremium(self.session, state, budget_id)
-                if gremium is not None:
+                team = await resolve_vote_team(self.session, state, budget_id)
+                if team is not None:
                     await self.session.execute(
                         update(Application)
                         .where(Application.id == app_id)
-                        .values(vote_gremium_id=gremium, updated_at=Application.updated_at)
+                        .values(vote_team_id=team, updated_at=Application.updated_at)
                     )

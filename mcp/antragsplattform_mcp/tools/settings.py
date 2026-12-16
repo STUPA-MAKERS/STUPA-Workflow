@@ -52,15 +52,15 @@ async def set_feature_switches(switches: dict[str, Any]) -> dict:
 
 
 @group.tool
-async def get_gremium_defaults() -> dict:
-    """Read the values that the form of a new Gremium starts with."""
-    return await api().get("/admin/gremium-defaults")
+async def get_meeting_setting_defaults() -> dict:
+    """Read the values that the form of a new Team starts with."""
+    return await api().get("/admin/meeting-defaults")
 
 
 @group.tool
-async def set_gremium_defaults(defaults: dict[str, Any]) -> dict:
-    """Replace the start values of a new Gremium; existing Gremien stay as they are."""
-    return await api().put("/admin/gremium-defaults", json=defaults)
+async def set_team_defaults(defaults: dict[str, Any]) -> dict:
+    """Replace the start values of a new Team; existing Teams stay as they are."""
+    return await api().put("/admin/meeting-defaults", json=defaults)
 
 
 @group.tool

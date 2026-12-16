@@ -37,7 +37,7 @@ class RenderOps(DatasetOps):
             select(DocumentType.id).where(DocumentType.kind == "protocol")
         )
         meeting = await self.session.get(Meeting, protocol.meeting_id)
-        gremium = await meeting_team(self.session, protocol.gremium_id)
+        team = await meeting_team(self.session, protocol.team_id)
         base = self._settings().public_base_url.rstrip("/")
         if type_id is None:  # pragma: no cover - the migration makes the type
             raise ServiceUnavailableError(
@@ -48,7 +48,7 @@ class RenderOps(DatasetOps):
             id=protocol.id,
             type_id=type_id,
             title=meeting.title if meeting is not None else None,
-            correspondent=gremium.name if gremium is not None else None,
+            correspondent=team.name if team is not None else None,
             uri=f"{base}/meetings/{protocol.meeting_id}",
             variant=variant,
         )

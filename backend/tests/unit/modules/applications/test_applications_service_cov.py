@@ -184,8 +184,8 @@ def _app(**over: Any) -> _Obj:
         "form_version_id": uuid4(),
         "flow_version_id": uuid4(),
         "current_state_id": uuid4(),
-        "gremium_id": uuid4(),
-        "vote_gremium_id": None,
+        "team_id": uuid4(),
+        "vote_team_id": None,
         "budget_id": None,
         "fiscal_year_id": None,
         "amount": None,
@@ -331,11 +331,11 @@ async def test_get_with_pii_owner_and_applicant() -> None:
 
 
 async def test_get_carries_the_capture_block() -> None:
-    """Name the capturing person, or the Gremium in the applicant view.
+    """Name the capturing person, or the Team in the applicant view.
 
     The execute queue holds stateSince, the state colors and the `refs_by_sub` row of the
     capturing person (sub, id, name, email, no merge target). The scalar queue ends with the
-    Gremium name of the applicant view.
+    Team name of the applicant view.
     """
     state = _state()
     app = _app(
@@ -373,7 +373,7 @@ async def test_get_carries_the_capture_block() -> None:
     out = await svc.get(app.id, include_pii=False, requester_sub="anna", applicant_view=True)
     assert out.capture is not None
     assert out.capture.captured_by is not None
-    assert out.capture.captured_by.kind == "gremium"
+    assert out.capture.captured_by.kind == "team"
 
 
 async def test_get_without_pii_and_can_manage() -> None:
@@ -542,7 +542,7 @@ async def test_create_unknown_type_404() -> None:
 
 async def test_create_no_active_flow_404(_patch_forms: type[_FakeForms]) -> None:
     """Answer 404 when no flow is active."""
-    app_type = _Obj(id=uuid4(), has_budget=False, gremium_id=uuid4(), attachment_required=False)
+    app_type = _Obj(id=uuid4(), has_budget=False, team_id=uuid4(), attachment_required=False)
     session = _Session(get_results=[app_type], execute_results=[[]])
     svc = ApplicationsService(session)  # type: ignore[arg-type]
     with pytest.raises(NotFoundError, match="no active global flow"):
@@ -551,7 +551,7 @@ async def test_create_no_active_flow_404(_patch_forms: type[_FakeForms]) -> None
 
 async def test_create_validation_error_422(_patch_forms: type[_FakeForms]) -> None:
     """Answer 422 when the required field `title` is missing."""
-    app_type = _Obj(id=uuid4(), has_budget=False, gremium_id=uuid4(), attachment_required=False)
+    app_type = _Obj(id=uuid4(), has_budget=False, team_id=uuid4(), attachment_required=False)
     fv_id = uuid4()
     _FakeForms.effective = _effective([_ff("title", required=True)], fv_id)
     session = _Session(
@@ -567,7 +567,7 @@ async def test_create_no_initial_state_404(
     _patch_forms: type[_FakeForms],
 ) -> None:
     """Answer 404 when the flow has no initial state."""
-    app_type = _Obj(id=uuid4(), has_budget=False, gremium_id=uuid4(), attachment_required=False)
+    app_type = _Obj(id=uuid4(), has_budget=False, team_id=uuid4(), attachment_required=False)
     fv_id = uuid4()
     _FakeForms.effective = _effective([_ff("title", required=True)], fv_id)
     session = _Session(
@@ -583,7 +583,7 @@ async def test_create_of_a_type_with_a_required_file_needs_a_file(
     _patch_forms: type[_FakeForms],
 ) -> None:
     """Answer 422 attachment_required when the type needs a file and none came (spec 001732)."""
-    app_type = _Obj(id=uuid4(), has_budget=False, gremium_id=uuid4(), attachment_required=True)
+    app_type = _Obj(id=uuid4(), has_budget=False, team_id=uuid4(), attachment_required=True)
     fv_id = uuid4()
     _FakeForms.effective = _effective([_ff("title", required=True)], fv_id)
     session = _Session(get_results=[app_type], execute_results=[[fv_id]])
@@ -602,7 +602,7 @@ async def test_create_anonymous_ok(
     A guest application rests in the flow until the magic-link verify, so the create starts
     nothing.
     """
-    app_type = _Obj(id=uuid4(), has_budget=True, gremium_id=uuid4(), attachment_required=False)
+    app_type = _Obj(id=uuid4(), has_budget=True, team_id=uuid4(), attachment_required=False)
     fv_id = uuid4()
     initial = _state(is_initial=True)
     _FakeForms.effective = _effective(
@@ -636,7 +636,7 @@ async def test_create_logged_in_actor_confirms_immediately(
     _patch_forms: type[_FakeForms], _patch_flow: type[_FakeFlow]
 ) -> None:
     """Confirm a logged-in application and start its flow with the route dispatcher."""
-    app_type = _Obj(id=uuid4(), has_budget=False, gremium_id=uuid4(), attachment_required=False)
+    app_type = _Obj(id=uuid4(), has_budget=False, team_id=uuid4(), attachment_required=False)
     fv_id = uuid4()
     initial = _state(is_initial=True)
     _FakeForms.effective = _effective([_ff("title", required=True)], fv_id)
@@ -1026,8 +1026,8 @@ async def test_timeline_links_the_vote_or_names_it_as_deleted() -> None:
     assert [(e.vote_id, e.vote_deleted) for e in view] == [(None, False), (None, True)]
 
 
-async def test_timeline_applicant_view_names_the_gremium() -> None:
-    """Name the Gremium of the application in the applicant view."""
+async def test_timeline_applicant_view_names_the_team() -> None:
+    """Name the Team of the application in the applicant view."""
     app = _app(created_by="owner-sub")
     to_state = _state(key="approved")
     member = _Obj(
@@ -1071,9 +1071,9 @@ async def test_timeline_applicant_view_names_the_gremium() -> None:
     assert [e.actor for e in out] == ["StuPa", "Olga", "applicant"]
 
 
-async def test_gremium_actor_without_gremium_is_none() -> None:
+async def test_team_actor_without_team_is_none() -> None:
     svc = ApplicationsService(_Session())  # type: ignore[arg-type]
-    assert await svc._gremium_actor(_app(gremium_id=None)) is None  # type: ignore[arg-type]
+    assert await svc._team_actor(_app(team_id=None)) is None  # type: ignore[arg-type]
 
 
 async def test_timeline_missing_404() -> None:
@@ -1181,7 +1181,7 @@ async def test_list_applications_all_filters_postgres_search(
     svc = ApplicationsService(session)  # type: ignore[arg-type]
     page = await svc.list_applications(
         state_ids=[uuid4()],
-        gremium_id=uuid4(),
+        team_id=uuid4(),
         type_id=uuid4(),
         budget_id=uuid4(),
         q="suche",
@@ -1269,15 +1269,15 @@ async def test_name_maps_locale_fallbacks() -> None:
                 (tid2, {"de": "NurDE"}),
                 (tid3, None),
             ],
-            [(gid, "Gremium A")],
+            [(gid, "Team A")],
         ]
     )
     svc = ApplicationsService(session)  # type: ignore[arg-type]
-    types, gremien = await svc.name_maps(locale="en")
+    types, teams = await svc.name_maps(locale="en")
     assert types[tid1] == "EN"
     assert types[tid2] == "NurDE"
     assert types[tid3] == ""
-    assert gremien[gid] == "Gremium A"
+    assert teams[gid] == "Team A"
 
 
 async def test_name_maps_en_missing_falls_to_de() -> None:
@@ -1371,10 +1371,10 @@ async def test_task_filters_scoped_reader_without_transition(
 ) -> None:
     """Without a read right the read scope applies; the exit path needs the creator."""
 
-    async def _no_committee(_self: Any, _sub: str) -> list[Any]:
+    async def _no_team(_self: Any, _sub: str) -> list[Any]:
         return []
 
-    monkeypatch.setattr(ApplicationsService, "_committee_read_clauses", _no_committee)
+    monkeypatch.setattr(ApplicationsService, "_team_read_clauses", _no_team)
     svc = ApplicationsService(_Session())  # type: ignore[arg-type]
     filters = await svc._task_filters(_principal(sub="me"), can_transition=False)
     assert len(filters) == 4
@@ -1383,10 +1383,10 @@ async def test_task_filters_scoped_reader_without_transition(
 
 
 async def test_read_scope_for(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def _no_committee(_self: Any, _sub: str) -> list[Any]:
+    async def _no_team(_self: Any, _sub: str) -> list[Any]:
         return []
 
-    monkeypatch.setattr(ApplicationsService, "_committee_read_clauses", _no_committee)
+    monkeypatch.setattr(ApplicationsService, "_team_read_clauses", _no_team)
     svc = ApplicationsService(_Session())  # type: ignore[arg-type]
     assert await svc.read_scope_for(_principal(_perms={"application.read_all"})) is None
     assert await svc.read_scope_for(_principal(roles=["admin"])) is None

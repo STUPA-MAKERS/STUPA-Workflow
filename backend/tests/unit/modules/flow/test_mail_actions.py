@@ -339,7 +339,7 @@ async def test_mixed_recipients_keep_the_default_language(
                 {
                     "recipients": [
                         {"kind": "applicant"},
-                        {"kind": "gremium", "value": "stupa"},
+                        {"kind": "team", "value": "stupa"},
                     ]
                 }
             )
@@ -355,9 +355,7 @@ async def test_team_only_recipients_keep_the_default_language(
     captured = _capture(monkeypatch)
     session = FakeSession(executes=[[(uuid.uuid4(), None, None, True, "sub-1")]])
     disp = NotificationActionDispatcher(_sessionmaker(session), None, SETTINGS)
-    await disp.dispatch(
-        [_applicant_notify({"recipients": [{"kind": "gremium", "value": "stupa"}]})]
-    )
+    await disp.dispatch([_applicant_notify({"recipients": [{"kind": "team", "value": "stupa"}]})])
     assert captured["lang"] is None
 
 
@@ -488,8 +486,8 @@ async def test_dispatch_task_notify_skips_a_state_nobody_can_act_on(
     ("recipients", "mailed"),
     [
         ([{"kind": "applicant"}], True),
-        ([{"kind": "gremium", "ref": "x"}, {"kind": "applicant"}], True),
-        ([{"kind": "gremium", "ref": "x"}, "applicant"], False),
+        ([{"kind": "team", "ref": "x"}, {"kind": "applicant"}], True),
+        ([{"kind": "team", "ref": "x"}, "applicant"], False),
         ("applicant", False),
         (None, False),
     ],

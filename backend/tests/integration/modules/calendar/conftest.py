@@ -1,6 +1,6 @@
 """Fixtures of the Kalender integration tests (real Postgres).
 
-The accounts, the Gremien and the boards come from the helpers of the to-do tests. The
+The accounts, the Teams and the boards come from the helpers of the to-do tests. The
 `api` fixture collects the Termin mails of a write instead of sending them.
 """
 

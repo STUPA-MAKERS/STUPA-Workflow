@@ -30,10 +30,10 @@ async def emit_protocol_finalized(session: AsyncSession, protocol: Protocol) -> 
 
     async def fields() -> Mapping[str, Any]:
         meeting = await session.get(Meeting, protocol.meeting_id)
-        gremium = await meeting_team(session, protocol.gremium_id)
+        team = await meeting_team(session, protocol.team_id)
         return {
             "meetingTitle": None if meeting is None else meeting.title,
-            "gremium": None if gremium is None else ref(gremium.id, gremium.name),
+            "team": None if team is None else ref(team.id, team.name),
             "finalizedAt": None
             if protocol.finalized_at is None
             else protocol.finalized_at.isoformat(),
@@ -46,6 +46,6 @@ async def emit_protocol_finalized(session: AsyncSession, protocol: Protocol) -> 
             name="protocol.finalized",
             ids={"protocolId": protocol.id, "meetingId": protocol.meeting_id},
             fields=fields,
-            gremium_id=protocol.gremium_id,
+            team_id=protocol.team_id,
         ),
     )
