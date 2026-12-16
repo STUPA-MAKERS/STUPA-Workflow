@@ -3,7 +3,7 @@ import { of, throwError } from 'rxjs';
 import { TeamTabsApiService } from '@core/api/team-tabs.service';
 import { downloadBlob, MEDIA } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
-import { teamsApiMock, member } from '../../../../testing/teams-fixtures';
+import { teamTabsApiMock, member } from '../../../../testing/teams-fixtures';
 import { matchMediaQueries } from '../../../../testing/meeting-fixtures';
 import { TeamMembersComponent } from './team-members.component';
 import { loadErrorToast, retryLoadError } from '../../../../testing/load-error';
@@ -44,10 +44,10 @@ const MEMBERS = [
   }),
 ];
 
-async function setup(opts: { api?: ReturnType<typeof teamsApiMock>; phone?: boolean } = {}) {
+async function setup(opts: { api?: ReturnType<typeof teamTabsApiMock>; phone?: boolean } = {}) {
   localStorage.setItem('ap.locale', 'de');
   const restore = matchMediaQueries(...(opts.phone ? [MEDIA.phone] : []));
-  const api = opts.api ?? teamsApiMock({ members: jest.fn(() => of(MEMBERS)) });
+  const api = opts.api ?? teamTabsApiMock({ members: jest.fn(() => of(MEMBERS)) });
   const view = await render(TeamMembersComponent, {
     inputs: { teamId: 'g-1', teamName: 'Studierendenparlament' },
     providers: [{ provide: TeamTabsApiService, useValue: api }],
@@ -98,7 +98,7 @@ describe('TeamMembersComponent', () => {
 
   it('reads the former members and says when there are none', async () => {
     const members = jest.fn((_id: string, former: boolean) => of(former ? [] : MEMBERS));
-    const view = await setup({ api: teamsApiMock({ members }) });
+    const view = await setup({ api: teamTabsApiMock({ members }) });
     restore = view.restore;
     view.cmp.role.set('vorstand');
     view.cmp.setFormer('former');
@@ -114,7 +114,7 @@ describe('TeamMembersComponent', () => {
   });
 
   it('shows the empty state without members', async () => {
-    const view = await setup({ api: teamsApiMock({ members: jest.fn(() => of([])) }) });
+    const view = await setup({ api: teamTabsApiMock({ members: jest.fn(() => of([])) }) });
     restore = view.restore;
     expect(screen.getByText('Keine Mitglieder')).toBeTruthy();
   });
@@ -132,7 +132,7 @@ describe('TeamMembersComponent', () => {
 
   it('reports a failed read and reads again', async () => {
     const members = jest.fn((): ReturnType<TeamTabsApiService['members']> => throwError(() => new Error('x')));
-    const view = await setup({ api: teamsApiMock({ members }) });
+    const view = await setup({ api: teamTabsApiMock({ members }) });
     restore = view.restore;
     expect(loadErrorToast()).toContain('Die Mitglieder konnten nicht geladen werden.');
     members.mockReturnValue(of(MEMBERS));

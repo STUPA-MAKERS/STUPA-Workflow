@@ -188,10 +188,10 @@ export function teamInfo(over: Partial<TeamInfo> = {}): TeamInfo {
   };
 }
 
-export type TeamsApiMock = { [K in keyof TeamTabsApiService]: jest.Mock };
+export type TeamTabsApiMock = { [K in keyof TeamTabsApiService]: jest.Mock };
 
 /** The API of the tab, answering with the data above. */
-export function teamsApiMock(over: Partial<TeamsApiMock> = {}): TeamsApiMock {
+export function teamTabsApiMock(over: Partial<TeamTabsApiMock> = {}): TeamTabsApiMock {
   return {
     members: jest.fn(() => of([member()])),
     meetings: jest.fn(() => of([teamMeeting()])),

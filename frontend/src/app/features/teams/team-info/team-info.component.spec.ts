@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/angular';
 import { TeamTabsApiService, type TeamInfo } from '@core/api/team-tabs.service';
 import { runAxe } from '../../../../testing/a11y';
-import { teamsApiMock, teamInfo } from '../../../../testing/teams-fixtures';
+import { teamTabsApiMock, teamInfo } from '../../../../testing/teams-fixtures';
 import { loadErrorToast, retryLoadError } from '../../../../testing/load-error';
 import { TeamInfoComponent } from './team-info.component';
 
@@ -18,7 +18,7 @@ const FILLED = teamInfo({
 
 async function setup(info: TeamInfo | null | undefined) {
   localStorage.setItem('ap.locale', 'de');
-  const api = teamsApiMock();
+  const api = teamTabsApiMock();
   const view = await render(TeamInfoComponent, {
     inputs: { teamId: 'g-1', teamName: 'Studierendenparlament', info },
     providers: [{ provide: TeamTabsApiService, useValue: api }],

@@ -39,6 +39,9 @@ const VALUES: Readonly<Record<string, string>> = {
   team_select: `${OLD}_select`,
 };
 
+/** Values that stay as they are in a deep copy: the kind `team` of a board is the same in the kit. */
+const PLAIN = new Set(['team', OLD]);
+
 /** The fields whose string value is a name of the flow language or a kind. */
 const VALUE_FIELDS = new Set(['op', 'type', 'kind', 'rhsKind', 'lhs', 'rhs', 'action']);
 
@@ -53,7 +56,9 @@ function map(
   values: Readonly<Record<string, string>>,
   field: string | null,
 ): unknown {
-  if (typeof x === 'string') return field !== null && VALUE_FIELDS.has(field) ? (values[x] ?? x) : x;
+  if (typeof x === 'string') {
+    return field !== null && VALUE_FIELDS.has(field) && !PLAIN.has(x) ? (values[x] ?? x) : x;
+  }
   if (Array.isArray(x)) return x.map((v) => map(v, keys, values, field));
   if (x === null || typeof x !== 'object' || Object.getPrototypeOf(x) !== Object.prototype) return x;
   const out: Record<string, unknown> = {};

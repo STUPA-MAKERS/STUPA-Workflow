@@ -2,7 +2,7 @@ import { render } from '@testing-library/angular';
 import { throwError, of } from 'rxjs';
 import { TeamTabsApiService } from '@core/api/team-tabs.service';
 import { ToastService } from '@stupa-makers/ui-kit';
-import { teamsApiMock } from '../../../../testing/teams-fixtures';
+import { teamTabsApiMock } from '../../../../testing/teams-fixtures';
 import { runAxe } from '../../../../testing/a11y';
 import {
   TeamNotifyDialogComponent,
@@ -11,7 +11,7 @@ import {
 } from './team-notify-dialog.component';
 import { toastMock } from '../../../../testing/toast';
 
-async function setup(api = teamsApiMock()) {
+async function setup(api = teamTabsApiMock()) {
   localStorage.setItem('ap.locale', 'de');
   const toast = toastMock();
   const view = await render(TeamNotifyDialogComponent, {
@@ -66,7 +66,7 @@ describe('TeamNotifyDialogComponent', () => {
   });
 
   it('says 1 Person for one recipient', async () => {
-    const { cmp, toast } = await setup(teamsApiMock({ notify: jest.fn(() => of({ recipients: 1 })) }));
+    const { cmp, toast } = await setup(teamTabsApiMock({ notify: jest.fn(() => of({ recipients: 1 })) }));
     cmp.subject.set('A');
     cmp.message.set('B');
     cmp.send();
@@ -75,7 +75,7 @@ describe('TeamNotifyDialogComponent', () => {
 
   it('keeps the draft open after an error', async () => {
     const { cmp, toast, closed } = await setup(
-      teamsApiMock({ notify: jest.fn(() => throwError(() => new Error('x'))) }),
+      teamTabsApiMock({ notify: jest.fn(() => throwError(() => new Error('x'))) }),
     );
     cmp.subject.set('A');
     cmp.message.set('B');

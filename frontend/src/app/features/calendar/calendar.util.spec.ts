@@ -1,4 +1,6 @@
 import type { CalendarEntry } from '@core/api/calendar.service';
+import { toKit } from '@core/kit/kit-names';
+import type { CalendarEntry as KitCalendarEntry } from '@stupa-makers/ui-kit/views/calendar';
 import { weekOf } from './calendar-grid.util';
 import {
   VIEW_STORAGE_KEY,
@@ -32,8 +34,8 @@ import {
   weekBars,
 } from './calendar.util';
 
-function entry(id: string, over: Partial<CalendarEntry> = {}): CalendarEntry {
-  return {
+function entry(id: string, over: Partial<CalendarEntry> = {}): KitCalendarEntry {
+  return toKit<KitCalendarEntry>({
     kind: 'appointment',
     id,
     title: `Eintrag ${id}`,
@@ -47,7 +49,7 @@ function entry(id: string, over: Partial<CalendarEntry> = {}): CalendarEntry {
     mine: false,
     myAnswer: null,
     ...over,
-  };
+  });
 }
 
 const WEEK = weekOf('2026-11-11', new Date(2026, 10, 11));

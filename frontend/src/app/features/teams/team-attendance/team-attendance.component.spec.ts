@@ -5,7 +5,7 @@ import { TeamTabsApiService } from '@core/api/team-tabs.service';
 import { AuthService } from '@core/auth/auth.service';
 import { downloadBlob, MEDIA, ToastService } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
-import { TEAMS_TEST_NOW, attendance, teamsApiMock } from '../../../../testing/teams-fixtures';
+import { TEAMS_TEST_NOW, attendance, teamTabsApiMock } from '../../../../testing/teams-fixtures';
 import { matchMediaQueries } from '../../../../testing/meeting-fixtures';
 import { TEAMS_NOW } from '../teams.store';
 import { TeamAttendanceComponent } from './team-attendance.component';
@@ -26,11 +26,11 @@ function readBlob(blob: Blob): Promise<string> {
 }
 
 async function setup(
-  opts: { api?: ReturnType<typeof teamsApiMock>; phone?: boolean; fill?: boolean; manage?: boolean } = {},
+  opts: { api?: ReturnType<typeof teamTabsApiMock>; phone?: boolean; fill?: boolean; manage?: boolean } = {},
 ) {
   localStorage.setItem('ap.locale', 'de');
   const restore = matchMediaQueries(...(opts.phone ? [MEDIA.phone] : []));
-  const api = opts.api ?? teamsApiMock();
+  const api = opts.api ?? teamTabsApiMock();
   const view = await render(TeamAttendanceComponent, {
     inputs: { teamId: 'g-1', teamName: 'Studierendenparlament', fill: opts.fill ?? false },
     providers: [
@@ -196,7 +196,7 @@ describe('TeamAttendanceComponent', () => {
 
   it('shows the unexcused absences on a phone card too, plain below the limit', async () => {
     const data = attendance({ absenceLimit: 5 });
-    const view = await setup({ phone: true, api: teamsApiMock({ attendance: jest.fn(() => of(data)) }) });
+    const view = await setup({ phone: true, api: teamTabsApiMock({ attendance: jest.fn(() => of(data)) }) });
     restore = view.restore;
     const mark = screen.getByText('2 von 5 unentschuldigt');
     expect(mark.classList.contains('gat__absent--near')).toBe(false);
@@ -222,7 +222,7 @@ describe('TeamAttendanceComponent', () => {
   it('reports a failed export', async () => {
     const view = await setup({
       manage: true,
-      api: teamsApiMock({ attendanceExport: jest.fn(() => throwError(() => new Error('x'))) }),
+      api: teamTabsApiMock({ attendanceExport: jest.fn(() => throwError(() => new Error('x'))) }),
     });
     restore = view.restore;
     view.cmp.exportList();
@@ -233,7 +233,7 @@ describe('TeamAttendanceComponent', () => {
   it('starts no second export while one runs', async () => {
     const { Subject } = await import('rxjs');
     const pending = new Subject<Blob>();
-    const view = await setup({ manage: true, api: teamsApiMock({ attendanceExport: jest.fn(() => pending) }) });
+    const view = await setup({ manage: true, api: teamTabsApiMock({ attendanceExport: jest.fn(() => pending) }) });
     restore = view.restore;
     view.cmp.exportList();
     view.cmp.exportList();
@@ -249,7 +249,7 @@ describe('TeamAttendanceComponent', () => {
   });
 
   it('exports nothing before the data is there', async () => {
-    const view = await setup({ api: teamsApiMock({ attendance: jest.fn(() => throwError(() => new Error('x'))) }) });
+    const view = await setup({ api: teamTabsApiMock({ attendance: jest.fn(() => throwError(() => new Error('x'))) }) });
     restore = view.restore;
     view.cmp.exportCsv();
     expect(downloadBlob).not.toHaveBeenCalled();
@@ -257,7 +257,7 @@ describe('TeamAttendanceComponent', () => {
 
   it('shows a grey skeleton for a range without a meeting', async () => {
     const empty = attendance({ months: [{ month: '2026-09', meetings: 0 }], rows: [] });
-    const view = await setup({ api: teamsApiMock({ attendance: jest.fn(() => of(empty)) }) });
+    const view = await setup({ api: teamTabsApiMock({ attendance: jest.fn(() => of(empty)) }) });
     restore = view.restore;
     expect(view.cmp.noMeetings()).toBe(true);
     expect(screen.getByText('Im Zeitraum gab es keine abgeschlossene Sitzung.').classList).toContain('sr-only');
@@ -268,7 +268,7 @@ describe('TeamAttendanceComponent', () => {
 
   it('says when the range has no member', async () => {
     const empty = attendance({ months: [{ month: '2026-09', meetings: 1 }], rows: [] });
-    const view = await setup({ api: teamsApiMock({ attendance: jest.fn(() => of(empty)) }) });
+    const view = await setup({ api: teamTabsApiMock({ attendance: jest.fn(() => of(empty)) }) });
     restore = view.restore;
     expect(screen.getByText('Im Zeitraum gab es keine Mitglieder.')).toBeTruthy();
     expect(view.cmp.heads()[0].meetings).toBe('1 Sitzung');
@@ -277,7 +277,7 @@ describe('TeamAttendanceComponent', () => {
 
   it('reports a failed read and reads again', async () => {
     const attendanceFn = jest.fn((): ReturnType<TeamTabsApiService['attendance']> => throwError(() => new Error('x')));
-    const view = await setup({ api: teamsApiMock({ attendance: attendanceFn }) });
+    const view = await setup({ api: teamTabsApiMock({ attendance: attendanceFn }) });
     restore = view.restore;
     expect(loadErrorToast()).toContain('Die Anwesenheit konnte nicht geladen werden.');
     attendanceFn.mockReturnValue(of(attendance()));
@@ -325,7 +325,7 @@ describe('TeamAttendanceComponent', () => {
         { ...data.rows[0], cells: data.rows[0].cells.slice(0, 1) },
       ],
     });
-    const view = await setup({ phone: true, api: teamsApiMock({ attendance: jest.fn(() => of(odd)) }) });
+    const view = await setup({ phone: true, api: teamTabsApiMock({ attendance: jest.fn(() => of(odd)) }) });
     restore = view.restore;
     expect(view.cmp.roleOptions()).toHaveLength(2);
     const rows = view.cmp.rows();
@@ -379,7 +379,7 @@ describe('TeamAttendanceComponent', () => {
         ],
       });
     };
-    const poolApi = () => teamsApiMock({ attendance: jest.fn(() => of(withPool())) });
+    const poolApi = () => teamTabsApiMock({ attendance: jest.fn(() => of(withPool())) });
 
     it('shows the pool substitutes in an own row group after the members', async () => {
       const view = await setup({ api: poolApi() });
@@ -471,7 +471,7 @@ describe('TeamAttendanceComponent', () => {
           },
         ],
       });
-      const view = await setup({ api: teamsApiMock({ attendance: jest.fn(() => of(none)) }) });
+      const view = await setup({ api: teamTabsApiMock({ attendance: jest.fn(() => of(none)) }) });
       restore = view.restore;
       const cell = screen.getByRole('button', { name: /^Finn Schulze, September 2026/ });
       expect([...cell.querySelectorAll('.gat__ex')].map((b) => b.textContent)).toEqual(['1E', '1V']);

@@ -6,7 +6,7 @@ import { ApiClient } from '@core/api/api-client.service';
 import { TeamTabsApiService } from '@core/api/team-tabs.service';
 import { MEDIA } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
-import { teamsApiMock, memberAttendance } from '../../../../testing/teams-fixtures';
+import { teamTabsApiMock, memberAttendance } from '../../../../testing/teams-fixtures';
 import { matchMediaQueries } from '../../../../testing/meeting-fixtures';
 import { AttendanceDetailComponent, type AttendanceDetailRequest } from './attendance-detail.component';
 import { loadErrorToast, retryLoadError } from '../../../../testing/load-error';
@@ -34,10 +34,10 @@ const ONE: AttendanceDetailRequest = {
   months: ['2026-09'],
 };
 
-async function setup(opts: { api?: ReturnType<typeof teamsApiMock>; phone?: boolean } = {}) {
+async function setup(opts: { api?: ReturnType<typeof teamTabsApiMock>; phone?: boolean } = {}) {
   localStorage.setItem('ap.locale', 'de');
   const restore = matchMediaQueries(...(opts.phone ? [MEDIA.phone] : []));
-  const api = opts.api ?? teamsApiMock();
+  const api = opts.api ?? teamTabsApiMock();
   const client = { excuseLate: jest.fn(() => of([])) };
   const view = await render(Host, {
     providers: [
@@ -92,7 +92,7 @@ describe('AttendanceDetailComponent', () => {
         { meetingId: 'm-3', title: '31. Sitzung', date: '2026-09-15', startTime: '18:00:00', status: 'no_seat', delegateName: null },
       ],
     });
-    const view = await setup({ api: teamsApiMock({ memberAttendance: jest.fn(() => of(seats)) }) });
+    const view = await setup({ api: teamTabsApiMock({ memberAttendance: jest.fn(() => of(seats)) }) });
     restore = view.restore;
     await view.openWith({ ...ONE, principalId: 'p-7', name: 'Lea Pool', heading: 'Lea Pool · September 2026', pool: true });
     expect(view.api.memberAttendance).toHaveBeenCalledWith('g-1', 'p-7', '2026-09', true);
@@ -111,7 +111,7 @@ describe('AttendanceDetailComponent', () => {
         { meetingId: 'm-3', title: '31. Sitzung', date: '2026-09-15', startTime: '18:00:00', status: 'absent', delegateName: null },
       ],
     });
-    const view = await setup({ api: teamsApiMock({ memberAttendance: jest.fn(() => of(late)) }) });
+    const view = await setup({ api: teamTabsApiMock({ memberAttendance: jest.fn(() => of(late)) }) });
     restore = view.restore;
     await view.openWith(ONE);
     const buttons = screen.getAllByRole('button', { name: 'Nachträglich entschuldigen' });
@@ -191,7 +191,7 @@ describe('AttendanceDetailComponent', () => {
   });
 
   it('groups several months with a heading and opens above the cell without room below', async () => {
-    const api = teamsApiMock({
+    const api = teamTabsApiMock({
       memberAttendance: jest.fn((_g: string, _p: string, month: string) =>
         of(memberAttendance({ month, meetings: month === '2026-08' ? [] : memberAttendance().meetings })),
       ),
@@ -216,7 +216,7 @@ describe('AttendanceDetailComponent', () => {
   });
 
   it('says when the months hold no meeting, and reads nothing without a month', async () => {
-    const api = teamsApiMock({ memberAttendance: jest.fn(() => of(memberAttendance({ meetings: [] }))) });
+    const api = teamTabsApiMock({ memberAttendance: jest.fn(() => of(memberAttendance({ meetings: [] }))) });
     const view = await setup({ api });
     restore = view.restore;
     view.cmp.open(ONE);
@@ -229,7 +229,7 @@ describe('AttendanceDetailComponent', () => {
 
   it('reports a failed read and reads again', async () => {
     const memberAttendanceFn = jest.fn((): ReturnType<TeamTabsApiService['memberAttendance']> => throwError(() => new Error('x')));
-    const view = await setup({ api: teamsApiMock({ memberAttendance: memberAttendanceFn }) });
+    const view = await setup({ api: teamTabsApiMock({ memberAttendance: memberAttendanceFn }) });
     restore = view.restore;
     await view.openWith(ONE);
     expect(loadErrorToast()).toContain('Die Sitzungen konnten nicht geladen werden.');

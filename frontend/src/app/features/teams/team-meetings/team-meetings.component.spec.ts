@@ -8,7 +8,7 @@ import { MEDIA, ToastService } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
 import {
   TEAMS_TEST_NOW,
-  teamsApiMock,
+  teamTabsApiMock,
   teamMeeting,
 } from '../../../../testing/teams-fixtures';
 import { matchMediaQueries, meeting } from '../../../../testing/meeting-fixtures';
@@ -29,11 +29,11 @@ const MEETINGS = [
 ];
 
 async function setup(
-  opts: { api?: ReturnType<typeof teamsApiMock>; phone?: boolean; meetingsApi?: Partial<Record<keyof ApiClient, jest.Mock>> } = {},
+  opts: { api?: ReturnType<typeof teamTabsApiMock>; phone?: boolean; meetingsApi?: Partial<Record<keyof ApiClient, jest.Mock>> } = {},
 ) {
   localStorage.setItem('ap.locale', 'de');
   const restore = matchMediaQueries(...(opts.phone ? [MEDIA.phone] : []));
-  const api = opts.api ?? teamsApiMock({ meetings: jest.fn(() => of(MEETINGS)) });
+  const api = opts.api ?? teamTabsApiMock({ meetings: jest.fn(() => of(MEETINGS)) });
   const meetingsApi = opts.meetingsApi ?? {};
   const view = await render(TeamMeetingsComponent, {
     inputs: { teamId: 'g-1' },
@@ -59,7 +59,7 @@ describe('TeamMeetingsComponent', () => {
   /** (spec 000924) */
   it('shows the mark of an approved protocol in place of "final"', async () => {
     const rows = [teamMeeting({ id: 'm-1', title: '33. Sitzung', date: '2026-10-06', protocolStatus: 'final', protocolApproved: true })];
-    const view = await setup({ api: teamsApiMock({ meetings: jest.fn(() => of(rows)) }) });
+    const view = await setup({ api: teamTabsApiMock({ meetings: jest.fn(() => of(rows)) }) });
     restore = view.restore;
     expect(view.cmp.groups()[0].rows[0].status.key).toBe('teams.meetings.protocolApproved');
     expect(screen.getByText('Protokoll genehmigt')).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('TeamMeetingsComponent', () => {
     };
 
     it('gives a row the entries of the page Sitzungen, and no ⋮ without an entry', async () => {
-      const view = await setup({ api: teamsApiMock({ meetings: jest.fn(() => of(rows)) }) });
+      const view = await setup({ api: teamTabsApiMock({ meetings: jest.fn(() => of(rows)) }) });
       restore = view.restore;
       expect(view.cmp.rowItems(rows[0]!).map((i) => i.id)).toEqual(meetingRowItems(rows[0]!, t).map((i) => i.id));
       expect(view.cmp.rowItems(rows[0]!).map((i) => i.id)).toEqual(['settings', 'delete']);
@@ -102,7 +102,7 @@ describe('TeamMeetingsComponent', () => {
     it('reads the meeting and opens the settings dialog, then loads the tab again', async () => {
       const full = meeting({ id: 'm-1', title: '33. Sitzung', canEdit: true, protocolFinal: true });
       const view = await setup({
-        api: teamsApiMock({ meetings: jest.fn(() => of(rows)) }),
+        api: teamTabsApiMock({ meetings: jest.fn(() => of(rows)) }),
         meetingsApi: { getMeeting: jest.fn(() => of(full)), listAttendance: jest.fn(() => of([])) },
       });
       restore = view.restore;
@@ -118,7 +118,7 @@ describe('TeamMeetingsComponent', () => {
     it('opens the delete dialog, and a deleted meeting leaves the tab', async () => {
       const full = meeting({ id: 'm-1', title: '33. Sitzung', canDelete: true });
       const view = await setup({
-        api: teamsApiMock({ meetings: jest.fn().mockReturnValueOnce(of(rows)).mockReturnValue(of(rows.slice(1))) }),
+        api: teamTabsApiMock({ meetings: jest.fn().mockReturnValueOnce(of(rows)).mockReturnValue(of(rows.slice(1))) }),
         meetingsApi: { getMeeting: jest.fn(() => of(full)), listAttendance: jest.fn(() => of([])) },
       });
       restore = view.restore;
@@ -132,7 +132,7 @@ describe('TeamMeetingsComponent', () => {
 
     it('opens no dialog when the read fails', async () => {
       const view = await setup({
-        api: teamsApiMock({ meetings: jest.fn(() => of(rows)) }),
+        api: teamTabsApiMock({ meetings: jest.fn(() => of(rows)) }),
         meetingsApi: { getMeeting: jest.fn(() => throwError(() => new Error('x'))) },
       });
       restore = view.restore;
@@ -207,7 +207,7 @@ describe('TeamMeetingsComponent', () => {
       teamMeeting({ id: 'p-a', date: '2026-10-20', startTime: '17:00:00', status: 'planned' }),
       teamMeeting({ id: 'p-m', date: null, startTime: null, status: 'planned' }),
     ];
-    const view = await setup({ api: teamsApiMock({ meetings: jest.fn(() => of(rows)) }) });
+    const view = await setup({ api: teamTabsApiMock({ meetings: jest.fn(() => of(rows)) }) });
     restore = view.restore;
     expect(view.cmp.groups()[0].rows.map((r) => r.meeting.id)).toEqual(['p-b', 'p-a', 'p-n', 'p-m']);
     expect(view.cmp.groups()[0].rows[0].status.key).toBe('meetings.status.live');
@@ -221,14 +221,14 @@ describe('TeamMeetingsComponent', () => {
   });
 
   it('shows the empty state without meetings', async () => {
-    const view = await setup({ api: teamsApiMock({ meetings: jest.fn(() => of([])) }) });
+    const view = await setup({ api: teamTabsApiMock({ meetings: jest.fn(() => of([])) }) });
     restore = view.restore;
     expect(screen.getByText('Noch keine Sitzungen')).toBeTruthy();
   });
 
   it('reports a failed read and reads again', async () => {
     const meetings = jest.fn((): ReturnType<TeamTabsApiService['meetings']> => throwError(() => new Error('x')));
-    const view = await setup({ api: teamsApiMock({ meetings }) });
+    const view = await setup({ api: teamTabsApiMock({ meetings }) });
     restore = view.restore;
     expect(loadErrorToast()).toContain('Die Sitzungen konnten nicht geladen werden.');
     meetings.mockReturnValue(of(MEETINGS));

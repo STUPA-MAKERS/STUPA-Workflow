@@ -4,7 +4,7 @@ import { of, throwError } from 'rxjs';
 import { TeamTabsApiService, type TeamDecision } from '@core/api/team-tabs.service';
 import { MEDIA } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
-import { TEAMS_TEST_NOW, decision, teamsApiMock } from '../../../../testing/teams-fixtures';
+import { TEAMS_TEST_NOW, decision, teamTabsApiMock } from '../../../../testing/teams-fixtures';
 import { matchMediaQueries } from '../../../../testing/meeting-fixtures';
 import { TEAMS_NOW } from '../teams.store';
 import { TeamDecisionsComponent } from './team-decisions.component';
@@ -63,10 +63,10 @@ const ITEMS: TeamDecision[] = [
   }),
 ];
 
-async function setup(opts: { api?: ReturnType<typeof teamsApiMock>; phone?: boolean } = {}) {
+async function setup(opts: { api?: ReturnType<typeof teamTabsApiMock>; phone?: boolean } = {}) {
   localStorage.setItem('ap.locale', 'de');
   const restore = matchMediaQueries(...(opts.phone ? [MEDIA.phone] : []));
-  const api = opts.api ?? teamsApiMock({ decisions: jest.fn(() => of({ items: ITEMS, nextCursor: null })) });
+  const api = opts.api ?? teamTabsApiMock({ decisions: jest.fn(() => of({ items: ITEMS, nextCursor: null })) });
   const view = await render(TeamDecisionsComponent, {
     inputs: { teamId: 'g-1' },
     providers: [
@@ -159,7 +159,7 @@ describe('TeamDecisionsComponent', () => {
 
   it('says when nothing matches, and shows the empty state without votes', async () => {
     const decisions = jest.fn(() => of({ items: [] as TeamDecision[], nextCursor: null }));
-    const view = await setup({ api: teamsApiMock({ decisions }) });
+    const view = await setup({ api: teamTabsApiMock({ decisions }) });
     restore = view.restore;
     expect(screen.getByText('Noch keine Beschlüsse')).toBeTruthy();
     view.cmp.search.set('x');
@@ -177,7 +177,7 @@ describe('TeamDecisionsComponent', () => {
           ? throwError(() => new Error('x'))
           : of({ items: [decision()], nextCursor: 'c2' }),
     );
-    const view = await setup({ api: teamsApiMock({ decisions }) });
+    const view = await setup({ api: teamTabsApiMock({ decisions }) });
     restore = view.restore;
     screen.getByRole('button', { name: 'Weitere laden' }).click();
     view.fixture.detectChanges();
@@ -202,7 +202,7 @@ describe('TeamDecisionsComponent', () => {
 
   it('reports a failed read and reads again', async () => {
     const decisions = jest.fn((): ReturnType<TeamTabsApiService['decisions']> => throwError(() => new Error('x')));
-    const view = await setup({ api: teamsApiMock({ decisions }) });
+    const view = await setup({ api: teamTabsApiMock({ decisions }) });
     restore = view.restore;
     expect(loadErrorToast()).toContain('Die Beschlüsse konnten nicht geladen werden.');
     decisions.mockReturnValue(of({ items: ITEMS, nextCursor: null }));
