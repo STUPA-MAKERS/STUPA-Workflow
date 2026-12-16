@@ -2,7 +2,7 @@
 id: "003586"
 title: The Boards tab has no action that makes a board
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 replaces:

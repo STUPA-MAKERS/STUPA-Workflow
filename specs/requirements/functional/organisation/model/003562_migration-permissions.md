@@ -2,7 +2,7 @@
 id: "003562"
 title: The migration renames, joins and splits the permissions of the old model
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 structures:

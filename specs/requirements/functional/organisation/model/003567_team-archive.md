@@ -2,7 +2,7 @@
 id: "003567"
 title: admin.teams archives a team and ends its memberships
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 structures:

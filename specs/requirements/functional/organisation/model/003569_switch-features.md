@@ -2,7 +2,7 @@
 id: "003569"
 title: Only admin.teams switches the features of a team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 structures:

@@ -2,7 +2,7 @@
 id: "003514"
 title: Each group of persons is a team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 replaces:

@@ -2,7 +2,7 @@
 id: "002404"
 title: An old team filter link opens the page of the team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

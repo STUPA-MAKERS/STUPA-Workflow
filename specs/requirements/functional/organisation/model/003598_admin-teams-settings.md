@@ -2,7 +2,7 @@
 id: "003598"
 title: The own page of a team in the Verwaltung changes each setting of the team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation: null

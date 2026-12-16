@@ -2,7 +2,7 @@
 id: "002403"
 title: An unknown team page shows that it has no protocols
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

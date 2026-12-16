@@ -2,7 +2,7 @@
 id: "003077"
 title: A team with the feature info has an Info tab
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

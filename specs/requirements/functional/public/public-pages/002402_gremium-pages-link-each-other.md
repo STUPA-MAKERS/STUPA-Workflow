@@ -2,7 +2,7 @@
 id: "002402"
 title: The two public pages of a team link each other
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

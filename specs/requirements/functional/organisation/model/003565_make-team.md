@@ -2,7 +2,7 @@
 id: "003565"
 title: Only admin.teams makes a team and changes its name
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 replaces:
