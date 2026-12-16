@@ -2,7 +2,7 @@
 id: "001720"
 title: A closed Antrag offers "Erneut beantragen"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

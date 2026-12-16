@@ -217,7 +217,7 @@ specs/
 | [001710](requirements/functional/applications/applications/001710_draft-not-submitted.md) | A draft says that it is not submitted | approved |
 | [001711](requirements/functional/applications/applications/001711_draft-reminder-mail.md) | A draft without a change for 7 days gets one reminder mail | approved |
 | [001712](requirements/functional/applications/applications/001712_withdraw-confirm.md) | A withdrawal asks first and does not show in a draft | approved |
-| [001720](requirements/functional/applications/applications/001720_new-version-button.md) | A closed Antrag offers "Erneut beantragen" | draft |
+| [001720](requirements/functional/applications/applications/001720_new-version-button.md) | A closed Antrag offers "Erneut beantragen" | approved |
 | [001721](requirements/functional/applications/applications/001721_new-version-link.md) | A new version links to the old Antrag | approved |
 | [001722](requirements/functional/applications/applications/001722_new-version-closes-old.md) | Submitting the new version closes the old Antrag | removed |
 | [001982](requirements/functional/applications/applications/001982_applications-list-capture-fab.md) | The Anträge list has only the FAB Antrag erfassen | approved |
@@ -360,7 +360,7 @@ specs/
 | [001421](requirements/functional/collaboration/graph/001421_graph-permission.md) | The graph needs its own permission | approved |
 | [001422](requirements/functional/collaboration/graph/001422_graph-read-rules.md) | The graph shows only what the person reads | approved |
 | [001423](requirements/functional/collaboration/graph/001423_graph-nodes.md) | The graph shows the elements that have a relation | approved |
-| [001424](requirements/functional/collaboration/graph/001424_graph-relations.md) | The graph shows links and the built-in relations | draft |
+| [001424](requirements/functional/collaboration/graph/001424_graph-relations.md) | The graph shows links and the built-in relations | approved |
 | [001431](requirements/functional/collaboration/graph/001431_graph-api.md) | The graph has its own API | approved |
 | [001432](requirements/functional/collaboration/graph/001432_graph-features.md) | A kind of a feature that is off does not show in the graph | approved |
 | [001434](requirements/functional/collaboration/graph/001434_graph-neighbour-steps.md) | The graph shows the neighbours of the hits up to a count of steps | approved |
@@ -379,6 +379,7 @@ specs/
 | [001410](requirements/functional/collaboration/links/001410_cost-centre-needs-budget-write.md) | A cost centre link needs a budget write right | approved |
 | [002923](requirements/functional/collaboration/links/002923_link-audit.md) | Each added or removed link has an audit entry | approved |
 | [003360](requirements/functional/collaboration/links/003360_document-link-kind.md) | A document is a link kind | approved |
+| [003523](requirements/functional/collaboration/links/003523_predecessor-links-become-links.md) | Each stored Vorgänger becomes a link | draft |
 | [000151](requirements/functional/collaboration/notifications/000151_task-mail-recipients.md) | Task mails go only to who can act | approved |
 | [000152](requirements/functional/collaboration/notifications/000152_team-mails-opt-in.md) | Team mails about Anträge are off by default | approved |
 | [000153](requirements/functional/collaboration/notifications/000153_sandboxed-templates.md) | Mail placeholders use camelCase | approved |
