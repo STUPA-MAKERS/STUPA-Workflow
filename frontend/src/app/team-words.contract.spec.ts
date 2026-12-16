@@ -1,7 +1,7 @@
 /**
  * (spec 003702): no name and no UI text of the frontend says the old words of a team. The
  * test reads every file below `frontend/src`, the two catalogue files of the UI texts
- * included, and every path, and finds the words only in the exceptions.
+ * (`backend/app/modules/translations/catalog`) and every path, and finds the words only in the exceptions.
  *
  * Exceptions:
  * - the table of the old page addresses and its test (specs 000592, 003573);
@@ -55,7 +55,7 @@ describe('the old words of a team (spec 003702)', () => {
 
   it('are in no text and no key of the UI catalogue', () => {
     for (const lang of ['de', 'en']) {
-      const text = readFileSync(join(SRC, `app/core/i18n/catalog/${lang}.json`), 'utf8');
+      const text = readFileSync(join(SRC, `../../backend/app/modules/translations/catalog/${lang}.json`), 'utf8');
       expect(text.match(new RegExp(WORDS.source, 'gi')) ?? []).toEqual([]);
     }
   });
