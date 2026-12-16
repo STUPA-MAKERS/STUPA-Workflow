@@ -53,8 +53,8 @@ def test_seeded_teams_point_at_their_variant(engine: Engine) -> None:
     with engine.connect() as conn:
         pairs = conn.execute(
             text(
-                "SELECT t.slug, v.key FROM team t "
-                "JOIN cd_variant v ON v.id = t.cd_variant_id ORDER BY t.slug"
+                "SELECT lower(t.name), v.key FROM team t "
+                "JOIN cd_variant v ON v.id = t.cd_variant_id ORDER BY t.name"
             )
         ).fetchall()
     assert ("stupa", "stupa") in [tuple(p) for p in pairs]
@@ -207,8 +207,8 @@ def test_upgrade_from_an_installed_database(engine: Engine) -> None:
     with engine.begin() as conn:
         conn.execute(
             text(
-                "CREATE TABLE gremium AS SELECT t.id, t.slug, t.cd_variant_id FROM team t "
-                "JOIN team_meeting_settings s ON s.team_id = t.id WHERE t.slug IS NOT NULL"
+                "CREATE TABLE gremium AS SELECT t.id, lower(t.name) AS slug, t.cd_variant_id "
+                "FROM team t JOIN team_meeting_settings s ON s.team_id = t.id"
             )
         )
         conn.execute(

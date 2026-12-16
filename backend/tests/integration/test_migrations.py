@@ -3346,3 +3346,147 @@ def test_old_role_tables_go_and_come_back_empty(alembic_cfg: Config, engine: Eng
             for name in _OLD_ROLE_TABLES
         }
     assert counts == dict.fromkeys(_OLD_ROLE_TABLES, 0)
+
+
+def test_team_names_rename_stored_names(alembic_cfg: Config, engine: Engine) -> None:
+    """1c4971716c7c gives each stored old name its new name and leaves the audit log alone.
+
+    Spec 003703: a flow, a form, a mail template, a link, an OAuth scope and a UI text
+    override with an old name read the new name after the upgrade; the downgrade gives
+    the old names back; the count and the hashes of the audit entries stay the same.
+    """
+    command.downgrade(alembic_cfg, "89ccf09d67b8")
+    with engine.begin() as conn:
+        principal = conn.execute(
+            text("INSERT INTO principal (sub) VALUES ('names-1') RETURNING id")
+        ).scalar_one()
+        team = conn.execute(text("INSERT INTO team (name) VALUES ('N') RETURNING id")).scalar_one()
+        flow = conn.execute(
+            text("INSERT INTO flow_version (version) VALUES (9001) RETURNING id")
+        ).scalar_one()
+        state = conn.execute(
+            text(
+                "INSERT INTO state (flow_version_id, key, config) VALUES "
+                "(:f, 'n1', CAST(:c AS jsonb)) RETURNING id"
+            ),
+            {"f": flow, "c": json.dumps({"gremiumId": str(team), "gremiumSource": "budget"})},
+        ).scalar_one()
+        transition = conn.execute(
+            text(
+                "INSERT INTO transition (flow_version_id, from_state_id, to_state_id, guard, "
+                "actions) VALUES (:f, :s, :s, CAST(:g AS jsonb), CAST(:a AS jsonb)) RETURNING id"
+            ),
+            {
+                "f": flow,
+                "s": state,
+                "g": json.dumps({"isInCommittee": True}),
+                "a": json.dumps([{"type": "assignBudgetFromApplicantGremium"}]),
+            },
+        ).scalar_one()
+        form = conn.execute(
+            text(
+                "INSERT INTO form_version (application_type_id, version) VALUES (:t, 1) "
+                "RETURNING id"
+            ),
+            {"t": _new_type(conn)},
+        ).scalar_one()
+        field = conn.execute(
+            text(
+                "INSERT INTO form_field (form_version_id, key, type) VALUES "
+                "(:f, 'g', 'gremium_select') RETURNING id"
+            ),
+            {"f": form},
+        ).scalar_one()
+        mail = conn.execute(
+            text(
+                "INSERT INTO mail_template (key, body_i18n) VALUES "
+                "('gremium_digest', CAST(:b AS jsonb)) RETURNING id"
+            ),
+            {"b": json.dumps({"de": "Hallo {{ gremiumName }}, Gremium"})},
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO link (a_kind, a_id, b_kind, b_id, created_by) VALUES "
+                "('gremium', :t, 'url', gen_random_uuid(), :p)"
+            ),
+            {"t": team, "p": principal},
+        )
+        token = conn.execute(
+            text(
+                "INSERT INTO oauth_token (principal_id, client_id, access_token_hash, scope) "
+                "VALUES (:p, 'c', '\\x01', 'read committees:write') RETURNING id"
+            ),
+            {"p": principal},
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO ui_translation (locale, key, value) VALUES "
+                "('de', 'names.test', 'Zu {gremium}')"
+            )
+        )
+        audit_before = conn.execute(
+            text(
+                "SELECT count(*), md5(string_agg(encode(hash, 'hex'), '' ORDER BY id::text)) "
+                "FROM audit_entry"
+            )
+        ).one()
+
+    def _read(conn) -> dict[str, Any]:
+        return {
+            "state": conn.execute(
+                text("SELECT config FROM state WHERE id = :i"), {"i": state}
+            ).scalar_one(),
+            "guard": conn.execute(
+                text("SELECT guard FROM transition WHERE id = :i"), {"i": transition}
+            ).scalar_one(),
+            "actions": conn.execute(
+                text("SELECT actions FROM transition WHERE id = :i"), {"i": transition}
+            ).scalar_one(),
+            "field": conn.execute(
+                text("SELECT type FROM form_field WHERE id = :i"), {"i": field}
+            ).scalar_one(),
+            "mail": conn.execute(
+                text("SELECT key, body_i18n FROM mail_template WHERE id = :i"), {"i": mail}
+            ).one(),
+            "link": conn.execute(
+                text("SELECT a_kind FROM link WHERE a_id = :t"), {"t": team}
+            ).scalar_one(),
+            "scope": conn.execute(
+                text("SELECT scope FROM oauth_token WHERE id = :i"), {"i": token}
+            ).scalar_one(),
+            "ui": conn.execute(
+                text("SELECT value FROM ui_translation WHERE key = 'names.test'")
+            ).scalar_one(),
+        }
+
+    command.upgrade(alembic_cfg, "head")
+    with engine.connect() as conn:
+        new = _read(conn)
+        audit_after = conn.execute(
+            text(
+                "SELECT count(*), md5(string_agg(encode(hash, 'hex'), '' ORDER BY id::text)) "
+                "FROM audit_entry"
+            )
+        ).one()
+    assert new["state"] == {"teamId": str(team), "teamSource": "budget"}
+    assert new["guard"] == {"isInTeam": True}
+    assert new["actions"] == [{"type": "assignBudgetFromApplicantTeam"}]
+    assert new["field"] == "team_select"
+    assert new["mail"][0] == "team_digest"
+    assert new["mail"][1] == {"de": "Hallo {{ teamName }}, Gremium"}
+    assert new["link"] == "team"
+    assert new["scope"] == "read teams:write"
+    assert new["ui"] == "Zu {team}"
+    assert tuple(audit_after) == tuple(audit_before)
+
+    command.downgrade(alembic_cfg, "89ccf09d67b8")
+    with engine.connect() as conn:
+        old = _read(conn)
+    assert old["state"] == {"gremiumId": str(team), "gremiumSource": "budget"}
+    assert old["guard"] == {"isInCommittee": True}
+    assert old["actions"] == [{"type": "assignBudgetFromApplicantGremium"}]
+    assert old["field"] == "gremium_select"
+    assert old["mail"][1] == {"de": "Hallo {{ gremiumName }}, Gremium"}
+    assert old["link"] == "gremium"
+    assert old["scope"] == "read committees:write"
+    command.upgrade(alembic_cfg, "head")

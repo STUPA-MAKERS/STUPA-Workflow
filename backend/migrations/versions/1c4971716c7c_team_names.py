@@ -78,8 +78,18 @@ _WORDS: tuple[tuple[str, str], ...] = (
     ("committees", "teams"),
     ("committee", "team"),
 )
-_WORD = re.compile("|".join(old for old, _ in _WORDS), re.IGNORECASE)
-_NEW_OF = dict(_WORDS)
+#: Each word in its three spellings, case-sensitive, so that ``gremiumSource`` matches
+#: ``gremium`` and not ``gremiums``.
+_NEW_OF: dict[str, str] = {
+    spelled_old: spelled_new
+    for old, new in _WORDS
+    for spelled_old, spelled_new in (
+        (old, new),
+        (old.capitalize(), new.capitalize()),
+        (old.upper(), new.upper()),
+    )
+}
+_WORD = re.compile("|".join(_NEW_OF))
 #: A stored name: a key or a value that looks like an identifier, never a text.
 _NAME = re.compile(r"[a-z][A-Za-z0-9_]*")
 
@@ -109,15 +119,7 @@ _BACK: Mapping[str, str] = {
 
 def _new_name(name: str) -> str:
     """Return the new name of a stored name: each old word becomes its new word."""
-
-    def one(match: re.Match[str]) -> str:
-        word = match.group(0)
-        new = _NEW_OF[word.lower()]
-        if word.isupper():
-            return new.upper()
-        return new.capitalize() if word[0].isupper() else new
-
-    return _WORD.sub(one, name)
+    return _WORD.sub(lambda match: _NEW_OF[match.group(0)], name)
 
 
 def _forward(value: str) -> str:
@@ -249,8 +251,9 @@ def _rename_mail_texts(pairs: Sequence[tuple[str, str]]) -> None:
 def _rename_ui_placeholders(pairs: Sequence[tuple[str, str]]) -> None:
     for old, new in pairs:
         op.execute(
-            sa.text("UPDATE ui_translation SET value = replace(value, :o, :n) WHERE value LIKE :p")
-            .bindparams(o=old, n=new, p=f"%{old}%")
+            sa.text(
+                "UPDATE ui_translation SET value = replace(value, :o, :n) WHERE value LIKE :p"
+            ).bindparams(o=old, n=new, p=f"%{old}%")
         )
 
 
@@ -309,12 +312,8 @@ def _link_kinds(old: str, new: str) -> None:
         ).scalar_one()
         kinds = re.findall(r"'([a-z_]+)'::text", definition)
         op.execute(f"ALTER TABLE link DROP CONSTRAINT ck_link_{side}_kind")
-    op.execute(
-        sa.text("UPDATE link SET a_kind = :n WHERE a_kind = :o").bindparams(o=old, n=new)
-    )
-    op.execute(
-        sa.text("UPDATE link SET b_kind = :n WHERE b_kind = :o").bindparams(o=old, n=new)
-    )
+    op.execute(sa.text("UPDATE link SET a_kind = :n WHERE a_kind = :o").bindparams(o=old, n=new))
+    op.execute(sa.text("UPDATE link SET b_kind = :n WHERE b_kind = :o").bindparams(o=old, n=new))
     listed = ", ".join(f"'{new if k == old else k}'" for k in kinds)
     for side in ("a", "b"):
         op.execute(
