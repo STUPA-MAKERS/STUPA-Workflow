@@ -1,7 +1,7 @@
 ---
 id: "003522"
 title: The panes of a decision and a protocol have their action in the page header
-kind: non-functional
+kind: functional
 status: draft
 owner: frederikbeimgraben
 updated: 2026-12-15
