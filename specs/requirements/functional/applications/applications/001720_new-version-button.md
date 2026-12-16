@@ -4,7 +4,7 @@ title: A closed Antrag offers "Erneut beantragen"
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-13
+updated: 2026-12-16
 implementation:
   - backend/app/modules/applications/service/new_version.py
   - backend/app/modules/applications/links_router.py
@@ -22,7 +22,7 @@ An Antrag in a terminal state must offer the entry `Erneut beantragen` (`Apply a
 
 The entry must be in the ⋮ menu of the head of the Antrag: in the detail on the page Anträge and on the page of the applicant. It must not be a button in the group of the transitions. The entry has the icon `copy`. It acts at once, without a dialog.
 
-The entry must create a new draft of the same Antragsart and open it. The draft must get the values and the Kostenaufstellung of the Antrag as (spec 000544) prefills them. Files must not be copied. A session of the applicant that is bound to the old Antrag gets the link to the draft by e-mail.
+The entry must create a new draft of the same Antragsart and open it. The draft must get each answer of the Antrag whose field key exists in the current form version of the Antragsart and whose value is valid there. The Kostenaufstellung is such an answer. File fields must stay empty. A PII field must stay empty when the person cannot read the PII of the Antrag. A session of the applicant that is bound to the old Antrag gets the link to the draft by e-mail.
 
 The link between the two Anträge does not change (spec 001721). The old Antrag keeps its state.
 

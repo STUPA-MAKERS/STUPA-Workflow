@@ -174,7 +174,7 @@ function fakeApi(o: ApiOverrides = {}): Partial<ApiClient> {
     attachmentUrl: jest.fn(),
     applicationTypes: (() => of([{ id: 't1', name: 'Finanzantrag' }])) as unknown as ApiClient['applicationTypes'],
     applicationLinks: (o.applicationLinks ??
-      (() => of({ predecessor: null, successors: [], events: [] }))) as ApiClient['applicationLinks'],
+      (() => of({}))) as ApiClient['applicationLinks'],
     newVersion: (o.newVersion ?? jest.fn(() => of({ applicationId: 'new-1', linkSent: false }))) as unknown as ApiClient['newVersion'],
   };
 }
@@ -1013,7 +1013,7 @@ describe('StatusTimelineComponent', () => {
       ];
       await setup(
         fakeApi({
-          applicationLinks: () => of({ predecessor: null, successors: [], events: [], replacedBy }),
+          applicationLinks: () => of({ replacedBy }),
         }),
       );
       const line = await screen.findByTestId('replaced-by');

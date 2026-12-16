@@ -95,8 +95,8 @@ const cardRow = (card: TodoLinkedCard): LinkRow => ({
  * The TOP sheet puts the application of an application item there, "Antrag · Entwurf ·
  * 1.250,00 €", above the links of the TOP.
  *
- * `rows` adds linked objects that are no links: the Antrag page puts its Vorgänger and its
- * Folgeanträge there.
+ * `rows` adds linked objects that are no links: the Antrag page puts its older and newer
+ * versions and its Bestellungen there.
  *
  * A page that needs the cards itself passes them
  * as `items`; the list then reads nothing and shows only those cards.
@@ -157,8 +157,8 @@ export class TodoLinkedListComponent {
   /** The row above the links. */
   readonly lead = input<LinkedLead | null>(null);
   /**
-   * More objects of the same kind linked to the object, such as the Vorgänger and the
-   * Folgeanträge of an Antrag. They stand above the links and open in the same tab.
+   * More objects linked to the object that are no links, such as the older and the newer
+   * versions of an Antrag. They stand above the links and open in the same tab.
    */
   readonly rows = input<readonly LinkedLead[]>([]);
   /** A button of the page in the head, before "Verknüpfen"; it shows without `actions` too. */
