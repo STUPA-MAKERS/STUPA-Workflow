@@ -57,7 +57,6 @@ def test_month_helpers() -> None:
         (2026, 1),
         (2026, 2),
     ]
-    assert svc.logo_url(G1) == f"/api/teams/{G1}/logo"
 
 
 def test_month_range_defaults_to_six_months() -> None:
@@ -97,20 +96,6 @@ def test_cursor_refused(cursor: str) -> None:
         svc.decode_cursor(cursor)
 
 
-async def test_overview_without_membership_is_empty() -> None:
-    assert await _svc(result()).overview(ME) == []
-
-
-async def test_overview_hides_own_teams_from_a_capped_token() -> None:
-    token = Principal(sub="me", scope_permissions=frozenset({"budget.write"}))
-    service = _svc(result((G1, "member", None)))
-    assert await service.overview(token) == []
-
-
-async def test_overview_view_all_without_teams_is_empty() -> None:
-    assert await _svc(result(), result()).overview(ADMIN) == []
-
-
 def _meeting(
     gid: uuid.UUID, status: str, day: date | None, start: time | None = None, **kw: Any
 ) -> Any:
@@ -125,80 +110,6 @@ def _meeting(
         started_at=kw.get("started_at"),
         closed_at=kw.get("closed_at"),
     )
-
-
-def _boards(found: dict[uuid.UUID, uuid.UUID]) -> Any:
-    async def readable(_self: Any, _ids: Any, _principal: Any) -> dict[uuid.UUID, uuid.UUID]:
-        return found
-
-    return readable
-
-
-async def test_overview_member_rows(monkeypatch: pytest.MonkeyPatch) -> None:
-    board = uuid.uuid4()
-    monkeypatch.setattr(TeamTabsService, "_readable_boards", _boards({G1: board}))
-    g1 = SimpleNamespace(
-        id=G1,
-        name="AStA",
-        slug="asta",
-        quorum_percent=50,
-        quorum_min_present=None,
-        protocols_public=True,
-        allow_vote_delegation=False,
-    )
-    g2 = SimpleNamespace(
-        id=G2,
-        name="STUPA",
-        slug="stupa",
-        quorum_percent=None,
-        quorum_min_present=None,
-        protocols_public=None,
-        allow_vote_delegation=True,
-    )
-    later = _meeting(G1, "planned", date(2099, 2, 1))
-    live = _meeting(G1, "live", date(2026, 10, 1))
-    undated = _meeting(G1, "planned", None)
-    only_undated = _meeting(G2, "planned", None)
-    service = _svc(
-        result((G1, "vorstand", {"de": "Vorstand"}), (G2, "member", None)),
-        result((g1, g1), (g2, g2)),
-        result((G1, 3)),
-        result(later, live, undated, only_undated),
-        result(G1),
-    )
-    rows = await service.overview(ME)
-    first, second = rows
-    assert (
-        first.is_member and first.role_key == "vorstand" and first.role_name == {"de": "Vorstand"}
-    )
-    assert first.member_count == 3 and first.live and first.next_meeting is not None
-    assert first.next_meeting.id == live.id
-    assert first.logo_url == f"/api/teams/{G1}/logo"
-    assert first.protocols_public and not first.allow_vote_delegation
-    assert second.role_name == {} and second.member_count == 0 and not second.live
-    assert second.next_meeting is not None and second.next_meeting.id == only_undated.id
-    assert second.logo_url is None and second.protocols_public is False
-    assert (first.board_id, second.board_id) == (board, None)
-
-
-async def test_overview_view_all_marks_foreign_teams(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(TeamTabsService, "_readable_boards", _boards({}))
-    g2 = SimpleNamespace(
-        id=G2,
-        name="STUPA",
-        slug="stupa",
-        quorum_percent=None,
-        quorum_min_present=None,
-        protocols_public=False,
-        allow_vote_delegation=False,
-    )
-    dated = _meeting(G2, "planned", date(2099, 1, 1), time(18, 0))
-    earlier = _meeting(G2, "planned", date(2098, 1, 1))
-    rows = await _svc(
-        result(), result((g2, g2)), result(), result(dated, earlier), result()
-    ).overview(ADMIN)
-    assert not rows[0].is_member and rows[0].role_key is None and rows[0].role_name is None
-    assert rows[0].next_meeting is not None and rows[0].next_meeting.id == earlier.id
 
 
 #: ------------------------------------------------------------------ members

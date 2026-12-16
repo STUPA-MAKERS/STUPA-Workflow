@@ -82,7 +82,7 @@ def _visibleadd_image(snapshot: PublicSnapshot) -> tuple[Any, Any, Any]:
         public_content=snapshot.model_dump(mode="json", by_alias=True),
     )
     meeting = SimpleNamespace(title="Sitzung", date=_date(2026, 9, 29))
-    team = SimpleNamespace(id=uuid.uuid4(), name="StuPa", slug="stupa")
+    team = SimpleNamespace(id=uuid.uuid4(), name="StuPa")
     return protocol, meeting, team
 
 

@@ -134,7 +134,7 @@ async def test_resolve_data_ids_resolves_embedded_uuids(session: AsyncSession) -
     """
     import uuid as _uuid
 
-    g = await add_meeting_team(session, name="Finanzausschuss", slug="finanz")
+    g = await add_meeting_team(session, name="Finanzausschuss")
     await session.flush()
     unknown = str(_uuid.uuid4())
 

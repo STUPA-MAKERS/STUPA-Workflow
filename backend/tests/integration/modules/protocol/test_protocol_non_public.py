@@ -104,7 +104,7 @@ async def _seed_meeting(
     against active members. Without it ``_quorate`` returns ``None`` and both variants
     lose the frontmatter line.
     """
-    team = await add_meeting_team(session, name="StuPa", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="StuPa")
     await session.flush()
     protokollant = Principal(sub=f"prot-{uuid.uuid4()}", display_name=_PROTOKOLLANT_NAME)
     present_member = Principal(sub=f"pres-{uuid.uuid4()}", display_name=_PRESENT_NAME)
@@ -228,7 +228,7 @@ async def test_build_document_redacts_roster_and_protokollant_in_public(
 
 
 async def test_has_non_public_false_without_secret_top(session: AsyncSession) -> None:
-    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     meeting = Meeting(team_id=team.id, title="Offen", status="live")
     session.add(meeting)

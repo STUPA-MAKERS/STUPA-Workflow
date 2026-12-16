@@ -6,7 +6,6 @@ decisions reads the closed circular votes of the teams with public protocols.
 
 from __future__ import annotations
 
-import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 
@@ -39,7 +38,7 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 
 
 async def _team(session: AsyncSession) -> Team:
-    team = await add_meeting_team(session, name="AStA", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="AStA")
     await session.flush()
     return team
 

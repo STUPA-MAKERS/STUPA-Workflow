@@ -53,7 +53,7 @@ async def _board_team(maker: async_sessionmaker[AsyncSession], name: str) -> tup
     from app.modules.todos.boards import ensure_team_board
 
     async with maker() as session:
-        team = Team(name=name, slug=f"b-{uuid.uuid4().hex[:8]}", features=["board"])
+        team = Team(name=name, features=["board"])
         session.add(team)
         await session.flush()
         await ensure_team_board(session, team.id, name)

@@ -16,7 +16,7 @@ other Teams hidden.
 
 Test isolation: the `engine` fixture truncates only the application and flow tables,
 NOT `budget`, `principal` and `team`. Every key with a unique constraint there
-(`path_key`, `principal.sub`, `slug`) therefore carries a fresh token per seed.
+(`path_key`, `principal.sub`) therefore carries a fresh token per seed.
 """
 
 from __future__ import annotations
@@ -112,8 +112,8 @@ async def _seed(session: AsyncSession) -> _Scenario:
     sc.other_sub = f"other-{tag}"
     sc.substitute_sub = f"substitute-{tag}"
 
-    g_member = await add_meeting_team(session, name="Mitglied", slug=f"m-{tag}")
-    g_other = await add_meeting_team(session, name="Fremd", slug=f"o-{tag}")
+    g_member = await add_meeting_team(session, name="Mitglied")
+    g_other = await add_meeting_team(session, name="Fremd")
     await session.flush()
 
     principal = PrincipalRow(sub=sc.member_sub, display_name="Mitglied")

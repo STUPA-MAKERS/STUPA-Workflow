@@ -68,7 +68,7 @@ async def _seed_type(
 
     The flow holds an initial state and a locked state.
     """
-    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(
         team_id=team.id,
@@ -429,7 +429,7 @@ async def test_patch_has_budget_context_from_type(session: AsyncSession) -> None
 
 async def _seed_type_for_search(session: AsyncSession) -> ApplicationType:
     """Seed a type for the fuzzy search against real Postgres with pg_trgm."""
-    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(
         team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False

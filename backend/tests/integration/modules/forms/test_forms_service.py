@@ -42,7 +42,7 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 
 
 async def _make_type(session: AsyncSession, *, has_budget: bool = False) -> ApplicationType:
-    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(
         team_id=team.id,

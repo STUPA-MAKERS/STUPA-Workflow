@@ -78,7 +78,7 @@ async def _seed(
 ) -> _Seed:
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        team = await add_meeting_team(session, name="G", slug=f"g-{tag}")
+        team = await add_meeting_team(session, name="G")
         await session.flush()
         app_type = ApplicationType(team_id=team.id, key=f"t-{tag}", name_i18n={}, has_budget=True)
         budget = Budget(parent_id=None, key=f"K{tag}", path_key=f"K{tag}", name="Topf")

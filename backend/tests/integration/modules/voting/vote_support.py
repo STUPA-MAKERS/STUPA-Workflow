@@ -56,7 +56,7 @@ async def seed_vote_flow(
     into a vote state.
     """
     tag = uuid.uuid4().hex[:8]
-    team = await add_meeting_team(session, name="G", slug=f"g-{tag}")
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(team_id=team.id, key=f"t-{tag}", name_i18n={}, has_budget=False)
     session.add(app_type)

@@ -106,8 +106,8 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
     """Seed the team world, in which the account of the member Bob is deactivated."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as s:
-        g = await add_meeting_team(s, name=f"STUPA {tag}", slug=f"stupa-{tag}", quorum_percent=50)
-        other = await add_meeting_team(s, name=f"AStA {tag}", slug=f"asta-{tag}")
+        g = await add_meeting_team(s, name=f"STUPA {tag}", quorum_percent=50)
+        other = await add_meeting_team(s, name=f"AStA {tag}")
         await s.flush()
         vorstand = await meeting_team_role(s, g.id, "vorstand", name="Vorstand")
         member = await meeting_team_role(s, g.id, "member", ("vote.cast",))

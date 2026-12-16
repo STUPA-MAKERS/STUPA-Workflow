@@ -68,7 +68,7 @@ def _suffix() -> str:
 
 
 async def _team(session: AsyncSession) -> Team:
-    g = await add_meeting_team(session, name="FS", slug=f"fs-{uuid.uuid4().hex[:8]}")
+    g = await add_meeting_team(session, name="FS")
     await session.commit()
     return g
 
@@ -296,7 +296,7 @@ def _manager() -> Principal:
 async def _seed_flow(
     session: AsyncSession,
 ) -> tuple[ApplicationType, dict[str, State]]:
-    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(
         team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False

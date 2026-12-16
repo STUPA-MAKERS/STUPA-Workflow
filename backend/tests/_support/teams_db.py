@@ -45,13 +45,10 @@ async def _meeting_team(session: AsyncSession, team_id: uuid.UUID) -> None:
     await ensure_meeting_team(session, team_id, team.name if team else None)
 
 
-async def add_meeting_team(
-    session: AsyncSession, *, name: str, slug: str | None = None, **settings: object
-) -> Team:
+async def add_meeting_team(session: AsyncSession, *, name: str, **settings: object) -> Team:
     """Add a team with the features of the meetings and its meeting settings."""
     team = Team(
         name=name,
-        slug=slug if slug is not None else f"t-{uuid.uuid4().hex[:12]}",
         features=list(MEETING_TEAM_FEATURES),
     )
     session.add(team)
@@ -100,7 +97,7 @@ async def meeting_team_role(
 ) -> uuid.UUID:
     """Return the role ``key`` of the team of a Team; make the team when missing.
 
-    The team gets the name and the slug of the Team, as the admin service gives them.
+    The team gets the meeting settings when it has none.
     Each role also gets ``team.view``, ``meeting.view`` and ``todo.read``, as the
     migration gives them to each role of the team of a Team (spec 003562).
     """

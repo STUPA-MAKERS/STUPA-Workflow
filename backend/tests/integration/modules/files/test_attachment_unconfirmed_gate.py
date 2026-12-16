@@ -96,7 +96,7 @@ async def _seed_type(session: AsyncSession) -> tuple[ApplicationType, State]:
 
     This is the canonical seed, the same one as `test_applications_service._seed_type`.
     """
-    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(
         team_id=team.id,

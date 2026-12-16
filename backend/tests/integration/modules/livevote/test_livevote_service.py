@@ -60,7 +60,7 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 
 
 async def _team_and_application(session: AsyncSession) -> tuple[Team, Application]:
-    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(
         team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
@@ -205,9 +205,9 @@ async def test_list_filter_teams_visibility(session: AsyncSession) -> None:
     up.
     """
     svc = MeetingService(session)
-    g_with = await add_meeting_team(session, name="Mit Sitzung", slug=f"g-{uuid.uuid4()}")
-    g_empty = await add_meeting_team(session, name="Ohne Sitzung", slug=f"g-{uuid.uuid4()}")
-    g_other = await add_meeting_team(session, name="Fremd", slug=f"g-{uuid.uuid4()}")
+    g_with = await add_meeting_team(session, name="Mit Sitzung")
+    g_empty = await add_meeting_team(session, name="Ohne Sitzung")
+    g_other = await add_meeting_team(session, name="Fremd")
     await session.flush()
 
     member = await _member(session, g_with)
@@ -455,7 +455,7 @@ async def test_list_timeline_fuzzy_search(session: AsyncSession) -> None:
     match in one list. The search joins the Team name and therefore finds all three
     meetings.
     """
-    team = await add_meeting_team(session, name="Studierendenparlament", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="Studierendenparlament")
     await session.commit()
     svc = MeetingService(session)
     principal = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))

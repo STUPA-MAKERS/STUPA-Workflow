@@ -2,7 +2,7 @@
 
 The tests run against a real schema. Flow version creation maps the graph to state and
 transition rows. The version counter grows, and a partial unique index keeps exactly
-one version active. CRUD for Team, application type, role and webhook reports a
+one version active. CRUD for application type, role and webhook reports a
 conflict on a duplicate key. RBAC delegation runs through `role_assignment` and
 `group_mapping`. Each site-config save produces a new active
 version. Each of these steps writes an audit entry.
@@ -22,8 +22,6 @@ from app.modules.admin.schemas import (
     ApplicationTypeCreate,
     ApplicationTypeUpdate,
     FlowVersionCreate,
-    TeamCreate,
-    TeamUpdate,
     WebhookCreate,
     WebhookUpdate,
 )
@@ -31,15 +29,12 @@ from app.modules.admin.service import ConfigService
 from app.modules.admin.site_config_service import SiteConfigService
 from app.modules.application_types.models import ApplicationType
 from app.modules.audit.models import AuditEntry
-from app.modules.auth.models import Principal
 from app.modules.flow.models import FlowVersion, State
 from app.modules.site_config.branding import Branding
 from app.modules.site_config.models import SiteConfigVersion
-from app.modules.teams.members import meeting_team
-from app.modules.teams.models import Role as TeamRole
 from app.modules.webhooks.models import Webhook
-from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
-from tests._support.teams_db import add_meeting_team, add_membership, meeting_team_role
+from app.shared.errors import ConflictError, NotFoundError
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -75,7 +70,7 @@ def _clean_admin(migrated: tuple[str, str]) -> Iterator[None]:
 
 
 async def _make_type(session: AsyncSession) -> ApplicationType:
-    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={"de": "Antrag"})
     session.add(app_type)
@@ -229,49 +224,6 @@ async def test_global_flow_save_keeps_prior_states_and_timeline(
     assert still_there == 1
 
 
-async def test_team_crud_and_slug_conflict(session: AsyncSession) -> None:
-    svc = ConfigService(session)
-    slug = f"asta-{uuid.uuid4().hex[:8]}"
-    created = await svc.create_team(TeamCreate(name="AStA", slug=slug), _ACTOR)
-    assert created.cd_variant_id is None
-    with pytest.raises(ConflictError):
-        await svc.create_team(TeamCreate(name="Dup", slug=slug), _ACTOR)
-    updated = await svc.update_team(created.id, TeamUpdate(name="AStA neu"), _ACTOR)
-    assert updated.name == "AStA neu"
-
-
-async def test_admin_teams_list_counts_members_and_roles(session: AsyncSession) -> None:
-    """The admin list counts the current members and the roles of each team.
-
-    A deactivated principal does not count. A new team has the roles of a new team.
-    """
-    svc = ConfigService(session)
-    full = await svc.create_team(
-        TeamCreate(name="Zählteam", slug=f"z-{uuid.uuid4().hex[:8]}"), _ACTOR
-    )
-    empty = await svc.create_team(
-        TeamCreate(name="Leerteam", slug=f"l-{uuid.uuid4().hex[:8]}"), _ACTOR
-    )
-    roles = (await session.scalars(select(TeamRole).where(TeamRole.team_id == full.id))).all()
-    member_role = next(r.id for r in roles if r.key == "mitglied")
-    for _ in range(2):
-        principal = Principal(sub=f"s-{uuid.uuid4()}", display_name="P")
-        session.add(principal)
-        await session.flush()
-        await add_membership(session, principal.id, member_role)
-    inactive = Principal(sub=f"s-{uuid.uuid4()}", display_name="Gesperrt", active=False)
-    session.add(inactive)
-    await session.flush()
-    await add_membership(session, inactive.id, member_role)
-    await session.commit()
-
-    by_id = {g.id: g for g in await svc.list_teams_admin()}
-    assert by_id[full.id].member_count == 2
-    assert by_id[full.id].role_count == len(roles)
-    assert by_id[empty.id].member_count == 0
-    assert by_id[empty.id].role_count == len(roles)
-
-
 async def test_application_type_crud_and_conflict(session: AsyncSession) -> None:
     svc = ConfigService(session)
     key = f"grant-{uuid.uuid4().hex[:8]}"
@@ -403,39 +355,3 @@ async def test_site_config_save_cycle(session: AsyncSession) -> None:
         )
     ).all()
     assert acts.count("config_activation") == 2
-
-
-async def test_team_names_one_of_its_roles_as_the_vorsitz_role(session: AsyncSession) -> None:
-    """(spec 003381): an own role saves, a role of another team is 422, a delete clears."""
-    svc = ConfigService(session)
-    own = await svc.create_team(
-        TeamCreate(name="Vorsitzteam", slug=f"v-{uuid.uuid4().hex[:8]}"), _ACTOR
-    )
-    other = await svc.create_team(
-        TeamCreate(name="Anderes", slug=f"o-{uuid.uuid4().hex[:8]}"), _ACTOR
-    )
-    chair_id = await meeting_team_role(session, own.id, "vorsitz")
-    foreign_id = await meeting_team_role(session, other.id, "vorsitz")
-    await session.commit()
-    assert own.chair_role_id is None
-    saved = await svc.update_team(
-        own.id, TeamUpdate.model_validate({"chairRoleId": str(chair_id)}), _ACTOR
-    )
-    assert saved.chair_role_id == chair_id
-    with pytest.raises(ValidationProblem):
-        await svc.update_team(
-            own.id, TeamUpdate.model_validate({"chairRoleId": str(foreign_id)}), _ACTOR
-        )
-    await session.rollback()
-    kept = await svc.update_team(own.id, TeamUpdate(name="Vorsitzteam"), _ACTOR)
-    assert kept.chair_role_id == chair_id
-    await session.delete(await session.get(TeamRole, chair_id))
-    await session.commit()
-    row = await meeting_team(session, own.id)
-    assert row is not None
-    await session.refresh(row)
-    assert row.chair_role_id is None
-    cleared = await svc.update_team(
-        own.id, TeamUpdate.model_validate({"chairRoleId": None}), _ACTOR
-    )
-    assert cleared.chair_role_id is None

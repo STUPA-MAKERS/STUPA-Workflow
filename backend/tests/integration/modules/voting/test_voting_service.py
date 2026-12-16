@@ -82,7 +82,7 @@ async def _seed(session: AsyncSession) -> tuple[Application, dict[str, State]]:
     rejected, which is fail-closed. The application is confirmed, because an unconfirmed
     one rests in the flow.
     """
-    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(
         team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
@@ -432,7 +432,7 @@ async def test_assert_can_manage_per_team_role(session: AsyncSession) -> None:
     assert vote_row is not None
     await VotingService(session).assert_can_manage(vote_row, holder)
 
-    other = await add_meeting_team(session, name="Other", slug=f"o-{uuid.uuid4()}")
+    other = await add_meeting_team(session, name="Other")
     await session.flush()
     foreign_vote = Vote(
         application_id=None,
@@ -520,7 +520,7 @@ async def test_create_counts_the_roster_and_binds_the_team(
     assert stored.eligible_count == 2
     assert stored.eligible_group == str(team_id)
 
-    other = await add_meeting_team(session, name="Other", slug=f"o-{uuid.uuid4()}")
+    other = await add_meeting_team(session, name="Other")
     await session.commit()
     with pytest.raises(ValidationProblem) as err:
         await svc.create(

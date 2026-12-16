@@ -46,7 +46,7 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 
 async def _setup(session: AsyncSession) -> tuple[Team, Meeting, Protocol]:
     """Create a team with a team, a closed meeting and a draft protocol."""
-    team = await add_meeting_team(session, name="StuPa", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="StuPa")
     await session.flush()
     meeting = Meeting(team_id=team.id, title="Sitzung", status="closed")
     session.add(meeting)

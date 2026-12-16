@@ -88,7 +88,7 @@ async def _seed(session: AsyncSession) -> _World:
     The flow: draft → vote (pass → approved, fail → rejected), draft → approved by
     hand, and a second vote state `stuck` without exits.
     """
-    team = await add_meeting_team(session, name="Team der Kostenstelle", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="Team der Kostenstelle")
     await session.flush()
     app_type = ApplicationType(
         team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False

@@ -54,7 +54,6 @@ def _team(cd_variant: str = "stupa", recipients: list[str] | None = None) -> Sim
     return SimpleNamespace(
         id=GID,
         name="STUPA",
-        slug="stupa",
         cd_variant=cd_variant,
         protocols_public=False,
         protocol_recipients=recipients or [],
@@ -68,7 +67,7 @@ def _real_meeting() -> Meeting:
 
 
 def _real_team() -> Team:
-    team = Team(name="StuPa", slug="stupa")
+    team = Team(name="StuPa")
     team.id = GID
     return team
 

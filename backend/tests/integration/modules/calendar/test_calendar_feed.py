@@ -54,7 +54,7 @@ async def test_calendar_token_round_trip(session: AsyncSession) -> None:
     An unknown token gives None. An inactive principal blocks the feed, so nothing leaks and
     the endpoint answers 404.
     """
-    team = await add_meeting_team(session, name="StuPa", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="StuPa")
     await session.flush()
     member = await _member_of(session, team)
     await session.commit()
@@ -77,8 +77,8 @@ async def test_member_meetings_filters(session: AsyncSession) -> None:
 
     A meeting without a date and a meeting of another Team drop out.
     """
-    home = await add_meeting_team(session, name="StuPa", slug=f"g-{uuid.uuid4()}")
-    other = await add_meeting_team(session, name="AStA", slug=f"g-{uuid.uuid4()}")
+    home = await add_meeting_team(session, name="StuPa")
+    other = await add_meeting_team(session, name="AStA")
     await session.flush()
     member = await _member_of(session, home)
     session.add_all(

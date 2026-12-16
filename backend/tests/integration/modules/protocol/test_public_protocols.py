@@ -77,9 +77,7 @@ async def _seed(
     """Write a closed meeting with a draft protocol. Return team, meeting, protocol."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        team = await add_meeting_team(
-            session, name=f"Team {tag}", slug=f"g-{tag}", protocols_public=public
-        )
+        team = await add_meeting_team(session, name=f"Team {tag}", protocols_public=public)
         await session.flush()
         people = {
             name: PrincipalRow(sub=f"{name[:4]}-{tag}", display_name=name)
@@ -245,7 +243,7 @@ async def test_public_list_and_detail_hide_names_and_non_public_tops(
         teams = client.get("/api/public/teams").json()
         ours = [g for g in teams if g["id"] == str(team_id)]
         assert ours and ours[0]["protocolCount"] == 1
-        assert set(ours[0]) == {"id", "name", "slug", "protocolCount", "latestDate"}
+        assert set(ours[0]) == {"id", "name", "protocolCount", "latestDate"}
 
 
 async def test_application_items_carry_the_application_title(
@@ -509,9 +507,7 @@ async def test_free_text_protocol_without_storage(
     """A meeting without agenda items publishes its free text; without storage no PDF."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        team = await add_meeting_team(
-            session, name=f"F {tag}", slug=f"f-{tag}", protocols_public=True
-        )
+        team = await add_meeting_team(session, name=f"F {tag}", protocols_public=True)
         await session.flush()
         meeting = Meeting(team_id=team.id, title="Klausur", status="closed")
         session.add(meeting)

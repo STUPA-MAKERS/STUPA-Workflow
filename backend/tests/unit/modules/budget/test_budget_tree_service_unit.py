@@ -116,7 +116,7 @@ async def test_create_top_level_team_not_found() -> None:
 
 async def test_create_top_level_ok() -> None:
     """A top-level node with a known Team and no sibling is created."""
-    g = Team(name="G", slug="g")
+    g = Team(name="G")
     g.id = uuid.uuid4()
     sess = fake_session(result(g), result())
     svc = BudgetTreeService(sess)

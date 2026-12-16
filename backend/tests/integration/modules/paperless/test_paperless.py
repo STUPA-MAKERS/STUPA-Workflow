@@ -91,7 +91,7 @@ async def _meeting(maker: Maker) -> uuid.UUID:
     """Write a Sitzung and return its id."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        team = await add_meeting_team(session, name=f"StuPa {tag}", slug=f"pl-{tag}")
+        team = await add_meeting_team(session, name=f"StuPa {tag}")
         await session.flush()
         await ensure_meeting_team(session, team.id, team.name)
         meeting = Meeting(team_id=team.id, title="3. Sitzung", date=date(2026, 11, 2))

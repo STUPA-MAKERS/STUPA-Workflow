@@ -51,9 +51,7 @@ async def _person(
 
 async def _team(maker: async_sessionmaker[AsyncSession]) -> uuid.UUID:
     async with maker() as session:
-        row = await add_meeting_team(
-            session, name=f"Rat {uuid.uuid4().hex[:4]}", slug=f"rat-{uuid.uuid4().hex[:8]}"
-        )
+        row = await add_meeting_team(session, name=f"Rat {uuid.uuid4().hex[:4]}")
         await session.flush()
         await ensure_meeting_team(session, row.id, row.name)
         await session.commit()
@@ -269,8 +267,8 @@ def _lead(client: TestClient, team_id: str) -> str:
     return next(r["id"] for r in roles if r["key"] == "leitung")
 
 
-async def test_old_team_id_and_slug(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
-    """An old id of the own team answers the Team (003525); a used slug is 409 (003531)."""
+async def test_old_team_id(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
+    """An old id of the own team answers the Team (003525)."""
     gid = await _team(maker)
     old = uuid.uuid4()
     async with maker() as session:
@@ -279,9 +277,3 @@ async def test_old_team_id_and_slug(api: Api, maker: async_sessionmaker[AsyncSes
     api.login(ADMIN)
     with TestClient(api.app) as client:
         assert _ok(client.get(f"/api/teams/{old}"))["team"]["id"] == str(gid)
-        slug = f"neu-{uuid.uuid4().hex[:6]}"
-        made = _ok(client.post("/api/teams", json={"name": "Neu", "slug": slug}), 201)
-        assert made["team"]["slug"] == slug
-        _problem(
-            client.post("/api/teams", json={"name": "Neu", "slug": slug}), 409, "team_slug_taken"
-        )

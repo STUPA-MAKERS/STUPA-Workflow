@@ -217,8 +217,8 @@ async def test_a_meeting_shows_its_audit_entries(maker: async_sessionmaker[Async
     """Spec 001270/001271: the meetings of my Teams show up, not those of another."""
     alice, alice_id = await add_person(maker, "Alice")
     async with maker() as session:
-        team = await add_meeting_team(session, name="StuPa", slug=f"todo-{uuid.uuid4().hex[:8]}")
-        foreign = await add_meeting_team(session, name="AStA", slug=f"todo-{uuid.uuid4().hex[:8]}")
+        team = await add_meeting_team(session, name="StuPa")
+        foreign = await add_meeting_team(session, name="AStA")
         await session.flush()
         meeting = Meeting(team_id=team.id, title="Sitzung 1")
         other = Meeting(team_id=foreign.id, title="Sitzung 2")
@@ -353,7 +353,7 @@ async def test_lost_rights_features_and_rounds(
     """
     alice, _ = await add_person(maker, "Alice")
     async with maker() as session:
-        team = await add_meeting_team(session, name="StuPa", slug=f"todo-{uuid.uuid4().hex[:8]}")
+        team = await add_meeting_team(session, name="StuPa")
         await session.flush()
         meeting = Meeting(team_id=team.id, title="Fremd", created_by=alice.sub)
         session.add(meeting)

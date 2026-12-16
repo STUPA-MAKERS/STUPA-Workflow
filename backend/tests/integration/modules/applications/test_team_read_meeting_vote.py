@@ -86,8 +86,8 @@ async def _seed(session: AsyncSession) -> _Scenario:
     sc.member_sub = f"member-{tag}"
     sc.other_sub = f"other-{tag}"
 
-    g_member = await add_meeting_team(session, name="Mitglied", slug=f"m-{tag}")
-    g_other = await add_meeting_team(session, name="Fremd", slug=f"o-{tag}")
+    g_member = await add_meeting_team(session, name="Mitglied")
+    g_other = await add_meeting_team(session, name="Fremd")
     await session.flush()
 
     principal = PrincipalRow(sub=sc.member_sub, display_name="Mitglied")

@@ -55,7 +55,7 @@ async def test_protokollant_persists_and_shows_in_timeline(session: AsyncSession
     appears in the upcoming branch of the timeline. A fixed date would drop out of that
     list once it passes, and the lookup would raise StopIteration.
     """
-    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     member = await _member(session, team)
     await session.commit()

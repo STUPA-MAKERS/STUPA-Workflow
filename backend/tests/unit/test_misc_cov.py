@@ -56,7 +56,6 @@ from app.modules.admin.schemas import (
     PublicSiteConfigOut,
     RoleOut,
     SiteConfigOut,
-    TeamOut,
 )
 from app.modules.applications.router import (
     _deliver_comment_mails,
@@ -439,12 +438,8 @@ async def test_write_rate_limit_default_limiter_from_request(
 
 class _AdminConfigFake:
     def __init__(self) -> None:
-        self.deleted_team: Any = None
         self.toggled: tuple[Any, bool] | None = None
         self.deleted_role: Any = None
-
-    async def delete_team(self, team_id: Any, principal: Any) -> None:
-        self.deleted_team = team_id
 
     async def create_global_flow_version(self, payload: Any, actor: str) -> FlowVersionOut:
         return FlowVersionOut(id=uuid4(), version=3, active=payload.activate)
@@ -873,7 +868,7 @@ def test_create_application_derives_name_from_principal_only() -> None:
     assert svc.created is True
 
 
-_ = (column, TeamOut, contextlib)
+_ = (column, contextlib)
 
 
 async def _open_gate(*_args: object) -> None:

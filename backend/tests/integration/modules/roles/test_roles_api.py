@@ -40,7 +40,7 @@ pytestmark = pytest.mark.integration
 
 async def _team(maker: async_sessionmaker[AsyncSession]) -> uuid.UUID:
     async with maker() as session:
-        row = await add_meeting_team(session, name="Rollenteam", slug=f"r-{uuid.uuid4().hex[:8]}")
+        row = await add_meeting_team(session, name="Rollenteam")
         await session.flush()
         await ensure_meeting_team(session, row.id, row.name)
         await session.commit()

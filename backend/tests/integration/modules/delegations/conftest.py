@@ -112,9 +112,7 @@ def act(
 async def team(maker: async_sessionmaker[AsyncSession], *, allow: bool = True) -> uuid.UUID:
     """Write a team that allows delegations."""
     async with maker() as session:
-        row = await add_meeting_team(
-            session, name="StuPa", slug=f"g-{uuid.uuid4().hex[:8]}", allow_vote_delegation=allow
-        )
+        row = await add_meeting_team(session, name="StuPa", allow_vote_delegation=allow)
         await session.commit()
         return row.id
 

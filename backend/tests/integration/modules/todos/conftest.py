@@ -31,16 +31,22 @@ from tests._support.guest_apps import build_api, guest_settings
 from tests._support.teams_db import add_meeting_team
 from tests.integration.conftest import clear_privacy_tables
 
+#: The teams that ``add_team`` made; ``_clear`` deletes them.
+_MADE: set[uuid.UUID] = set()
+
 
 def _clear(eng: Engine) -> None:
     clear_privacy_tables(eng)
+    made = [str(team_id) for team_id in _MADE]
     with eng.begin() as conn:
         conn.execute(
             text(
-                "DELETE FROM team t WHERE NOT t.is_root AND (t.slug LIKE 'todo-%' OR NOT EXISTS "
-                "(SELECT 1 FROM team_meeting_settings s WHERE s.team_id = t.id))"
-            )
+                "DELETE FROM team t WHERE NOT t.is_root AND (t.id = ANY(CAST(:made AS uuid[])) "
+                "OR NOT EXISTS (SELECT 1 FROM team_meeting_settings s WHERE s.team_id = t.id))"
+            ),
+            {"made": made},
         )
+    _MADE.clear()
 
 
 @pytest.fixture
@@ -112,7 +118,8 @@ async def add_team(
 ) -> tuple[uuid.UUID, uuid.UUID]:
     """Write a team with its inherent team and its board; return the team and board ids."""
     async with maker() as session:
-        row = await add_meeting_team(session, name=name, slug=f"todo-{uuid.uuid4().hex[:8]}")
+        row = await add_meeting_team(session, name=name)
+        _MADE.add(row.id)
         await session.flush()
         team_id = await ensure_meeting_team(session, row.id, row.name)
         await ensure_team_board(session, team_id, name)

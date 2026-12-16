@@ -56,7 +56,7 @@ async def _terms(maker: async_sessionmaker[AsyncSession]) -> Terms:
     tag = uuid.uuid4().hex[:8]
     start = term_start(datetime.now(UTC).date(), 10)
     async with maker() as s:
-        g = await add_meeting_team(s, name=f"STUPA {tag}", slug=f"stupa-{tag}")
+        g = await add_meeting_team(s, name=f"STUPA {tag}")
         await s.flush()
         lead_role = await meeting_team_role(s, g.id, "lead", ("session.manage",))
         member_role = await meeting_team_role(s, g.id, "member", ("vote.cast",))

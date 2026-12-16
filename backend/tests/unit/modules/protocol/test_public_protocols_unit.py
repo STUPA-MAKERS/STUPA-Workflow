@@ -62,7 +62,7 @@ def _snapshot() -> PublicSnapshot:
 
 
 def _rows(
-    *, slug: str = "fs-inf", key: str | None = "pdf/protocol/x-public.pdf", day: Any = None
+    *, key: str | None = "pdf/protocol/x-public.pdf", day: Any = None
 ) -> tuple[Any, Any, Any]:
     protocol = SimpleNamespace(
         id=PID,
@@ -76,7 +76,7 @@ def _rows(
         date=_date(2026, 9, 29) if day is None else day,
         created_at=datetime(2026, 9, 1, tzinfo=UTC),
     )
-    team = SimpleNamespace(id=GID, name="Fachschaft Informatik", slug=slug, default_lang="en")
+    team = SimpleNamespace(id=GID, name="Fachschaft Informatik", default_lang="en")
     return protocol, meeting, team
 
 
@@ -249,7 +249,7 @@ async def test_get_protocol_missing_is_404() -> None:
 
 
 async def test_get_pdf_paths() -> None:
-    svc = PublicProtocolService(_Session([[_rows(slug='a"b/c')]]), storage=_Storage())  # type: ignore[arg-type]
+    svc = PublicProtocolService(_Session([[_rows()]]), storage=_Storage())  # type: ignore[arg-type]
     data, name = await svc.get_pdf(PID)
     assert data == b"%PDF-public"
     assert name == "Protokoll_6._Sitzung_2026-09-29_oeffentlich.pdf"
@@ -273,9 +273,7 @@ class _FakeService:
 
     async def list_teams(self) -> list[pub.PublicTeamOut]:
         return [
-            pub.PublicTeamOut(
-                id=GID, name="AStA", slug="asta", protocolCount=1, latestDate=_date(2026, 9, 29)
-            )
+            pub.PublicTeamOut(id=GID, name="AStA", protocolCount=1, latestDate=_date(2026, 9, 29))
         ]
 
     async def list_protocols(

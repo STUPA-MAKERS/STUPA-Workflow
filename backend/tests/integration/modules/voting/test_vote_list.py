@@ -68,7 +68,7 @@ async def _other_team(session: AsyncSession, flow: VoteFlow) -> VoteFlow:
     The test database holds one active flow, so the second "flow" reuses the application of
     the first and only changes the team.
     """
-    team = await add_meeting_team(session, name="H", slug=f"h-{uuid.uuid4().hex[:8]}")
+    team = await add_meeting_team(session, name="H")
     await session.commit()
     return VoteFlow(
         team_id=team.id,

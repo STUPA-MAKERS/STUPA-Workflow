@@ -73,7 +73,7 @@ def _row() -> tuple[Any, Any, Any]:
     meeting = SimpleNamespace(
         title="6. Sitzung", date=_date(2026, 11, 3), created_at=datetime(2026, 10, 1, tzinfo=UTC)
     )
-    team = SimpleNamespace(id=GID, name="StuPa", slug="stupa")
+    team = SimpleNamespace(id=GID, name="StuPa")
     return protocol, meeting, team
 
 
@@ -105,7 +105,7 @@ def _service(rows: list[Any], circular: list[Any] | None = None) -> Any:
 
 def _circular(question: str, closed_at: datetime | None, **over: Any) -> tuple[Any, Any]:
     """A closed circular vote of the public Team: its row and its counted view."""
-    team: Any = SimpleNamespace(id=GID, name="StuPa", slug="stupa")
+    team: Any = SimpleNamespace(id=GID, name="StuPa")
     row = CircularRow(uuid.uuid4(), question, closed_at, team)
     view = SimpleNamespace(
         result=over.get("result", "passed"),
@@ -245,7 +245,7 @@ def test_route_needs_no_session(client: TestClient) -> None:
     assert body["total"] == 1
     assert body["items"][0] == {
         "protocolId": str(PID),
-        "team": {"id": str(GID), "name": "StuPa", "slug": "stupa"},
+        "team": {"id": str(GID), "name": "StuPa"},
         "date": "2026-11-03",
         "semester": "ws-2026",
         "kind": "election",

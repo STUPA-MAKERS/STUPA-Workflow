@@ -44,7 +44,7 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 
 
 async def _team(session: AsyncSession) -> Team:
-    g = await add_meeting_team(session, name="FS Informatik", slug=f"fs-{uuid.uuid4().hex[:8]}")
+    g = await add_meeting_team(session, name="FS Informatik")
     await session.commit()
     return g
 

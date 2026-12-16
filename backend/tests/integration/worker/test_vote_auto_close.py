@@ -51,7 +51,7 @@ async def maker(
 
 
 async def _seed_flow(session: AsyncSession) -> tuple[ApplicationType, dict[str, State]]:
-    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(
         team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False

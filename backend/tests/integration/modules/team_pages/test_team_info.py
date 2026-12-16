@@ -85,7 +85,7 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
     """Seed one Team with a manager (``info.write``) and a plain member."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as s:
-        g = await add_meeting_team(s, name=f"STUPA {tag}", slug=f"stupa-info-{tag}")
+        g = await add_meeting_team(s, name=f"STUPA {tag}")
         await s.flush()
         manager_role = await meeting_team_role(s, g.id, "manager", ["info.write"])
         member_role = await meeting_team_role(s, g.id, "member", ["vote.cast"])

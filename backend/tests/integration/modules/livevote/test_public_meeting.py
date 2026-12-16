@@ -155,7 +155,6 @@ async def seed(
         team = await add_meeting_team(
             session,
             name=f"Fachschaft {tag}",
-            slug=f"fs-{tag}",
             quorum_percent=quorum_percent,
             guests_may_vote=guests_may_vote,
         )

@@ -51,7 +51,7 @@ async def test_segments_and_counts(session: AsyncSession) -> None:
     """
     svc = BudgetTreeService(session)
     suffix = uuid.uuid4().hex[:6]
-    team = await add_meeting_team(session, name="Kulturreferat", slug=f"g-{suffix}")
+    team = await add_meeting_team(session, name="Kulturreferat")
     await session.commit()
 
     seen = await svc.create_node(BudgetNodeCreate(key=f"S{suffix}", name="Kultur"))

@@ -24,7 +24,6 @@ from app.modules.team_pages.tab_schemas import (
     MemberAttendanceOut,
     TeamMeetingOut,
     TeamMemberOut,
-    TeamOverviewOut,
 )
 from app.modules.team_pages.tabs_service import TeamTabsService
 from app.settings import get_settings, load_settings
@@ -67,27 +66,6 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> _Calls:
 
         monkeypatch.setattr(TeamTabsService, name, _method)
 
-    _fake(
-        "overview",
-        [
-            TeamOverviewOut(
-                id=GID,
-                name="StuPa",
-                slug="stupa",
-                is_member=True,
-                role_key="member",
-                role_name={"de": "Mitglied", "en": "Member"},
-                member_count=3,
-                next_meeting=None,
-                live=False,
-                quorum_percent=50,
-                quorum_min_present=None,
-                protocols_public=True,
-                allow_vote_delegation=False,
-                logo_url=None,
-            )
-        ],
-    )
     _fake("members", list[TeamMemberOut]())
     _fake("meetings", list[TeamMeetingOut]())
     _fake(
@@ -123,18 +101,7 @@ def _client(principal: Principal | None = None) -> TestClient:
     return TestClient(app, follow_redirects=False)
 
 
-def test_overview_answers_camel_case(calls: _Calls) -> None:
-    resp = _client(Principal(sub="u1")).get("/api/teams/overview")
-    assert resp.status_code == 200
-    body = resp.json()[0]
-    assert body["isMember"] is True
-    assert body["memberCount"] == 3
-    assert body["roleName"] == {"de": "Mitglied", "en": "Member"}
-    assert calls.seen[0][0] == "overview"
-
-
 def test_routes_need_a_login(calls: _Calls) -> None:
-    assert _client().get("/api/teams/overview").status_code == 401
     assert _client().get(f"/api/teams/{GID}/members").status_code == 401
     assert calls.seen == []
 

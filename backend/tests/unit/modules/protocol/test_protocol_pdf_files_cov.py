@@ -89,7 +89,6 @@ def _team(**over: Any) -> SimpleNamespace:
     base: dict[str, Any] = {
         "id": GID,
         "name": "StuPa",
-        "slug": "stupa",
         "quorum_percent": None,
         "protocol_recipients": [],
     }

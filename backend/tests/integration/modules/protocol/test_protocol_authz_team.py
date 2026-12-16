@@ -61,7 +61,7 @@ async def _team_with_protocol(
     The `role_perms` list holds the permissions of the Team role that the member
     holds.
     """
-    team = await add_meeting_team(session, name="StuPa", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="StuPa")
     await session.flush()
     member = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Pia Protokoll", email="pia@x.de")
     session.add(member)

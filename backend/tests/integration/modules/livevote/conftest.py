@@ -124,7 +124,7 @@ async def seed(
     """
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        team = await add_meeting_team(session, name="G", slug=f"g-{tag}")
+        team = await add_meeting_team(session, name="G")
         await session.flush()
         writer = PrincipalRow(sub=f"w-{tag}", display_name="W", email=f"w-{tag}@x.de")
         session.add(writer)

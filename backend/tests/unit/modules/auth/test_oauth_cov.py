@@ -1320,7 +1320,7 @@ async def test_me_teams_helpers_with_rows(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(gr, "team_ids_with_permission", _ids_with_perm)
     patch_held(monkeypatch, _ids_with_perm)  # type: ignore[arg-type]
 
-    team_row = SimpleNamespace(id=gid, name="StuPa", slug="stupa")
+    team_row = SimpleNamespace(id=gid, name="StuPa")
     db = fake_session(result(team_row))
     out = await account_mod._teams_for(db, "u1")
     assert len(out) == 1

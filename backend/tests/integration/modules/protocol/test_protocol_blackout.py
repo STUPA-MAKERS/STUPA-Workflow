@@ -11,7 +11,6 @@ marker stops the finalize with `blackout_unclosed`.
 
 from __future__ import annotations
 
-import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import cast
@@ -79,7 +78,6 @@ async def _seed(
     team = await add_meeting_team(
         session,
         name="StuPa",
-        slug=f"g-{uuid.uuid4()}",
         protocol_recipients=["verteiler@example.org"],
     )
     await session.flush()

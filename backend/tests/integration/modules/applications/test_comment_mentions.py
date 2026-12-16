@@ -81,10 +81,7 @@ async def _role(session: AsyncSession, perm: str) -> uuid.UUID:
 
 async def _seed(session: AsyncSession) -> _World:
     tag = uuid.uuid4().hex[:8]
-    teams = {
-        k: await add_meeting_team(session, name=k, slug=f"{k}-{tag}")
-        for k in ("vote", "view", "meet", "other")
-    }
+    teams = {k: await add_meeting_team(session, name=k) for k in ("vote", "view", "meet", "other")}
     await session.flush()
     roles = {
         k: await meeting_team_role(session, g.id, "member", ("vote.cast",))

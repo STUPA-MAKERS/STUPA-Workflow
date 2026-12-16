@@ -30,7 +30,7 @@ def _hook(event: str) -> Webhook:
 
 async def test_closed_vote_with_team(active_webhooks: ActiveWebhooks) -> None:
     """A closed vote sends its result and the totals, never a ballot."""
-    team = Team(name="StuPa", slug="stupa")
+    team = Team(name="StuPa")
     team.id = uuid.uuid4()
     active_webhooks.hooks = [_hook("vote.closed")]
     vote = Vote(

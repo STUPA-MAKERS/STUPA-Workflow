@@ -93,7 +93,7 @@ async def _snapshot(session: AsyncSession, app_id: uuid.UUID) -> uuid.UUID | Non
 
 async def test_save_refuses_unknown_cost_centers(session: AsyncSession) -> None:
     """Refuse unknown cost centers on save; known ones raise nothing."""
-    g = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4().hex[:8]}")
+    g = await add_meeting_team(session, name="G")
     await session.commit()
     fixed = {"teamId": str(g.id)}
     for action in (
@@ -129,9 +129,7 @@ async def test_activation_rederives_the_snapshot(session: AsyncSession) -> None:
     In v2, `gvote` takes the cost center and `fixed` moves to Team A.
     """
     tag = uuid.uuid4().hex[:8]
-    g_a, g_b, g_old = [
-        await add_meeting_team(session, name=n, slug=f"{n}-{tag}") for n in ("a", "b", "old")
-    ]
+    g_a, g_b, g_old = [await add_meeting_team(session, name=n) for n in ("a", "b", "old")]
     await session.flush()
     budget = Budget(
         parent_id=None, key=f"K{tag}", path_key=f"K{tag}", name="T", decision_team_id=g_b.id

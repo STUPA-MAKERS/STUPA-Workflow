@@ -122,7 +122,7 @@ async def test_erase_replaces_only_the_names_of_lost_candidacies(
             merged_into=person.id,
             merged_at=datetime.now(UTC),
         )
-        team = await add_meeting_team(session, name="StuPa", slug=f"stupa-{tag}")
+        team = await add_meeting_team(session, name="StuPa")
         session.add(old_account)
         await session.flush()
         meeting = Meeting(

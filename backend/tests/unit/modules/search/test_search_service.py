@@ -246,12 +246,12 @@ async def test_a_nameless_record_reads_as_untitled_not_as_its_id(
 
 
 @pytest.mark.parametrize(("lang", "expected"), [("de", "Team"), ("en", "Team"), ("fr", "Team")])
-async def test_a_team_hit_names_its_kind_not_its_slug(lang: str, expected: str) -> None:
-    """The subtitle of a Team hit is the kind only. The slug is an internal key."""
+async def test_a_team_hit_names_its_kind(lang: str, expected: str) -> None:
+    """The subtitle of a Team hit is the kind only."""
     from types import SimpleNamespace
 
     gid = uuid.uuid4()
-    team = SimpleNamespace(id=gid, name="Studierendenparlament", slug="stupa")
+    team = SimpleNamespace(id=gid, name="Studierendenparlament")
 
     class _Scalars:
         def all(self) -> list[object]:

@@ -81,7 +81,7 @@ async def test_budget_revert_requires_budget_book(session: AsyncSession) -> None
     no money moves. With budget.book the same revert runs through.
     """
     svc = BudgetTreeService(session, actor="tester")
-    g = await add_meeting_team(session, name="FS", slug=f"fs-{_suffix()}")
+    g = await add_meeting_team(session, name="FS")
     await session.commit()
     top = await svc.create_node(BudgetNodeCreate(key=f"VS{_suffix()}", name="Top", teamId=g.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
@@ -103,7 +103,7 @@ async def test_budget_node_revert_requires_budget_structure(
 ) -> None:
     """Require budget.structure for a node revert; a wrong permission is refused."""
     svc = BudgetTreeService(session, actor="tester")
-    g = await add_meeting_team(session, name="FS", slug=f"fs-{_suffix()}")
+    g = await add_meeting_team(session, name="FS")
     await session.commit()
     node = await svc.create_node(BudgetNodeCreate(key=f"NC{_suffix()}", name="Weg", teamId=g.id))
     audit_id = await _audit_id(session, AuditAction.BUDGET_NODE_CREATE, str(node.id))
@@ -132,7 +132,7 @@ async def _seeded_form_change(
         entry is the one whose data.revisionId points to the newest config_revision of
         the form entity.
     """
-    g = await add_meeting_team(session, name="G", slug=f"g-{_suffix()}")
+    g = await add_meeting_team(session, name="G")
     await session.flush()
     at = ApplicationType(team_id=g.id, key=f"t-{_suffix()}", name_i18n={}, has_budget=False)
     session.add(at)
@@ -187,7 +187,7 @@ def _manager() -> Principal:
 async def test_status_revert_requires_application_transition(
     session: AsyncSession,
 ) -> None:
-    g = await add_meeting_team(session, name="G", slug=f"g-{_suffix()}")
+    g = await add_meeting_team(session, name="G")
     await session.flush()
     at = ApplicationType(team_id=g.id, key=f"t-{_suffix()}", name_i18n={}, has_budget=False)
     session.add(at)

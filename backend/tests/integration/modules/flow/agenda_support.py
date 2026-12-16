@@ -50,8 +50,8 @@ def admin() -> Principal:
 
 async def seed_agenda_flow(session: AsyncSession) -> AgendaFlow:
     tag = uuid.uuid4().hex[:8]
-    team = await add_meeting_team(session, name="StuPa", slug=f"stupa-{tag}")
-    other = await add_meeting_team(session, name="AStA", slug=f"asta-{tag}")
+    team = await add_meeting_team(session, name="StuPa")
+    other = await add_meeting_team(session, name="AStA")
     await session.flush()
     app_type = ApplicationType(team_id=team.id, key=f"t-{tag}", name_i18n={}, has_budget=False)
     session.add(app_type)

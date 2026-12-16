@@ -336,7 +336,7 @@ def _vote_graph(team_id: uuid.UUID, *, to_meeting: bool) -> dict[str, object]:
 
 async def _team(maker: async_sessionmaker[AsyncSession]) -> uuid.UUID:
     async with maker() as session:
-        row = await add_meeting_team(session, name="Parlament", slug=f"p-{uuid.uuid4().hex[:8]}")
+        row = await add_meeting_team(session, name="Parlament")
         await session.commit()
         return row.id
 

@@ -59,7 +59,7 @@ async def seed_guest_flow(maker: async_sessionmaker[AsyncSession]) -> GuestSeed:
     """
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        team = await add_meeting_team(session, name="G", slug=f"g-{tag}")
+        team = await add_meeting_team(session, name="G")
         await session.flush()
         app_type = ApplicationType(team_id=team.id, key=f"t-{tag}", name_i18n={}, has_budget=False)
         session.add(app_type)

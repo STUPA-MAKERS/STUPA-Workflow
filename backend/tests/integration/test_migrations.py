@@ -20,9 +20,8 @@ from alembic.config import Config
 from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import IntegrityError
 
-#: The last revision with the eleven old role tables; 89ccf09d67b8 drops them and its
-#: downgrade gives them back without a row (spec 003564).
-_LAST_OLD_ROLE_TABLES = "7b2b903d54bd"
+from tests._support.migrations import LAST_OLD_ROLE_TABLES as _LAST_OLD_ROLE_TABLES
+from tests._support.migrations import down as _down
 
 
 @pytest.fixture(autouse=True)
@@ -30,43 +29,6 @@ def _back_to_head(alembic_cfg: Config) -> Iterator[None]:
     """Each test ends at the head, the revision that the next test expects."""
     yield
     command.upgrade(alembic_cfg, "head")
-
-
-def _seed_module():
-    path = Path(__file__).resolve().parents[2] / "migrations" / "versions" / "0002_seed.py"
-    spec = importlib.util.spec_from_file_location("_seed_0002", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def _down(alembic_cfg: Config, engine: Engine, revision: str) -> None:
-    """Downgrade to ``revision``; below 89ccf09d67b8 the seeded global roles come back.
-
-    A test of an older migration needs the global roles of the seed, which the empty
-    tables of the downgrade no longer hold.
-    """
-    command.downgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
-    seed = _seed_module()
-    with engine.begin() as conn:
-        for key, role_id in seed.ROLE_IDS.items():
-            conn.execute(
-                text(
-                    "INSERT INTO role (id, key, name_i18n) VALUES (:i, :k, CAST(:n AS jsonb)) "
-                    "ON CONFLICT DO NOTHING"
-                ),
-                {"i": role_id, "k": key, "n": json.dumps(seed.ROLE_NAMES[key])},
-            )
-            for perm in seed.ROLE_PERMISSIONS.get(key, ()):
-                conn.execute(
-                    text(
-                        "INSERT INTO role_permission (role_id, permission) VALUES (:i, :p) "
-                        "ON CONFLICT DO NOTHING"
-                    ),
-                    {"i": role_id, "p": perm},
-                )
-    command.downgrade(alembic_cfg, revision)
 
 
 def _new_type(conn) -> str:
@@ -234,9 +196,6 @@ def test_drop_type_flows_repairs_legacy_duplicates(engine: Engine) -> None:
     not fail on the partial unique index. The global flow (application_type_id IS NULL)
     stays the active one.
     """
-    import importlib.util
-    from pathlib import Path
-
     path = (
         Path(__file__).resolve().parents[2] / "migrations" / "versions" / "0019_drop_type_flows.py"
     )

@@ -31,6 +31,7 @@ from app.modules.todos.models import (
 from app.modules.todos.schemas import CardCreate
 from app.modules.todos.service import BERLIN, TodoService
 from app.settings import Settings
+from tests._support.migrations import down
 from tests._support.teams_db import drop_memberships
 from tests.integration.modules.todos.conftest import (
     add_member,
@@ -308,7 +309,7 @@ async def test_the_account_merge_moves_a_lone_board(
 
 
 def test_the_migration_backfills_and_downgrades(alembic_cfg: Config, engine: Engine) -> None:
-    command.downgrade(alembic_cfg, "86718c748401")
+    down(alembic_cfg, engine, "86718c748401")
     with engine.begin() as conn:
         assert conn.execute(text("SELECT to_regclass('todo_board')")).scalar_one() is None
         gid = conn.execute(
@@ -323,7 +324,7 @@ def test_the_migration_backfills_and_downgrades(alembic_cfg: Config, engine: Eng
                 {"g": gid, "k": key},
             )
     try:
-        command.upgrade(alembic_cfg, "head")
+        command.upgrade(alembic_cfg, "59ccfd0a0856")
         with engine.connect() as conn:
             boards = conn.execute(
                 text(
@@ -359,3 +360,4 @@ def test_the_migration_backfills_and_downgrades(alembic_cfg: Config, engine: Eng
     finally:
         with engine.begin() as conn:
             conn.execute(text("DELETE FROM team WHERE slug = 'todo-mig'"))
+        command.upgrade(alembic_cfg, "head")

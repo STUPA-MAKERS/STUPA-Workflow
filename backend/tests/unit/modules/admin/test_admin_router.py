@@ -28,10 +28,6 @@ from app.modules.admin.schemas import (
     RoleAssignmentOut,
     RoleOut,
     SiteConfigOut,
-    TeamAdminOut,
-    TeamMailRecipients,
-    TeamOut,
-    TeamPublicPreview,
     WebhookOut,
 )
 from app.modules.site_config.branding import Branding, PublicBranding
@@ -51,73 +47,6 @@ _ALL_PERMS = {
 
 
 class _FakeConfig:
-    async def list_teams_admin(self):
-        return [
-            TeamAdminOut(
-                id=uuid4(),
-                name="StuPa",
-                slug="stupa",
-                cd_variant_id=None,
-                default_lang="de",
-                allow_vote_delegation=False,
-                member_count=23,
-                role_count=4,
-            )
-        ]
-
-    async def list_teams(self):
-        return [
-            TeamOut(
-                id=uuid4(),
-                name="StuPa",
-                slug="stupa",
-                cd_variant_id=None,
-                default_lang="de",
-                allow_vote_delegation=False,
-            )
-        ]
-
-    async def create_team(self, payload, actor):
-        return TeamOut(
-            id=uuid4(),
-            name=payload.name,
-            slug=payload.slug,
-            cd_variant_id=payload.cd_variant_id,
-            default_lang=payload.default_lang,
-            allow_vote_delegation=payload.allow_vote_delegation,
-        )
-
-    session = None
-    was_public = False
-
-    async def team_protocols_public(self, team_id):
-        return self.was_public
-
-    async def team_public_preview(self, team_id):
-        if str(team_id).startswith("00000000"):
-            raise NotFoundError("nope")
-        return TeamPublicPreview(final_count=6, missing_count=5)
-
-    async def update_team(self, team_id, payload, actor):
-        if str(team_id).startswith("00000000"):
-            raise NotFoundError("nope")
-        return TeamOut(
-            id=team_id,
-            name=payload.name or "X",
-            slug="stupa",
-            cd_variant_id=None,
-            default_lang="de",
-            allow_vote_delegation=False,
-            protocols_public=bool(payload.protocols_public),
-        )
-
-    async def get_team_mail_recipients(self, team_id):
-        return TeamMailRecipients(recipients=["list@x.de"])
-
-    async def set_team_mail_recipients(self, team_id, payload, actor):
-        self.mail_recipients = list(payload.recipients)
-        return payload
-
     async def list_application_types(self):
         return [
             ApplicationTypeOut(
@@ -313,12 +242,12 @@ def _as_admin(app: FastAPI) -> None:
 
 
 def test_requires_auth_401(client: TestClient) -> None:
-    assert client.get("/api/admin/teams").status_code == 401
+    assert client.get("/api/admin/webhooks").status_code == 401
 
 
 def test_forbidden_without_permission(app: FastAPI, client: TestClient) -> None:
     _as(app, set())
-    r = client.get("/api/admin/teams")
+    r = client.get("/api/admin/webhooks")
     assert r.status_code == 403
     assert r.json()["code"] == "forbidden"
 
@@ -334,74 +263,6 @@ def test_config_schemas_includes_branding(app: FastAPI, client: TestClient) -> N
     assert r.status_code == 200
     body = r.json()
     assert "Branding" in body and "FlowGraph" in body
-
-
-def test_list_create_update_team(app: FastAPI, client: TestClient) -> None:
-    _as_admin(app)
-    assert client.get("/api/admin/teams").json()[0]["cdVariantId"] is None
-    r = client.post("/api/admin/teams", json={"name": "AStA", "slug": "asta"})
-    assert r.status_code == 201 and r.json()["defaultLang"] == "de"
-    patched = client.patch(f"/api/admin/teams/{uuid4()}", json={"name": "Neu"})
-    assert patched.status_code == 200
-
-
-def test_admin_teams_list_has_counts(app: FastAPI, client: TestClient) -> None:
-    """The admin list names the member and role counts; the public list does not."""
-    _as_admin(app)
-    row = client.get("/api/admin/teams").json()[0]
-    assert row["memberCount"] == 23
-    assert row["roleCount"] == 4
-    public = client.get("/api/teams").json()[0]
-    assert "memberCount" not in public and "roleCount" not in public
-
-
-def test_update_team_404(app: FastAPI, client: TestClient) -> None:
-    _as_admin(app)
-    r = client.patch("/api/admin/teams/00000000-0000-0000-0000-000000000000", json={"name": "x"})
-    assert r.status_code == 404
-
-
-def test_team_mail_recipients_roundtrip(app: FastAPI, client: TestClient) -> None:
-    """Round-trip the protocol recipients: GET lists them, PUT replaces them validated.
-
-    The server drops case-insensitive duplicates and keeps the order.
-    """
-    _as_admin(app)
-    gid = uuid4()
-    r = client.get(f"/api/admin/teams/{gid}/mail-recipients")
-    assert r.status_code == 200 and r.json() == {"recipients": ["list@x.de"]}
-    r = client.put(
-        f"/api/admin/teams/{gid}/mail-recipients",
-        json={"recipients": ["a@x.de", " a@X.de ", "b@y.org"]},
-    )
-    assert r.status_code == 200
-    assert r.json() == {"recipients": ["a@x.de", "b@y.org"]}
-
-
-def test_team_mail_recipients_rejects_implausible_address(app: FastAPI, client: TestClient) -> None:
-    _as_admin(app)
-    r = client.put(
-        f"/api/admin/teams/{uuid4()}/mail-recipients",
-        json={"recipients": ["not-an-email"]},
-    )
-    assert r.status_code == 422
-
-
-def test_teams_authed_list_without_admin_perm(app: FastAPI, client: TestClient) -> None:
-    """Every logged-in principal may read `GET /api/teams`.
-
-    The endpoint feeds a dropdown, so it also works without ``admin.config``.
-
-    The test principal is logged in, but has no permission.
-    """
-    _as(app, set())
-    r = client.get("/api/teams")
-    assert r.status_code == 200
-    assert r.json()[0]["cdVariantId"] is None
-
-
-def test_teams_authed_requires_auth_401(client: TestClient) -> None:
-    assert client.get("/api/teams").status_code == 401
 
 
 def test_application_types_crud(app: FastAPI, client: TestClient) -> None:
@@ -635,8 +496,8 @@ def test_public_site_config_no_auth_and_cache_header(client: TestClient) -> None
 def test_mutating_endpoints_declare_400(app: FastAPI) -> None:
     spec = app.openapi()
     cases = [
-        ("/api/admin/teams", "post"),
-        ("/api/admin/teams/{team_id}", "patch"),
+        ("/api/teams/{team_id}/meeting-settings", "patch"),
+        ("/api/teams/{team_id}/mail-recipients", "put"),
         ("/api/admin/application-types", "post"),
         ("/api/admin/application-types/{type_id}", "patch"),
         ("/api/admin/webhooks", "post"),
@@ -661,35 +522,6 @@ def test_privacy_admin_reads_principals_for_the_erasure_picker(
     assert client.get("/api/admin/principals?q=max").status_code == 200
     patched = client.patch(f"/api/admin/principals/{uuid4()}", json={"active": False})
     assert patched.status_code == 403
-
-
-def test_team_switch_on_schedules_the_backfill(
-    app: FastAPI, client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Off to on schedules the public backfill once; on to on and off do not."""
-    from app.modules.protocol import router as protocol_router
-
-    seen: list[object] = []
-
-    async def _schedule(request, session, settings, team_id):
-        seen.append(team_id)
-
-    monkeypatch.setattr(protocol_router, "schedule_public_backfill", _schedule)
-    _as_admin(app)
-    gid = uuid4()
-    r = client.patch(f"/api/admin/teams/{gid}", json={"protocolsPublic": True})
-    assert r.status_code == 200 and r.json()["protocolsPublic"] is True
-    assert seen == [gid]
-    client.patch(f"/api/admin/teams/{gid}", json={"protocolsPublic": False})
-    assert seen == [gid]
-
-
-def test_team_public_preview(app: FastAPI, client: TestClient) -> None:
-    _as_admin(app)
-    r = client.get(f"/api/admin/teams/{uuid4()}/public-preview")
-    assert r.json() == {"finalCount": 6, "missingCount": 5}
-    r = client.get("/api/admin/teams/00000000-0000-0000-0000-000000000000/public-preview")
-    assert r.status_code == 404
 
 
 def test_help_page_read_and_save_need_admin_site(app: FastAPI, client: TestClient) -> None:

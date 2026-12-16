@@ -4,9 +4,8 @@
 writes the quarantine audit entry, which takes the advisory lock of the audit chain.
 A removal that wrote an audit entry before it locked the file rows held the chain
 lock and waited on the row, so Postgres aborted one of the two transactions. Every
-removal now locks the file rows before its first audit entry: the Team delete,
-the delete of an application comment, the erasure of a personal board and a
-message with two files.
+removal now locks the file rows before its first audit entry: the delete of an
+application comment, the erasure of a personal board and a message with two files.
 
 Each test holds the row lock of a scan, starts the removal, waits until the removal
 waits on a lock, and then lets the scan write its audit entry and commit. Both
@@ -24,34 +23,26 @@ import pytest
 from sqlalchemy import Engine, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.modules.admin.service import ConfigService
 from app.modules.applications.models import Comment
 from app.modules.applications.service import ApplicationsService
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.models import AuditEntry
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.principal import Principal
 from app.modules.files.models import Attachment
 from app.modules.files.service import FilesService
 from app.modules.privacy.service import PrincipalService
-from app.modules.teams.members import ensure_meeting_team
-from app.modules.todos.boards import ensure_personal_board, ensure_team_board
+from app.modules.todos.boards import ensure_personal_board
 from app.modules.todos.models import TodoBoard, TodoCard, TodoColumn, TodoComment
 from tests._support.guest_apps import create_guest_application, seed_guest_flow
 from tests._support.memory_storage import MemoryStorage
-from tests._support.teams_db import add_meeting_team
 from tests.integration.conftest import clear_privacy_tables
 
 pytestmark = pytest.mark.integration
 
-_SLUG = "lockorder-"
-
 
 def _clear(eng: Engine) -> None:
     clear_privacy_tables(eng)
-    with eng.begin() as conn:
-        conn.execute(text(f"DELETE FROM team WHERE slug LIKE '{_SLUG}%'"))
 
 
 @pytest.fixture
@@ -184,30 +175,6 @@ async def _comment_on(
     session.add(comment)
     await session.flush()
     return comment.id
-
-
-async def test_a_team_delete_and_an_infected_verdict_both_finish(
-    maker: async_sessionmaker[AsyncSession],
-) -> None:
-    async with maker() as session:
-        team = await add_meeting_team(session, name="G", slug=f"{_SLUG}{uuid.uuid4().hex[:8]}")
-        await session.flush()
-        team_id = await ensure_meeting_team(session, team.id, team.name)
-        await ensure_team_board(session, team_id, "G")
-        board = await session.scalar(select(TodoBoard.id).where(TodoBoard.team_id == team_id))
-        assert board is not None
-        author = await _person(session)
-        files = _files(todo_comment_id=await _comment_on(session, board, author.id))
-        session.add_all(files)
-        await session.commit()
-        team_id = team.id
-    admin = Principal(sub="teams-admin", permissions={"admin.teams"})
-
-    async def _remove(session: AsyncSession) -> None:
-        await ConfigService(session, storage=MemoryStorage()).delete_team(team_id, admin)
-
-    await _race(maker, files[1].id, _remove)
-    await _assert_removed(maker, files)
 
 
 async def test_an_application_comment_delete_and_an_infected_verdict_both_finish(

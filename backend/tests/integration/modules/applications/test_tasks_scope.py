@@ -144,8 +144,8 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
     world = _World()
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        g_a = await add_meeting_team(session, name="Team A", slug=f"a-{tag}")
-        g_b = await add_meeting_team(session, name="Team B", slug=f"b-{tag}")
+        g_a = await add_meeting_team(session, name="Team A")
+        g_b = await add_meeting_team(session, name="Team B")
         await session.flush()
 
         rows = {

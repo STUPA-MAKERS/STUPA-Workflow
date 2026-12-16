@@ -77,7 +77,7 @@ async def seed_read_world(maker: async_sessionmaker[AsyncSession]) -> ReadSeed:
     member_sub = f"member-{tag}"
     owner_sub = f"owner-{tag}"
     async with maker() as session:
-        team = await add_meeting_team(session, name=TEAM_NAME, slug=f"stupa-{tag}")
+        team = await add_meeting_team(session, name=TEAM_NAME)
         await session.flush()
         member = PrincipalRow(sub=member_sub, display_name=MEMBER_NAME)
         owner = PrincipalRow(sub=owner_sub, display_name=OWNER_NAME)

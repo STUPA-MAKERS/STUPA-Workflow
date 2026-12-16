@@ -30,10 +30,7 @@ from app.modules.admin.schemas import (
     CdVariantLogoReorder,
     CdVariantLogoVendoredCreate,
     CdVariantUpdate,
-    TeamCreate,
-    TeamUpdate,
 )
-from app.modules.admin.service import ConfigService
 from app.modules.admin.service.cd_variants import CD_LOGO_PREFIX, CdVariantService
 from app.modules.files import scanner as scanner_mod
 from app.modules.files.cd_resolver import cd_variant_key_for_team, resolve_cd_variant_by_key
@@ -179,7 +176,6 @@ def team_row(**kw: Any) -> Any:
     return SimpleNamespace(
         id=kw.pop("id", uuid.uuid4()),
         name=kw.pop("name", "StuPa"),
-        slug=kw.pop("slug", "stupa"),
         cd_variant_id=kw.pop("cd_variant_id", None),
         default_lang="de",
         chair_role_id=None,
@@ -621,61 +617,13 @@ async def test_reorder_logos_unknown_variant_404() -> None:
         await s.reorder_logos(uuid.uuid4(), CdVariantLogoReorder(slot="title", logoIds=[]), "admin")
 
 
-async def test_create_team_rejects_an_unknown_cd_variant() -> None:
-    """The id comes from the client, so the server checks it."""
-    session = FakeSession([res()])
-    service = ConfigService(session)  # type: ignore[arg-type]
-    with pytest.raises(ValidationProblem):
-        await service.create_team(TeamCreate(name="X", slug="x", cdVariantId=uuid.uuid4()), "admin")
-
-
-async def test_update_team_rejects_an_unknown_cd_variant() -> None:
-    row = team_row()
-    session = FakeSession(gets=[row, None])
-    service = ConfigService(session)  # type: ignore[arg-type]
-    with pytest.raises(ValidationProblem):
-        await service.update_team(row.id, TeamUpdate(cdVariantId=uuid.uuid4()), "admin")
-    assert session.committed == 0
-
-
-async def test_update_team_clears_the_cd_variant() -> None:
-    """`cdVariantId: null` clears the binding. An absent field leaves it untouched."""
-    variant = variant_row()
-    row = team_row(cd_variant_id=variant.id)
-    session = FakeSession([*audit_results()], gets=[row])
-    service = ConfigService(session)  # type: ignore[arg-type]
-    out = await service.update_team(row.id, TeamUpdate(cdVariantId=None), "admin")
-    assert out.cd_variant_id is None and row.cd_variant_id is None
-
-
-async def test_update_team_binds_an_existing_cd_variant() -> None:
-    variant = variant_row()
-    row = team_row()
-    session = FakeSession([*audit_results()], gets=[row, variant])
-    service = ConfigService(session)  # type: ignore[arg-type]
-    out = await service.update_team(row.id, TeamUpdate(cdVariantId=variant.id), "admin")
-    assert out.cd_variant_id == variant.id
-
-
-async def test_create_team_binds_an_existing_cd_variant() -> None:
-    variant = variant_row()
-    session = FakeSession(
-        [res(), res(), *audit_results()], scalars=[None, uuid.uuid4(), None], gets=[variant]
-    )
-    service = ConfigService(session)  # type: ignore[arg-type]
-    out = await service.create_team(
-        TeamCreate(name="StuPa", slug="stupa", cdVariantId=variant.id), "admin"
-    )
-    assert out.cd_variant_id == variant.id
-
-
 async def test_cd_variant_key_reads_the_referenced_row() -> None:
-    team = Team(name="StuPa", slug="stupa", cd_variant_id=uuid.uuid4())
+    team = Team(name="StuPa", cd_variant_id=uuid.uuid4())
     session = FakeSession(scalars=["stupa"])
     assert await cd_variant_key_for_team(session, team) == "stupa"  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize("team", [None, Team(name="X", slug="x", cd_variant_id=None)])
+@pytest.mark.parametrize("team", [None, Team(name="X", cd_variant_id=None)])
 async def test_cd_variant_key_without_a_variant_is_none(team: Team | None) -> None:
     session = FakeSession()
     assert await cd_variant_key_for_team(session, team) is None  # type: ignore[arg-type]

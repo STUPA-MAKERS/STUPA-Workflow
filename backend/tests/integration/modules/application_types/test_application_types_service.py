@@ -7,7 +7,6 @@ with an active form version. Paging counts the total correctly. The admin view
 
 from __future__ import annotations
 
-import uuid
 from collections.abc import AsyncIterator
 
 import pytest
@@ -40,7 +39,7 @@ async def _seed_type(
     active: bool = True,
 ) -> ApplicationType:
     """Create an application type. With `active`, link an active form version to it."""
-    team = await add_meeting_team(session, name="G", slug=f"g-{uuid.uuid4()}")
+    team = await add_meeting_team(session, name="G")
     await session.flush()
 
     app_type = ApplicationType(team_id=team.id, key=key, name_i18n=name, has_budget=has_budget)
