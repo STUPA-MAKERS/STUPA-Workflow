@@ -2,9 +2,9 @@
 id: "003306"
 title: The platform makes a signed PDF through the service
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-09
+updated: 2026-12-16
 implementation: null
 scope:
   - backend/app/
@@ -23,6 +23,7 @@ To make a PDF of a document, the platform must write a dataset (rule 000029 of S
 | `metadata` | The object of (spec 003328). |
 | `data` | The content. |
 | `signature` | `algorithm` = `Ed25519`, `key` = `DOCUMENT_SIGNING_KEY_NAME`, `value` = the signature in Base64. |
+| `pq_signature` | `algorithm` = `ML-DSA-65`, `key` = `DOCUMENT_SIGNING_KEY_NAME`, `value` = the signature in Base64 (spec 003721). |
 
 The platform must sign the bytes of `data` in the canonical form of RFC 8785 with `DOCUMENT_SIGNING_KEY`. It must send the dataset to `POST /documents` of the service (rule 000033 of STUPA-MAKERS/templates). It must store the PDF of the answer in the object storage as a version of the document (spec 003309).
 

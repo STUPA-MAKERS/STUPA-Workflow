@@ -133,6 +133,7 @@ specs/
 | [000302](requirements/functional/administration/backups/000302_pre-restore.md) | A restore first saves the current state | approved |
 | [000303](requirements/functional/administration/backups/000303_confirm-restore.md) | A restore needs the word RESTORE | approved |
 | [000465](requirements/functional/administration/backups/000465_backup-retention.md) | Backups keep a fixed count and cap uploads | approved |
+| [003722](requirements/functional/administration/backups/003722_pq-recipient.md) | A backup encrypts to a post-quantum age recipient | draft |
 | [000167](requirements/functional/administration/files/000167_ascii-names.md) | Storage names replace non-ASCII characters | approved |
 | [000168](requirements/functional/administration/files/000168_confirm-delete.md) | Every attachment delete is confirmed | approved |
 | [000169](requirements/functional/administration/files/000169_drop-files.md) | Attachments can be dropped | approved |
@@ -714,12 +715,12 @@ specs/
 | [003441](requirements/functional/finance/orders/003441_orders-booking-chip.md) | The page Bestellungen filters by the booking state | approved |
 | [003299](requirements/functional/integrations/documents/003299_service-env.md) | The document service and the signing key come from the environment | approved |
 | [003300](requirements/functional/integrations/documents/003300_feature-switch.md) | Documents have a feature switch | approved |
-| [003301](requirements/functional/integrations/documents/003301_public-key.md) | The platform publishes the public key of its documents | approved |
+| [003301](requirements/functional/integrations/documents/003301_public-key.md) | The platform publishes the public key of its documents | draft |
 | [003302](requirements/functional/integrations/documents/003302_document-element.md) | A document is an element with a number | approved |
 | [003303](requirements/functional/integrations/documents/003303_from.md) | A document of an element names its element | approved |
 | [003304](requirements/functional/integrations/documents/003304_rights.md) | Who can read a document | approved |
 | [003305](requirements/functional/integrations/documents/003305_catalog.md) | The platform reads the document types from the catalog of the service | removed |
-| [003306](requirements/functional/integrations/documents/003306_generate.md) | The platform makes a signed PDF through the service | approved |
+| [003306](requirements/functional/integrations/documents/003306_generate.md) | The platform makes a signed PDF through the service | draft |
 | [003307](requirements/functional/integrations/documents/003307_upload.md) | An upload is read and becomes a version of its document | approved |
 | [003308](requirements/functional/integrations/documents/003308_upload-new.md) | An upload without a document becomes a new document | removed |
 | [003309](requirements/functional/integrations/documents/003309_versions.md) | Each PDF of a document is a version | approved |
@@ -798,10 +799,11 @@ specs/
 | [003444](requirements/functional/integrations/documents/003444_print-fab-viewer.md) | The print for filling by hand is a FAB and opens in the file viewer | approved |
 | [003474](requirements/functional/integrations/documents/003474_version-signer-key.md) | A version stores the public key of its signer | approved |
 | [003475](requirements/functional/integrations/documents/003475_signature-key-label.md) | A signature shows the first 8 characters of its key | approved |
-| [003476](requirements/functional/integrations/documents/003476_check-file.md) | The platform checks a file without storing it | approved |
+| [003476](requirements/functional/integrations/documents/003476_check-file.md) | The platform checks a file without storing it | draft |
 | [003477](requirements/functional/integrations/documents/003477_same-bytes-upload.md) | An upload with the bytes of an existing version adds no version | approved |
 | [003478](requirements/functional/integrations/documents/003478_unverified-signer.md) | The check shows the name of an unknown key as not verified | approved |
-| [003479](requirements/functional/integrations/documents/003479_check-dialog.md) | An upload opens the check of its file in a dialog first | approved |
+| [003479](requirements/functional/integrations/documents/003479_check-dialog.md) | An upload opens the check of its file in a dialog first | draft |
+| [003721](requirements/functional/integrations/documents/003721_pq-signing-key.md) | The platform signs each dataset also with ML-DSA-65 | draft |
 | [000176](requirements/functional/integrations/external/000176_optional.md) | Integrations are optional | approved |
 | [000177](requirements/functional/integrations/external/000177_preview-access.md) | A link preview uses the access of the viewer | approved |
 | [000174](requirements/functional/integrations/mcp/000174_acts-as-user.md) | The MCP server acts as the logged-in user | approved |
@@ -1277,6 +1279,7 @@ specs/
 | [000393](requirements/non-functional/security/integrity/000393_db-roles.md) | Database roles are separated | approved |
 | [002810](requirements/non-functional/security/integrity/002810_secrets-sealed.md) | A secret of an integration is sealed in the database | approved |
 | [002811](requirements/non-functional/security/integrity/002811_secrets-key.md) | The key of the sealed secrets comes from the deploy | approved |
+| [003720](requirements/non-functional/security/integrity/003720_post-quantum-default.md) | New asymmetric cryptography is post-quantum where a standard exists | draft |
 | [000182](requirements/non-functional/security/network/000182_webhook-ssrf.md) | The webhook SSRF guard runs at send time | approved |
 | [000335](requirements/non-functional/security/network/000335_avatar-fetch.md) | The avatar fetch is fixed and limited | approved |
 | [000389](requirements/non-functional/security/network/000389_typst-isolated.md) | The render service has no network egress | removed |
