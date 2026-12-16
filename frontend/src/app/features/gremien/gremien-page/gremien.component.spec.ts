@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { teamActions } from '../team-actions.util';
 import { of, throwError } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
-import { GremienApiService, type GremiumOverview } from '@core/api/gremien.service';
+import { TeamTabsApiService, type GremiumOverview } from '@core/api/team-tabs.service';
 import { AuthService } from '@core/auth/auth.service';
 import { MEDIA, PageFrame } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
@@ -90,7 +90,7 @@ async function start(
         { path: 'voting', component: DetailStub },
         { path: 'todos/:id', component: DetailStub },
       ]),
-      { provide: GremienApiService, useValue: api },
+      { provide: TeamTabsApiService, useValue: api },
       { provide: TeamsApiService, useValue: teamsApi },
       { provide: AuthService, useValue: auth },
       { provide: ApiClient, useValue: {} },
@@ -327,7 +327,7 @@ describe('GremienComponent', () => {
   });
 
   it('reports a failed read and reads again', async () => {
-    const overview = jest.fn((): ReturnType<GremienApiService['overview']> => throwError(() => new Error('x')));
+    const overview = jest.fn((): ReturnType<TeamTabsApiService['overview']> => throwError(() => new Error('x')));
     const s = await start('/teams', { overview });
     restore = s.restore;
     expect(loadErrorToast()).toContain('Die Teams konnten nicht geladen werden.');

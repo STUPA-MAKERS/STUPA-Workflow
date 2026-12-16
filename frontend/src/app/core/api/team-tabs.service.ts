@@ -51,30 +51,6 @@ export interface GremiumNextMeeting {
   readonly status: GremiumMeetingStatus;
 }
 
-/** One row of `GET /committees/overview`. */
-export interface GremiumOverview {
-  readonly id: Uuid;
-  readonly name: string;
-  readonly slug: string;
-  /** The caller is an active member. */
-  readonly isMember: boolean;
-  readonly roleKey: string | null;
-  readonly roleName: LocalizedText | null;
-  readonly memberCount: number;
-  readonly nextMeeting: GremiumNextMeeting | null;
-  /** A meeting of the gremium runs now. */
-  readonly live: boolean;
-  readonly quorumPercent: number | null;
-  /** The least number of present persons for the quorum of a meeting vote. */
-  readonly quorumMinPresent?: number | null;
-  readonly protocolsPublic: boolean;
-  readonly allowVoteDelegation: boolean;
-  /** The square logo of the CD variant (`/api/committees/{id}/logo`), else null. */
-  readonly logoUrl: string | null;
-  /** The board of the team of the Gremium when the person reads it, else null (spec 003418). */
-  readonly boardId?: Uuid | null;
-}
-
 /** One membership (`GET /committees/{id}/members`). */
 export interface GremiumMember {
   readonly principalId: Uuid;
@@ -262,15 +238,9 @@ export interface GremiumNotifyResult {
  * shows the global overlay.
  */
 @Injectable({ providedIn: 'root' })
-export class GremienApiService {
+export class TeamTabsApiService {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
-
-  overview(): Observable<GremiumOverview[]> {
-    return this.http.get<GremiumOverview[]>(`${this.base}/committees/overview`, {
-      context: skipLoading(),
-    });
-  }
 
   members(gremiumId: Uuid, former = false): Observable<GremiumMember[]> {
     const params = former ? new HttpParams().set('former', 'true') : undefined;

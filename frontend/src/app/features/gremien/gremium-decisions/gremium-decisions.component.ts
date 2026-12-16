@@ -10,13 +10,13 @@ import {
 } from '@angular/core';
 import type { Subscription } from 'rxjs';
 import {
-  GremienApiService,
+  TeamTabsApiService,
   type GremiumDecision,
   type GremiumDecisionKind,
   type GremiumDecisionPage,
   type GremiumDecisionQuery,
   type GremiumDecisionResultFilter,
-} from '@core/api/gremien.service';
+} from '@core/api/team-tabs.service';
 import type { VoteResult } from '@core/api/models';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -122,7 +122,7 @@ function decisionKey(d: GremiumDecision): string {
   styleUrl: './gremium-decisions.component.scss',
 })
 export class GremiumDecisionsComponent {
-  private readonly api = inject(GremienApiService);
+  private readonly api = inject(TeamTabsApiService);
   private readonly i18n = inject(I18nService);
   private readonly now = inject(GREMIEN_NOW);
 

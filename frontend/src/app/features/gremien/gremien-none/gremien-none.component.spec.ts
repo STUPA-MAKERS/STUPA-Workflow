@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/angular';
 import { GremienStore } from '../gremien.store';
 import { gremium } from '../../../../testing/gremien-fixtures';
 import { signal } from '@angular/core';
-import type { GremiumOverview } from '@core/api/gremien.service';
+import type { GremiumOverview } from '@core/api/team-tabs.service';
 import { GremienNoneComponent } from './gremien-none.component';
 
 function storeWith(state: { loading?: boolean; error?: boolean; items?: GremiumOverview[] }) {

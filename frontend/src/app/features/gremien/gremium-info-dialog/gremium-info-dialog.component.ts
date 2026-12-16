@@ -10,8 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { GremienApiService, type GremiumInfo, type GremiumInfoLink } from '@core/api/gremien.service';
-import { TeamsApiService } from '@core/api/teams.service';
+import { TeamTabsApiService, type GremiumInfo, type GremiumInfoLink } from '@core/api/team-tabs.service';
 import { problemCode } from '@core/api/problem';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -111,15 +110,12 @@ export function draftLinks(drafts: readonly InfoLinkDraft[]): readonly GremiumIn
   styleUrl: './gremium-info-dialog.component.scss',
 })
 export class GremiumInfoDialogComponent {
-  private readonly api = inject(GremienApiService);
-  private readonly teamsApi = inject(TeamsApiService);
+  private readonly api = inject(TeamTabsApiService);
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
 
   readonly open = input(false);
   readonly gremiumId = input.required<string>();
-  /** A free team (spec 003077): the save goes to the team, not to a Gremium. */
-  readonly teamId = input<string | null>(null);
   readonly gremiumName = input('');
   readonly info = input.required<GremiumInfo>();
   readonly closed = output<void>();
@@ -206,9 +202,7 @@ export class GremiumInfoDialogComponent {
     this.saving.set(true);
     this.conflict.set(false);
     const body = { bodyMd: this.body(), links: draftLinks(this.links()), version: this.info().version };
-    const team = this.teamId();
-    const save = team ? this.teamsApi.saveInfo(team, body) : this.api.saveInfo(this.gremiumId(), body);
-    save.subscribe({
+    this.api.saveInfo(this.gremiumId(), body).subscribe({
       next: (info) => {
         this.saving.set(false);
         this.toast.show(this.i18n.translate('gremien.info.saved'), 'success');

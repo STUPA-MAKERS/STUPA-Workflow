@@ -13,9 +13,9 @@ import type { Subscription } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
 import type { Meeting, Uuid } from '@core/api/models';
 import {
-  GremienApiService,
+  TeamTabsApiService,
   type GremiumMeeting,
-} from '@core/api/gremien.service';
+} from '@core/api/team-tabs.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
@@ -108,7 +108,7 @@ const NO_PROTOCOL: StatusView = { kind: 'muted', key: 'gremien.meetings.protocol
   styleUrl: './gremium-meetings.component.scss',
 })
 export class GremiumMeetingsComponent {
-  private readonly api = inject(GremienApiService);
+  private readonly api = inject(TeamTabsApiService);
   private readonly meetingsApi = inject(ApiClient);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(I18nService);

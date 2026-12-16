@@ -1,6 +1,6 @@
 import { render } from '@testing-library/angular';
 import { throwError } from 'rxjs';
-import { GremienApiService } from '@core/api/gremien.service';
+import { TeamTabsApiService } from '@core/api/team-tabs.service';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { TeamsApiService } from '@core/api/teams.service';
 import { gremienApiMock, gremiumInfo, teamsApiMock } from '../../../../testing/gremien-fixtures';
@@ -29,7 +29,7 @@ async function setup(api = gremienApiMock(), teamId: string | null = null) {
   const view = await render(GremiumInfoDialogComponent, {
     inputs: { open: true, gremiumId: 'g-1', teamId, gremiumName: 'STUPA', info: INFO },
     providers: [
-      { provide: GremienApiService, useValue: api },
+      { provide: TeamTabsApiService, useValue: api },
       { provide: TeamsApiService, useValue: teamsApi },
       { provide: ToastService, useValue: toast },
     ],

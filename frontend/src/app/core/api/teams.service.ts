@@ -1,51 +1,90 @@
 /**
  * API of the teams (`/api/teams`, spec 003074).
  *
- * Every Gremium is a team of its own (its inherent team, `gremiumId` set), and a team can
- * have sub-teams (`parentId`). `isMember` and `canManage` are the rights of the caller;
- * the server stays authoritative for every write.
+ * A team can have sub-teams (`parentId`); the root team has none (`isRoot`). The list
+ * shows the teams that the caller reads, with the role of the caller (`isMember`,
+ * `roleKey`). Create, change, archive and delete are admin work (`admin.teams`); the
+ * server stays authoritative for every right.
  */
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { API_BASE_URL } from '@core/api/api.config';
-import type { GremiumInfo, GremiumInfoSave } from '@core/api/gremien.service';
 import type { Uuid } from '@core/api/models';
+import type { GremiumNextMeeting, LocalizedText } from '@core/api/team-tabs.service';
 import { skipLoading } from '@stupa-makers/ui-kit';
 
-export type TeamRole = 'member' | 'manager';
+/** A feature that a team switches on, for example `meetings` or `voting`. */
+export type TeamFeature = 'meetings' | 'substitutes' | 'board' | 'info' | 'calendar';
 
-/** The Info of a free team has the shape of the Info of a Gremium. */
-export type TeamInfo = GremiumInfo;
-
-/** A team in the list, with the rights of the caller. */
+/** A team in the list, with the role of the caller (`TeamOut`). */
 export interface Team {
   readonly id: Uuid;
   readonly name: string;
-  /** The Gremium of an inherent team, else null. */
-  readonly gremiumId: Uuid | null;
   readonly parentId: Uuid | null;
   readonly parentName: string | null;
-  /** The own board of the team. */
+  /** The own board of the team when the caller reads it, else null. */
   readonly boardId: Uuid | null;
-  /** The active members of a free team; null for an inherent team (its Gremium counts). */
-  readonly memberCount: number | null;
+  readonly memberCount: number;
+  /** The caller holds a role in the team. */
   readonly isMember: boolean;
-  readonly canManage: boolean;
+  readonly roleKey: string | null;
+  readonly roleName: LocalizedText | null;
+  /** A meeting of the team runs now. */
+  readonly live: boolean;
+  readonly nextMeeting: GremiumNextMeeting | null;
+  /** The square logo of the CD variant (`/api/teams/{id}/logo`), else null. */
+  readonly logoUrl: string | null;
+  readonly features: readonly TeamFeature[];
+  readonly isRoot: boolean;
+  readonly archived: boolean;
+  readonly defaultLang: string;
+  readonly cdVariantId: Uuid | null;
 }
 
-/** A member of a team; an inherent team names no role. */
-export interface TeamMember {
-  readonly principalId: Uuid;
-  readonly displayName: string;
-  readonly role: TeamRole | null;
-}
-
-/** A team with its members (empty for an outsider) and its sub-teams. */
+/** A team with its sub-teams (`TeamDetailOut`). */
 export interface TeamDetail {
   readonly team: Team;
-  readonly members: readonly TeamMember[];
   readonly subTeams: readonly Team[];
+}
+
+/** The body of `POST /teams` (`TeamCreate`). */
+export interface TeamCreate {
+  readonly name: string;
+  readonly parentId: Uuid | null;
+  readonly features?: readonly TeamFeature[];
+  readonly defaultLang?: string;
+  readonly cdVariantId?: Uuid | null;
+}
+
+/** The body of `PATCH /teams/{id}` (`TeamPatch`): every field optional. */
+export type TeamPatch = Partial<TeamCreate>;
+
+/** The meeting settings of a team (`GET /teams/{id}/meeting-settings`). */
+export interface TeamMeetingSettings {
+  readonly chairRoleId: Uuid | null;
+  readonly termStartMonth: number;
+  readonly protocolsPublic: boolean;
+  readonly guestsMayVote: boolean;
+  readonly allowVoteDelegation: boolean;
+  readonly delegationLeadMinutes: number;
+  readonly delegationAllowExternal: boolean;
+  readonly delegationMaxPerDelegate: number;
+  readonly delegationInElections: boolean;
+  readonly quorumPercent: number | null;
+  readonly quorumMinPresent: number | null;
+  readonly repeatQuorumPercent: number | null;
+}
+
+/** `GET /teams/{id}/public-preview`: what a switch to "public" publishes. */
+export interface TeamPublicPreview {
+  readonly finalCount: number;
+  readonly missingCount: number;
+}
+
+/** `GET/PUT /teams/{id}/mail-recipients`. */
+export interface TeamMailRecipients {
+  readonly recipients: readonly string[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -53,22 +92,23 @@ export class TeamsApiService {
   private readonly http = inject(HttpClient);
   private readonly base = `${inject(API_BASE_URL)}/teams`;
 
-  /** Every team by name. */
-  list(): Observable<readonly Team[]> {
-    return this.http.get<readonly Team[]>(this.base, { context: skipLoading() });
+  /** Every team that the caller reads, by name; `archived` lists the archived ones. */
+  list(archived = false): Observable<readonly Team[]> {
+    const params = archived ? new HttpParams().set('archived', 'true') : undefined;
+    return this.http.get<readonly Team[]>(this.base, { params, context: skipLoading() });
   }
 
   detail(teamId: Uuid): Observable<TeamDetail> {
     return this.http.get<TeamDetail>(`${this.base}/${teamId}`, { context: skipLoading() });
   }
 
-  /** A new free team (null parent: at the top, needs `team.create`); the caller manages it. */
-  create(name: string, parentId: Uuid | null): Observable<TeamDetail> {
-    return this.http.post<TeamDetail>(this.base, { name, parentId });
+  /** A new team (`admin.teams`). */
+  create(body: TeamCreate): Observable<TeamDetail> {
+    return this.http.post<TeamDetail>(this.base, body);
   }
 
-  /** Rename a free team, or move a team (`parentId` null: to the top). */
-  patch(teamId: Uuid, body: { readonly name?: string; readonly parentId?: Uuid | null }): Observable<TeamDetail> {
+  /** Rename or move a team, or change its features (`admin.teams`). */
+  patch(teamId: Uuid, body: TeamPatch): Observable<TeamDetail> {
     return this.http.patch<TeamDetail>(`${this.base}/${teamId}`, body);
   }
 
@@ -76,22 +116,38 @@ export class TeamsApiService {
     return this.http.delete<void>(`${this.base}/${teamId}`);
   }
 
-  /** Add a person to a free team or change the role. */
-  setMember(teamId: Uuid, principalId: Uuid, role: TeamRole): Observable<TeamDetail> {
-    return this.http.put<TeamDetail>(`${this.base}/${teamId}/members/${principalId}`, { role });
+  archive(teamId: Uuid): Observable<TeamDetail> {
+    return this.http.post<TeamDetail>(`${this.base}/${teamId}/archive`, {});
   }
 
-  removeMember(teamId: Uuid, principalId: Uuid): Observable<TeamDetail> {
-    return this.http.delete<TeamDetail>(`${this.base}/${teamId}/members/${principalId}`);
-  }
-  /** The Info tab of a free team (spec 003077): text, links and `canEdit`; members only. */
-  info(teamId: Uuid): Observable<TeamInfo> {
-    return this.http.get<TeamInfo>(`${this.base}/${teamId}/info`, { context: skipLoading() });
+  unarchive(teamId: Uuid): Observable<TeamDetail> {
+    return this.http.delete<TeamDetail>(`${this.base}/${teamId}/archive`);
   }
 
-  /** Save text and links (a manager); a stale `version` gives 409 `team_info_version_conflict`. */
-  saveInfo(teamId: Uuid, body: GremiumInfoSave): Observable<TeamInfo> {
-    return this.http.put<TeamInfo>(`${this.base}/${teamId}/info`, body);
+  /** The meeting settings; whoever reads the team reads them. */
+  meetingSettings(teamId: Uuid): Observable<TeamMeetingSettings> {
+    return this.http.get<TeamMeetingSettings>(`${this.base}/${teamId}/meeting-settings`, {
+      context: skipLoading(),
+    });
   }
 
+  patchMeetingSettings(teamId: Uuid, body: Partial<TeamMeetingSettings>): Observable<TeamMeetingSettings> {
+    return this.http.patch<TeamMeetingSettings>(`${this.base}/${teamId}/meeting-settings`, body);
+  }
+
+  publicPreview(teamId: Uuid): Observable<TeamPublicPreview> {
+    return this.http.get<TeamPublicPreview>(`${this.base}/${teamId}/public-preview`, {
+      context: skipLoading(),
+    });
+  }
+
+  mailRecipients(teamId: Uuid): Observable<TeamMailRecipients> {
+    return this.http.get<TeamMailRecipients>(`${this.base}/${teamId}/mail-recipients`, {
+      context: skipLoading(),
+    });
+  }
+
+  saveMailRecipients(teamId: Uuid, body: TeamMailRecipients): Observable<TeamMailRecipients> {
+    return this.http.put<TeamMailRecipients>(`${this.base}/${teamId}/mail-recipients`, body);
+  }
 }

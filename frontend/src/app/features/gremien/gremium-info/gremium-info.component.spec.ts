@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/angular';
-import { GremienApiService, type GremiumInfo } from '@core/api/gremien.service';
+import { TeamTabsApiService, type GremiumInfo } from '@core/api/team-tabs.service';
 import { runAxe } from '../../../../testing/a11y';
 import { gremienApiMock, gremiumInfo } from '../../../../testing/gremien-fixtures';
 import { loadErrorToast, retryLoadError } from '../../../../testing/load-error';
@@ -21,7 +21,7 @@ async function setup(info: GremiumInfo | null | undefined) {
   const api = gremienApiMock();
   const view = await render(GremiumInfoComponent, {
     inputs: { gremiumId: 'g-1', gremiumName: 'Studierendenparlament', info },
-    providers: [{ provide: GremienApiService, useValue: api }],
+    providers: [{ provide: TeamTabsApiService, useValue: api }],
   });
   return { ...view, api, cmp: view.fixture.componentInstance };
 }

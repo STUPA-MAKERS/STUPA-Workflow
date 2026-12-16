@@ -1,4 +1,4 @@
-import type { GremiumAttendanceMonth, GremiumAttendanceRow } from '@core/api/gremien.service';
+import type { GremiumAttendanceMonth, GremiumAttendanceRow } from '@core/api/team-tabs.service';
 import { gremiumInfo } from '../../../testing/gremien-fixtures';
 import {
   cellStrength,

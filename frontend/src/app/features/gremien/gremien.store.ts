@@ -1,6 +1,4 @@
 import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
-import { forkJoin } from 'rxjs';
-import { GremienApiService, type GremiumOverview } from '@core/api/gremien.service';
 import type { Uuid } from '@core/api/models';
 import { type Team, TeamsApiService } from '@core/api/teams.service';
 
@@ -11,19 +9,18 @@ export const GREMIEN_NOW = new InjectionToken<() => Date>('GREMIEN_NOW', {
 });
 
 /**
- * The teams (`GET /teams`) and the gremien that the caller sees (`GET /committees/overview`),
- * shared by the list pane and the open team (spec 003072). `GremienComponent` provides it, so
- * the detail reads the row of its team and of the Gremium of an inherent team (role, counts,
- * quorum, next meeting) without a second request.
+ * The teams that the caller sees (`GET /teams`), shared by the list pane and the open team
+ * (spec 003072). `GremienComponent` provides it, so the detail reads the row of its team
+ * (role, counts, next meeting) without a second request.
  */
 @Injectable()
 export class GremienStore {
-  private readonly api = inject(GremienApiService);
   private readonly teamsApi = inject(TeamsApiService);
 
-  readonly items = signal<readonly GremiumOverview[]>([]);
-  /** Every team by name, with the rights of the caller. */
+  /** Every team by name, with the role of the caller. */
   readonly teams = signal<readonly Team[]>([]);
+  /** The same list; the empty state reads it. */
+  readonly items = this.teams.asReadonly();
   readonly loading = signal(true);
   readonly error = signal(false);
   /** True after the first answer, also after a failed one. */
@@ -32,19 +29,17 @@ export class GremienStore {
   /** A refresh runs while the rows show (pull to refresh). */
   readonly refreshing = signal(false);
 
-  readonly byId = computed(() => new Map(this.items().map((g) => [g.id, g])));
   readonly teamById = computed(() => new Map(this.teams().map((t) => [t.id, t])));
 
   private read() {
-    return forkJoin({ rows: this.api.overview(), teams: this.teamsApi.list() });
+    return this.teamsApi.list();
   }
 
   load(): void {
     this.loading.set(true);
     this.error.set(false);
     this.read().subscribe({
-      next: ({ rows, teams }) => {
-        this.items.set(rows);
+      next: (teams) => {
         this.teams.set(teams);
         this.loading.set(false);
         this.loaded.set(true);
@@ -68,8 +63,7 @@ export class GremienStore {
     }
     this.refreshing.set(true);
     this.read().subscribe({
-      next: ({ rows, teams }) => {
-        this.items.set(rows);
+      next: (teams) => {
         this.teams.set(teams);
         this.refreshing.set(false);
       },
@@ -77,17 +71,8 @@ export class GremienStore {
     });
   }
 
-  find(id: Uuid | null): GremiumOverview | null {
-    return id ? (this.byId().get(id) ?? null) : null;
-  }
-
   team(id: Uuid | null): Team | null {
     return id ? (this.teamById().get(id) ?? null) : null;
-  }
-
-  /** The inherent team of a Gremium. */
-  teamOfGremium(gremiumId: Uuid | null): Team | null {
-    return gremiumId ? (this.teams().find((t) => t.gremiumId === gremiumId) ?? null) : null;
   }
 
   /** The sub-teams of a team, by name. */
@@ -95,7 +80,7 @@ export class GremienStore {
     return teamId ? this.teams().filter((t) => t.parentId === teamId) : [];
   }
 
-  /** Read the list again after a write of a team (create, rename, members). */
+  /** Read the list again after a write of a team . */
   reloadTeams(): void {
     this.teamsApi.list().subscribe({ next: (teams) => this.teams.set(teams), error: () => undefined });
   }

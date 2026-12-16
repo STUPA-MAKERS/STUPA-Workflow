@@ -3,10 +3,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { SKIP_LOADING } from '@stupa-makers/ui-kit';
 import { USE_MOCK_API } from './api.config';
-import { GremienApiService } from './gremien.service';
+import { TeamTabsApiService } from './team-tabs.service';
 
-describe('GremienApiService', () => {
-  let api: GremienApiService;
+describe('TeamTabsApiService', () => {
+  let api: TeamTabsApiService;
   let http: HttpTestingController;
 
   beforeEach(() => {
@@ -17,7 +17,7 @@ describe('GremienApiService', () => {
         { provide: USE_MOCK_API, useValue: false },
       ],
     });
-    api = TestBed.inject(GremienApiService);
+    api = TestBed.inject(TeamTabsApiService);
     http = TestBed.inject(HttpTestingController);
   });
 

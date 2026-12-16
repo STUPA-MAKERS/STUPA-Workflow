@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import type { Subscription } from 'rxjs';
-import { GremienApiService, type GremiumMember } from '@core/api/gremien.service';
+import { TeamTabsApiService, type GremiumMember } from '@core/api/team-tabs.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import {
@@ -72,7 +72,7 @@ export interface MemberRow {
   styleUrl: './gremium-members.component.scss',
 })
 export class GremiumMembersComponent {
-  private readonly api = inject(GremienApiService);
+  private readonly api = inject(TeamTabsApiService);
   private readonly i18n = inject(I18nService);
 
   readonly gremiumId = input.required<string>();

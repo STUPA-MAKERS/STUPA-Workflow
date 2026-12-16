@@ -13,10 +13,10 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
-import { GremienApiService, type GremiumInfo, type GremiumOverview } from '@core/api/gremien.service';
+import { TeamTabsApiService, type GremiumInfo } from '@core/api/team-tabs.service';
 import type { Uuid } from '@core/api/models';
-import { teamActionRoute, teamActions, teamDeleteErrorKey, type TeamActionFacts } from '../team-actions.util';
-import { type Team, TeamsApiService } from '@core/api/teams.service';
+import { teamActionRoute, teamActions, type TeamActionFacts } from '../team-actions.util';
+import { type Team, type TeamFeature, type TeamMeetingSettings, TeamsApiService } from '@core/api/teams.service';
 import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -24,7 +24,6 @@ import type { TranslationKey } from '@core/i18n/translations';
 import {
   ButtonComponent,
   ButtonGroupComponent,
-  ConfirmDialogComponent,
   EmptyStateComponent,
   IconComponent,
   MEDIA,
@@ -39,7 +38,6 @@ import {
   TabPageDirective,
   TabPagerComponent,
   TabsComponent,
-  ToastService,
 } from '@stupa-makers/ui-kit';
 import { PageFrameService } from '../../../layout/page-frame.service';
 import { CalendarSubscribeComponent } from '../../meetings/calendar-subscribe/calendar-subscribe.component';
@@ -56,8 +54,6 @@ import { GremiumMeetingsComponent } from '../gremium-meetings/gremium-meetings.c
 import { GremiumMembersComponent } from '../gremium-members/gremium-members.component';
 import { GremiumNotifyDialogComponent } from '../gremium-notify-dialog/gremium-notify-dialog.component';
 import { GremiumTodosComponent } from '../gremium-todos/gremium-todos.component';
-import { TeamMembersComponent } from '../team-members/team-members.component';
-import { TeamNameDialogComponent } from '../team-name-dialog/team-name-dialog.component';
 import { TeamSubTeamsComponent } from '../team-sub-teams/team-sub-teams.component';
 
 /** The sub-tabs of a team, as they stand in `?tab=`. */
@@ -72,7 +68,6 @@ export const GREMIUM_TABS = [
 ] as const;
 export type GremiumTab = (typeof GREMIUM_TABS)[number];
 /** The sub-tabs of a team without a Gremium (spec 003072), in their order. */
-export const FREE_TEAM_TABS: readonly GremiumTab[] = ['info', 'todos', 'members', 'subTeams'];
 
 /**
  * One team (`/teams/:id`, spec 003072): the detail sheet beside the list. The page of an
@@ -125,9 +120,6 @@ export const FREE_TEAM_TABS: readonly GremiumTab[] = ['info', 'todos', 'members'
     GremiumDecisionsComponent,
     GremiumInfoComponent,
     GremiumNotifyDialogComponent,
-    ConfirmDialogComponent,
-    TeamMembersComponent,
-    TeamNameDialogComponent,
     TeamSubTeamsComponent,
   ],
   templateUrl: './gremium-detail.component.html',
@@ -141,9 +133,8 @@ export class GremiumDetailComponent {
   private readonly page = inject(GremienComponent, { optional: true });
   protected readonly store = inject(GremienStore);
   private readonly features = inject(FeatureService);
-  private readonly gremienApi = inject(GremienApiService);
+  private readonly gremienApi = inject(TeamTabsApiService);
   private readonly teamsApi = inject(TeamsApiService);
-  private readonly toast = inject(ToastService);
 
   readonly phone = mediaQuery(MEDIA.phone);
   /** The list sits beside the sheet: the sheet fills the pane and scrolls inside. */
@@ -154,51 +145,53 @@ export class GremiumDetailComponent {
     initialValue: this.route.snapshot.paramMap.get('id'),
   });
   readonly team = computed<Team | null>(() => this.store.team(this.teamId()));
-  /** The Gremium of an inherent team, else null. */
-  readonly id = computed<Uuid | null>(() => this.team()?.gremiumId ?? null);
-  /** A team without a Gremium: a free team or a sub-team. */
-  readonly free = computed(() => !!this.team() && !this.team()?.gremiumId);
-  /** The name and the image of the header, for both kinds of team. */
+  /** The id of the loaded team, else null while the list loads. */
+  readonly id = computed<Uuid | null>(() => this.team()?.id ?? null);
+  /** The name and the image of the header. */
   readonly head = computed(() => {
     const t = this.team();
-    const g = this.gremium();
-    return t ? { name: t.name, logoUrl: g?.logoUrl ?? null } : null;
+    return t ? { name: t.name, logoUrl: t.logoUrl } : null;
   });
+  /** The team switches the feature on. */
+  private has(feature: TeamFeature): boolean {
+    return this.team()?.features.includes(feature) ?? false;
+  }
   private readonly tabParam = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('tab'))), {
     initialValue: this.route.snapshot.queryParamMap.get('tab'),
   });
 
-  readonly gremium = computed<GremiumOverview | null>(() => this.store.find(this.id()));
   /**
-   * The board of the team when the person reads it: for a Gremium the field `boardId` of the
-   * list (spec 000551, 003418), `undefined` while the list loads; for a free team its members
-   * and its managers (spec 003067).
+   * The board of the team when the person reads it: the field `boardId` of the list (spec
+   * 000551, 003418), `undefined` while the list loads.
    */
   readonly boardId = computed<Uuid | null | undefined>(() => {
     const t = this.team();
     if (!this.features.isOn('todos')) return null;
-    if (!t || t.gremiumId) {
-      const g = this.gremium();
-      return g ? (g.boardId ?? null) : undefined;
-    }
-    return t.isMember || t.canManage ? t.boardId : null;
+    return t ? t.boardId : undefined;
   });
-  /** The free team whose Info the person reads: its members and its managers (spec 003077). */
-  private readonly infoTeamId = computed<Uuid | null>(() => {
-    const t = this.team();
-    return t && !t.gremiumId && (t.isMember || t.canManage) ? t.id : null;
-  });
+  /** The team whose Info the tab reads: a team with the feature `info` (spec 003077). */
+  private readonly infoTeamId = computed<Uuid | null>(() => (this.has('info') ? this.id() : null));
+  /** The meeting settings of a team with meetings: quorum, public protocols, delegation. */
+  readonly settings = toSignal(
+    toObservable(computed(() => (this.has('meetings') ? this.id() : null))).pipe(
+      switchMap((id) =>
+        id ? this.teamsApi.meetingSettings(id).pipe(catchError(() => of(null))) : of(null),
+      ),
+    ),
+    { initialValue: null as TeamMeetingSettings | null },
+  );
   /** A new read of the Info: after a load error and after a 409 of the editor. */
   private readonly infoReads = signal(0);
   /** The Info as loaded: `undefined` while it loads, `null` after a load error. */
   private readonly loadedInfo = toSignal(
     toObservable(
-      computed(() => ({ id: this.id(), team: this.infoTeamId(), read: this.infoReads() })),
+      computed(() => ({ team: this.infoTeamId(), read: this.infoReads() })),
     ).pipe(
-      switchMap(({ id, team }) => {
-        const read = id ? this.gremienApi.info(id) : team ? this.teamsApi.info(team) : null;
-        return read ? read.pipe(catchError(() => of(null)), startWith(undefined)) : of(null);
-      }),
+      switchMap(({ team }) =>
+        team
+          ? this.gremienApi.info(team).pipe(catchError(() => of(null)), startWith(undefined))
+          : of(null),
+      ),
     ),
     { initialValue: undefined },
   );
@@ -214,26 +207,21 @@ export class GremiumDetailComponent {
   }
 
   /**
-   * The sub-tabs that this platform has (spec 000758): "Sitzungen" and "Anwesenheit" need
-   * `Sitzungen`, "Beschlüsse" needs `Abstimmungen`, "To-Dos" needs `Boards`.
+   * The sub-tabs that this platform and the team have (spec 000758): "Sitzungen" and
+   * "Anwesenheit" need `Sitzungen` and the feature `meetings` of the team, "Beschlüsse" needs
+   * `Abstimmungen` too, "To-Dos" needs `Boards` and the feature `board`, "Info" the feature `info`.
    */
   /** The widths of the tab labels in the skeleton: Info, Sitzungen, Mitglieder, Anwesenheit, Beschlüsse. */
   protected readonly skelTabs = ['2rem', '4rem', '4.5rem', '5.5rem', '4.5rem'] as const;
   readonly shownTabs = computed<readonly GremiumTab[]>(() => {
-    if (this.free()) {
-      const on = (t: GremiumTab): boolean =>
-        t === 'info'
-          ? this.infoTeamId() !== null && infoTabShown(this.info())
-          : t !== 'todos' || this.features.isOn('todos');
-      return FREE_TEAM_TABS.filter(on);
-    }
+    const meetings = this.has('meetings') && this.features.isOn('meetings');
     const on: Record<GremiumTab, boolean> = {
-      info: infoTabShown(this.info()),
-      meetings: this.features.isOn('meetings'),
+      info: this.infoTeamId() !== null && infoTabShown(this.info()),
+      meetings,
       members: true,
-      attendance: this.features.isOn('meetings'),
-      decisions: this.features.isOn('voting'),
-      todos: this.features.isOn('todos'),
+      attendance: meetings,
+      decisions: meetings && this.features.isOn('voting'),
+      todos: this.has('board') && this.features.isOn('todos'),
       subTeams: true,
     };
     return GREMIUM_TABS.filter((t) => on[t]);
@@ -255,40 +243,35 @@ export class GremiumDetailComponent {
   private shownId: string | null = null;
 
   readonly roleLabel = computed(() => {
-    const g = this.gremium();
-    return g?.isMember ? localized(g.roleName, this.i18n.uiLocale(), g.roleKey ?? '') : '';
+    const t = this.team();
+    return t?.isMember ? localized(t.roleName, this.i18n.uiLocale(), t.roleKey ?? '') : '';
   });
 
   /** The facts that are true, in display order. */
   readonly facts = computed<string[]>(() => {
-    const g = this.gremium();
     const t = this.team();
-    if (!g) {
-      const parent = t?.parentName ? [this.i18n.translate('teams.subTeamOf', { name: t.parentName })] : [];
-      const role = t?.isMember
-        ? [this.i18n.translate(t.canManage ? 'teams.role.manager' : 'teams.role.member')]
-        : [];
-      return [...role, ...parent];
-    }
+    if (!t) return [];
+    const s = this.settings();
     const role = this.roleLabel();
     const i18n = this.i18n;
     return [
       ...(role ? [`${i18n.translate('gremien.detail.yourRole')} ${role}`] : []),
-      g.memberCount === 1
+      t.memberCount === 1
         ? i18n.translate('gremien.list.member1')
-        : i18n.translate('gremien.list.members', { n: g.memberCount }),
-      ...(g.quorumPercent !== null
-        ? [i18n.translate('gremien.detail.quorum', { n: g.quorumPercent })]
+        : i18n.translate('gremien.list.members', { n: t.memberCount }),
+      ...(t.parentName ? [i18n.translate('teams.subTeamOf', { name: t.parentName })] : []),
+      ...(s && s.quorumPercent !== null
+        ? [i18n.translate('gremien.detail.quorum', { n: s.quorumPercent })]
         : []),
-      ...(g.protocolsPublic ? [i18n.translate('gremien.detail.protocolsPublic')] : []),
-      ...(g.allowVoteDelegation ? [i18n.translate('gremien.detail.delegation')] : []),
+      ...(s?.protocolsPublic ? [i18n.translate('gremien.detail.protocolsPublic')] : []),
+      ...(s?.allowVoteDelegation ? [i18n.translate('gremien.detail.delegation')] : []),
     ];
   });
 
   /** "Sitzung planen": `session.manage` in this gremium (the admin passes). */
   readonly canPlan = computed(() => {
     const id = this.id();
-    return !!id && this.features.isOn('meetings') && this.auth.canInGremium(id, 'session.manage');
+    return !!id && this.has('meetings') && this.features.isOn('meetings') && this.auth.canInGremium(id, 'session.manage');
   });
   readonly canAdmin = computed(() => this.auth.can('admin.teams'));
   /** "Mitglieder benachrichtigen": `members.notify` from the own gremium role, no bypass. */
@@ -301,7 +284,7 @@ export class GremiumDetailComponent {
   readonly showNext = computed(
     () =>
       this.features.isOn('meetings') &&
-      !!this.gremium()?.nextMeeting &&
+      !!this.team()?.nextMeeting &&
       (!this.phone() || !this.canPlan()),
   );
 
@@ -314,31 +297,24 @@ export class GremiumDetailComponent {
   /** The calendar subscription needs `Kalender`. */
   readonly canSubscribe = computed(() => this.features.isOn('calendar'));
 
-  /** Rename or delete: a manager of a free team (spec 003066) (for the admin). */
-  readonly canManageTeam = computed(() => !!this.team()?.canManage);
-  readonly renameOpen = signal(false);
-  readonly deleteOpen = signal(false);
-  readonly deleting = signal(false);
-
   /** What the actions of the team depend on (spec 003418). */
   private readonly actionFacts = computed<TeamActionFacts>(() => ({
-    gremiumId: this.free() ? null : this.id(),
+    teamId: this.id() ?? '',
     canNotify: this.canNotify(),
     boardId: this.boardId(),
-    meetingsOn: this.features.isOn('meetings'),
-    votingOn: this.features.isOn('voting'),
-    canManage: this.canManageTeam(),
+    meetingsOn: this.has('meetings') && this.features.isOn('meetings'),
+    votingOn: this.has('meetings') && this.features.isOn('voting'),
   }));
 
   readonly menu = computed<RowMenuSection[]>(() => {
     const t = (k: TranslationKey) => this.i18n.translate(k);
-    const phoneItems = this.free() || !this.phone() ? [] : this.phoneMenu(this.gremium(), t);
+    const phoneItems = this.phone() ? this.phoneMenu(this.team(), t) : [];
     return [{ items: [...phoneItems, ...teamActions(this.actionFacts(), t)] }];
   });
 
   /** The menu items only the phone shows: calendar, the next meeting and the admin page. */
   private phoneMenu(
-    g: GremiumOverview | null,
+    g: Team | null,
     t: (k: TranslationKey) => string,
   ): readonly RowMenuItem[] {
     const next: readonly RowMenuItem[] =
@@ -388,31 +364,6 @@ export class GremiumDetailComponent {
     inject(DestroyRef).onDestroy(() => frame.crumbLabel.set(null));
   }
 
-  /** A write of the team changed its name, its members or the own role: read the list again. */
-  onTeamChanged(): void {
-    this.store.reloadTeams();
-  }
-
-  /** Delete a free team after the confirmation; the server refuses one with sub-teams or cards. */
-  deleteTeam(): void {
-    const t = this.team();
-    if (!t) return;
-    this.deleting.set(true);
-    this.teamsApi.remove(t.id).subscribe({
-      next: () => {
-        this.deleting.set(false);
-        this.deleteOpen.set(false);
-        this.store.reloadTeams();
-        void this.router.navigate(['/teams']);
-      },
-      error: (err: unknown) => {
-        this.deleting.set(false);
-        this.deleteOpen.set(false);
-        this.toast.show(this.i18n.translate(teamDeleteErrorKey(err)), 'error');
-      },
-    });
-  }
-
   selectTab(id: string | null): void {
     void this.router.navigate([], {
       relativeTo: this.route,
@@ -424,14 +375,14 @@ export class GremiumDetailComponent {
 
   /** "Nächste Sitzung öffnen": the live meeting, else the next planned one. */
   openNext(): void {
-    const next = this.gremium()?.nextMeeting;
+    const next = this.team()?.nextMeeting;
     if (next) void this.router.navigate(['/meetings', next.id]);
   }
 
-  /** "Gremium verwalten": the Gremien page of the Verwaltung with this row open (spec 002600). */
+  /** "Team verwalten": the page of the team in the Verwaltung (spec 002600). */
   openAdmin(): void {
     const id = this.id();
-    if (id) void this.router.navigate(['/admin/committees'], { queryParams: { open: id } });
+    if (id) void this.router.navigate(['/admin/teams', id]);
   }
 
   onMenu(item: RowMenuItem, abo: CalendarSubscribeComponent): void {
@@ -447,12 +398,6 @@ export class GremiumDetailComponent {
         break;
       case 'notify':
         this.notifyOpen.set(true);
-        break;
-      case 'rename':
-        this.renameOpen.set(true);
-        break;
-      case 'delete':
-        this.deleteOpen.set(true);
         break;
       default: {
         const route = teamActionRoute(item.id, this.actionFacts());

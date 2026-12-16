@@ -12,10 +12,10 @@ import {
 } from '@angular/core';
 import type { Subscription } from 'rxjs';
 import {
-  GremienApiService,
+  TeamTabsApiService,
   type GremiumAttendance,
   type GremiumAttendanceRow,
-} from '@core/api/gremien.service';
+} from '@core/api/team-tabs.service';
 import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -186,7 +186,7 @@ export interface RowModel {
   styleUrl: './gremium-attendance.component.scss',
 })
 export class GremiumAttendanceComponent {
-  private readonly api = inject(GremienApiService);
+  private readonly api = inject(TeamTabsApiService);
   private readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);

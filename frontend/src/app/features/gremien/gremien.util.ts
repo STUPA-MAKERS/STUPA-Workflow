@@ -10,7 +10,7 @@ import type {
   GremiumAttendanceMonth,
   GremiumAttendanceRow,
   LocalizedText,
-} from '@core/api/gremien.service';
+} from '@core/api/team-tabs.service';
 import { toFormatLocale } from '@core/i18n/i18n.service';
 import { monthShort } from '@shared/date-format';
 import { resolveI18n } from '@shared/forms/i18n-text';

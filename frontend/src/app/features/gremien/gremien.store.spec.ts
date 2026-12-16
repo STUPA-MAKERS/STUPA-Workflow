@@ -1,7 +1,7 @@
 import { TeamsApiService } from '@core/api/teams.service';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { GremienApiService } from '@core/api/gremien.service';
+import { TeamTabsApiService } from '@core/api/team-tabs.service';
 import { gremienApiMock, gremium, teamsApiMock } from '../../../testing/gremien-fixtures';
 import { GREMIEN_NOW, GremienStore } from './gremien.store';
 
@@ -10,7 +10,7 @@ describe('GremienStore', () => {
     TestBed.configureTestingModule({
       providers: [
         GremienStore,
-        { provide: GremienApiService, useValue: api },
+        { provide: TeamTabsApiService, useValue: api },
         { provide: TeamsApiService, useValue: teamsApiMock(api) },
       ],
     });

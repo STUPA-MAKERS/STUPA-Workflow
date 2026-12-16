@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { ApiClient } from '@core/api/api-client.service';
 import { of, throwError } from 'rxjs';
-import { GremienApiService } from '@core/api/gremien.service';
+import { TeamTabsApiService } from '@core/api/team-tabs.service';
 import { MEDIA, ToastService } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
 import {
@@ -39,7 +39,7 @@ async function setup(
     inputs: { gremiumId: 'g-1' },
     providers: [
       provideRouter([]),
-      { provide: GremienApiService, useValue: api },
+      { provide: TeamTabsApiService, useValue: api },
       { provide: ApiClient, useValue: meetingsApi },
       { provide: GREMIEN_NOW, useValue: GREMIEN_TEST_NOW },
     ],
@@ -227,7 +227,7 @@ describe('GremiumMeetingsComponent', () => {
   });
 
   it('reports a failed read and reads again', async () => {
-    const meetings = jest.fn((): ReturnType<GremienApiService['meetings']> => throwError(() => new Error('x')));
+    const meetings = jest.fn((): ReturnType<TeamTabsApiService['meetings']> => throwError(() => new Error('x')));
     const view = await setup({ api: gremienApiMock({ meetings }) });
     restore = view.restore;
     expect(loadErrorToast()).toContain('Die Sitzungen konnten nicht geladen werden.');

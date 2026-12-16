@@ -6,7 +6,7 @@
           <app-gremium-logo [name]="h.name" [logoUrl]="h.logoUrl" [size]="phone() ? 'md' : 'lg'" />
           <h2 id="gd-title" class="sheet-title gd__title">{{ h.name }}</h2>
         </div>
-        @if (!phone() && !free()) {
+        @if (!phone()) {
           @if (canSubscribe()) {
             <app-button
               variant="text"
@@ -56,7 +56,7 @@
                 [class.gd__grow]="phone()"
                 (click)="openNext()"
               >
-                {{ (gremium()?.live ? 'gremien.detail.live' : 'gremien.detail.next') | t }}
+                {{ (team()?.live ? 'gremien.detail.live' : 'gremien.detail.next') | t }}
               </app-button>
             }
           </app-button-group>
@@ -83,7 +83,7 @@
             [attr.aria-labelledby]="tabBar.tabId(t.id)"
             [hidden]="tab() !== t.id"
           >
-            <ng-container *ngTemplateOutlet="page; context: { $implicit: t.id, g: gremium() }" />
+            <ng-container *ngTemplateOutlet="page; context: { $implicit: t.id, g: team() }" />
           </section>
         }
       </div>
@@ -99,38 +99,14 @@
       >
         <ng-template appTabPage let-id>
           <section class="gd__panel">
-            <ng-container *ngTemplateOutlet="page; context: { $implicit: id, g: gremium() }" />
+            <ng-container *ngTemplateOutlet="page; context: { $implicit: id, g: team() }" />
           </section>
         </ng-template>
       </app-tab-pager>
     }
 
     <ng-template #page let-id let-g="g">
-      @if (visited().has(id) && free()) {
-        @switch (id) {
-          @case ('info') {
-            <app-gremium-info
-              [gremiumId]="team()!.id"
-              [teamId]="team()!.id"
-              [gremiumName]="team()!.name"
-              [info]="info()"
-              (changed)="onInfoChanged($event)"
-              (reload)="reloadInfo()"
-            />
-          }
-          @case ('members') {
-            <app-team-members [teamId]="team()!.id" [canManage]="canManageTeam()" (changed)="onTeamChanged()" />
-          }
-          @case ('subTeams') {
-            <app-team-sub-teams [teamId]="team()!.id" [canManage]="canManageTeam()" />
-          }
-          @case ('todos') {
-            @if (boardId(); as board) {
-              <app-gremium-todos [gremiumId]="team()!.id" [boardId]="board" />
-            }
-          }
-        }
-      } @else if (visited().has(id) && g) {
+      @if (visited().has(id) && g) {
         @switch (id) {
           @case ('info') {
             <app-gremium-info
@@ -159,32 +135,14 @@
             }
           }
           @case ('subTeams') {
-            <app-team-sub-teams [teamId]="team()!.id" [canManage]="canManageTeam()" />
+            <app-team-sub-teams [teamId]="g.id" />
           }
         }
       }
     </ng-template>
   </article>
 
-  @if (free() && canManageTeam()) {
-    <app-team-name-dialog
-      [(open)]="renameOpen"
-      [renameId]="team()!.id"
-      [current]="h.name"
-      (saved)="onTeamChanged()"
-    />
-    <app-confirm-dialog
-      [open]="deleteOpen()"
-      [title]="'teams.deleteHeading' | t: { name: h.name }"
-      [body]="'teams.deleteBody' | t"
-      [confirmLabel]="'teams.delete' | t"
-      [busy]="deleting()"
-      (confirm)="deleteTeam()"
-      (cancel)="deleteOpen.set(false)"
-    />
-  }
-
-  @if (gremium(); as g) {
+  @if (team(); as g) {
     @if (canNotify()) {
       <app-gremium-notify-dialog
         [open]="notifyOpen()"

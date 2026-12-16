@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/angular';
 import { of, throwError } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
-import { GremienApiService } from '@core/api/gremien.service';
+import { TeamTabsApiService } from '@core/api/team-tabs.service';
 import { AuthService } from '@core/auth/auth.service';
 import { downloadBlob, MEDIA, ToastService } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
@@ -34,7 +34,7 @@ async function setup(
   const view = await render(GremiumAttendanceComponent, {
     inputs: { gremiumId: 'g-1', gremiumName: 'Studierendenparlament', fill: opts.fill ?? false },
     providers: [
-      { provide: GremienApiService, useValue: api },
+      { provide: TeamTabsApiService, useValue: api },
       { provide: GREMIEN_NOW, useValue: GREMIEN_TEST_NOW },
       { provide: AuthService, useValue: { canInGremium: () => opts.manage ?? false } },
       { provide: ApiClient, useValue: {} },
@@ -276,7 +276,7 @@ describe('GremiumAttendanceComponent', () => {
   });
 
   it('reports a failed read and reads again', async () => {
-    const attendanceFn = jest.fn((): ReturnType<GremienApiService['attendance']> => throwError(() => new Error('x')));
+    const attendanceFn = jest.fn((): ReturnType<TeamTabsApiService['attendance']> => throwError(() => new Error('x')));
     const view = await setup({ api: gremienApiMock({ attendance: attendanceFn }) });
     restore = view.restore;
     expect(loadErrorToast()).toContain('Die Anwesenheit konnte nicht geladen werden.');

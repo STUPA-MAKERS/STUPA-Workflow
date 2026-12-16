@@ -1,36 +1,58 @@
 /**
- * Test data of the tab "Gremien": a gremium of the overview, a member, a meeting, an
- * attendance matrix, the meetings of one person and a vote, plus a mock of the API that
- * answers with them.
+ * Test data of the tab "Teams": a team, a member, a meeting, an attendance matrix, the
+ * meetings of one person and a vote, plus mocks of the APIs that answer with them.
  */
-import { map, type Observable, of } from 'rxjs';
-import type { Team, TeamsApiService } from '../app/core/api/teams.service';
+import { of } from 'rxjs';
+import type { Team, TeamMeetingSettings, TeamsApiService } from '../app/core/api/teams.service';
 import type {
-  GremienApiService,
+  TeamTabsApiService,
   GremiumAttendance,
   GremiumDecision,
   GremiumInfo,
   GremiumMeeting,
   GremiumMember,
   GremiumMemberAttendance,
-  GremiumOverview,
-} from '../app/core/api/gremien.service';
+} from '../app/core/api/team-tabs.service';
 
-export function gremium(over: Partial<GremiumOverview> = {}): GremiumOverview {
+/** A team with meetings, as the list `GET /teams` gives it. */
+export function gremium(over: Partial<Team> = {}): Team {
   return {
     id: 'g-1',
     name: 'Studierendenparlament',
-    slug: 'stupa',
+    parentId: null,
+    parentName: null,
+    boardId: null,
+    memberCount: 31,
     isMember: true,
     roleKey: 'member',
     roleName: { de: 'Mitglied', en: 'Member' },
-    memberCount: 31,
-    nextMeeting: { id: 'm-9', title: '34. Sitzung', date: '2026-10-20', startTime: '18:00:00', status: 'planned' },
     live: false,
-    quorumPercent: 50,
-    protocolsPublic: true,
-    allowVoteDelegation: true,
+    nextMeeting: { id: 'm-9', title: '34. Sitzung', date: '2026-10-20', startTime: '18:00:00', status: 'planned' },
     logoUrl: null,
+    features: ['meetings', 'substitutes', 'board', 'info', 'calendar'],
+    isRoot: false,
+    archived: false,
+    defaultLang: 'de',
+    cdVariantId: null,
+    ...over,
+  };
+}
+
+/** The meeting settings of a team (`GET /teams/{id}/meeting-settings`). */
+export function meetingSettings(over: Partial<TeamMeetingSettings> = {}): TeamMeetingSettings {
+  return {
+    chairRoleId: null,
+    termStartMonth: 10,
+    protocolsPublic: true,
+    guestsMayVote: false,
+    allowVoteDelegation: true,
+    delegationLeadMinutes: 0,
+    delegationAllowExternal: false,
+    delegationMaxPerDelegate: 1,
+    delegationInElections: false,
+    quorumPercent: 50,
+    quorumMinPresent: null,
+    repeatQuorumPercent: null,
     ...over,
   };
 }
@@ -166,12 +188,11 @@ export function gremiumInfo(over: Partial<GremiumInfo> = {}): GremiumInfo {
   };
 }
 
-export type GremienApiMock = { [K in keyof GremienApiService]: jest.Mock };
+export type GremienApiMock = { [K in keyof TeamTabsApiService]: jest.Mock };
 
 /** The API of the tab, answering with the data above. */
 export function gremienApiMock(over: Partial<GremienApiMock> = {}): GremienApiMock {
   return {
-    overview: jest.fn(() => of([gremium()])),
     members: jest.fn(() => of([member()])),
     meetings: jest.fn(() => of([gremiumMeeting()])),
     attendance: jest.fn(() => of(attendance())),
@@ -188,66 +209,38 @@ export function gremienApiMock(over: Partial<GremienApiMock> = {}): GremienApiMo
 /** The clock of the specs: Thursday, 15 October 2026. */
 export const GREMIEN_TEST_NOW = (): Date => new Date(2026, 9, 15, 12, 0, 0);
 
-/** The inherent team of a Gremium row, with the id of the Gremium, so a spec opens `/teams/g-1`. */
-export function teamOfGremium(g: GremiumOverview, over: Partial<Team> = {}): Team {
-  return {
-    id: g.id,
-    name: g.name,
-    gremiumId: g.id,
-    parentId: null,
-    parentName: null,
-    boardId: null,
-    memberCount: null,
-    isMember: g.isMember,
-    canManage: false,
-    ...over,
-  };
-}
-
-/** A free team (spec 003063). */
+/** A team without meetings: a board and an Info (spec 003533). */
 export function freeTeam(over: Partial<Team> = {}): Team {
-  return {
+  return gremium({
     id: 't-1',
     name: 'Ersti-Woche',
-    gremiumId: null,
-    parentId: null,
-    parentName: null,
     boardId: 'b-t1',
     memberCount: 3,
-    isMember: true,
-    canManage: true,
+    roleKey: 'member',
+    nextMeeting: null,
+    features: ['board', 'info'],
     ...over,
-  };
+  });
 }
 
-/**
- * The team API of the tab: the list follows the overview of `gremien` (one inherent team per
- * Gremium, same id), plus `extra` teams.
- */
+/** The team API of the tab: the list answers `teams`. */
 export function teamsApiMock(
-  gremien: Pick<GremienApiMock, 'overview'>,
-  extra: readonly Team[] = [],
+  teams: readonly Team[] = [gremium()],
 ): { [K in keyof TeamsApiService]: jest.Mock } {
   return {
-    list: jest.fn(() =>
-      ((gremien.overview.getMockImplementation() ?? gremien.overview)() as Observable<
-        readonly GremiumOverview[]
-      >).pipe(
-        map((rows) => [...rows.map((g) => teamOfGremium(g)), ...extra]),
-      ),
-    ),
+    list: jest.fn(() => of(teams)),
     detail: jest.fn((id: string) =>
-      of({ team: extra.find((t) => t.id === id) ?? freeTeam({ id }), members: [], subTeams: [] }),
+      of({ team: teams.find((t) => t.id === id) ?? freeTeam({ id }), subTeams: [] }),
     ),
-    create: jest.fn((name: string, parentId: string | null) =>
-      of({ team: freeTeam({ id: 't-new', name, parentId }), members: [], subTeams: [] }),
-    ),
-    patch: jest.fn(() => of({ team: freeTeam(), members: [], subTeams: [] })),
+    create: jest.fn(() => of({ team: freeTeam({ id: 't-new' }), subTeams: [] })),
+    patch: jest.fn(() => of({ team: freeTeam(), subTeams: [] })),
     remove: jest.fn(() => of(undefined)),
-    setMember: jest.fn(() => of({ team: freeTeam(), members: [], subTeams: [] })),
-    removeMember: jest.fn(() => of({ team: freeTeam(), members: [], subTeams: [] })),
-    info: jest.fn(() => of(gremiumInfo())),
-    saveInfo: jest.fn(() => of(gremiumInfo({ version: 1, canEdit: true }))),
+    archive: jest.fn(() => of({ team: freeTeam({ archived: true }), subTeams: [] })),
+    unarchive: jest.fn(() => of({ team: freeTeam(), subTeams: [] })),
+    meetingSettings: jest.fn(() => of(meetingSettings())),
+    patchMeetingSettings: jest.fn(() => of(meetingSettings())),
+    publicPreview: jest.fn(() => of({ finalCount: 0, missingCount: 0 })),
+    mailRecipients: jest.fn(() => of({ recipients: [] })),
+    saveMailRecipients: jest.fn(() => of({ recipients: [] })),
   };
 }
-

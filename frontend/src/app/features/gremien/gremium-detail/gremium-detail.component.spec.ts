@@ -6,7 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { screen, within } from '@testing-library/angular';
 import { NEVER, of, throwError } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
-import { GremienApiService, type GremiumOverview } from '@core/api/gremien.service';
+import { TeamTabsApiService, type GremiumOverview } from '@core/api/team-tabs.service';
 import { AuthService } from '@core/auth/auth.service';
 import { MEDIA, ToastService } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
@@ -104,7 +104,7 @@ async function start(url: string, opts: StartOptions = {}) {
         { path: 'todos/:id', component: TargetStub },
         { path: 'admin/committees', component: TargetStub },
       ]),
-      { provide: GremienApiService, useValue: api },
+      { provide: TeamTabsApiService, useValue: api },
       { provide: TeamsApiService, useValue: teamsApi },
       { provide: AuthService, useValue: auth },
       { provide: ApiClient, useValue: {} },

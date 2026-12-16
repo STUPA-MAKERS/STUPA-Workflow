@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/angular';
 import { of, throwError } from 'rxjs';
-import { GremienApiService } from '@core/api/gremien.service';
+import { TeamTabsApiService } from '@core/api/team-tabs.service';
 import { downloadBlob, MEDIA } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
 import { gremienApiMock, member } from '../../../../testing/gremien-fixtures';
@@ -50,7 +50,7 @@ async function setup(opts: { api?: ReturnType<typeof gremienApiMock>; phone?: bo
   const api = opts.api ?? gremienApiMock({ members: jest.fn(() => of(MEMBERS)) });
   const view = await render(GremiumMembersComponent, {
     inputs: { gremiumId: 'g-1', gremiumName: 'Studierendenparlament' },
-    providers: [{ provide: GremienApiService, useValue: api }],
+    providers: [{ provide: TeamTabsApiService, useValue: api }],
   });
   return { ...view, api, restore, cmp: view.fixture.componentInstance };
 }
@@ -131,7 +131,7 @@ describe('GremiumMembersComponent', () => {
   });
 
   it('reports a failed read and reads again', async () => {
-    const members = jest.fn((): ReturnType<GremienApiService['members']> => throwError(() => new Error('x')));
+    const members = jest.fn((): ReturnType<TeamTabsApiService['members']> => throwError(() => new Error('x')));
     const view = await setup({ api: gremienApiMock({ members }) });
     restore = view.restore;
     expect(loadErrorToast()).toContain('Die Mitglieder konnten nicht geladen werden.');

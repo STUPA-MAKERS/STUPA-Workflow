@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { of, throwError } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
-import { GremienApiService } from '@core/api/gremien.service';
+import { TeamTabsApiService } from '@core/api/team-tabs.service';
 import { MEDIA } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
 import { gremienApiMock, memberAttendance } from '../../../../testing/gremien-fixtures';
@@ -41,7 +41,7 @@ async function setup(opts: { api?: ReturnType<typeof gremienApiMock>; phone?: bo
   const client = { excuseLate: jest.fn(() => of([])) };
   const view = await render(Host, {
     providers: [
-      { provide: GremienApiService, useValue: api },
+      { provide: TeamTabsApiService, useValue: api },
       { provide: ApiClient, useValue: client },
     ],
   });
@@ -228,7 +228,7 @@ describe('AttendanceDetailComponent', () => {
   });
 
   it('reports a failed read and reads again', async () => {
-    const memberAttendanceFn = jest.fn((): ReturnType<GremienApiService['memberAttendance']> => throwError(() => new Error('x')));
+    const memberAttendanceFn = jest.fn((): ReturnType<TeamTabsApiService['memberAttendance']> => throwError(() => new Error('x')));
     const view = await setup({ api: gremienApiMock({ memberAttendance: memberAttendanceFn }) });
     restore = view.restore;
     await view.openWith(ONE);

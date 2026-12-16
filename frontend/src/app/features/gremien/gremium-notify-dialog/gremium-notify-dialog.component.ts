@@ -10,7 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { GremienApiService } from '@core/api/gremien.service';
+import { TeamTabsApiService } from '@core/api/team-tabs.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
@@ -64,7 +64,7 @@ export function messageError(message: string): TranslationKey | null {
   styleUrl: './gremium-notify-dialog.component.scss',
 })
 export class GremiumNotifyDialogComponent {
-  private readonly api = inject(GremienApiService);
+  private readonly api = inject(TeamTabsApiService);
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
 

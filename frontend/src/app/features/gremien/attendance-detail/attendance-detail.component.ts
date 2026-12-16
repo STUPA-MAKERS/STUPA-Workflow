@@ -15,10 +15,10 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { forkJoin, type Subscription } from 'rxjs';
 import {
-  GremienApiService,
+  TeamTabsApiService,
   type GremiumAttendanceState,
   type GremiumMemberMeeting,
-} from '@core/api/gremien.service';
+} from '@core/api/team-tabs.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { StatusView } from '@shared/status-kind.util';
@@ -116,7 +116,7 @@ export const ATTENDANCE_STATE: Record<GremiumAttendanceState, StatusView> = {
   styleUrl: './attendance-detail.component.scss',
 })
 export class AttendanceDetailComponent {
-  private readonly api = inject(GremienApiService);
+  private readonly api = inject(TeamTabsApiService);
   private readonly i18n = inject(I18nService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 

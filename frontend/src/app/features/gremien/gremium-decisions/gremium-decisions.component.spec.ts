@@ -1,7 +1,7 @@
 import { provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import { of, throwError } from 'rxjs';
-import { GremienApiService, type GremiumDecision } from '@core/api/gremien.service';
+import { TeamTabsApiService, type GremiumDecision } from '@core/api/team-tabs.service';
 import { MEDIA } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
 import { GREMIEN_TEST_NOW, decision, gremienApiMock } from '../../../../testing/gremien-fixtures';
@@ -71,7 +71,7 @@ async function setup(opts: { api?: ReturnType<typeof gremienApiMock>; phone?: bo
     inputs: { gremiumId: 'g-1' },
     providers: [
       provideRouter([]),
-      { provide: GremienApiService, useValue: api },
+      { provide: TeamTabsApiService, useValue: api },
       { provide: GREMIEN_NOW, useValue: GREMIEN_TEST_NOW },
     ],
   });
@@ -201,7 +201,7 @@ describe('GremiumDecisionsComponent', () => {
   });
 
   it('reports a failed read and reads again', async () => {
-    const decisions = jest.fn((): ReturnType<GremienApiService['decisions']> => throwError(() => new Error('x')));
+    const decisions = jest.fn((): ReturnType<TeamTabsApiService['decisions']> => throwError(() => new Error('x')));
     const view = await setup({ api: gremienApiMock({ decisions }) });
     restore = view.restore;
     expect(loadErrorToast()).toContain('Die Beschlüsse konnten nicht geladen werden.');

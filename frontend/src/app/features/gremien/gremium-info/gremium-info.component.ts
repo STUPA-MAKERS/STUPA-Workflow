@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import type { GremiumInfo } from '@core/api/gremien.service';
+import type { GremiumInfo } from '@core/api/team-tabs.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { dayMonthYear } from '@shared/date-format';
@@ -48,8 +48,6 @@ export class GremiumInfoComponent {
   private readonly i18n = inject(I18nService);
 
   readonly gremiumId = input.required<string>();
-  /** A free team (spec 003077): the editor saves to the team. */
-  readonly teamId = input<string | null>(null);
   readonly gremiumName = input('');
   /** `undefined` while it loads, `null` after a load error. */
   readonly info = input<GremiumInfo | null | undefined>(undefined);
