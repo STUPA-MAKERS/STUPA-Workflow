@@ -37,8 +37,8 @@ const SEARCH_ABOVE = 5;
  * "Vertretung eintragen": during a live meeting the meeting lead names a substitute
  * for a missing member.
  *
- * The list has the substitutes from the pool of the gremium that apply to the member: the
- * personal entries for the member and the gremium-wide entries
+ * The list has the substitutes from the pool of the team that apply to the member: the
+ * personal entries for the member and the team-wide entries
  * (`GET /delegations/meetings/{id}/recipients?delegatorId=`). The server leaves out the
  * lead and the member. A pick plus "Vertretung eintragen" sends `POST /delegations` with
  * `delegatorId`. The vote always goes with it (spec 002900). The search stays on top; only the list below it scrolls (spec 002902).
@@ -93,7 +93,7 @@ export class LeadSubstituteDialogComponent {
     this.i18n.translate('meetings.leadSubstitute.for', { name: this.memberName() }),
   );
 
-  /** The gremium allows a delegation. Unknown counts as allowed: the server decides. */
+  /** The team allows a delegation. Unknown counts as allowed: the server decides. */
   protected readonly allowed = computed(() => this.context()?.allowVoteDelegation ?? true);
   protected readonly searchable = computed(() => (this.pool()?.length ?? 0) > SEARCH_ABOVE);
 

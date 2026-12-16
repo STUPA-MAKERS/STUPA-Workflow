@@ -33,9 +33,9 @@ describe('actorLabel', () => {
     expect(actorLabel({ kind: 'system', key }, null, tEn)).toBe(enLabel);
   });
 
-  it('shows the Gremium for the applicant view, with a fallback without a name', () => {
-    expect(actorLabel({ kind: 'gremium', displayName: 'StuPa' }, 'StuPa', tDe)).toBe('StuPa');
-    expect(actorLabel({ kind: 'gremium' }, null, tDe)).toBe('Gremium');
+  it('shows the Team for the applicant view, with a fallback without a name', () => {
+    expect(actorLabel({ kind: 'team', displayName: 'StuPa' }, 'StuPa', tDe)).toBe('StuPa');
+    expect(actorLabel({ kind: 'team' }, null, tDe)).toBe('Team');
   });
 
   it('shows a neutral label for a deleted account', () => {

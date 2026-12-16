@@ -113,7 +113,7 @@ export class MeetingSettingsDialogComponent {
   readonly kind = signal<MeetingKind>('ordinary');
   /** The first meeting of a Wiederholungssitzung (spec 000940). */
   readonly repeatOf = signal('');
-  /** The meetings of the Gremium, read for a planned meeting. */
+  /** The meetings of the Team, read for a planned meeting. */
   readonly meetings = signal<Meeting[]>([]);
   readonly repeatOfOptions = computed(() =>
     firstMeetingOptions(
@@ -137,7 +137,7 @@ export class MeetingSettingsDialogComponent {
   /** The place is too long for the server. */
   readonly locationTooLong = computed(() => locationTooLong(this.location()));
   readonly locationError = computed(() => locationError(this.i18n, this.location()));
-  /** The invitation periods of the Gremium, read for a planned meeting. */
+  /** The invitation periods of the Team, read for a planned meeting. */
   readonly defaults = signal<MeetingDefaults | null>(null);
   /**
    * The invitation period that a new date misses, else `null`. Only a planned meeting
@@ -245,9 +245,9 @@ export class MeetingSettingsDialogComponent {
     this.confirmOff.set(false);
     if (m.publicJoin && m.canManage) this.loadLink(m);
     this.defaults.set(null);
-    if (m.status === 'planned' && m.gremiumId) {
-      this.loadDefaults(m.id, m.gremiumId);
-      this.loadMeetings(m.id, m.gremiumId);
+    if (m.status === 'planned' && m.teamId) {
+      this.loadDefaults(m.id, m.teamId);
+      this.loadMeetings(m.id, m.teamId);
     }
     this.roster.set([]);
     this.api.listAttendance(m.id, { quiet: true }).subscribe({
@@ -259,8 +259,8 @@ export class MeetingSettingsDialogComponent {
     });
   }
 
-  private loadDefaults(meetingId: string, gremiumId: string): void {
-    this.api.meetingDefaults(gremiumId).subscribe({
+  private loadDefaults(meetingId: string, teamId: string): void {
+    this.api.meetingDefaults(teamId).subscribe({
       next: (d) => {
         if (this.meeting()?.id === meetingId) this.defaults.set(d);
       },
@@ -268,8 +268,8 @@ export class MeetingSettingsDialogComponent {
     });
   }
 
-  private loadMeetings(meetingId: string, gremiumId: string): void {
-    this.api.listMeetings(gremiumId).subscribe({
+  private loadMeetings(meetingId: string, teamId: string): void {
+    this.api.listMeetings(teamId).subscribe({
       next: (rows) => {
         if (this.meeting()?.id === meetingId) this.meetings.set(rows);
       },

@@ -18,8 +18,8 @@ import { httpParams } from './http-params';
 export type ActivityItemKind = 'application' | 'todo' | 'meeting';
 export const ACTIVITY_KINDS: readonly ActivityItemKind[] = ['application', 'todo', 'meeting'];
 
-/** `committee` stands for a member in the applicant view: the Gremium, never a name. */
-export type ActivityActorKind = 'person' | 'system' | 'applicant' | 'committee';
+/** `team` stands for a member in the applicant view: the Team, never a name. */
+export type ActivityActorKind = 'person' | 'system' | 'applicant' | 'team';
 
 export type ActivityChange =
   | 'application.status'

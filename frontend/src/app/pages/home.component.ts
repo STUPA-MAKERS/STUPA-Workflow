@@ -17,7 +17,7 @@ export const LATEST_COUNT = 3;
  * Public home page.
  *
  * The body is equal choices: submit an application, read the public protocols, or sign
- * in as a Gremium member. The page cannot tell which kind of visitor it has, so it
+ * in as a Team member. The page cannot tell which kind of visitor it has, so it
  * weights all of them the same instead of guessing. Above them the heading and, when the
  * admin set one, the welcome text of the branding (Freitext "welcome"); below them the
  * hint about the status link and the strip "Zuletzt veröffentlicht" with the newest

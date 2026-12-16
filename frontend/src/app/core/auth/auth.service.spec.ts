@@ -169,18 +169,18 @@ describe('AuthService', () => {
     expect(assign).toHaveBeenCalledWith('/');
   });
 
-  it('exposes derived principal signals (id, gremien, scoped/manage/substitute flags)', () => {
+  it('exposes derived principal signals (id, teams, scoped/manage/substitute flags)', () => {
     auth.ensureLoaded().subscribe();
     http.expectOne('/api/auth/me').flush({
       ...PRINCIPAL,
-      gremien: [{ id: 'g1', name: 'StuPa', slug: 'stupa' }],
-      session_manage_gremien: ['g1'],
+      teams: [{ id: 'g1', name: 'StuPa', slug: 'stupa' }],
+      session_manage_teams: ['g1'],
       has_scoped_budget_view: true,
       in_substitute_pool: true,
     });
     expect(auth.userId()).toBe('1');
-    expect(auth.gremien()).toEqual([{ id: 'g1', name: 'StuPa', slug: 'stupa' }]);
-    expect(auth.sessionManageGremien()).toEqual(['g1']);
+    expect(auth.teams()).toEqual([{ id: 'g1', name: 'StuPa', slug: 'stupa' }]);
+    expect(auth.sessionManageTeams()).toEqual(['g1']);
     expect(auth.hasScopedBudgetView()).toBe(true);
     expect(auth.inSubstitutePool()).toBe(true);
   });
@@ -191,32 +191,32 @@ describe('AuthService', () => {
     expect(auth.inAnyTeam()).toBe(true);
   });
 
-  it('counts a gremium membership as a team', () => {
+  it('counts a team membership as a team', () => {
     auth.ensureLoaded().subscribe();
-    http.expectOne('/api/auth/me').flush({ ...PRINCIPAL, gremien: [{ id: 'g1', name: 'StuPa', slug: 'stupa' }] });
+    http.expectOne('/api/auth/me').flush({ ...PRINCIPAL, teams: [{ id: 'g1', name: 'StuPa', slug: 'stupa' }] });
     expect(auth.inAnyTeam()).toBe(true);
   });
 
-  it('checks gremium permissions per gremium and in any gremium', () => {
+  it('checks team permissions per team and in any team', () => {
     auth.ensureLoaded().subscribe();
     http.expectOne('/api/auth/me').flush({
       ...PRINCIPAL,
-      gremium_permissions: { g1: ['session.manage', 'protocol.write'], g2: ['vote.cast'] },
+      team_permissions: { g1: ['session.manage', 'protocol.write'], g2: ['vote.cast'] },
     });
     expect(auth.isAdmin()).toBe(false);
-    expect(auth.canInGremium('g1', 'session.manage')).toBe(true);
-    expect(auth.canInGremium('g2', 'session.manage')).toBe(false);
-    expect(auth.canInGremium('g9', 'vote.cast')).toBe(false);
-    expect(auth.canInAnyGremium('protocol.write')).toBe(true);
-    expect(auth.canInAnyGremium('protocol.finalize')).toBe(false);
+    expect(auth.canInTeam('g1', 'session.manage')).toBe(true);
+    expect(auth.canInTeam('g2', 'session.manage')).toBe(false);
+    expect(auth.canInTeam('g9', 'vote.cast')).toBe(false);
+    expect(auth.canInAnyTeam('protocol.write')).toBe(true);
+    expect(auth.canInAnyTeam('protocol.finalize')).toBe(false);
   });
 
-  it('lets the admin pass every gremium permission check', () => {
+  it('lets the admin pass every team permission check', () => {
     auth.ensureLoaded().subscribe();
     http.expectOne('/api/auth/me').flush({ ...PRINCIPAL, roles: ['admin'] });
     expect(auth.isAdmin()).toBe(true);
-    expect(auth.canInGremium('g1', 'session.manage')).toBe(true);
-    expect(auth.canInAnyGremium('protocol.finalize')).toBe(true);
+    expect(auth.canInTeam('g1', 'session.manage')).toBe(true);
+    expect(auth.canInAnyTeam('protocol.finalize')).toBe(true);
   });
 
   /**
@@ -226,17 +226,17 @@ describe('AuthService', () => {
    */
   it('defaults the derived signals when the principal omits them / is anonymous', () => {
     expect(auth.userId()).toBeNull();
-    expect(auth.gremien()).toEqual([]);
+    expect(auth.teams()).toEqual([]);
     expect(auth.roles()).toEqual([]);
-    expect(auth.sessionManageGremien()).toEqual([]);
-    expect(auth.gremiumPermissions()).toEqual({});
+    expect(auth.sessionManageTeams()).toEqual([]);
+    expect(auth.teamPermissions()).toEqual({});
     expect(auth.hasScopedBudgetView()).toBe(false);
     expect(auth.inSubstitutePool()).toBe(false);
 
     auth.ensureLoaded().subscribe();
     http.expectOne('/api/auth/me').flush(PRINCIPAL);
-    expect(auth.gremien()).toEqual([]);
-    expect(auth.sessionManageGremien()).toEqual([]);
+    expect(auth.teams()).toEqual([]);
+    expect(auth.sessionManageTeams()).toEqual([]);
     expect(auth.hasScopedBudgetView()).toBe(false);
     expect(auth.inSubstitutePool()).toBe(false);
   });

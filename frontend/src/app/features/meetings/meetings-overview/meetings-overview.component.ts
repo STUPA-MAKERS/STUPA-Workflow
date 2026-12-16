@@ -23,12 +23,12 @@ export class MeetingsOverviewComponent {
   private readonly auth = inject(AuthService);
   protected readonly timeline = inject(MeetingsTimelineService);
 
-  /** "Neue Sitzung": an admin, or `session.manage` in at least one Gremium. */
+  /** "Neue Sitzung": an admin, or `session.manage` in at least one Team. */
   readonly canCreate = computed(
     () =>
       this.auth.isAdmin() ||
       this.auth.can('agenda.write') ||
-      this.auth.sessionManageGremien().length > 0,
+      this.auth.sessionManageTeams().length > 0,
   );
   readonly createOpen = signal(false);
 }

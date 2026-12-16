@@ -40,22 +40,22 @@ import { AdminApiService } from '../admin-api.service';
 import {
   type ApplicationTypeFull,
   type ApplicationTypeGroupFull,
-  type Gremium,
+  type Team,
   slugify,
 } from '../admin.models';
 import { renderMarkdown } from '../../../features/meetings/meetings.util';
 import { LoadStateComponent } from '@shared/ui/load-state/load-state.component';
 
-/** Edit state of the create dialog: title in DE and EN, Gremium, and budget flag. */
+/** Edit state of the create dialog: title in DE and EN, Team, and budget flag. */
 interface NewForm {
   readonly nameDe: string;
   readonly nameEn: string;
-  readonly gremiumId: string;
+  readonly teamId: string;
   readonly hasBudget: boolean;
 }
 
 function emptyForm(): NewForm {
-  return { nameDe: '', nameEn: '', gremiumId: '', hasBudget: false };
+  return { nameDe: '', nameEn: '', teamId: '', hasBudget: false };
 }
 
 /** Edit state of the group dialog: the name and the Markdown text in DE and EN. */
@@ -81,7 +81,7 @@ interface TypeBlock {
 /**
  * Overview of the forms and application types.
  *
- * The table lists all application types: the name, the Gremium, "Mit Budget" or
+ * The table lists all application types: the name, the Team, "Mit Budget" or
  * "Ohne Budget", the status as text (Aktiv while a form version is active, else Entwurf)
  * and the number of the active form version. A dialog creates a new type. It asks for the
  * title in DE and EN and the budget flag. The key comes from the DE title automatically.
@@ -236,8 +236,8 @@ export class FormsListComponent {
   protected readonly types = signal<ApplicationTypeFull[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadError = signal(false);
-  private readonly gremien = signal<Gremium[]>([]);
-  private readonly gremiumMap = computed(() => new Map(this.gremien().map((g) => [g.id, g.name])));
+  private readonly teams = signal<Team[]>([]);
+  private readonly teamMap = computed(() => new Map(this.teams().map((g) => [g.id, g.name])));
 
   protected readonly dialogOpen = signal(false);
   protected readonly saving = signal(false);
@@ -257,14 +257,14 @@ export class FormsListComponent {
   ]);
 
   /**
-   * The dropdown source is the authenticated /committees, not admin/committees, so a form manager with
-   * form.configure fills the Gremium column without the admin.teams permission.
+   * The dropdown source is the authenticated /teams, not admin/teams, so a form manager with
+   * form.configure fills the Team column without the admin.teams permission.
    */
   constructor() {
     this.reload();
-    this.api.listGremienOptions().subscribe({
-      next: (g) => this.gremien.set(g),
-      error: () => this.gremien.set([]),
+    this.api.listTeamsOptions().subscribe({
+      next: (g) => this.teams.set(g),
+      error: () => this.teams.set([]),
     });
   }
 
@@ -291,7 +291,7 @@ export class FormsListComponent {
 
   protected readonly columns = computed<ColumnDef[]>(() => [
     { key: 'name', label: this.i18n.translate('admin.forms.col.name'), card: 'title' },
-    { key: 'gremium', label: this.i18n.translate('admin.forms.col.gremium') },
+    { key: 'team', label: this.i18n.translate('admin.forms.col.team') },
     ...(this.budgetOn
       ? [{ key: 'budget', label: this.i18n.translate('admin.forms.col.budget'), width: '8rem' }]
       : []),
@@ -467,8 +467,8 @@ export class FormsListComponent {
     });
   }
 
-  protected gremiumName(id?: Uuid | null): string {
-    return (id && this.gremiumMap().get(id)) || '—';
+  protected teamName(id?: Uuid | null): string {
+    return (id && this.teamMap().get(id)) || '—';
   }
 
   protected patch<K extends keyof NewForm>(key: K, value: NewForm[K]): void {
@@ -526,7 +526,7 @@ export class FormsListComponent {
       .createApplicationType({
         key: slugify(nameDe),
         name,
-        gremiumId: f.gremiumId || null,
+        teamId: f.teamId || null,
         hasBudget: f.hasBudget,
       })
       .subscribe({

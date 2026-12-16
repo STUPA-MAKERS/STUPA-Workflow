@@ -19,8 +19,8 @@ describe('PageIndexService', () => {
           useValue: {
             isAuthenticated: () => true,
             canAny: () => false,
-            canInAnyGremium: () => false,
-            gremien: () => [],
+            canInAnyTeam: () => false,
+            teams: () => [],
             inAnyTeam: () => false,
             hasScopedBudgetView: () => false,
             ...auth,
@@ -82,11 +82,11 @@ describe('PageIndexService', () => {
   });
 
   /**
-   * `/meetings` carries allowCommitteeMember: a member sees the meetings of their gremium without
+   * `/meetings` carries allowTeamMember: a member sees the meetings of their team without
    * session.manage. The guard does the same.
    */
-  it('lets a committee member through on a route that allows it', () => {
-    const svc = setup({ gremien: () => [{ id: 'g-1' }] });
+  it('lets a team member through on a route that allows it', () => {
+    const svc = setup({ teams: () => [{ id: 'g-1' }] });
     expect(svc.visible().map((e) => e.path)).toContain('/meetings');
   });
 
@@ -94,15 +94,15 @@ describe('PageIndexService', () => {
     expect(setup({ inAnyTeam: () => true }).visible().map((e) => e.path)).toContain('/teams');
   });
 
-  it('withholds the gremium-gated pages from a user in no gremium', () => {
+  it('withholds the team-gated pages from a user in no team', () => {
     const paths = setup({}).visible().map((e) => e.path);
     expect(paths).not.toContain('/meetings');
     expect(paths).not.toContain('/voting/projector');
     expect(paths).not.toContain('/teams');
   });
 
-  it('offers a gremium-gated page for the gremium permission in any gremium', () => {
-    const svc = setup({ canInAnyGremium: (p: string) => p === 'session.manage' });
+  it('offers a team-gated page for the team permission in any team', () => {
+    const svc = setup({ canInAnyTeam: (p: string) => p === 'session.manage' });
     const paths = svc.visible().map((e) => e.path);
     expect(paths).toContain('/voting/projector');
     expect(paths).toContain('/meetings');

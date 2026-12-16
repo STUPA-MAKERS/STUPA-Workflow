@@ -11,12 +11,12 @@ import {
   ToastService,
   DialogBodyDirective,
 } from '@stupa-makers/ui-kit';
-import type { PickerHit } from '../../../features/gremien/gremium-person-picker/gremium-person-picker.component';
+import type { PickerHit } from '../../../features/teams/team-person-picker/team-person-picker.component';
 import { TodoBoardEntriesComponent, entryOf } from '../board-entries/todo-board-entries.component';
 
 /**
  * The dialog "Neues Board" (spec 001061): the name and the members of a free board, the
- * Gremien and persons of the shared picker with their roles. The creator becomes a member
+ * Teams and persons of the shared picker with their roles. The creator becomes a member
  * with "Verwalten" on the server, so the list does not show them. `created` gives the new
  * board to the page.
  */

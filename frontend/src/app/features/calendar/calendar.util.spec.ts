@@ -43,7 +43,7 @@ function entry(id: string, over: Partial<CalendarEntry> = {}): CalendarEntry {
     endTime: null,
     place: null,
     source: null,
-    gremiumIds: [],
+    teamIds: [],
     mine: false,
     myAnswer: null,
     ...over,
@@ -96,14 +96,14 @@ describe('calendar.util', () => {
       ]);
     });
 
-    /** (spec 000713): an entry without a Gremium shows only when no Gremium is picked. */
-    it('filters by kind and by Gremium', () => {
+    /** (spec 000713): an entry without a Team shows only when no Team is picked. */
+    it('filters by kind and by Team', () => {
       const list = [
         entry('private'),
-        entry('stupa', { gremiumIds: ['g-1'] }),
+        entry('stupa', { teamIds: ['g-1'] }),
         entry('event', { kind: 'event' }),
-        entry('card', { kind: 'card', gremiumIds: ['g-1'] }),
-        entry('meeting', { kind: 'meeting', gremiumIds: ['g-2'] }),
+        entry('card', { kind: 'card', teamIds: ['g-1'] }),
+        entry('meeting', { kind: 'meeting', teamIds: ['g-2'] }),
       ];
       const ids = (kinds: string[], g: string) => visibleEntries(list, kinds, g).map((e) => e.id);
       expect(ids([], '')).toEqual(['private', 'stupa', 'event', 'card', 'meeting']);
@@ -351,8 +351,8 @@ describe('calendar.util', () => {
         place: 'Tübingen',
       };
       const teams = [
-        { id: 't-1', name: 'StuPa', gremiumId: 'g-1' },
-        { id: 't-2', name: 'Erstiwoche', gremiumId: null },
+        { id: 't-1', name: 'StuPa', teamId: 'g-1' },
+        { id: 't-2', name: 'Erstiwoche', teamId: null },
       ];
       expect(entryOf(a, teams, 'accept')).toEqual(
         entry('a-1', {
@@ -361,7 +361,7 @@ describe('calendar.util', () => {
           endsOn: '2026-11-19',
           place: 'Tübingen',
           source: 'StuPa',
-          gremiumIds: ['g-1'],
+          teamIds: ['g-1'],
           mine: true,
           myAnswer: 'accept',
         }),

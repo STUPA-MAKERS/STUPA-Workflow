@@ -110,7 +110,7 @@ type Phase = 'loading' | 'expired' | 'error' | 'ready';
  * - "Angaben": the answers (`app-answer-view`).
  * - "Verlauf" (`app-history`): the status changes with the transition, the versions as
  *   metadata only ("Version 2 gespeichert", "Geändert: …"). The server names
- *   the Gremium as actor for everything the applicant did not do; the
+ *   the Team as actor for everything the applicant did not do; the
  *   applicant's own entries read "Du".
  *
  * "Angaben bearbeiten" turns the page into the edit form with a bar "Speichern legt
@@ -354,7 +354,7 @@ export class StatusTimelineComponent {
    * "Verlauf": the status changes and the versions, by day. A status change shows the
    * new state in its colour, the transition and the note. A version shows only
    * its number and the names of the changed fields. The applicant's own entries
-   * read "Du"; the server names the Gremium for the others.
+   * read "Du"; the server names the Team for the others.
    */
   readonly historyEntries = computed<readonly HistoryEntry[]>(() => {
     const t = (key: TranslationKey, params?: Record<string, string | number>) =>
@@ -599,7 +599,7 @@ export class StatusTimelineComponent {
     };
   }
 
-  /** Display name of a comment: "Du" for the own ones, else the author or the Gremium. */
+  /** Display name of a comment: "Du" for the own ones, else the author or the Team. */
   authorName(comment: ApplicationComment): string {
     if (comment.isOwn) return this.i18n.translate('status.history.you');
     const info =
@@ -607,7 +607,7 @@ export class StatusTimelineComponent {
     const named = this.observer() ? this.applicantLabel() : {};
     return (
       actorLabel(info, comment.author, (key, params) => this.i18n.translate(key, params), named) ??
-      this.i18n.translate('applications.comments.author.committee')
+      this.i18n.translate('applications.comments.author.team')
     );
   }
 

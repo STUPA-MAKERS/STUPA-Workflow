@@ -47,7 +47,7 @@ export const MAX_COUNT = 10000;
 /** The server refused the decision: the codes of the 422 answers. */
 const REFUSALS: Record<string, TranslationKey> = {
   decision_date_invalid: 'outsideDecision.error.date',
-  gremium_unknown: 'outsideDecision.error.gremium',
+  team_unknown: 'outsideDecision.error.team',
   meeting_unknown: 'outsideDecision.error.meeting',
   approved_amount_required: 'decision.error.amountRequired',
   approved_amount_invalid: 'decision.error.amountInvalid',
@@ -64,12 +64,12 @@ function countOf(text: string): number | null | undefined {
 }
 
 /**
- * "Beschluss erfassen" (spec 001600): record a decision that a Gremium made in a meeting
+ * "Beschluss erfassen" (spec 001600): record a decision that a Team made in a meeting
  * without a vote on the platform. Needs `application.record_decision`, and the
  * application must sit in a vote state.
  *
- * The dialog asks for the result, the meeting date (not after today) and the Gremium,
- * preset with the Gremium of the vote state. The counts and the meeting are optional. A
+ * The dialog asks for the result, the meeting date (not after today) and the Team,
+ * preset with the Team of the vote state. The counts and the meeting are optional. A
  * passed decision with a requested amount asks for the approved amount, prefilled with
  * the requested one (spec 001610). The server fires the `pass` or the `fail` branch and
  * cancels the open votes of the state (spec 001601).
@@ -104,15 +104,15 @@ export class OutsideDecisionDialogComponent {
   /** The requested amount (decimal string), or null for an application without money. */
   readonly requested = input<string | null>(null);
   readonly currency = input<string | null>('EUR');
-  /** The Gremium of the vote state (spec 000243): the preset of the picker. */
-  readonly gremiumId = input<Uuid | null>(null);
+  /** The Team of the vote state (spec 000243): the preset of the picker. */
+  readonly teamId = input<Uuid | null>(null);
   readonly open = model(false);
   /** The decision was recorded, or a 409 answer came: the caller loads again. */
   readonly done = output<void>();
 
   readonly result = signal<OutsideResult | null>(null);
   readonly date = signal('');
-  readonly gremium = signal('');
+  readonly team = signal('');
   readonly meeting = signal('');
   readonly yes = signal('');
   readonly no = signal('');
@@ -122,7 +122,7 @@ export class OutsideDecisionDialogComponent {
   /** The reason the server refused the decision, shown in the dialog. */
   readonly refusal = signal('');
 
-  private readonly gremien = signal<{ id: Uuid; name: string }[]>([]);
+  private readonly teams = signal<{ id: Uuid; name: string }[]>([]);
   private readonly meetings = signal<Meeting[]>([]);
 
   /** Today, read again on each opening. */
@@ -133,11 +133,11 @@ export class OutsideDecisionDialogComponent {
     { value: 'failed', label: this.i18n.translate('outsideDecision.failed') },
   ]);
 
-  readonly gremiumOptions = computed<SelectOption[]>(() =>
-    this.gremien().map((g) => ({ value: g.id, label: g.name })),
+  readonly teamOptions = computed<SelectOption[]>(() =>
+    this.teams().map((g) => ({ value: g.id, label: g.name })),
   );
 
-  /** The meetings of the Gremium, the newest first, as "Titel · 18.11.2026". */
+  /** The meetings of the Team, the newest first, as "Titel · 18.11.2026". */
   readonly meetingOptions = computed<SelectOption[]>(() => {
     const locale = this.i18n.formatLocale();
     return [...this.meetings()]
@@ -168,7 +168,7 @@ export class OutsideDecisionDialogComponent {
       !!this.result() &&
       !!this.date() &&
       !this.dateError() &&
-      !!this.gremium() &&
+      !!this.team() &&
       !this.countError() &&
       (!this.asksAmount() || draftError(this.draft(), this.requested(), true) === null),
   );
@@ -199,16 +199,16 @@ export class OutsideDecisionDialogComponent {
     this.draft.set(emptyDraft(this.requested(), true));
     this.refusal.set('');
     this.saving.set(false);
-    this.api.committeeNames().subscribe({
-      next: (rows) => this.gremien.set(rows),
-      error: () => this.gremien.set([]),
+    this.api.teamNames().subscribe({
+      next: (rows) => this.teams.set(rows),
+      error: () => this.teams.set([]),
     });
-    this.pickGremium(this.gremiumId() ?? '');
+    this.pickTeam(this.teamId() ?? '');
   }
 
-  /** Pick the Gremium and load its meetings for the optional link. */
-  pickGremium(id: string): void {
-    this.gremium.set(id);
+  /** Pick the Team and load its meetings for the optional link. */
+  pickTeam(id: string): void {
+    this.team.set(id);
     this.meeting.set('');
     this.meetings.set([]);
     this.seq = this.seq + 1;
@@ -227,7 +227,7 @@ export class OutsideDecisionDialogComponent {
     return {
       result,
       meetingDate: this.date(),
-      gremiumId: this.gremium(),
+      teamId: this.team(),
       yes: countOf(this.yes()) ?? null,
       no: countOf(this.no()) ?? null,
       abstain: countOf(this.abstain()) ?? null,

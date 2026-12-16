@@ -4,7 +4,7 @@ import type { Guard } from '../admin.models';
 import { GuardEditorViewComponent as GuardEditorComponent } from '@stupa-makers/ui-kit/views/flow-editor';
 
 const ROLES: SelectOption[] = [{ value: 'stupa', label: 'StuPa' }];
-const GREMIEN: SelectOption[] = [{ value: 'g1', label: 'Finanzausschuss' }];
+const TEAMS: SelectOption[] = [{ value: 'g1', label: 'Finanzausschuss' }];
 
 /** Renders once. `setGuard` and `setAutomatic` mutate the inputs in place, because the
  *  component is controlled. One test can then walk several guard shapes without a
@@ -19,7 +19,7 @@ async function setup(
       guard: initial.guard ?? null,
       automatic: initial.automatic ?? false,
       roleOptions: ROLES,
-      gremiumOptions: GREMIEN,
+      teamOptions: TEAMS,
     },
   });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,14 +61,14 @@ describe('GuardEditorComponent', () => {
       expect(c.valueKind()).toBe('role');
       expect(c.strValue()).toBe('stupa');
 
-      setGuard({ and: [{ roleIs: 'a' }, { budgetHasDecisionGremium: true }] });
+      setGuard({ and: [{ roleIs: 'a' }, { budgetHasDecisionTeam: true }] });
       expect(c.op()).toBe('and');
       expect(c.kind()).toBe('combinator');
       expect(c.children()).toHaveLength(2);
     });
 
     it('children() is empty for a combinator whose value is not an array', async () => {
-      const { c } = await setup({ guard: { not: { budgetHasDecisionGremium: true } } as Guard });
+      const { c } = await setup({ guard: { not: { budgetHasDecisionTeam: true } } as Guard });
       expect(c.kind()).toBe('combinator');
       expect(c.children()).toEqual([]);
     });
@@ -76,23 +76,23 @@ describe('GuardEditorComponent', () => {
     it('strValue() blanks object/null values', async () => {
       const { c, setGuard } = await setup({ guard: { compare: { field: 'x', op: '==', value: '' } } });
       expect(c.strValue()).toBe('');
-      setGuard({ budgetHasDecisionGremium: null } as unknown as Guard);
+      setGuard({ budgetHasDecisionTeam: null } as unknown as Guard);
       expect(c.strValue()).toBe('');
-      setGuard({ budgetHasDecisionGremium: true });
+      setGuard({ budgetHasDecisionTeam: true });
       expect(c.strValue()).toBe('true');
     });
 
     it('valueKind() resolves every operator family', async () => {
       const { c, setGuard } = await setup({ guard: null });
       const cases: Array<[Guard, string]> = [
-        [{ budgetHasDecisionGremium: true }, 'none'],
+        [{ budgetHasDecisionTeam: true }, 'none'],
         [{ budgetFitsApplication: true }, 'none'],
         [{ actorIsApplicant: true }, 'none'],
         [{ attachmentPresent: true }, 'none'],
         [{ roleIs: 'a' }, 'role'],
         [{ applicantRoleIs: 'a' }, 'role'],
-        [{ isInCommittee: 'g' }, 'committee'],
-        [{ applicantCommitteeIs: 'g' }, 'committee'],
+        [{ isInTeam: 'g' }, 'team'],
+        [{ applicantTeamIs: 'g' }, 'team'],
         [{ compare: { field: 'f', op: '==', value: '' } }, 'compare'],
         [{ hasField: 'iban' }, 'text'],
         [{ budgetIs: 'b1' }, 'text'],
@@ -124,14 +124,14 @@ describe('GuardEditorComponent', () => {
       const { c, setAutomatic } = await setup({ automatic: true });
       const autoOps = c.opOptions().map((o: SelectOption) => o.value);
       expect(autoOps).toContain('and');
-      expect(autoOps).toContain('budgetHasDecisionGremium');
+      expect(autoOps).toContain('budgetHasDecisionTeam');
       expect(autoOps).not.toContain('roleIs');
-      expect(autoOps).not.toContain('isInCommittee');
+      expect(autoOps).not.toContain('isInTeam');
 
       setAutomatic(false);
       const manualOps = c.opOptions().map((o: SelectOption) => o.value);
       expect(manualOps).toContain('roleIs');
-      expect(manualOps).toContain('isInCommittee');
+      expect(manualOps).toContain('isInTeam');
     });
   });
 
@@ -184,8 +184,8 @@ describe('GuardEditorComponent', () => {
       expect(last()).toEqual({ roleIs: '' });
 
       setGuard(null);
-      c.onOpChange('budgetHasDecisionGremium');
-      expect(last()).toEqual({ budgetHasDecisionGremium: true });
+      c.onOpChange('budgetHasDecisionTeam');
+      expect(last()).toEqual({ budgetHasDecisionTeam: true });
 
       c.onOpChange('budgetFitsApplication');
       expect(last()).toEqual({ budgetFitsApplication: true });
@@ -302,13 +302,13 @@ describe('GuardEditorComponent', () => {
 
   describe('layout', () => {
     it('describes a combinator beside its operator and offers "+ Bedingung" except for NOT', async () => {
-      const { c, setGuard, container } = await setup({ guard: { and: [{ budgetHasDecisionGremium: true }] } });
+      const { c, setGuard, container } = await setup({ guard: { and: [{ budgetHasDecisionTeam: true }] } });
       expect(c.combinatorText()).toBe('alle Bedingungen erfüllt');
       expect(container.querySelector('.ge__box')).not.toBeNull();
       expect(container.querySelector('.ge__add, app-button')).not.toBeNull();
-      setGuard({ or: [{ budgetHasDecisionGremium: true }] });
+      setGuard({ or: [{ budgetHasDecisionTeam: true }] });
       expect(c.combinatorText()).toBe('mindestens eine Bedingung erfüllt');
-      setGuard({ not: [{ budgetHasDecisionGremium: true }] });
+      setGuard({ not: [{ budgetHasDecisionTeam: true }] });
       expect(c.combinatorText()).toBe('die Bedingung ist nicht erfüllt');
       expect(container.textContent).not.toContain('Bedingung entfernen');
       setGuard({ roleIs: 'stupa' });

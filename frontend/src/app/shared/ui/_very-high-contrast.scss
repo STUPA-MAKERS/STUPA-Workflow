@@ -153,7 +153,7 @@
     background: radial-gradient(circle, var(--vh-bg) 0 4px, var(--vh-hi) 4.5px) !important;
   }
 
-  // A permission of a Gremium role is a check box with a text: the chip follows the box
+  // A permission of a Team role is a check box with a text: the chip follows the box
   // (spec github.com/STUPA-MAKERS/ui-kit:000615, github.com/STUPA-MAKERS/ui-kit:000620).
   .rm__chip--on {
     @include vh.fill;

@@ -15,11 +15,19 @@ import { messageFiles } from '@core/api/mappers';
 import { skipLoading } from '@stupa-makers/ui-kit';
 import { detailContext } from '@core/cache/cache.interceptor';
 import { httpParams } from './http-params';
+import type {
+  TodoAssignedBoard,
+  TodoBoard,
+  TodoBoardKind,
+  TodoCardMove,
+  TodoCardTile,
+  TodoColumn,
+  TodoLabel,
+  TodoLabelColor,
+  TodoVoteResult,
+  TodoVoteStatus,
+} from '@stupa-makers/ui-kit/views/board';
 
-export type TodoBoardKind = 'team' | 'free' | 'personal';
-/** The role of a member entry of a board: read, write, or write and manage. */
-export type TodoEntryRole = 'read' | 'edit' | 'manage';
-export type TodoLabelColor = 'green' | 'blue' | 'violet' | 'amber' | 'red' | 'gray';
 export type TodoLinkKind =
   | 'application'
   | 'meeting'
@@ -27,7 +35,7 @@ export type TodoLinkKind =
   | 'protocol'
   | 'vote'
   | 'appointment'
-  | 'gremium'
+  | 'team'
   | 'invoice'
   | 'expense'
   | 'order'
@@ -39,40 +47,6 @@ export type TodoLinkKind =
   | 'paperless'
   | 'nextcloud'
   | 'url';
-export type TodoVoteStatus = 'draft' | 'open' | 'closed' | 'cancelled';
-export type TodoVoteResult = 'passed' | 'rejected' | 'tie' | 'elected' | 'runoff' | 'no_majority';
-
-export interface TodoBoardSummary {
-  readonly id: Uuid;
-  readonly name: string;
-  readonly kind: TodoBoardKind;
-  /** The own team of a team board, else null. */
-  readonly teamId?: Uuid | null;
-  /** The Gremium of the own team when it is inherent, else null. */
-  readonly gremiumId: Uuid | null;
-  readonly canWrite: boolean;
-  readonly canConfigure: boolean;
-  /** Not archived, not in the done column. */
-  readonly openCount: number;
-  /** A free board that its managers archived (spec 001068). */
-  readonly archived?: boolean;
-  /** The Gremien on whose agenda a card of the board can go (spec 001069). */
-  readonly agendaGremiumIds?: readonly Uuid[];
-}
-
-export interface TodoColumn {
-  readonly id: Uuid;
-  readonly name: string;
-  readonly position: number;
-  readonly isDone: boolean;
-  readonly cardCount: number;
-}
-
-export interface TodoLabel {
-  readonly id: Uuid;
-  readonly name: string;
-  readonly color: TodoLabelColor;
-}
 
 /** The facts of a link target; only the fields of its kind are set. */
 export interface TodoLinkDetail {
@@ -129,6 +103,39 @@ export interface TodoLink {
   readonly unavailable?: boolean;
 }
 
+/** The board shapes are the ones of the kit (spec 003702: `core/kit/kit-names.ts`). */
+export type {
+  TodoAssignedBoard,
+  TodoBoard,
+  TodoBoardKind,
+  TodoCardMove,
+  TodoCardTile,
+  TodoColumn,
+  TodoLabel,
+  TodoLabelColor,
+  TodoVoteResult,
+  TodoVoteStatus,
+};
+
+
+/** The role of a member entry of a board: read, write, or write and manage. */
+export type TodoEntryRole = 'read' | 'edit' | 'manage';
+export interface TodoBoardSummary {
+  readonly id: Uuid;
+  readonly name: string;
+  readonly kind: TodoBoardKind;
+  /** The own team of a team board, else null. */
+  readonly teamId: Uuid | null;
+  readonly canWrite: boolean;
+  readonly canConfigure: boolean;
+  /** Not archived, not in the done column. */
+  readonly openCount: number;
+  /** A free board that its managers archived (spec 001068). */
+  readonly archived?: boolean;
+  /** The Teams on whose agenda a card of the board can go (spec 001069). */
+  readonly agendaTeamIds?: readonly Uuid[];
+}
+
 /** One fact of a link target in the read sheet; `label` is the label of a form field. */
 export interface TodoViewFact {
   readonly key: string;
@@ -151,48 +158,6 @@ export interface TodoLinkView {
   readonly detail: TodoLinkDetail;
   readonly facts: readonly TodoViewFact[];
   readonly rows: readonly TodoViewRow[];
-}
-
-export interface TodoCardTile {
-  readonly id: Uuid;
-  readonly boardId: Uuid;
-  readonly columnId: Uuid;
-  readonly rank: string;
-  readonly title: string;
-  /** `YYYY-MM-DD`. */
-  readonly dueDate: string | null;
-  readonly completedAt: IsoDateTime | null;
-  readonly labelIds: readonly Uuid[];
-  readonly assignees: readonly PersonRef[];
-  readonly checklist: { readonly done: number; readonly total: number };
-  readonly commentCount: number;
-  readonly primaryLink: TodoLink | null;
-  readonly linkCount: number;
-  readonly version: number;
-  readonly createdAt: IsoDateTime;
-  readonly updatedAt: IsoDateTime;
-  /** The caller changes the fields and the column of the card (spec 003294). */
-  readonly canEdit: boolean;
-}
-
-export interface TodoBoard {
-  readonly id: Uuid;
-  readonly name: string;
-  readonly kind: TodoBoardKind;
-  /** The own team of a team board, else null. */
-  readonly teamId?: Uuid | null;
-  /** The Gremium of the own team when it is inherent, else null. */
-  readonly gremiumId: Uuid | null;
-  readonly archiveAfterDays: number | null;
-  readonly canWrite: boolean;
-  readonly canConfigure: boolean;
-  readonly columns: readonly TodoColumn[];
-  readonly labels: readonly TodoLabel[];
-  readonly cards: readonly TodoCardTile[];
-  readonly archivedCount: number;
-  readonly archived?: boolean;
-  /** The Gremien on whose agenda a card of the board can go (spec 001069). */
-  readonly agendaGremiumIds?: readonly Uuid[];
 }
 
 export interface TodoCheckItem {
@@ -278,14 +243,6 @@ export interface TodoCardPatch {
   readonly dueDate?: string | null;
 }
 
-/** A move: `beforeId` places the card directly above that card, `afterId` directly
- *  below it; neither puts it at the end of the column. */
-export interface TodoCardMove {
-  readonly columnId: Uuid;
-  readonly beforeId?: Uuid | null;
-  readonly afterId?: Uuid | null;
-}
-
 /**
  * A move to another board: into `columnId` (default: the first column), between
  * `afterId` (above) and `beforeId` (below) as in a move, else at the end.
@@ -309,26 +266,6 @@ export interface TodoMine {
   readonly items: readonly TodoMineItem[];
   /** Cards due within 7 days, overdue included. */
   readonly dueSoonCount: number;
-}
-
-/**
- * A board of `GET /todos/mine/boards` (the rows under "Meine To-Dos") or of
- * `GET /todos/all/boards` (the meta-board "Alle"): all its columns and labels, and its
- * live cards (done ones too): under "mine" only the ones assigned to the caller, under
- * "all" every one. `cardCount` of a column counts those cards.
- */
-export interface TodoAssignedBoard {
-  readonly id: Uuid;
-  readonly name: string;
-  readonly kind: TodoBoardKind;
-  /** The own team of a team board, else null. */
-  readonly teamId?: Uuid | null;
-  /** The Gremium of the own team when it is inherent, else null. */
-  readonly gremiumId: Uuid | null;
-  readonly canWrite: boolean;
-  readonly columns: readonly TodoColumn[];
-  readonly labels: readonly TodoLabel[];
-  readonly cards: readonly TodoCardTile[];
 }
 
 /** The answer of a poll of the rows: the boards and their ETag, or `boards: null` for 304. */
@@ -363,8 +300,8 @@ export interface TodoBoardEntry {
   readonly role: TodoEntryRole;
   /** The own team of a team board: it cannot change or go (spec 001077). */
   readonly fixed: boolean;
-  /** The Gremium of an inherent team, else null. */
-  readonly gremiumId?: Uuid | null;
+  /** The Team of an inherent team, else null. */
+  readonly teamId?: Uuid | null;
   readonly logoUrl?: string | null;
 }
 
@@ -375,11 +312,11 @@ export interface TodoBoardEntryIn {
   readonly role: TodoEntryRole;
 }
 
-/** A team of the shared picker: `gremiumId` and `logoUrl` of an inherent team. */
+/** A team of the shared picker: `teamId` and `logoUrl` of an inherent team. */
 export interface TodoEntryTeam {
   readonly id: Uuid;
   readonly name: string;
-  readonly gremiumId: Uuid | null;
+  readonly teamId: Uuid | null;
   readonly parentName: string | null;
   readonly logoUrl: string | null;
 }
@@ -472,8 +409,8 @@ export class TodosApiService {
   private readonly base = inject(API_BASE_URL);
 
   /** The boards of the caller: personal, the team boards by name, free, permission. */
-  boards(gremiumId?: Uuid | null): Observable<TodoBoardSummary[]> {
-    const params = httpParams({ gremiumId: gremiumId || undefined });
+  boards(teamId?: Uuid | null): Observable<TodoBoardSummary[]> {
+    const params = httpParams({ teamId: teamId || undefined });
     return this.http.get<TodoBoardSummary[]>(`${this.base}/todos/boards`, {
       params,
       context: skipLoading(),

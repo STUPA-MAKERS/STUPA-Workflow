@@ -248,8 +248,8 @@ export class ActivityComponent {
         return this.i18n.translate('activity.actor.system');
       case 'applicant':
         return this.i18n.translate('activity.actor.applicant');
-      case 'committee':
-        return this.i18n.translate('activity.actor.committee');
+      case 'team':
+        return this.i18n.translate('activity.actor.team');
       default:
         return e.actor.name || this.i18n.translate('common.unnamed');
     }

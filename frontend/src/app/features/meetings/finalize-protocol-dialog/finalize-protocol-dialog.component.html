@@ -13,7 +13,7 @@
   <ng-template dialogBody>
     <div class="fpd">
       <p class="fpd__text">{{ 'meetings.finalizeDialog.body' | t }}</p>
-      @if (publicGremium()) {
+      @if (publicTeam()) {
         <app-note icon="globe">{{ 'meetings.protocol.publicNotice' | t }}</app-note>
         <app-switch [checked]="withheld()" (checkedChange)="withheld.set($event)">{{
           'meetings.finalizeDialog.withheld' | t

@@ -141,7 +141,7 @@
 @if (newOpen()) {
   <app-todo-new-dialog
     [(open)]="newOpen"
-    [gremiumId]="gremiumId()"
+    [teamId]="teamId()"
     [initialLinks]="newLinks()"
     (created)="created()"
   />

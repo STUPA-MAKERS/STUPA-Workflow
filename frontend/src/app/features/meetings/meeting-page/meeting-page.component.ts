@@ -49,11 +49,14 @@ import {
 } from '@stupa-makers/ui-kit';
 import { meetingStatus, protocolStatus } from '@shared/status-kind.util';
 import {
+  type Meeting as KitProtocolMeeting,
   ProtocolBarViewComponent,
   type ProtocolPdfOpen,
   protocolActions,
   protocolMenuItems,
 } from '@stupa-makers/ui-kit/views/protocol';
+import type { Meeting as KitMeeting } from '@stupa-makers/ui-kit/views/meeting';
+import { asKit } from '@core/kit/kit-names';
 import { FileOpenService } from '@shared/viewer/file-open.service';
 import { MeetingSessionService } from '../meeting-session.service';
 import { ProtocolApprovalDialogComponent } from '../protocol-approval-dialog/protocol-approval-dialog.component';
@@ -103,7 +106,7 @@ type SessionAction =
 /**
  * The session page of the meeting lead and the minute-taker (`/meetings/:id`).
  *
- * The header carries the title, the status, "Gremium · date · seit HH:MM", the session
+ * The header carries the title, the status, "Team · date · seit HH:MM", the session
  * menu and, above the phone width, the main action: "Sitzung eröffnen" of a planned meeting
  * or "Sitzung schließen" of a live one, at the same place (spec 000096). On a phone both are
  * items of the session menu. The opening is disabled with its reason until a minute-taker is
@@ -400,9 +403,9 @@ export class MeetingPageComponent {
   );
 
   /** "TOP hinzufügen" in the header of the agenda sheet, and the rename by a click on the title. */
-  protected readonly canAddTop = computed(() => canChangeAgenda(this.meeting(), this.locked()));
+  protected readonly canAddTop = computed(() => canChangeAgenda(asKit<KitMeeting>(this.meeting()), this.locked()));
   /** The title of the open item changes until the protocol is locked (spec 000982). */
-  protected readonly canRenameTop = computed(() => canEditTop(this.meeting(), this.locked()));
+  protected readonly canRenameTop = computed(() => canEditTop(asKit<KitMeeting>(this.meeting()), this.locked()));
 
   /**
    * The row of the application of the open item, the first row of the linked list above
@@ -425,7 +428,7 @@ export class MeetingPageComponent {
             ? [m.startTime.slice(0, 5)]
             : [];
     return [
-      ...(m.gremiumName ? [m.gremiumName] : []),
+      ...(m.teamName ? [m.teamName] : []),
       ...(m.date ? [this.dateText(m.date)] : []),
       ...time,
     ].join(' · ');
@@ -500,7 +503,7 @@ export class MeetingPageComponent {
    * of a planned or live meeting goes in here too; on a phone the header keeps only the title, so the opening (first)
    * and the close move in as well (the protocol action too). Above the phone width both are header buttons.
    *
-   * The beamer route and its stream need session.manage in the gremium.
+   * The beamer route and its stream need session.manage in the team.
    */
   protected readonly menu = computed<readonly RowMenuSection[]>(() => {
     const m = this.meeting();
@@ -575,7 +578,7 @@ export class MeetingPageComponent {
     // after this menu is first read.
     const protocol: readonly RowMenuItem[] =
       m.status === 'closed' && p
-        ? protocolMenuItems(protocolActions(m, p, true), p, this.phone(), (key) =>
+        ? protocolMenuItems(protocolActions(asKit<KitProtocolMeeting>(m), p, true), p, this.phone(), (key) =>
             this.kitIntl.translate(key),
           )
         : [];

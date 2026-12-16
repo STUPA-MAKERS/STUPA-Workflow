@@ -42,10 +42,10 @@ const FORMLY_TYPE: Record<FieldType, string> = {
   multiselect: 'multicheckbox',
   /**
    * Dynamic pickers. The server supplies the options in the effective form, so nobody
-   * maintains them by hand. A Gremium is a normal select; a cost centre is the tree
+   * maintains them by hand. A Team is a normal select; a cost centre is the tree
    * picker of the budget forms (`budget_select`, with `props.nodes`).
    */
-  gremium_select: 'select',
+  team_select: 'select',
   budget_select: 'budget_select',
   email: 'input',
   iban: 'input',
@@ -238,7 +238,7 @@ function choiceProps(f: FormFieldDef, lang: Lang): Readonly<Record<string, unkno
   const choice =
     f.type === 'select' ||
     f.type === 'multiselect' ||
-    f.type === 'gremium_select' ||
+    f.type === 'team_select' ||
     f.type === 'budget_select';
   const options = f.options?.map((o) => {
     const code = fallbackLang(o.label, lang);

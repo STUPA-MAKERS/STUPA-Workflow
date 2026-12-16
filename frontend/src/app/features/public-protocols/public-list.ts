@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import type { Observable } from 'rxjs';
 import { I18nService } from '@core/i18n/i18n.service';
 import { type FilterSelectOption, liveSearch } from '@stupa-makers/ui-kit';
-import type { PublicGremium, PublicProtocolQuery, PublicSemester } from './public-protocols.models';
+import type { PublicTeam, PublicProtocolQuery, PublicSemester } from './public-protocols.models';
 import { PublicProtocolsService } from './public-protocols.service';
 import { semesterLabel } from './public-protocols.util';
 
@@ -19,7 +19,7 @@ interface Page<T> {
 }
 
 /** The filters of a public list, as the server takes them. */
-export type PublicListFilters = Required<Pick<PublicProtocolQuery, 'gremium' | 'semester' | 'q' | 'limit'>>;
+export type PublicListFilters = Required<Pick<PublicProtocolQuery, 'team' | 'semester' | 'q' | 'limit'>>;
 
 /** The rows of one semester. */
 export interface SemesterRows<T> {
@@ -34,12 +34,12 @@ export interface PublicList<T> {
   readonly appliedQuery: WritableSignal<string>;
   /** The search field: from the first character, Enter searches at once. */
   readonly search: ReturnType<typeof liveSearch<never>>;
-  /** The Gremium of the page (`?team=` of the route), once the Gremien are read. */
-  readonly gremium: Signal<PublicGremium | null>;
-  /** True when the id of the page names no public Gremium (spec 002403). */
+  /** The Team of the page (`?team=` of the route), once the Teams are read. */
+  readonly team: Signal<PublicTeam | null>;
+  /** True when the id of the page names no public Team (spec 002403). */
   readonly unknown: Signal<boolean>;
   readonly semesterFilter: WritableSignal<string>;
-  readonly gremien: WritableSignal<readonly PublicGremium[]>;
+  readonly teams: WritableSignal<readonly PublicTeam[]>;
   readonly semesters: WritableSignal<readonly PublicSemester[]>;
   readonly items: WritableSignal<readonly T[]>;
   readonly total: WritableSignal<number>;
@@ -58,15 +58,15 @@ export interface PublicList<T> {
   onSemester(key: string): void;
   resetFilters(): void;
   loadMore(): void;
-  /** Read the Gremien and the first page again, after a failed read. */
+  /** Read the Teams and the first page again, after a failed read. */
   retry(): void;
 }
 
 /**
- * The list logic that the Gremium pages of "Protokolle" and "Beschlüsse" share (spec 002400,
+ * The list logic that the Team pages of "Protokolle" and "Beschlüsse" share (spec 002400,
  * 002401): the search, the Semester chip, the pages and the groups by semester. Call it in an
- * injection context. It reads the Gremien first, finds the Gremium of the query `?team=<id>`
- * of the route and then reads its first page. An id that names no public Gremium reads no
+ * injection context. It reads the Teams first, finds the Team of the query `?team=<id>`
+ * of the route and then reads its first page. An id that names no public Team reads no
  * page and sets `unknown`.
  *
  * A newer read wins over an older answer (`newest`).
@@ -83,10 +83,10 @@ export function publicList<T extends { readonly semester: string }>(cfg: {
 
   const appliedQuery = signal('');
   const teamId = route.snapshot.queryParamMap.get('team') ?? '';
-  const gremium = signal<PublicGremium | null>(null);
+  const team = signal<PublicTeam | null>(null);
   const unknown = signal(false);
   const semesterFilter = signal('');
-  const gremien = signal<PublicGremium[]>([]);
+  const teams = signal<PublicTeam[]>([]);
   const semesters = signal<PublicSemester[]>([]);
   const items = signal<readonly T[]>([]);
   const total = signal(0);
@@ -98,7 +98,7 @@ export function publicList<T extends { readonly semester: string }>(cfg: {
   const newest = signal(0);
 
   const filters = (): PublicListFilters => ({
-    gremium: [gremium()?.id].filter((id): id is string => id !== undefined),
+    team: [team()?.id].filter((id): id is string => id !== undefined),
     semester: semesterFilter(),
     q: appliedQuery(),
     limit: PAGE_SIZE,
@@ -151,15 +151,15 @@ export function publicList<T extends { readonly semester: string }>(cfg: {
     },
   });
 
-  /** Read the Gremien, find the Gremium of `?team=` and read its first page. */
+  /** Read the Teams, find the Team of `?team=` and read its first page. */
   const start = (): void => {
     loading.set(true);
     error.set(false);
-    api.gremien().subscribe({
+    api.teams().subscribe({
       next: (rows) => {
-        gremien.set(rows);
+        teams.set(rows);
         const hit = rows.find((g) => g.id === teamId) ?? null;
-        gremium.set(hit);
+        team.set(hit);
         if (hit) {
           reload();
         } else {
@@ -168,7 +168,7 @@ export function publicList<T extends { readonly semester: string }>(cfg: {
         }
       },
       error: () => {
-        gremien.set([]);
+        teams.set([]);
         loading.set(false);
         error.set(true);
       },
@@ -179,10 +179,10 @@ export function publicList<T extends { readonly semester: string }>(cfg: {
   return {
     appliedQuery,
     search,
-    gremium,
+    team,
     unknown,
     semesterFilter,
-    gremien,
+    teams,
     semesters,
     items,
     total,
@@ -222,7 +222,7 @@ export function publicList<T extends { readonly semester: string }>(cfg: {
       semesterFilter.set('');
       reload();
     },
-    retry: () => (gremium() ? reload() : start()),
+    retry: () => (team() ? reload() : start()),
     loadMore: () => {
       if (loadingMore()) return;
       const seq = newest();

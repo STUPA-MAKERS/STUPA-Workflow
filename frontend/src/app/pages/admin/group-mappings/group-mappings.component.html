@@ -78,43 +78,43 @@
           }
           @case ('membership') {
             <app-select
-              [label]="'admin.groupMappings.gremium' | t"
-              [placeholder]="'admin.groupMappings.gremiumPlaceholder' | t"
-              [options]="gremiumOptions()"
-              [ngModel]="gremiumId()"
-              (ngModelChange)="gremiumId.set($event)"
-              name="gremium"
+              [label]="'admin.groupMappings.team' | t"
+              [placeholder]="'admin.groupMappings.teamPlaceholder' | t"
+              [options]="teamOptions()"
+              [ngModel]="teamId()"
+              (ngModelChange)="teamId.set($event)"
+              name="team"
             />
           }
           @case ('role') {
             <app-select
-              [label]="'admin.groupMappings.gremium' | t"
-              [placeholder]="'admin.groupMappings.gremiumPlaceholder' | t"
-              [options]="gremiumOptions()"
-              [ngModel]="gremiumId()"
-              (ngModelChange)="onDialogGremium($event)"
-              name="gremium"
+              [label]="'admin.groupMappings.team' | t"
+              [placeholder]="'admin.groupMappings.teamPlaceholder' | t"
+              [options]="teamOptions()"
+              [ngModel]="teamId()"
+              (ngModelChange)="onDialogTeam($event)"
+              name="team"
             />
             <app-select
-              [label]="'admin.groupMappings.gremiumRole' | t"
+              [label]="'admin.groupMappings.teamRole' | t"
               [placeholder]="
-                (gremiumId()
-                  ? 'admin.groupMappings.gremiumRolePlaceholder'
-                  : 'admin.groupMappings.gremiumFirst'
+                (teamId()
+                  ? 'admin.groupMappings.teamRolePlaceholder'
+                  : 'admin.groupMappings.teamFirst'
                 ) | t
               "
-              [options]="gremiumRoleOptions()"
-              [disabled]="!gremiumId() || !gremiumRoleOptions().length"
-              [ngModel]="gremiumRoleId()"
-              (ngModelChange)="gremiumRoleId.set($event)"
-              name="gremiumRole"
+              [options]="teamRoleOptions()"
+              [disabled]="!teamId() || !teamRoleOptions().length"
+              [ngModel]="teamRoleId()"
+              (ngModelChange)="teamRoleId.set($event)"
+              name="teamRole"
             />
-            @if (gremiumId() && dialogGremiumRoles()?.length === 0) {
+            @if (teamId() && dialogTeamRoles()?.length === 0) {
               <p class="gm__dialogNote">
-                {{ 'admin.groupMappings.gremiumRolesEmpty' | t }}
-                @if (canManageGremiumRoles()) {
-                  <a [routerLink]="['/admin/committees', gremiumId(), 'roles']">{{
-                    'admin.gremiumRoles.manage' | t
+                {{ 'admin.groupMappings.teamRolesEmpty' | t }}
+                @if (canManageTeamRoles()) {
+                  <a [routerLink]="['/admin/teams', teamId(), 'roles']">{{
+                    'admin.teamRoles.manage' | t
                   }}</a>
                 }
               </p>

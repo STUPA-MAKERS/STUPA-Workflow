@@ -74,8 +74,8 @@ interface EditForm {
   readonly name: string;
   readonly colour: string;
   readonly active: boolean;
-  readonly viewGremium: string;
-  readonly decisionGremium: string;
+  readonly viewTeam: string;
+  readonly decisionTeam: string;
   readonly day: number;
   readonly month: number;
   readonly plan: boolean;
@@ -99,7 +99,7 @@ const MAX_STEPS = 10;
  * setting of the platform: the Budget tab creates, edits and deletes them.
  *
  * A row opens the edit form of its budget. The form holds the key, the name, the colour,
- * the switch "Aktiv", the two Gremien, the start of the fiscal year, the switch
+ * the switch "Aktiv", the two Teams, the start of the fiscal year, the switch
  * "Haushaltsplan führen" and, while that switch is on, the steps a plan version passes. The
  * switch asks for nothing: it gives each open fiscal year a draft and changes no allocation.
  * The menu of a row opens the fiscal years of the budget and deletes the budget.
@@ -189,7 +189,7 @@ export class AdminBudgetsComponent {
   protected readonly actions = computed<readonly Action[]>(() => [
     { key: 'create', label: this.i18n.translate('fab.budget'), icon: 'plus', priority: 'fab' },
   ]);
-  readonly gremiumOptions = signal<SelectOption[]>([]);
+  readonly teamOptions = signal<SelectOption[]>([]);
   readonly busy = signal(false);
 
   /** The new budget: key, name and the start of its fiscal year (01.01. by default). */
@@ -340,9 +340,9 @@ export class AdminBudgetsComponent {
       () => this.closeEdit(),
     );
     this.reload();
-    this.adminApi.listGremienOptions().subscribe({
-      next: (list) => this.gremiumOptions.set(list.map((g) => ({ value: g.id, label: g.name }))),
-      error: () => this.gremiumOptions.set([]),
+    this.adminApi.listTeamsOptions().subscribe({
+      next: (list) => this.teamOptions.set(list.map((g) => ({ value: g.id, label: g.name }))),
+      error: () => this.teamOptions.set([]),
     });
   }
 
@@ -433,8 +433,8 @@ export class AdminBudgetsComponent {
       name: budget.name,
       colour: budget.color?.trim() ?? '',
       active: budget.active,
-      viewGremium: budget.viewGremiumId ?? '',
-      decisionGremium: budget.decisionGremiumId ?? '',
+      viewTeam: budget.viewTeamId ?? '',
+      decisionTeam: budget.decisionTeamId ?? '',
       day: budget.fiscalStartDay,
       month: budget.fiscalStartMonth,
       plan: !!budget.planEnabled,
@@ -456,7 +456,7 @@ export class AdminBudgetsComponent {
     this.planApi.steps(budget.id).subscribe({
       next: (out) => {
         if (this.editNode()?.id !== budget.id) return;
-        this.savedSteps = out.steps.map((s) => ({ name: s.name, gremiumId: s.gremiumId ?? '' }));
+        this.savedSteps = out.steps.map((s) => ({ name: s.name, teamId: s.teamId ?? '' }));
         this.patch({ steps: this.savedSteps });
         this.stepsState.set('ok');
       },
@@ -484,7 +484,7 @@ export class AdminBudgetsComponent {
   }
 
   addStep(): void {
-    this.steps((list) => [...list, { name: '', gremiumId: '' }]);
+    this.steps((list) => [...list, { name: '', teamId: '' }]);
   }
 
   patchStep(index: number, change: Partial<StepDraft>): void {
@@ -503,7 +503,7 @@ export class AdminBudgetsComponent {
    * Save the edit form. A form with a missing field saves nothing, shows what is missing and
    * brings the first such field into view. The order of the save is: the plan switch when it
    * changed, then the settings of the budget, then the steps when they changed. A request
-   * goes out only after the one before it succeeded. The deciding Gremium goes out only on a
+   * goes out only after the one before it succeeded. The deciding Team goes out only on a
    * change, because each sent field is audited. A new Stichtag saves only after the confirm
    * in the dialog that says which fiscal years it moves.
    */
@@ -544,9 +544,9 @@ export class AdminBudgetsComponent {
           name: form.name.trim(),
           color: form.colour,
           active: form.active,
-          viewGremiumId: form.viewGremium || null,
-          ...(form.decisionGremium !== (node.decisionGremiumId ?? '')
-            ? { decisionGremiumId: form.decisionGremium || null }
+          viewTeamId: form.viewTeam || null,
+          ...(form.decisionTeam !== (node.decisionTeamId ?? '')
+            ? { decisionTeamId: form.decisionTeam || null }
             : {}),
           ...(form.day !== node.fiscalStartDay ? { fiscalStartDay: form.day } : {}),
           ...(form.month !== node.fiscalStartMonth ? { fiscalStartMonth: form.month } : {}),

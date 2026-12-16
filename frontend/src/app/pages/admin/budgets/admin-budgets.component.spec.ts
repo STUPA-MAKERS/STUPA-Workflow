@@ -19,8 +19,8 @@ import { kindSpies } from '../../../../testing/toast';
 const problem = (status: number, code = '') => ({ status, error: { code } });
 const refuse = (status: number, code = ''): Observable<never> => throwError(() => problem(status, code));
 const STEPS = [
-  { name: 'Beschluss', gremiumId: 'g1' },
-  { name: 'Genehmigung', gremiumId: null },
+  { name: 'Beschluss', teamId: 'g1' },
+  { name: 'Genehmigung', teamId: null },
 ];
 const VSM: BudgetTreeNode = { ...TOP, children: TOP.children.filter((c) => c.id !== 'noside') };
 /** A budget without a plan, with two Titel. */
@@ -34,7 +34,7 @@ const KSM: BudgetTreeNode = node({
 interface Opts {
   tree?: Observable<readonly BudgetTreeNode[]>;
   perms?: readonly string[];
-  gremienFail?: boolean;
+  teamsFail?: boolean;
   years?: readonly FiscalYear[];
 }
 
@@ -70,7 +70,7 @@ async function setup(opts: Opts = {}) {
       { provide: AuthService, useValue: { can: (p: string) => perms.includes(p) } },
       {
         provide: AdminApiService,
-        useValue: { listGremienOptions: () => (opts.gremienFail ? refuse(500) : of([{ id: 'g1', name: 'StuPa' }])) },
+        useValue: { listTeamsOptions: () => (opts.teamsFail ? refuse(500) : of([{ id: 'g1', name: 'StuPa' }])) },
       },
     ],
   });
@@ -153,14 +153,14 @@ describe('AdminBudgetsComponent', () => {
     });
 
     it('shows the load error and reads the list again on the retry', async () => {
-      const view = await setup({ tree: refuse(500), gremienFail: true });
+      const view = await setup({ tree: refuse(500), teamsFail: true });
       expect(screen.queryByText('VS-Mittel')).toBeNull();
       view.api.tree.mockReturnValueOnce(of([VSM]));
       retryLoadError();
       view.fixture.detectChanges();
       expect(screen.getByText('VS-Mittel')).toBeInTheDocument();
       const dialog = await openEdit('VS-Mittel');
-      await userEvent.click(within(dialog).getByRole('combobox', { name: 'Sichtbar für Gremium' }));
+      await userEvent.click(within(dialog).getByRole('combobox', { name: 'Sichtbar für Team' }));
       expect(screen.queryByRole('option', { name: 'StuPa' })).toBeNull();
     });
 
@@ -221,7 +221,7 @@ describe('AdminBudgetsComponent', () => {
 
   describe('edit', () => {
     it('(spec 000827): a press on a row opens the form of the budget with its steps and without a side', async () => {
-      await setup({ tree: of([{ ...VSM, color: ' #112233 ', viewGremiumId: 'g1', decisionGremiumId: 'g1' }]) });
+      await setup({ tree: of([{ ...VSM, color: ' #112233 ', viewTeamId: 'g1', decisionTeamId: 'g1' }]) });
       const dialog = await openEdit('VS-Mittel');
       await waitFor(() => expect(field(dialog, 'editKey').value).toBe('vsm'));
       expect(field(dialog, 'editName').value).toBe('VS-Mittel');
@@ -230,16 +230,16 @@ describe('AdminBudgetsComponent', () => {
       expect(labelled(dialog, 'Monat').value).toBe('3');
       expect(within(dialog).getByRole('switch', { name: 'Aktiv' })).toBeChecked();
       expect(within(dialog).getByRole('switch', { name: 'Haushaltsplan führen' })).toBeChecked();
-      expect(within(dialog).getByRole('combobox', { name: 'Sichtbar für Gremium' })).toHaveTextContent('StuPa');
-      expect(within(dialog).getByRole('combobox', { name: 'Entscheidendes Gremium' })).toHaveTextContent('StuPa');
-      for (const heading of ['Haushalt', 'Beginn des Haushaltsjahrs', 'Gremien', 'Haushaltsplan', 'Schritte bis zum Inkrafttreten'])
+      expect(within(dialog).getByRole('combobox', { name: 'Sichtbar für Team' })).toHaveTextContent('StuPa');
+      expect(within(dialog).getByRole('combobox', { name: 'Entscheidendes Team' })).toHaveTextContent('StuPa');
+      for (const heading of ['Haushalt', 'Beginn des Haushaltsjahrs', 'Teams', 'Haushaltsplan', 'Schritte bis zum Inkrafttreten'])
         expect(within(dialog).getByRole('heading', { name: heading })).toBeInTheDocument();
       expect(within(dialog).queryByRole('heading', { name: 'Seite der Titel' })).toBeNull();
       expect(within(dialog).queryByRole('combobox', { name: /Beiträge/ })).toBeNull();
       expect(labelled(dialog, 'Name von Schritt 1').value).toBe('Beschluss');
       expect(labelled(dialog, 'Name von Schritt 2').value).toBe('Genehmigung');
-      expect(within(dialog).getByRole('combobox', { name: 'Gremium von Schritt 1' })).toHaveTextContent('StuPa');
-      expect(within(dialog).getByRole('combobox', { name: 'Gremium von Schritt 2' })).toHaveTextContent('Ohne Gremium');
+      expect(within(dialog).getByRole('combobox', { name: 'Team von Schritt 1' })).toHaveTextContent('StuPa');
+      expect(within(dialog).getByRole('combobox', { name: 'Team von Schritt 2' })).toHaveTextContent('Ohne Team');
     });
 
     it('(spec 000874): the form sets if new expense lines start deckungsfähig', async () => {
@@ -319,7 +319,7 @@ describe('AdminBudgetsComponent', () => {
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Haushalt bearbeiten' })).toBeNull());
       const third = await openEdit('Kultur');
       await userEvent.click(within(third).getByRole('switch', { name: 'Haushaltsplan führen' }));
-      late.next({ budgetId: 'vsm', steps: [{ name: 'Alt', gremiumId: null }] });
+      late.next({ budgetId: 'vsm', steps: [{ name: 'Alt', teamId: null }] });
       view.fixture.detectChanges();
       expect(within(third).getByText('Keine Schritte')).toBeInTheDocument();
     });
@@ -329,7 +329,7 @@ describe('AdminBudgetsComponent', () => {
       const dialog = await openEdit('VS-Mittel');
       await userEvent.click(button(dialog, 'Schritt hinzufügen'));
       await userEvent.type(labelled(dialog, 'Name von Schritt 3'), ' Anzeige ');
-      await pick(dialog, 'Gremium von Schritt 3', 'StuPa');
+      await pick(dialog, 'Team von Schritt 3', 'StuPa');
       const third = labelled(dialog, 'Name von Schritt 3').closest('li') as HTMLElement;
       await userEvent.click(button(third, 'Nach oben'));
       await waitFor(() => expect(labelled(dialog, 'Name von Schritt 2').value.trim()).toBe('Anzeige'));
@@ -339,15 +339,15 @@ describe('AdminBudgetsComponent', () => {
       await waitFor(() => expect(labelled(dialog, 'Name von Schritt 2').value.trim()).toBe('Anzeige'));
       await userEvent.click(button(dialog, 'Speichern'));
       expect(view.planApi.setSteps).toHaveBeenCalledWith('vsm', [
-        { name: 'Genehmigung', gremiumId: null },
-        { name: 'Anzeige', gremiumId: 'g1' },
+        { name: 'Genehmigung', teamId: null },
+        { name: 'Anzeige', teamId: 'g1' },
       ]);
       expect(view.planApi.setPlanSwitch).not.toHaveBeenCalled();
     });
 
     it('(spec 000827): a step without a name shows what is missing, and ten steps take no eleventh', async () => {
       const view = await setup();
-      view.planApi.steps.mockReturnValueOnce(of({ budgetId: 'vsm', steps: Array.from({ length: 9 }, (_, i) => ({ name: `S${i}`, gremiumId: null })) }));
+      view.planApi.steps.mockReturnValueOnce(of({ budgetId: 'vsm', steps: Array.from({ length: 9 }, (_, i) => ({ name: `S${i}`, teamId: null })) }));
       const dialog = await openEdit('VS-Mittel');
       await userEvent.click(button(dialog, 'Schritt hinzufügen'));
       expect(within(dialog).queryByRole('button', { name: 'Schritt hinzufügen' })).toBeNull();
@@ -385,7 +385,7 @@ describe('AdminBudgetsComponent', () => {
       const dialog = await openEdit('VS-Mittel');
       await retype(field(dialog, 'editName'), ' VS ');
       await userEvent.type(field(dialog, 'editName'), '{Enter}');
-      expect(view.api.updateNode).toHaveBeenCalledWith('vsm', { key: 'vsm', name: 'VS', color: '', active: true, viewGremiumId: null });
+      expect(view.api.updateNode).toHaveBeenCalledWith('vsm', { key: 'vsm', name: 'VS', color: '', active: true, viewTeamId: null });
       expect(view.planApi.setPlanSwitch).not.toHaveBeenCalled();
       expect(view.planApi.setSteps).not.toHaveBeenCalled();
       expect(view.success).toHaveBeenCalledWith('Gespeichert.');
@@ -393,13 +393,13 @@ describe('AdminBudgetsComponent', () => {
       await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Haushalt bearbeiten' })).toBeNull());
     });
 
-    it('saves the colour, the switch "Aktiv", the Gremien and the start of the fiscal year', async () => {
-      const view = await setup({ tree: of([{ ...QSM, decisionGremiumId: 'g1' }]) });
+    it('saves the colour, the switch "Aktiv", the Teams and the start of the fiscal year', async () => {
+      const view = await setup({ tree: of([{ ...QSM, decisionTeamId: 'g1' }]) });
       const dialog = await openEdit('QS-Mittel');
       await retype(labelled(dialog, 'Farbe als Hex-Wert'), '#112233');
       await userEvent.click(within(dialog).getByRole('switch', { name: 'Aktiv' }));
-      await pick(dialog, 'Sichtbar für Gremium', 'StuPa');
-      await pick(dialog, 'Entscheidendes Gremium', 'Ohne Gremium');
+      await pick(dialog, 'Sichtbar für Team', 'StuPa');
+      await pick(dialog, 'Entscheidendes Team', 'Ohne Team');
       await retype(labelled(dialog, 'Tag'), '15');
       await retype(labelled(dialog, 'Monat'), '13');
       expect(within(dialog).getByText('Ein Monat von 1 bis 12.')).toBeInTheDocument();
@@ -422,8 +422,8 @@ describe('AdminBudgetsComponent', () => {
         name: 'QS-Mittel',
         color: '#112233',
         active: false,
-        viewGremiumId: 'g1',
-        decisionGremiumId: null,
+        viewTeamId: 'g1',
+        decisionTeamId: null,
         fiscalStartDay: 15,
         fiscalStartMonth: 12,
       });
@@ -439,7 +439,7 @@ describe('AdminBudgetsComponent', () => {
       await userEvent.click(button(dialog, 'Speichern'));
       expect(screen.queryByRole('dialog', { name: 'Zuteilungen ändern?' })).toBeNull();
       expect(view.planApi.setPlanSwitch).toHaveBeenCalledWith('ksm', true);
-      expect(view.planApi.setSteps).toHaveBeenCalledWith('ksm', [{ name: 'Beschluss', gremiumId: null }]);
+      expect(view.planApi.setSteps).toHaveBeenCalledWith('ksm', [{ name: 'Beschluss', teamId: null }]);
       const order = [view.planApi.setPlanSwitch, view.api.updateNode, view.planApi.setSteps].map((m) => m.mock.invocationCallOrder[0]);
       expect(order).toEqual([...order].sort((a, b) => a - b));
       expect(view.success).toHaveBeenCalledWith('Gespeichert.');

@@ -30,12 +30,12 @@ import { isRefreshItem, refreshMenuSection, reloadLikePull } from '@shared/ui/pu
 /**
  * The list view of the meeting overview (`/meetings`): one column on every screen, with no
  * detail pane, because the meeting page itself is the detail. A row opens the meeting
- * page; an old `?sel=<id>` link opens it as well. The Gremium chip and `?committee=<id>` are
- * one state: a link from a Gremium opens the list filtered, and a pick writes the URL.
+ * page; an old `?sel=<id>` link opens it as well. The Team chip and `?team=<id>` are
+ * one state: a link from a Team opens the list filtered, and a pick writes the URL.
  *
- * The title, the search and the Gremium chip (they never scroll away), then the groups "Jetzt",
+ * The title, the search and the Team chip (they never scroll away), then the groups "Jetzt",
  * "Anstehend · <Monat>" and "Vergangen · <Monat>". A row shows the date, the title, the
- * status, the Gremium, the time and the number of agenda items. "Frühere Sitzungen laden"
+ * status, the Team, the time and the number of agenda items. "Frühere Sitzungen laden"
  * ends the list; "Neue Sitzung" is the FAB of the list (on a phone the button of the
  * header). A row has the ⋮ of Einstellungen and Löschen (spec 003417); the beamer and the
  * rest stay in the ⋮ menu of the meeting page.
@@ -79,7 +79,7 @@ export class MeetingsListComponent {
   protected readonly timeline = inject(MeetingsTimelineService);
   private readonly dialogs = inject(MeetingDialogsService);
 
-  /** "Neue Sitzung" shows (an admin, or `session.manage` in a Gremium). */
+  /** "Neue Sitzung" shows (an admin, or `session.manage` in a Team). */
   readonly canCreate = input(false);
 
   readonly create = output<void>();
@@ -93,9 +93,9 @@ export class MeetingsListComponent {
     { initialValue: null },
   );
 
-  /** `?committee=<id>` of the URL, to write the Gremium chip back only on a change. */
-  private readonly committeeParam = toSignal(
-    this.route.queryParamMap.pipe(map((q) => q.get('committee'))),
+  /** `?team=<id>` of the URL, to write the Team chip back only on a change. */
+  private readonly teamParam = toSignal(
+    this.route.queryParamMap.pipe(map((q) => q.get('team'))),
     { initialValue: null },
   );
 
@@ -127,12 +127,12 @@ export class MeetingsListComponent {
       if (id) void this.router.navigate(['/meetings', id], { replaceUrl: true });
     });
     effect(() => {
-      const committee = this.timeline.gremiumFilter() || null;
+      const team = this.timeline.teamFilter() || null;
       untracked(() => {
-        if (this.selParam() || this.committeeParam() === committee) return;
+        if (this.selParam() || this.teamParam() === team) return;
         void this.router.navigate([], {
           relativeTo: this.route,
-          queryParams: { committee },
+          queryParams: { team },
           queryParamsHandling: 'merge',
           replaceUrl: true,
         });

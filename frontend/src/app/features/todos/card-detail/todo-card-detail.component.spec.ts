@@ -78,10 +78,10 @@ interface Opts {
   cache?: TodoCacheService;
   /** The card read: a subject keeps it in flight. */
   read?: Subject<TodoCardDetail>;
-  /** The meetings of the Gremium of the board (`GET /meetings`). */
+  /** The meetings of the Team of the board (`GET /meetings`). */
   meetings?: readonly Partial<Meeting>[];
-  /** The meetings per Gremium; wins over `meetings`. */
-  meetingsOf?: (gremiumId: string) => Observable<readonly Partial<Meeting>[]>;
+  /** The meetings per Team; wins over `meetings`. */
+  meetingsOf?: (teamId: string) => Observable<readonly Partial<Meeting>[]>;
   /** The board list of the person (`GET /todos/boards`). */
   boards?: Observable<unknown>;
 }
@@ -867,7 +867,7 @@ describe('TodoCardDetailComponent', () => {
   });
 
   /**
-   * Neither the current board nor, for a card of a gremium board, the personal board is a target.
+   * Neither the current board nor, for a card of a team board, the personal board is a target.
    * The page learns of the transfer first, with the board the card left.
    */
   it('moves the card to another board from the menu', async () => {
@@ -1555,7 +1555,7 @@ describe('TodoCardDetailComponent board work (spec 000553, 000554, 000555)', () 
   });
   const ids = (cmp: TodoCardDetailComponent) => cmp.menuSections().flatMap((x) => x.items.map((i) => i.id));
 
-  it('offers the planned meetings of the Gremium whose agenda the person edits, the next first', async () => {
+  it('offers the planned meetings of the Team whose agenda the person edits, the next first', async () => {
     jest.useFakeTimers({ now: new Date('2026-10-16T10:00:00') });
     const { cmp, files } = await setup({
       meetings: [
@@ -1591,12 +1591,12 @@ describe('TodoCardDetailComponent board work (spec 000553, 000554, 000555)', () 
     expect(ids(cmp)).not.toContain('agenda');
   });
 
-  it('hides "Auf Tagesordnung setzen" when the Gremium has no planned meeting', async () => {
+  it('hides "Auf Tagesordnung setzen" when the Team has no planned meeting', async () => {
     const { cmp } = await setup({ meetings: [] });
     expect(ids(cmp)).not.toContain('agenda');
   });
 
-  it('hides "Auf Tagesordnung setzen" off a Gremium board', async () => {
+  it('hides "Auf Tagesordnung setzen" off a Team board', async () => {
     const { cmp, files } = await setup({ meetings, card: detail({ boardKind: 'personal' }) });
     expect(files.listMeetings).not.toHaveBeenCalled();
     expect(ids(cmp)).not.toContain('agenda');
@@ -1633,10 +1633,10 @@ describe('TodoCardDetailComponent board work (spec 000553, 000554, 000555)', () 
     expect(cmp.agendaMeetings().map((m) => m.id)).toEqual(['m-1', 'm-n']);
   });
 
-  /** (spec 001069): a free board offers the meetings of every Gremium with access, by Gremium. */
-  it('offers the meetings of every Gremium of a free board and skips a Gremium that fails', async () => {
+  /** (spec 001069): a free board offers the meetings of every Team with access, by Team. */
+  it('offers the meetings of every Team of a free board and skips a Team that fails', async () => {
     jest.useFakeTimers({ now: new Date('2026-10-16T10:00:00') });
-    const free = { ...BOARDS[1], id: 'b-1', kind: 'free', gremiumId: null, agendaGremiumIds: ['g-2', 'g-1', 'g-9'] };
+    const free = { ...BOARDS[1], id: 'b-1', kind: 'free', teamId: null, agendaTeamIds: ['g-2', 'g-1', 'g-9'] };
     const { cmp, files } = await setup({
       card: detail({ boardKind: 'free' }),
       boards: of([free]),
@@ -1644,15 +1644,15 @@ describe('TodoCardDetailComponent board work (spec 000553, 000554, 000555)', () 
         gid === 'g-9'
           ? throwError(() => new Error('x'))
           : of([
-              planned({ id: `${gid}-b`, gremiumId: gid, gremiumName: gid === 'g-1' ? 'AStA' : 'Fachschaft', date: '2026-11-20' }),
-              planned({ id: `${gid}-a`, gremiumId: gid, gremiumName: undefined, date: null }),
+              planned({ id: `${gid}-b`, teamId: gid, teamName: gid === 'g-1' ? 'AStA' : 'Fachschaft', date: '2026-11-20' }),
+              planned({ id: `${gid}-a`, teamId: gid, teamName: undefined, date: null }),
             ]),
     });
     expect(files.listMeetings).toHaveBeenCalledTimes(3);
     expect(cmp.agendaMeetings().map((m) => m.id)).toEqual(['g-2-a', 'g-1-a', 'g-1-b', 'g-2-b']);
   });
 
-  it('offers no meeting when the boards do not read or the board has no Gremium', async () => {
+  it('offers no meeting when the boards do not read or the board has no Team', async () => {
     const failed = await setup({ meetings, boards: throwError(() => new Error('x')) });
     expect(failed.cmp.agendaMeetings()).toEqual([]);
   });

@@ -21,28 +21,28 @@ describe('PublicProtocolsService', () => {
     expect(protocolParams({}).toString()).toBe('');
     expect(
       protocolParams({
-        gremium: ['g-1', 'g-2'],
+        team: ['g-1', 'g-2'],
         semester: 'ws-2026',
         q: '  Haushalt  ',
         limit: 20,
         offset: 40,
       }).toString(),
-    ).toBe('gremium=g-1&gremium=g-2&semester=ws-2026&q=Haushalt&limit=20&offset=40');
+    ).toBe('team=g-1&team=g-2&semester=ws-2026&q=Haushalt&limit=20&offset=40');
     expect(protocolParams({ q: 'x'.repeat(150) }).get('q')).toHaveLength(100);
     expect(protocolParams({ q: '   ', offset: 0 }).toString()).toBe('');
   });
 
   it('reads the public routes', () => {
-    api.gremien().subscribe();
-    http.expectOne('/api/public/committees').flush([]);
+    api.teams().subscribe();
+    http.expectOne('/api/public/teams').flush([]);
     api.list({ limit: 3 }).subscribe();
     http.expectOne('/api/public/protocols?limit=3').flush({ items: [], total: 0, limit: 3, offset: 0 });
     api.list().subscribe();
     http.expectOne('/api/public/protocols').flush({ items: [], total: 0, limit: 20, offset: 0 });
-    api.decisions({ gremium: ['g-1'], q: 'a' }).subscribe();
-    http.expectOne('/api/public/decisions?gremium=g-1&q=a').flush({ items: [], total: 0, limit: 20, offset: 0 });
-    api.semesters({ gremium: ['g-1'], q: 'a', semester: 'ss-2026' }).subscribe();
-    http.expectOne('/api/public/protocols/semesters?gremium=g-1&q=a').flush([]);
+    api.decisions({ team: ['g-1'], q: 'a' }).subscribe();
+    http.expectOne('/api/public/decisions?team=g-1&q=a').flush({ items: [], total: 0, limit: 20, offset: 0 });
+    api.semesters({ team: ['g-1'], q: 'a', semester: 'ss-2026' }).subscribe();
+    http.expectOne('/api/public/protocols/semesters?team=g-1&q=a').flush([]);
     api.semesters().subscribe();
     http.expectOne('/api/public/protocols/semesters').flush([]);
     api.detail('p 1').subscribe();

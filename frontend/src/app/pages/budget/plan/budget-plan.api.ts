@@ -27,14 +27,14 @@ export interface PlanStateByHand {
 /** One step of a budget or of a version. A version keeps the time it passed the step. */
 export interface PlanStep {
   readonly name: string;
-  readonly gremiumId: Uuid | null;
-  readonly gremiumName?: string | null;
+  readonly teamId: Uuid | null;
+  readonly teamName?: string | null;
   readonly passedAt?: string | null;
-  /** The time a person asked for the decision of the Gremium. The step then waits for a meeting. */
+  /** The time a person asked for the decision of the Team. The step then waits for a meeting. */
   readonly requestedAt?: string | null;
   /** A person recorded the step by hand, without a decision. */
   readonly byHand?: boolean;
-  /** The vote of the Gremium on this step. A deleted vote leaves the id without a status. */
+  /** The vote of the Team on this step. A deleted vote leaves the id without a status. */
   readonly voteId?: Uuid | null;
   readonly voteStatus?: 'draft' | 'open' | 'closed' | 'cancelled' | null;
   readonly voteResult?: string | null;
@@ -235,7 +235,7 @@ export class BudgetPlanApi {
     return this.http.post<BudgetPlan>(`${this.versionUrl(versionId)}/steps/next`, { step });
   }
 
-  /** Ask the Gremium of the next step for its decision. The step then waits for a meeting. */
+  /** Ask the Team of the next step for its decision. The step then waits for a meeting. */
   requestStep(versionId: Uuid): Observable<BudgetPlan> {
     return this.http.post<BudgetPlan>(`${this.versionUrl(versionId)}/steps/next/request`, {});
   }
@@ -249,7 +249,7 @@ export class BudgetPlanApi {
     return this.http.get<PlanSteps>(`${this.base}/budgets/${topId}/plan-steps`, { context: skipLoading() });
   }
 
-  setSteps(topId: Uuid, steps: readonly Pick<PlanStep, 'name' | 'gremiumId'>[]): Observable<PlanSteps> {
+  setSteps(topId: Uuid, steps: readonly Pick<PlanStep, 'name' | 'teamId'>[]): Observable<PlanSteps> {
     return this.http.put<PlanSteps>(`${this.base}/budgets/${topId}/plan-steps`, { steps });
   }
 

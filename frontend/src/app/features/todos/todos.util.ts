@@ -38,7 +38,7 @@ export const LINK_ICON: Record<TodoLinkKind, IconName> = {
   protocol: 'book',
   vote: 'vote',
   appointment: 'cal',
-  gremium: 'landmark',
+  team: 'landmark',
   invoice: 'receipt',
   expense: 'swap',
   order: 'package',
@@ -59,7 +59,7 @@ export const LINK_KIND_LABEL: Record<TodoLinkKind, TranslationKey> = {
   protocol: 'todos.linkKind.protocol',
   vote: 'todos.linkKind.vote',
   appointment: 'todos.linkKind.appointment',
-  gremium: 'todos.linkKind.gremium',
+  team: 'todos.linkKind.team',
   invoice: 'todos.linkKind.invoice',
   expense: 'todos.linkKind.expense',
   order: 'todos.linkKind.order',
@@ -208,7 +208,7 @@ function linkFacts(
       return [d.costCentre, d.date ? weekdayDate(d.date, locale) : null];
     case 'todo':
       return [d.boardName, d.columnName];
-    case 'gremium':
+    case 'team':
       return [];
     case 'document':
       return [numberPart(d.number, title), d.documentType];
@@ -370,17 +370,17 @@ export function moveErrorText(err: unknown, fallback: TranslationKey): Translati
 
 /**
  * The board `/todos` opens without a board in the URL: the personal board "Meine To-Dos", else
- * the board of the caller's first own gremium by name. An admin also lists the boards of gremien
- * they do not belong to, so a gremium board outside `ownGremiumIds` comes only after the boards
- * of the own gremien.
+ * the board of the caller's first own team by name. An admin also lists the boards of teams
+ * they do not belong to, so a team board outside `ownTeamIds` comes only after the boards
+ * of the own teams.
  */
 export function defaultBoard(
   boards: readonly TodoBoardSummary[],
-  ownGremiumIds: readonly Uuid[] = [],
+  ownTeamIds: readonly Uuid[] = [],
 ): TodoBoardSummary | null {
   return (
     boards.find((b) => b.kind === 'personal') ??
-    boards.find((b) => b.kind === 'team' && b.gremiumId !== null && ownGremiumIds.includes(b.gremiumId)) ??
+    boards.find((b) => b.kind === 'team' && b.teamId !== null && ownTeamIds.includes(b.teamId)) ??
     boards.find((b) => b.kind === 'team') ??
     boards[0] ??
     null

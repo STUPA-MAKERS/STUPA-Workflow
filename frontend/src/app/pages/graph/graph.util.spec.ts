@@ -206,7 +206,7 @@ describe('graph util', () => {
     expect(KIND_FEATURE.invoice).toBe('invoices');
     expect(KIND_FEATURE.agenda_item).toBe('meetings');
     expect(KIND_FEATURE.application).toBeUndefined();
-    expect(KIND_FEATURE.gremium).toBeUndefined();
+    expect(KIND_FEATURE.team).toBeUndefined();
     expect(KIND_FEATURE.todo).toBeUndefined();
   });
 });

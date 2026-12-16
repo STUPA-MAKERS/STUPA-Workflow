@@ -11,19 +11,19 @@ import { AuthService } from './auth.service';
  *    synchronously.
  * 2. If there is no session, the guard starts the OIDC login with a full redirect
  *    and cancels the navigation. The login returns to the URL of that navigation.
- * 3. If `route.data.permission` (global) or `route.data.gremiumPermission` (a
- *    gremium permission in any gremium, or the admin role) is set and the
+ * 3. If `route.data.permission` (global) or `route.data.teamPermission` (a
+ *    team permission in any team, or the admin role) is set and the
  *    principal holds none of them, the guard sends the user to the 403 page
  *    (`/forbidden`).
  *
  * RBAC here is only UX. The server stays authoritative. The guard decides after it
  * loads the real principal. It never rejects before it checks the permissions.
  *
- * A login that just came back without a session goes home, so the guard does not loop. A gremium
- * member may see the meetings of that gremium without session.manage or protocol.write; the server
- * also scopes and authorizes. A member of a gremium with an assigned cost center sees the budget
+ * A login that just came back without a session goes home, so the guard does not loop. A team
+ * member may see the meetings of that team without session.manage or protocol.write; the server
+ * also scopes and authorizes. A member of a team with an assigned cost center sees the budget
  * tab without global budget.* permissions; the server returns only the assigned subtrees. A
- * delegation recipient can be an external user with no permission and no gremium, so some routes
+ * delegation recipient can be an external user with no permission and no team, so some routes
  * let any authenticated user through; the server returns the content or a 403.
  */
 export const authGuard: CanActivateFn = (route, state) => {
@@ -44,16 +44,16 @@ export const authGuard: CanActivateFn = (route, state) => {
       }
       const permission = route.data['permission'] as string | string[] | undefined;
       const required = permission === undefined ? [] : ([] as string[]).concat(permission);
-      const gremiumPermission = route.data['gremiumPermission'] as string | string[] | undefined;
-      const gremiumRequired =
-        gremiumPermission === undefined ? [] : ([] as string[]).concat(gremiumPermission);
-      const gated = required.length > 0 || gremiumRequired.length > 0;
+      const teamPermission = route.data['teamPermission'] as string | string[] | undefined;
+      const teamRequired =
+        teamPermission === undefined ? [] : ([] as string[]).concat(teamPermission);
+      const gated = required.length > 0 || teamRequired.length > 0;
       const allowed =
         (required.length > 0 && auth.canAny(...required)) ||
-        gremiumRequired.some((p) => auth.canInAnyGremium(p));
+        teamRequired.some((p) => auth.canInAnyTeam(p));
       if (gated && !allowed) {
-        const allowCommittee = route.data['allowCommitteeMember'] === true;
-        if (allowCommittee && auth.gremien().length > 0) {
+        const allowTeam = route.data['allowTeamMember'] === true;
+        if (allowTeam && auth.teams().length > 0) {
           return true;
         }
         if (route.data['allowTeamMember'] === true && auth.inAnyTeam()) {

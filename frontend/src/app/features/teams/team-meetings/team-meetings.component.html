@@ -1,0 +1,105 @@
+@if (error()) {
+  <app-load-error [message]="'teams.meetings.error' | t" (retry)="load()" />
+}
+<div class="gmt__tools" role="group" [attr.aria-label]="'teams.filters' | t">
+  <app-filter-select
+    [label]="'teams.meetings.range' | t"
+    [options]="rangeOptions()"
+    [value]="range()"
+    (valueChange)="setRange($event)"
+    [text]="rangeText()"
+    filled
+  />
+  <app-filter-select
+    [label]="'teams.meetings.protocol' | t"
+    [options]="protocolOptions()"
+    [value]="protocol()"
+    (valueChange)="setProtocol($event)"
+    [text]="protocolText()"
+    filled
+  />
+  @if (!phone()) {
+    <span class="gmt__grow"></span>
+    <app-button-group>
+      <a appButton="text" size="sm" routerLink="/meetings" [queryParams]="{ team: teamId() }">{{
+        'teams.detail.allMeetings' | t
+      }}</a>
+    </app-button-group>
+  }
+</div>
+
+@if (loading()) {
+  <app-skeleton variant="rows" [count]="4" [label]="'teams.meetings.loading' | t" />
+} @else if (!groups().length) {
+  @if (error()) {
+    <app-empty-state fill icon="alert" [heading]="'teams.meetings.error' | t" />
+  } @else if (filterActive()) {
+    <app-empty-state fill icon="searchOff" shape="date" rows="3" [heading]="'teams.meetings.noMatch' | t" />
+  } @else {
+    <app-empty-state fill icon="users" shape="date" rows="3" [heading]="'teams.meetings.empty' | t" />
+  }
+} @else {
+  @for (g of groups(); track g.key) {
+    <app-section class="gmt__group" [heading]="g.label">
+      <div class="rowgroup" role="list">
+        @for (row of g.rows; track row.meeting.id) {
+          <app-list-item
+            role="listitem"
+            class="gmt__row"
+            [title]="row.meeting.title"
+            [link]="['/meetings', row.meeting.id]"
+            [wrap]="phone()"
+          >
+            <app-date-block
+              lead
+              [date]="row.meeting.date"
+              [live]="row.meeting.status === 'live'"
+              [muted]="!g.upcoming"
+            />
+            <span sub class="gmt__sub">
+              @if (row.sub) {
+                <span class="gmt__part">{{ row.sub }}</span>
+              }
+              <span class="gmt__part">
+                <app-status-text [kind]="row.status.kind">{{ row.status.key | t }}</app-status-text>
+              </span>
+            </span>
+            <span trail class="gmt__trail">
+              @if (row.attendance) {
+                <span class="gmt__att" [attr.aria-label]="row.attendanceLabel" role="img">
+                  <span class="mono gmt__attNum">{{ row.attendance }}</span>
+                  @if (!phone()) {
+                    <span class="gmt__attLabel">{{ 'teams.meetings.present' | t }}</span>
+                  }
+                </span>
+              }
+              <app-row-chevron />
+            </span>
+            @let items = rowItems(row.meeting);
+            @if (items.length) {
+              <app-row-menu
+                menu
+                [sections]="[{ items }]"
+                [label]="('meetings.page.menu' | t) + ': ' + row.meeting.title"
+                (selected)="onRowMenu(row.meeting, $event)"
+              />
+            }
+          </app-list-item>
+        }
+      </div>
+    </app-section>
+  }
+}
+
+<app-meeting-settings-dialog
+  [meeting]="settingsMeeting()"
+  [protocolFinal]="!!settingsMeeting()?.protocolFinal"
+  (closed)="settingsMeeting.set(null)"
+  (saved)="settingsSaved()"
+/>
+
+<app-delete-meeting-dialog
+  [meeting]="deleteMeeting()"
+  (closed)="deleteMeeting.set(null)"
+  (deleted)="meetingDeleted($event)"
+/>

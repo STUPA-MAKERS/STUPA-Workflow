@@ -29,6 +29,12 @@ import {
   recipientNeedsRef,
   recipientsOf,
 } from './flow-guard.util';
+import type {
+  ActionDef as KitActionDef,
+  GuardLeafOperator as KitGuardLeafOperator,
+  TransitionDef as KitTransitionDef,
+} from '@stupa-makers/ui-kit/views/flow-editor';
+import { appValue, asKit, kitValue } from '@core/kit/kit-names';
 
 
 /** Unique state key (`state`, `state2`, …). */
@@ -153,16 +159,16 @@ function patchConfig(g: FlowGraph, key: string, patch: Partial<StateConfig>): Fl
   };
 }
 
-export function setStateGremium(g: FlowGraph, key: string, gremiumId: string): FlowGraph {
-  return patchConfig(g, key, { gremiumId: gremiumId || undefined });
+export function setStateTeam(g: FlowGraph, key: string, teamId: string): FlowGraph {
+  return patchConfig(g, key, { teamId: teamId || undefined });
 }
 
 /**
- * Switch the gremium source of a vote state. `budget` takes the deciding gremium of the
- * cost center on entry and drops a fixed `gremiumId`; `fixed` drops the source. The
+ * Switch the team source of a vote state. `budget` takes the deciding team of the
+ * cost center on entry and drops a fixed `teamId`; `fixed` drops the source. The
  * backend accepts exactly one of the two keys.
  */
-export function setStateGremiumSource(
+export function setStateTeamSource(
   g: FlowGraph,
   key: string,
   source: 'fixed' | 'budget',
@@ -171,15 +177,15 @@ export function setStateGremiumSource(
     ...g,
     states: g.states.map((s) => {
       if (s.key !== key) return s;
-      const gremiumId = s.config?.gremiumId;
+      const teamId = s.config?.teamId;
       const rest: StateConfig = withoutKey(
-        withoutKey(s.config ?? {}, 'gremiumId'),
-        'gremiumSource',
+        withoutKey(s.config ?? {}, 'teamId'),
+        'teamSource',
       );
       const config: StateConfig =
         source === 'budget'
-          ? { ...rest, gremiumSource: 'budget' }
-          : { ...rest, ...(gremiumId ? { gremiumId } : {}) };
+          ? { ...rest, teamSource: 'budget' }
+          : { ...rest, ...(teamId ? { teamId } : {}) };
       return { ...s, config };
     }),
   };
@@ -264,20 +270,20 @@ export function setOrderOffer(g: FlowGraph, index: number, status: string): Flow
 /** Choose an operator to seed the guard with a default. An empty operator drops the guard. */
 export function setGuardOp(g: FlowGraph, index: number, op: string): FlowGraph {
   return patchTransition(g, index, (t) =>
-    op ? { ...t, guard: defaultGuard(op as GuardLeafOperator) } : withoutKey(t, 'guard'),
+    op ? { ...t, guard: appGuard(defaultGuard(asKit<KitGuardLeafOperator>(kitValue(op)))) } : withoutKey(t, 'guard'),
   );
 }
 
 export function setGuardValue(g: FlowGraph, index: number, value: string): FlowGraph {
   return patchTransition(g, index, (t) => {
-    const op = guardOpOf(t);
+    const op = guardOpOf(asKit<KitTransitionDef>(t));
     return op ? { ...t, guard: { [op]: value } } : t;
   });
 }
 
 export function setGuardBool(g: FlowGraph, index: number, on: boolean): FlowGraph {
   return patchTransition(g, index, (t) => {
-    const op = guardOpOf(t);
+    const op = guardOpOf(asKit<KitTransitionDef>(t));
     return op ? { ...t, guard: { [op]: on } } : t;
   });
 }
@@ -288,7 +294,7 @@ export function setCompare(
   patch: { readonly field?: string; readonly op?: string; readonly value?: string },
 ): FlowGraph {
   return patchTransition(g, index, (t) => {
-    const cur = compareSpecOf(t);
+    const cur = compareSpecOf(asKit<KitTransitionDef>(t));
     const op = patch.op ?? cur.op;
     const raw: unknown = patch.value ?? cur.value;
     const value =
@@ -314,7 +320,7 @@ export function reorderGuardGroup(
   dir: -1 | 1,
 ): FlowGraph {
   const all = g.transitions ?? [];
-  const groups = groupsOf(all, fromKey);
+  const groups = groupsOf(asKit<readonly KitTransitionDef[]>(all), fromKey);
   const gi = groups.findIndex((x) => x.sig === sig);
   const ni = gi + dir;
   if (gi < 0 || ni < 0 || ni >= groups.length) return g;
@@ -344,7 +350,7 @@ export function removeAction(g: FlowGraph, index: number, ai: number): FlowGraph
 }
 
 /**
- * An empty value drops the key, so an optional parameter (`gremiumId` of addToNextSession,
+ * An empty value drops the key, so an optional parameter (`teamId` of addToNextSession,
  * `parentId`) is absent, as the backend expects.
  */
 export function setActionParam(
@@ -387,7 +393,7 @@ function patchRecipients(
   return patchTransition(g, index, (t) => ({
     ...t,
     actions: (t.actions ?? []).map((a, k) =>
-      k === ai ? { ...a, recipients: fn(recipientsOf(a)) } : a,
+      k === ai ? { ...a, recipients: fn(asKit<readonly NotifyRecipient[]>(recipientsOf(asKit<KitActionDef>(a)))) } : a,
     ),
   }));
 }
@@ -511,4 +517,9 @@ export function dissolveGroup(g: FlowGraph, id: string, parent: string | null): 
     ? { ...(g.layout ?? {}), groups }
     : withoutKey(g.layout ?? {}, 'groups');
   return { ...g, layout };
+}
+
+/** A guard of the kit with the operator name of the app. */
+function appGuard(g: object): Guard {
+  return Object.fromEntries(Object.entries(g).map(([k, v]) => [appValue(k), v])) as Guard;
 }

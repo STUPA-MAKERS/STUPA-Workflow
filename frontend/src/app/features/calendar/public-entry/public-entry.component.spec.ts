@@ -21,7 +21,7 @@ const MEETING: PublicMeeting = {
   day: '2026-11-12',
   startTime: '18:00:00',
   endTime: '20:00:00',
-  gremium: 'Studierendenparlament',
+  team: 'Studierendenparlament',
   tops: ['Begrüßung', 'Haushalt 2027'],
   protocolId: 'p-35',
 };
@@ -58,8 +58,8 @@ describe('PublicEntryComponent', () => {
     expect(dialog.querySelector('.apv__desc')).toBeNull();
   });
 
-  /** (spec 000731): a public meeting shows its Gremium, its public TOPs and the link to its protocol. */
-  it('shows the Gremium and the TOPs of a meeting and opens its public protocol', async () => {
+  /** (spec 000731): a public meeting shows its Team, its public TOPs and the link to its protocol. */
+  it('shows the Team and the TOPs of a meeting and opens its public protocol', async () => {
     const view = await setup({ kind: 'meeting', data: MEETING });
     const dialog = screen.getByRole('dialog', { name: '35. Sitzung' });
     expect(within(dialog).getByText('Do, 12.11.2026 · 18:00 – 20:00')).toBeInTheDocument();

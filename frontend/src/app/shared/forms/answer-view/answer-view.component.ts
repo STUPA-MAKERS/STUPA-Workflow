@@ -69,7 +69,7 @@ const MONO: ReadonlySet<FieldType> = new Set(['iban', 'currency', 'funding']);
 /** Field types whose answer is the free text of the applicant, in the language of the application. */
 const FREE_TEXT: ReadonlySet<FieldType> = new Set(['text', 'textarea']);
 /** Field types whose answer is the label of an option, a form text. */
-const OPTION: ReadonlySet<FieldType> = new Set(['select', 'gremium_select', 'budget_select']);
+const OPTION: ReadonlySet<FieldType> = new Set(['select', 'team_select', 'budget_select']);
 
 /**
  * The answers of an application, read-only (the table "Darstellung der
@@ -81,7 +81,7 @@ const OPTION: ReadonlySet<FieldType> = new Set(['select', 'gremium_select', 'bud
  *   computed values) sit in a grid of two columns; below 22rem one column.
  * - A long text (`textarea`) takes the full width and renders as Markdown; a table
  *   takes the full width too.
- * - Selections show the names of their options (also Gremien and cost centres), a
+ * - Selections show the names of their options (also Teams and cost centres), a
  *   multiselect a comma list, an amount euro, a checkbox Ja or Nein.
  * - A computed field says "berechnet" after its label. Without a stored value the
  *   view computes it, as the form does.

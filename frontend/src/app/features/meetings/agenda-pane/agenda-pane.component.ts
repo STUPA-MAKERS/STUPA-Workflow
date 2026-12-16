@@ -81,10 +81,10 @@ export class AgendaPaneComponent {
   readonly move = output<AgendaMove>();
   readonly remove = output<Uuid>();
 
-  /** The person may write To-Dos on the board of the gremium of the meeting. */
+  /** The person may write To-Dos on the board of the team of the meeting. */
   protected readonly canTodo = computed(() => {
-    const gremiumId = this.meeting().gremiumId;
-    return !!gremiumId && this.auth.canInGremium(gremiumId, 'todo.write');
+    const teamId = this.meeting().teamId;
+    return !!teamId && this.auth.canInTeam(teamId, 'todo.write');
   });
 
   protected readonly todoOpen = signal(false);

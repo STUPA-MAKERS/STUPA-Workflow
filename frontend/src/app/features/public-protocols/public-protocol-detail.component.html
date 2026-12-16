@@ -27,7 +27,7 @@
           <app-icon name="right" [size]="13" />
           <a routerLink="/protocols">{{ 'publicProtocols.title' | t }}</a>
           <app-icon name="right" [size]="13" />
-          <a [routerLink]="['/protocols']" [queryParams]="{ team: p.gremium.id }">{{ p.gremium.name }}</a>
+          <a [routerLink]="['/protocols']" [queryParams]="{ team: p.team.id }">{{ p.team.name }}</a>
           <app-icon name="right" [size]="13" />
           <span class="ell" aria-current="page" [title]="p.title">{{ p.title }}</span>
         </nav>
@@ -36,7 +36,7 @@
           <div class="pd__titles">
             <h1 class="pd__title" [attr.lang]="textLang()">{{ p.title }}</h1>
             <p class="pd__dates">
-              <span>{{ p.gremium.name }}</span>
+              <span>{{ p.team.name }}</span>
               <span>{{ 'publicProtocols.detail.meetingOn' | t: { date: when(p) } }}</span>
               @if (finalized(p)) {
                 <span>{{ 'publicProtocols.detail.finalizedOn' | t: { date: finalized(p) } }}</span>
@@ -148,8 +148,8 @@
                 <li>{{ 'publicProtocols.version.internal' | t }}</li>
               </ul>
               <app-button-group class="pd__more">
-                <a appButton="text" size="sm" [routerLink]="['/protocols']" [queryParams]="{ team: p.gremium.id }">{{
-                  'publicProtocols.detail.allOf' | t: { name: p.gremium.name }
+                <a appButton="text" size="sm" [routerLink]="['/protocols']" [queryParams]="{ team: p.team.id }">{{
+                  'publicProtocols.detail.allOf' | t: { name: p.team.name }
                 }}</a>
               </app-button-group>
             </section>

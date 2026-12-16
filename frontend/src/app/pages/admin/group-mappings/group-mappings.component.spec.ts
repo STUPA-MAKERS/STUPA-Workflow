@@ -6,9 +6,9 @@ import { NEVER, of, throwError } from 'rxjs';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { AuthService } from '@core/auth/auth.service';
 import type {
-  GremiumMembershipMapping,
-  GremiumRole,
-  GremiumRoleMapping,
+  TeamMembershipMapping,
+  TeamRole,
+  TeamRoleMapping,
   GroupMapping,
   Role,
 } from '../admin.models';
@@ -20,40 +20,40 @@ const GLOBAL: GroupMapping[] = [
   { id: 'm1', oidcGroup: 'stupa-vorstand', roleId: 'r1' },
   { id: 'm2', oidcGroup: 'ghost-role', roleId: 'unknown-role' },
 ];
-const MEMBERSHIP: GremiumMembershipMapping[] = [
-  { id: 'mm1', gremiumId: 'g1', oidcGroup: 'stupa-mitglieder' },
-  { id: 'mm2', gremiumId: 'unknown-gremium', oidcGroup: 'ghost-gremium' },
+const MEMBERSHIP: TeamMembershipMapping[] = [
+  { id: 'mm1', teamId: 'g1', oidcGroup: 'stupa-mitglieder' },
+  { id: 'mm2', teamId: 'unknown-team', oidcGroup: 'ghost-team' },
 ];
-const ROLE_MAPPINGS: GremiumRoleMapping[] = [
-  { id: 'rm1', gremiumId: 'g1', gremiumRoleId: 'gr1', oidcGroup: 'stupa-praesidium' },
-  { id: 'rm2', gremiumId: 'g1', gremiumRoleId: 'gr-x', oidcGroup: 'stupa-alt' },
-  { id: 'rm3', gremiumId: 'g2', gremiumRoleId: 'gr3', oidcGroup: 'asta-vorstand' },
+const ROLE_MAPPINGS: TeamRoleMapping[] = [
+  { id: 'rm1', teamId: 'g1', teamRoleId: 'gr1', oidcGroup: 'stupa-praesidium' },
+  { id: 'rm2', teamId: 'g1', teamRoleId: 'gr-x', oidcGroup: 'stupa-alt' },
+  { id: 'rm3', teamId: 'g2', teamRoleId: 'gr3', oidcGroup: 'asta-vorstand' },
 ];
 
 const ROLES: Role[] = [
   { id: 'r1', key: 'board', label: { de: 'Vorstand', en: 'Board' }, permissions: [] },
   { id: 'r2', key: 'officer', label: { en: 'Officer' }, permissions: [] },
 ];
-const GREMIUM_ROLES: Record<string, GremiumRole[]> = {
+const TEAM_ROLES: Record<string, TeamRole[]> = {
   g1: [
-    { id: 'gr1', gremiumId: 'g1', key: 'board', name: { de: 'Präsidium', en: 'Presidium' } },
-    { id: 'gr2', gremiumId: 'g1', key: 'member', name: { en: 'Member' } },
+    { id: 'gr1', teamId: 'g1', key: 'board', name: { de: 'Präsidium', en: 'Presidium' } },
+    { id: 'gr2', teamId: 'g1', key: 'member', name: { en: 'Member' } },
   ],
-  g2: [{ id: 'gr3', gremiumId: 'g2', key: 'board', name: { de: 'Vorstand' } }],
+  g2: [{ id: 'gr3', teamId: 'g2', key: 'board', name: { de: 'Vorstand' } }],
   g3: [],
 };
 
 function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
   return {
     listRoles: jest.fn(() => of(ROLES.map((r) => ({ ...r })))),
-    listGremienOptions: jest.fn(() =>
+    listTeamsOptions: jest.fn(() =>
       of([
         { id: 'g1', name: 'StuPa' },
         { id: 'g2', name: 'AStA' },
         { id: 'g3', name: 'FSR' },
       ]),
     ),
-    listGremiumRoles: jest.fn((gid: string) => of([...(GREMIUM_ROLES[gid] ?? [])])),
+    listTeamRoles: jest.fn((gid: string) => of([...(TEAM_ROLES[gid] ?? [])])),
     listGroupMappings: jest.fn(() => of(GLOBAL.map((m) => ({ ...m })))),
     createGroupMapping: jest.fn(() => of({ id: 'm-new' })),
     updateGroupMapping: jest.fn(() => of({ id: 'm1' })),
@@ -95,15 +95,15 @@ describe('GroupMappingsComponent', () => {
 
   it('shows three separate sections, each with its own table', async () => {
     await setup();
-    for (const name of ['Globale Rollen', 'Gremien-Mitgliedschaft', 'Gremien-Rollen']) {
+    for (const name of ['Globale Rollen', 'Team-Mitgliedschaft', 'Team-Rollen']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
     const global = screen.getByRole('group', { name: 'Globale Rollen' });
     expect(within(global).getByText('stupa-vorstand')).toBeInTheDocument();
     expect(within(global).queryByText('StuPa')).toBeNull();
-    const membership = screen.getByRole('group', { name: 'Gremien-Mitgliedschaft' });
+    const membership = screen.getByRole('group', { name: 'Team-Mitgliedschaft' });
     expect(within(membership).getByText('stupa-mitglieder')).toBeInTheDocument();
-    const role = screen.getByRole('group', { name: 'Gremien-Rollen' });
+    const role = screen.getByRole('group', { name: 'Team-Rollen' });
     expect(within(role).getByText('Präsidium')).toBeInTheDocument();
   });
 
@@ -114,21 +114,21 @@ describe('GroupMappingsComponent', () => {
       { id: 'm2', oidcGroup: 'ghost-role', roleLabel: '(unbekannt)' },
     ]);
     expect(c.membershipRows()).toEqual([
-      { id: 'mm1', oidcGroup: 'stupa-mitglieder', gremiumLabel: 'StuPa' },
-      { id: 'mm2', oidcGroup: 'ghost-gremium', gremiumLabel: '(unbekannt)' },
+      { id: 'mm1', oidcGroup: 'stupa-mitglieder', teamLabel: 'StuPa' },
+      { id: 'mm2', oidcGroup: 'ghost-team', teamLabel: '(unbekannt)' },
     ]);
     expect(c.roleRows()).toEqual([
-      { id: 'rm1', oidcGroup: 'stupa-praesidium', gremiumLabel: 'StuPa', roleLabel: 'Präsidium' },
-      { id: 'rm2', oidcGroup: 'stupa-alt', gremiumLabel: 'StuPa', roleLabel: '(unbekannt)' },
-      { id: 'rm3', oidcGroup: 'asta-vorstand', gremiumLabel: 'AStA', roleLabel: 'Vorstand' },
+      { id: 'rm1', oidcGroup: 'stupa-praesidium', teamLabel: 'StuPa', roleLabel: 'Präsidium' },
+      { id: 'rm2', oidcGroup: 'stupa-alt', teamLabel: 'StuPa', roleLabel: '(unbekannt)' },
+      { id: 'rm3', oidcGroup: 'asta-vorstand', teamLabel: 'AStA', roleLabel: 'Vorstand' },
     ]);
   });
 
-  it('loads the roles of each gremium of the role mappings once, quietly', async () => {
+  it('loads the roles of each team of the role mappings once, quietly', async () => {
     const { api } = await setup();
-    expect(api.listGremiumRoles).toHaveBeenCalledTimes(2);
-    expect(api.listGremiumRoles).toHaveBeenCalledWith('g1', { quiet: true });
-    expect(api.listGremiumRoles).toHaveBeenCalledWith('g2', { quiet: true });
+    expect(api.listTeamRoles).toHaveBeenCalledTimes(2);
+    expect(api.listTeamRoles).toHaveBeenCalledWith('g1', { quiet: true });
+    expect(api.listTeamRoles).toHaveBeenCalledWith('g2', { quiet: true });
   });
 
   /** The reserved prefix is no footnote; the dialog shows it as the error of the group field. */
@@ -140,7 +140,7 @@ describe('GroupMappingsComponent', () => {
     expect(document.querySelector('app-skeleton')).not.toBeNull();
   });
 
-  it('shows each section as rows "group → target", a gremium role after its gremium', async () => {
+  it('shows each section as rows "group → target", a team role after its team', async () => {
     const { c } = await setup();
     expect(c.sections().map((sec: { kind: string }) => sec.kind)).toEqual(['global', 'membership', 'role']);
     expect(c.sections()[0].byId.get('m1')).toEqual({ id: 'm1', oidcGroup: 'stupa-vorstand', target: 'Vorstand', role: null });
@@ -150,7 +150,7 @@ describe('GroupMappingsComponent', () => {
       target: 'StuPa',
       role: 'Präsidium',
     });
-    const role = screen.getByRole('group', { name: 'Gremien-Rollen' });
+    const role = screen.getByRole('group', { name: 'Team-Rollen' });
     expect(within(role).getByText('Präsidium').tagName).toBe('STRONG');
     expect(screen.queryByText('Das Präfix „vote:“ ist reserviert.')).not.toBeInTheDocument();
   });
@@ -161,7 +161,7 @@ describe('GroupMappingsComponent', () => {
       { value: 'r1', label: 'Vorstand' },
       { value: 'r2', label: 'officer' },
     ]);
-    expect(c.gremiumOptions()).toEqual([
+    expect(c.teamOptions()).toEqual([
       { value: 'g1', label: 'StuPa' },
       { value: 'g2', label: 'AStA' },
       { value: 'g3', label: 'FSR' },
@@ -175,15 +175,15 @@ describe('GroupMappingsComponent', () => {
     expect(c.roleRows()[0].roleLabel).toBe('Presidium');
   });
 
-  it('falls back to empty sources when roles or gremien fail to load', async () => {
+  it('falls back to empty sources when roles or teams fail to load', async () => {
     const api = makeApi({
       listRoles: jest.fn(() => throwError(() => new Error('x'))),
-      listGremienOptions: jest.fn(() => throwError(() => new Error('y'))),
-      listGremiumRoles: jest.fn(() => throwError(() => new Error('z'))),
+      listTeamsOptions: jest.fn(() => throwError(() => new Error('y'))),
+      listTeamRoles: jest.fn(() => throwError(() => new Error('z'))),
     });
     const { c } = await setup(api);
     expect(c.roleOptions()).toEqual([]);
-    expect(c.gremiumOptions()).toEqual([]);
+    expect(c.teamOptions()).toEqual([]);
     expect(c.roleRows()[0].roleLabel).toBe('(unbekannt)');
   });
 
@@ -208,46 +208,46 @@ describe('GroupMappingsComponent', () => {
     });
     await setup(api);
     expect(screen.getByText('Noch keine OIDC-Gruppe einer globalen Rolle zugeordnet.')).toBeInTheDocument();
-    expect(screen.getByText(/Noch keine OIDC-Gruppe einem Gremium zugeordnet/)).toBeInTheDocument();
-    expect(screen.getByText('Noch keine OIDC-Gruppe einer Gremien-Rolle zugeordnet.')).toBeInTheDocument();
+    expect(screen.getByText(/Noch keine OIDC-Gruppe einem Team zugeordnet/)).toBeInTheDocument();
+    expect(screen.getByText('Noch keine OIDC-Gruppe einer Team-Rolle zugeordnet.')).toBeInTheDocument();
   });
 
-  it('the global dialog has a role select and no gremium field', async () => {
+  it('the global dialog has a role select and no team field', async () => {
     await setup();
     await userEvent.click(screen.getByRole('button', { name: /^Zuordnung anlegen ?: Globale Rollen$/ }));
     const dialog = screen.getByRole('dialog', { name: 'Zuordnung zu globaler Rolle anlegen' });
     expect(within(dialog).getByLabelText(/OIDC-Gruppe/)).toBeInTheDocument();
     expect(within(dialog).getByText('Rolle')).toBeInTheDocument();
-    expect(within(dialog).queryByText('Gremium')).toBeNull();
+    expect(within(dialog).queryByText('Team')).toBeNull();
   });
 
-  it('the membership dialog has a gremium select and no role field', async () => {
+  it('the membership dialog has a team select and no role field', async () => {
     await setup();
-    await userEvent.click(screen.getByRole('button', { name: /^Zuordnung anlegen ?: Gremien-Mitgliedschaft$/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Zuordnung anlegen ?: Team-Mitgliedschaft$/ }));
     const dialog = screen.getByRole('dialog', { name: 'Zuordnung zu Mitgliedschaft anlegen' });
-    expect(within(dialog).getByText('Gremium')).toBeInTheDocument();
+    expect(within(dialog).getByText('Team')).toBeInTheDocument();
     expect(within(dialog).queryByText('Rolle')).toBeNull();
   });
 
-  it('the role dialog has a gremium filter, and a gremium role select', async () => {
+  it('the role dialog has a team filter, and a team role select', async () => {
     await setup();
-    await userEvent.click(screen.getByRole('button', { name: /^Zuordnung anlegen ?: Gremien-Rollen$/ }));
-    const dialog = screen.getByRole('dialog', { name: 'Zuordnung zu Gremien-Rolle anlegen' });
-    expect(within(dialog).getByText('Gremium')).toBeInTheDocument();
-    expect(within(dialog).getByText('Gremien-Rolle')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Zuordnung anlegen ?: Team-Rollen$/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Zuordnung zu Team-Rolle anlegen' });
+    expect(within(dialog).getByText('Team')).toBeInTheDocument();
+    expect(within(dialog).getByText('Team-Rolle')).toBeInTheDocument();
   });
 
   it('openAdd resets the form', async () => {
     const { c } = await setup();
     c.oidcGroup.set('x');
     c.roleId.set('r1');
-    c.gremiumId.set('g1');
-    c.gremiumRoleId.set('gr1');
+    c.teamId.set('g1');
+    c.teamRoleId.set('gr1');
     c.editId.set('m1');
     c.openAdd('membership');
     expect(c.dialog()).toBe('membership');
     expect(c.editId()).toBeNull();
-    expect([c.oidcGroup(), c.roleId(), c.gremiumId(), c.gremiumRoleId()]).toEqual(['', '', '', '']);
+    expect([c.oidcGroup(), c.roleId(), c.teamId(), c.teamRoleId()]).toEqual(['', '', '', '']);
     expect(c.dialogTitle()).toBe('admin.groupMappings.membership.create');
   });
 
@@ -257,10 +257,10 @@ describe('GroupMappingsComponent', () => {
     expect([c.dialog(), c.editId(), c.oidcGroup(), c.roleId()]).toEqual(['global', 'm1', 'stupa-vorstand', 'r1']);
     expect(c.dialogTitle()).toBe('admin.groupMappings.global.editTitle');
     c.openEdit('membership', 'mm1');
-    expect([c.oidcGroup(), c.gremiumId(), c.roleId()]).toEqual(['stupa-mitglieder', 'g1', '']);
+    expect([c.oidcGroup(), c.teamId(), c.roleId()]).toEqual(['stupa-mitglieder', 'g1', '']);
     c.openEdit('role', 'rm1');
-    expect([c.oidcGroup(), c.gremiumId(), c.gremiumRoleId()]).toEqual(['stupa-praesidium', 'g1', 'gr1']);
-    expect(c.gremiumRoleOptions()).toEqual([
+    expect([c.oidcGroup(), c.teamId(), c.teamRoleId()]).toEqual(['stupa-praesidium', 'g1', 'gr1']);
+    expect(c.teamRoleOptions()).toEqual([
       { value: 'gr1', label: 'Präsidium' },
       { value: 'gr2', label: 'member' },
     ]);
@@ -273,50 +273,50 @@ describe('GroupMappingsComponent', () => {
   });
 
   /**
-   * The same gremium again keeps the role. g1 and g2 come with the mappings already, so only g3
-   * loads. Clearing the gremium loads nothing.
+   * The same team again keeps the role. g1 and g2 come with the mappings already, so only g3
+   * loads. Clearing the team loads nothing.
    */
-  it('the gremium select of the role dialog loads that gremium roles and clears the role', async () => {
+  it('the team select of the role dialog loads that team roles and clears the role', async () => {
     const { c, api } = await setup();
     c.openAdd('role');
-    expect(c.dialogGremiumRoles()).toEqual([]);
-    c.onDialogGremium('g3');
-    expect(api.listGremiumRoles).toHaveBeenCalledWith('g3', { quiet: true });
-    expect(c.dialogGremiumRoles()).toEqual([]);
-    c.onDialogGremium('g1');
-    c.gremiumRoleId.set('gr1');
-    c.onDialogGremium('g1');
-    expect(c.gremiumRoleId()).toBe('gr1');
-    c.onDialogGremium('g2');
-    expect(c.gremiumRoleId()).toBe('');
-    expect(api.listGremiumRoles).toHaveBeenCalledTimes(3);
-    c.onDialogGremium('');
-    expect(api.listGremiumRoles).toHaveBeenCalledTimes(3);
+    expect(c.dialogTeamRoles()).toEqual([]);
+    c.onDialogTeam('g3');
+    expect(api.listTeamRoles).toHaveBeenCalledWith('g3', { quiet: true });
+    expect(c.dialogTeamRoles()).toEqual([]);
+    c.onDialogTeam('g1');
+    c.teamRoleId.set('gr1');
+    c.onDialogTeam('g1');
+    expect(c.teamRoleId()).toBe('gr1');
+    c.onDialogTeam('g2');
+    expect(c.teamRoleId()).toBe('');
+    expect(api.listTeamRoles).toHaveBeenCalledTimes(3);
+    c.onDialogTeam('');
+    expect(api.listTeamRoles).toHaveBeenCalledTimes(3);
   });
 
-  it('the membership dialog does not load gremium roles', async () => {
+  it('the membership dialog does not load team roles', async () => {
     const { c, api } = await setup();
     c.openAdd('membership');
-    c.onDialogGremium('g3');
-    expect(c.gremiumId()).toBe('g3');
-    expect(api.listGremiumRoles).toHaveBeenCalledTimes(2);
+    c.onDialogTeam('g3');
+    expect(c.teamId()).toBe('g3');
+    expect(api.listTeamRoles).toHaveBeenCalledTimes(2);
   });
 
-  it('shows a link to the roles page when the gremium has no roles', async () => {
+  it('shows a link to the roles page when the team has no roles', async () => {
     const { c, fixture } = await setup();
     c.openAdd('role');
-    c.onDialogGremium('g3');
+    c.onDialogTeam('g3');
     fixture.detectChanges();
-    expect(screen.getByText('Dieses Gremium hat noch keine Rollen.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Rollen verwalten' })).toHaveAttribute('href', '/admin/committees/g3/roles');
+    expect(screen.getByText('Dieses Team hat noch keine Rollen.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Rollen verwalten' })).toHaveAttribute('href', '/admin/teams/g3/roles');
   });
 
-  it('hides the roles link without gremien.gremium_roles', async () => {
+  it('hides the roles link without teams.team_roles', async () => {
     const { c, fixture } = await setup(makeApi(), makeToast(), false);
     c.openAdd('role');
-    c.onDialogGremium('g3');
+    c.onDialogTeam('g3');
     fixture.detectChanges();
-    expect(screen.getByText('Dieses Gremium hat noch keine Rollen.')).toBeInTheDocument();
+    expect(screen.getByText('Dieses Team hat noch keine Rollen.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Rollen verwalten' })).toBeNull();
   });
 
@@ -338,14 +338,14 @@ describe('GroupMappingsComponent', () => {
     c.openAdd('membership');
     c.oidcGroup.set('grp');
     expect(c.valid()).toBe(false);
-    c.gremiumId.set('g1');
+    c.teamId.set('g1');
     expect(c.valid()).toBe(true);
 
     c.openAdd('role');
     c.oidcGroup.set('grp');
-    c.onDialogGremium('g1');
+    c.onDialogTeam('g1');
     expect(c.valid()).toBe(false);
-    c.gremiumRoleId.set('gr1');
+    c.teamRoleId.set('gr1');
     expect(c.valid()).toBe(true);
   });
 
@@ -373,15 +373,15 @@ describe('GroupMappingsComponent', () => {
 
   it.each<[MappingKind, ApiMethod, ApiMethod, Record<string, string>]>([
     ['global', 'createGroupMapping', 'listGroupMappings', { roleId: 'r1' }],
-    ['membership', 'createMembershipMapping', 'listMembershipMappings', { gremiumId: 'g1' }],
-    ['role', 'createRoleMapping', 'listRoleMappings', { gremiumRoleId: 'gr1' }],
+    ['membership', 'createMembershipMapping', 'listMembershipMappings', { teamId: 'g1' }],
+    ['role', 'createRoleMapping', 'listRoleMappings', { teamRoleId: 'gr1' }],
   ])('creates a %s mapping with a trimmed group, then reloads that list', async (kind, create, list, extra) => {
     const { c, api, toast } = await setup();
     c.openAdd(kind);
     c.oidcGroup.set('  new-grp ');
     c.roleId.set('r1');
-    c.gremiumId.set('g1');
-    c.gremiumRoleId.set('gr1');
+    c.teamId.set('g1');
+    c.teamRoleId.set('gr1');
     c.save();
     expect(api[create]).toHaveBeenCalledWith({ oidcGroup: 'new-grp', ...extra });
     expect(c.dialog()).toBeNull();
@@ -392,14 +392,14 @@ describe('GroupMappingsComponent', () => {
 
   it.each<[MappingKind, string, ApiMethod, Record<string, string>]>([
     ['global', 'm1', 'updateGroupMapping', { oidcGroup: 'stupa-vorstand', roleId: 'r2' }],
-    ['membership', 'mm1', 'updateMembershipMapping', { oidcGroup: 'stupa-mitglieder', gremiumId: 'g2' }],
-    ['role', 'rm1', 'updateRoleMapping', { oidcGroup: 'stupa-praesidium', gremiumRoleId: 'gr2' }],
+    ['membership', 'mm1', 'updateMembershipMapping', { oidcGroup: 'stupa-mitglieder', teamId: 'g2' }],
+    ['role', 'rm1', 'updateRoleMapping', { oidcGroup: 'stupa-praesidium', teamRoleId: 'gr2' }],
   ])('updates a %s mapping', async (kind, id, update, body) => {
     const { c, api } = await setup();
     c.openEdit(kind, id);
     if (kind === 'global') c.roleId.set('r2');
-    if (kind === 'membership') c.gremiumId.set('g2');
-    if (kind === 'role') c.gremiumRoleId.set('gr2');
+    if (kind === 'membership') c.teamId.set('g2');
+    if (kind === 'role') c.teamRoleId.set('gr2');
     c.save();
     expect(api[update]).toHaveBeenCalledWith(id, body);
   });
@@ -407,7 +407,7 @@ describe('GroupMappingsComponent', () => {
   it.each([
     [409, 'Diese Zuordnung gibt es schon.'],
     [422, 'Ungültiger Gruppenname: leer oder mit dem reservierten Präfix „vote:“.'],
-    [404, 'Das Gremium oder die Rolle gibt es nicht mehr. Lade die Seite neu.'],
+    [404, 'Das Team oder die Rolle gibt es nicht mehr. Lade die Seite neu.'],
     [500, 'Aktion fehlgeschlagen.'],
     [undefined, 'Aktion fehlgeschlagen.'],
   ])('a save that answers %s names the reason and keeps the dialog open', async (status, text) => {
@@ -415,7 +415,7 @@ describe('GroupMappingsComponent', () => {
     const { c, toast } = await setup(api);
     c.openAdd('membership');
     c.oidcGroup.set('grp');
-    c.gremiumId.set('g1');
+    c.teamId.set('g1');
     c.save();
     expect(toast.error).toHaveBeenCalledWith(text);
     expect(c.dialog()).toBe('membership');
@@ -465,7 +465,7 @@ describe('GroupMappingsComponent', () => {
     const { c } = await setup();
     expect(screen.getAllByText('Zuordnung anlegen')).toHaveLength(3);
     await userEvent.click(screen.getByRole('button', { name: 'Bearbeiten: stupa-praesidium' }));
-    expect(screen.getByRole('dialog', { name: 'Gremien-Rolle bearbeiten' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Team-Rolle bearbeiten' })).toBeInTheDocument();
     c.closeDialog();
     expect(screen.queryByRole('button', { name: /^Löschen: / })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen: stupa-mitglieder' }));

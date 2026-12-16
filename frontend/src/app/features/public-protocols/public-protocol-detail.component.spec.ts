@@ -151,7 +151,7 @@ describe('PublicProtocolDetailComponent', () => {
     expect(screen.queryByText(/finalisiert am/)).toBeNull();
   });
 
-  /** The protocol text is in the gremium's language; it is marked when the UI shows another. */
+  /** The protocol text is in the team's language; it is marked when the UI shows another. */
   it('marks the protocol text with its language when it is not the UI language', async () => {
     await setup(of(detailFixture({ lang: 'en' })));
     const title = screen.getByRole('heading', { level: 1 });

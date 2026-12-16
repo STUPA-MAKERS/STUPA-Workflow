@@ -99,15 +99,15 @@ function emptyForm(): VariantForm {
 
 
 /**
- * Corporate-design variants: the logo sets a Gremium
- * renders its documents with, and the square logo the app shows for a Gremium.
+ * Corporate-design variants: the logo sets a Team
+ * renders its documents with, and the square logo the app shows for a Team.
  *
  * A variant carries no color and no font. It holds an ordered list of logos per PDF slot
  * (title page, page footer), and at most one square 1:1 logo.
  * A new logo is always an upload; a logo that the render service ships (an older row)
  * still shows until the worker converts it. One row per variant shows the square logo
  * (or an outlined placeholder with the initials), the name, the key and the
- * gremien that use it; "Logos anzeigen" opens its logo rows (move, download, remove; the
+ * teams that use it; "Logos anzeigen" opens its logo rows (move, download, remove; the
  * square logo has no move). Create, edit and "add a logo" run in a dialog, which is a
  * bottom sheet on a phone. The key is a slug that the name generates, and it is immutable
  * after the create, because the renderer refers to it.
@@ -227,15 +227,15 @@ export class AdminCdVariantsComponent {
     return size ? squareVerdict(size) : null;
   });
 
-  /** Gremium names per variant id, from the gremium master data. */
+  /** Team names per variant id, from the team master data. */
   private readonly usedBy = signal<ReadonlyMap<string, string[]>>(new Map());
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.revokePreview());
     this.reload();
-    this.api.listGremienOptions().subscribe({
-      next: (gremien) => {
-        const used = gremien.filter((g) => !!g.cdVariantId);
+    this.api.listTeamsOptions().subscribe({
+      next: (teams) => {
+        const used = teams.filter((g) => !!g.cdVariantId);
         const ids = [...new Set(used.map((g) => g.cdVariantId as string))];
         this.usedBy.set(
           new Map(
@@ -398,7 +398,7 @@ export class AdminCdVariantsComponent {
     return this.i18n.translate(key, { w: size.width, h: size.height, min: this.minPx });
   }
 
-  /** The name in the preview row: the first Gremium that uses the variant, else the variant. */
+  /** The name in the preview row: the first Team that uses the variant, else the variant. */
   previewName(draft: LogoDraft): string {
     return this.usedBy().get(draft.variantId)?.[0] ?? draft.variantName;
   }
@@ -489,7 +489,7 @@ export class AdminCdVariantsComponent {
     this.confirmDelete.set(variant);
   }
 
-  /** A 409 means a Gremium still points at this variant, so the message names that reason. */
+  /** A 409 means a Team still points at this variant, so the message names that reason. */
   doDelete(): void {
     const variant = this.confirmDelete();
     if (!variant || this.deleting()) return;

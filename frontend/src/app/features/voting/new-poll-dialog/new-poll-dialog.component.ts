@@ -43,14 +43,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 type NewKind = 'poll' | 'circular';
 
 /**
- * "Abstimmung anlegen" (`/voting`, the FAB): a poll or an Umlaufverfahren of a Gremium,
+ * "Abstimmung anlegen" (`/voting`, the FAB): a poll or an Umlaufverfahren of a Team,
  * outside a meeting.
  *
- * An Umlaufverfahren takes the Gremium, the question and the end only: the server fixes
+ * An Umlaufverfahren takes the Team, the question and the end only: the server fixes
  * Ja/Nein/Enthaltung and the majority of the members, and the end lies at least
  * `minDays` days ahead (`GET /votes/circular-rules`).
  *
- * The person picks the Gremium (one where they hold `vote.manage`; the admin any), the
+ * The person picks the Team (one where they hold `vote.manage`; the admin any), the
  * question, the mode and the options (`app-poll-editor`), the end (date and time, at
  * least one hour ahead). Every poll is secret, so the dialog has no secrecy switch.
  * "Als Entwurf speichern" keeps it a draft, "Starten" opens it at once; the members with
@@ -84,8 +84,8 @@ export class NewPollDialogComponent {
   private readonly options = inject(AdminOptionsService);
 
   readonly open = input(false);
-  /** The Gremium to preselect, for example the active list filter. */
-  readonly gremiumId = input('');
+  /** The Team to preselect, for example the active list filter. */
+  readonly teamId = input('');
   readonly closed = output<void>();
   /** The server created the poll. */
   readonly created = output<Vote>();
@@ -100,7 +100,7 @@ export class NewPollDialogComponent {
   );
   /** `circularMinDays` of the server. */
   readonly minDays = signal(CIRCULAR_MIN_DAYS);
-  readonly gremium = signal('');
+  readonly team = signal('');
   readonly question = signal('');
   readonly draft = signal<PollDraft>(emptyPollDraft());
   readonly endDate = signal('');
@@ -108,7 +108,7 @@ export class NewPollDialogComponent {
   readonly submitting = signal(false);
   /** The running submit saves a draft: its button shows the spinner. */
   readonly savingDraft = signal(false);
-  readonly gremiumOptions = signal<SelectOption[]>([]);
+  readonly teamOptions = signal<SelectOption[]>([]);
   private optionsLoaded = false;
 
   /** The end as an ISO moment, or `null`. */
@@ -121,7 +121,7 @@ export class NewPollDialogComponent {
   });
   readonly canSubmit = computed(
     () =>
-      !!this.gremium() &&
+      !!this.team() &&
       !!this.question().trim() &&
       (this.circular() || pollDraftValid(this.draft())) &&
       this.endOk() &&
@@ -150,36 +150,36 @@ export class NewPollDialogComponent {
     this.endTime.set('');
     this.submitting.set(false);
     this.savingDraft.set(false);
-    this.gremium.set(this.gremiumId());
-    if (this.optionsLoaded) this.keepKnownGremium();
+    this.team.set(this.teamId());
+    if (this.optionsLoaded) this.keepKnownTeam();
     else this.loadOptions();
   }
 
-  /** The Gremien where the person may create a poll: `vote.manage`, or the admin. */
+  /** The Teams where the person may create a poll: `vote.manage`, or the admin. */
   private loadOptions(): void {
-    this.options.gremiumOptions().subscribe({
+    this.options.teamOptions().subscribe({
       next: (opts) => {
-        this.gremiumOptions.set(
-          opts.filter((o) => this.auth.canInGremium(String(o.value), 'vote.manage')),
+        this.teamOptions.set(
+          opts.filter((o) => this.auth.canInTeam(String(o.value), 'vote.manage')),
         );
         this.optionsLoaded = true;
-        this.keepKnownGremium();
+        this.keepKnownTeam();
       },
       error: () => {
-        this.gremiumOptions.set([]);
+        this.teamOptions.set([]);
         this.optionsLoaded = true;
-        this.keepKnownGremium();
+        this.keepKnownTeam();
       },
     });
   }
 
-  /** A preselected Gremium is a choice only when the person may create a poll there; a
+  /** A preselected Team is a choice only when the person may create a poll there; a
    *  single choice is preselected. */
-  private keepKnownGremium(): void {
-    const opts = this.gremiumOptions();
-    const id = this.gremium();
-    if (id && !opts.some((o) => o.value === id)) this.gremium.set('');
-    if (!this.gremium() && opts.length === 1) this.gremium.set(String(opts[0]!.value));
+  private keepKnownTeam(): void {
+    const opts = this.teamOptions();
+    const id = this.team();
+    if (id && !opts.some((o) => o.value === id)) this.team.set('');
+    if (!this.team() && opts.length === 1) this.team.set(String(opts[0]!.value));
   }
 
   cancel(): void {
@@ -193,7 +193,7 @@ export class NewPollDialogComponent {
     this.savingDraft.set(draft);
     const circular = this.circular();
     const head = {
-      eligibleGroup: this.gremium(),
+      eligibleGroup: this.team(),
       question: this.question().trim(),
       closesAt: this.closesAt()!,
       draft,

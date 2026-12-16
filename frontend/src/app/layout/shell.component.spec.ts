@@ -254,20 +254,20 @@ describe('ShellComponent', () => {
       }
     });
 
-    it('shows Sitzungen and Abstimmungen for session.manage in a gremium', async () => {
-      await setup({ ...MEMBER, gremium_permissions: { g1: ['session.manage'] } });
+    it('shows Sitzungen and Abstimmungen for session.manage in a team', async () => {
+      await setup({ ...MEMBER, team_permissions: { g1: ['session.manage'] } });
       const nav = within(mainNav() as HTMLElement);
       expect(nav.getByRole('link', { name: /^Sitzungen/ })).toHaveAttribute('href', '/meetings');
       expect(nav.getByRole('link', { name: /^Wahlen/ })).toHaveAttribute('href', '/voting');
     });
 
-    it('shows Abstimmungen for vote.cast in a gremium', async () => {
-      await setup({ ...MEMBER, gremium_permissions: { g1: ['vote.cast'] } });
+    it('shows Abstimmungen for vote.cast in a team', async () => {
+      await setup({ ...MEMBER, team_permissions: { g1: ['vote.cast'] } });
       expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Wahlen/ })).toBeInTheDocument();
     });
 
-    it('shows Sitzungen for a gremium member and for meeting.view_all', async () => {
-      await setup({ ...MEMBER, gremien: [{ id: 'g1', name: 'StuPa' }] } as Principal);
+    it('shows Sitzungen for a team member and for meeting.view_all', async () => {
+      await setup({ ...MEMBER, teams: [{ id: 'g1', name: 'StuPa' }] } as Principal);
       expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Sitzungen/ })).toBeInTheDocument();
     });
 

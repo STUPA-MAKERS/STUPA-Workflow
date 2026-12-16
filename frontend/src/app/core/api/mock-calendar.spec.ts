@@ -108,11 +108,11 @@ describe('mockCalendar (demo data)', () => {
   it('reads an external entry with the name of its calendar', () => {
     const all = entries({ from: '2000-01-01', to: '2999-01-01' });
     const senat = all.find((e) => e.kind === 'external' && e.title === 'Senatssitzung')!;
-    expect([senat.source, senat.gremiumIds.length]).toEqual(['Senatstermine', 1]);
+    expect([senat.source, senat.teamIds.length]).toEqual(['Senatstermine', 1]);
     const detail = mockCalendar('GET', `/api/calendar/external/${senat.id}`, NONE, null)!.body as ExternalEntry;
     expect([detail.calendar, detail.place]).toEqual(['Senatstermine', 'Gebäude 3, Raum 113']);
     expect(mockCalendar('GET', '/api/calendar/external/none', NONE, null)).toBeNull();
-    expect(all.find((e) => e.title === 'Vorlesungsfreie Zeit')?.gremiumIds).toEqual([]);
+    expect(all.find((e) => e.title === 'Vorlesungsfreie Zeit')?.teamIds).toEqual([]);
   });
 
   it('lists, creates, changes, fetches and deletes an external calendar', () => {
@@ -150,7 +150,7 @@ describe('mockCalendar (demo data)', () => {
     expect(list().length).toBe(3);
   });
 
-  /** The public calendar holds the meetings and the public Termine, and a Termin has no Gremium. */
+  /** The public calendar holds the meetings and the public Termine, and a Termin has no Team. */
   it('serves the public calendar without a private Termin and without a person', () => {
     const base = '/api/public/calendar';
     const get = (tail: string, values: Record<string, string> = {}) => mockCalendar('GET', `${base}/${tail}`, params(values), null);
@@ -158,9 +158,9 @@ describe('mockCalendar (demo data)', () => {
     expect(new Set(items.map((e) => e.kind))).toEqual(new Set(['meeting', 'appointment']));
     const termine = items.filter((e) => e.kind === 'appointment');
     expect(termine.map((e) => e.title)).toEqual(['Vollversammlung']);
-    expect(termine[0]).toMatchObject({ source: null, gremiumIds: [], mine: false, myAnswer: null });
+    expect(termine[0]).toMatchObject({ source: null, teamIds: [], mine: false, myAnswer: null });
     expect((get('entries')!.body as { items: CalendarEntry[] }).items).toEqual([]);
-    expect((get('committees')!.body as unknown[]).length).toBe(2);
+    expect((get('teams')!.body as unknown[]).length).toBe(2);
     const hits = (q: string) => (get('search', { q })!.body as { items: CalendarEntry[] }).items;
     expect(hits('vollvers').map((e) => e.id)).toEqual([termine[0].id]);
     expect(hits('v')).toEqual([]);
@@ -175,7 +175,7 @@ describe('mockCalendar (demo data)', () => {
     expect(get('appointments')).toBeNull();
     const sitzung = items.find((e) => e.kind === 'meeting')!;
     const meeting = get(`meetings/${sitzung.id}`)!.body as PublicMeeting;
-    expect(meeting).toMatchObject({ title: sitzung.title, day: sitzung.startsOn, gremium: sitzung.source, protocolId: null });
+    expect(meeting).toMatchObject({ title: sitzung.title, day: sitzung.startsOn, team: sitzung.source, protocolId: null });
     expect(meeting.tops.length).toBe(4);
     expect(get('meetings/none')).toBeNull();
     expect(get('other')).toBeNull();

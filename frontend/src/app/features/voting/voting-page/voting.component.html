@@ -38,14 +38,14 @@
             [text]="statusChipLabel()"
             filled
           />
-          @if (showGremiumChip()) {
+          @if (showTeamChip()) {
             <app-filter-select
               class="vl__chip"
-              [label]="'voting.list.filter.gremium' | t"
-              [options]="gremiumOptions()"
-              [value]="gremiumId()"
-              (valueChange)="setGremium($event)"
-              [text]="gremiumChipLabel()"
+              [label]="'voting.list.filter.team' | t"
+              [options]="teamOptions()"
+              [value]="teamId()"
+              (valueChange)="setTeam($event)"
+              [text]="teamChipLabel()"
               filled
             />
           }
@@ -191,7 +191,7 @@
 @if (pollDialog()) {
   <app-new-poll-dialog
     [open]="true"
-    [gremiumId]="gremiumId()"
+    [teamId]="teamId()"
     (closed)="pollDialog.set(false)"
     (created)="onPollCreated($event)"
   />

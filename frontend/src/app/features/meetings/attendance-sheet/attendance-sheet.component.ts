@@ -17,9 +17,12 @@ import type { LiveViewer } from '@core/ws/ws-messages';
 import {
   type AttendanceChange,
   AttendanceSheetViewComponent,
+  type Delegation as KitDelegation,
   MEETING_API,
   type MeetingApi,
 } from '@stupa-makers/ui-kit/views/meeting';
+import { map } from 'rxjs';
+import { toKit } from '@core/kit/kit-names';
 import {
   type DelegationCardChange,
   MeetingDelegationCardComponent,
@@ -35,7 +38,7 @@ export type { AttendanceChange } from '@stupa-makers/ui-kit/views/meeting';
 /** The meeting port of the kit views over the delegation routes of the app. */
 function meetingApi(delegations: DelegationsApiService): MeetingApi {
   return {
-    listDelegations: (meetingId) => delegations.list(meetingId),
+    listDelegations: (meetingId) => delegations.list(meetingId).pipe(map((rows) => toKit<readonly KitDelegation[]>(rows))),
     revokeDelegation: (id) => delegations.revoke(id),
   };
 }

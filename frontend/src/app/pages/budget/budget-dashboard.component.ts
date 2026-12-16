@@ -167,7 +167,7 @@ export const APPS_SHOWN = 5;
  * chip opens the search and the tree in the shared side sheet: from the start, or on a
  * phone from the bottom. The query params hold the
  * selection, so the view is shareable as a link. A reader with a
- * gremium scope (`viewGremiumId`) gets only the subtrees of the server response.
+ * team scope (`viewTeamId`) gets only the subtrees of the server response.
  *
  * The page never shows the empty state while it loads, because "there are no cost centres" is false
  * during every load. The content is not a `<main>`, because the shell already wraps the routed page
@@ -265,7 +265,7 @@ export class BudgetDashboardComponent {
   }
 
   readonly canExport = computed(() => this.auth.can('finance.export'));
-  /** The bookings page needs a global budget permission; a gremium scope alone has none. */
+  /** The bookings page needs a global budget permission; a team scope alone has none. */
   readonly canSeeBookings = computed(() => this.auth.canAny(...BUDGET_PERMISSIONS));
   /** Only a reader with `budget.structure` can open /admin/budgets and add a year. */
   readonly canManageStructure = computed(() => this.auth.can('budget.structure'));
@@ -338,7 +338,7 @@ export class BudgetDashboardComponent {
     const node = this.deleteTarget();
     return node ? this.i18n.translate('budget.tree.deleteConfirm', { name: node.name, path: node.pathKey }) : '';
   });
-  readonly gremiumOptions = signal<readonly SelectOption[]>([]);
+  readonly teamOptions = signal<readonly SelectOption[]>([]);
   /** The allocation a person typed and did not leave yet. */
   private readonly allocationDraft = signal<string | null>(null);
   /** The parents of a new Kostenstelle: the budget with each Kostenstelle below it. */
@@ -352,7 +352,7 @@ export class BudgetDashboardComponent {
   readonly allocatable = computed(() => this.byHand() && !this.selectedYear()?.closedAt);
 
   /** Roots of the tree: the forest roots of the server response that HAVE a fiscal year.
-   *  The full view gives the top budgets; a gremium scope gives the assigned sub cost
+   *  The full view gives the top budgets; a team scope gives the assigned sub cost
    *  centres. The fiscal-year endpoint resolves a sub cost centre to its top budget. */
   readonly tops = computed(() => {
     const fy = this.fiscalYearsByBudget();
@@ -832,9 +832,9 @@ export class BudgetDashboardComponent {
 
     this.load();
     if (this.canManageStructure())
-      this.adminApi.listGremienOptions().subscribe({
-        next: (list) => this.gremiumOptions.set(list.map((g) => ({ value: g.id, label: g.name }))),
-        error: () => this.gremiumOptions.set([]),
+      this.adminApi.listTeamsOptions().subscribe({
+        next: (list) => this.teamOptions.set(list.map((g) => ({ value: g.id, label: g.name }))),
+        error: () => this.teamOptions.set([]),
       });
 
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((qp) => {

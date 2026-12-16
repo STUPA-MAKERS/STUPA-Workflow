@@ -19,7 +19,7 @@ describe('TodosApiService', () => {
 
   afterEach(() => http.verify());
 
-  it('lists the boards, with the gremium filter only when given', () => {
+  it('lists the boards, with the team filter only when given', () => {
     api.boards().subscribe();
     const all = http.expectOne((r) => r.url === '/api/todos/boards');
     expect(all.request.params.keys()).toEqual([]);
@@ -28,7 +28,7 @@ describe('TodosApiService', () => {
 
     api.boards('g-1').subscribe();
     const one = http.expectOne((r) => r.url === '/api/todos/boards');
-    expect(one.request.params.get('gremiumId')).toBe('g-1');
+    expect(one.request.params.get('teamId')).toBe('g-1');
     one.flush([]);
   });
 
@@ -56,9 +56,9 @@ describe('TodosApiService', () => {
     api.entryOptions().subscribe();
     const all = http.expectOne((r) => r.url === '/api/todos/entry-options');
     expect(all.request.params.has('q')).toBe(false);
-    all.flush({ gremien: [], persons: [] });
+    all.flush({ teams: [], persons: [] });
     api.entryOptions('as').subscribe();
-    http.expectOne((r) => r.url === '/api/todos/entry-options' && r.params.get('q') === 'as').flush({ gremien: [], persons: [] });
+    http.expectOne((r) => r.url === '/api/todos/entry-options' && r.params.get('q') === 'as').flush({ teams: [], persons: [] });
   });
 
   it('reads cards in a batch, a tile and the sheet of a link', () => {

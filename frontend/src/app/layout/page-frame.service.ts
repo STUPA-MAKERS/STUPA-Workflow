@@ -16,7 +16,7 @@ export class PageFrameService {
 
   /**
    * A label for the current crumb that only the page knows, for example the name of a
-   * gremium that loads after the navigation. It applies only while the current crumb
+   * team that loads after the navigation. It applies only while the current crumb
    * has this `url`, so a stale label never shows on another page. The page sets it and
    * must clear it when it goes away.
    */

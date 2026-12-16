@@ -118,7 +118,7 @@ export class PublicMeetingComponent {
         : h.date
           ? [this.dateText(h.date, h.startTime)]
           : [];
-    return [...(h.gremiumName ? [h.gremiumName] : []), ...time].join(' · ');
+    return [...(h.teamName ? [h.teamName] : []), ...time].join(' · ');
   });
   /** The own name, or "Gast n". */
   protected readonly ownName = computed(() => {

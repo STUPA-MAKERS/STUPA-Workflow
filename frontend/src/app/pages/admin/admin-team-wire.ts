@@ -1,10 +1,10 @@
 /**
  * The wire shapes of the team API (`/api/teams`, `/api/roles`) and their mapping to the
- * rows of the admin pages. The admin pages keep their own row shape (`Gremium`,
- * `GremiumRole`), so the pages need no change until the new team pages replace them.
+ * rows of the admin pages. The admin pages keep their own row shape (`Team`,
+ * `TeamRole`), so the pages need no change until the new team pages replace them.
  */
 import type { I18nMap, Uuid } from '@core/api/models';
-import type { Gremium, GremiumRole, GremiumUpdateBody } from './admin.models';
+import type { Team, TeamRole, TeamUpdateBody } from './admin.models';
 
 /** `TeamOut`, the fields that the admin rows read. */
 export interface TeamWire {
@@ -69,7 +69,7 @@ const SETTING_KEYS = [
 ] as const;
 
 /** A team with its meeting settings as a row of the admin page. */
-export function teamRow(t: TeamWire, m: TeamMeetingSettingsWire | null): Gremium {
+export function teamRow(t: TeamWire, m: TeamMeetingSettingsWire | null): Team {
   return {
     id: t.id,
     name: t.name,
@@ -82,17 +82,17 @@ export function teamRow(t: TeamWire, m: TeamMeetingSettingsWire | null): Gremium
 }
 
 /** The meeting settings in a body of the admin dialog. */
-export function meetingSettingsOf(body: GremiumUpdateBody): Partial<TeamMeetingSettingsWire> {
+export function meetingSettingsOf(body: TeamUpdateBody): Partial<TeamMeetingSettingsWire> {
   const out: Record<string, unknown> = {};
   for (const k of SETTING_KEYS) if (body[k] !== undefined) out[k] = body[k];
   return out as Partial<TeamMeetingSettingsWire>;
 }
 
 /** A role of a team as a row of the role pages; a protected role is a forced one. */
-export function roleRow(r: RoleWire): GremiumRole {
+export function roleRow(r: RoleWire): TeamRole {
   return {
     id: r.id,
-    gremiumId: r.teamId,
+    teamId: r.teamId,
     key: r.key,
     name: r.name,
     forced: r.protected,

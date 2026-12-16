@@ -9,8 +9,8 @@ import { TodoArchivedBoardsComponent } from './todo-archived-boards.component';
 import { toastMock } from '../../../../testing/toast';
 
 const ARCHIVED = [
-  summary({ id: 'b-7', name: 'Ersti-Woche', kind: 'free', gremiumId: null, canConfigure: true, archived: true }),
-  summary({ id: 'b-8', name: 'Sommerfest', kind: 'free', gremiumId: null, canConfigure: false, archived: true }),
+  summary({ id: 'b-7', name: 'Ersti-Woche', kind: 'free', teamId: null, canConfigure: true, archived: true }),
+  summary({ id: 'b-8', name: 'Sommerfest', kind: 'free', teamId: null, canConfigure: false, archived: true }),
 ];
 
 async function setup(admin: boolean) {

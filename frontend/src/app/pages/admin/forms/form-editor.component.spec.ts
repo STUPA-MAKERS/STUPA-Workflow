@@ -17,7 +17,7 @@ import { TeamsApiService } from '@core/api/teams.service';
 const TYPE: ApplicationTypeFull = {
   id: 'f1',
   name: { de: 'Förderantrag', en: 'Funding' },
-  gremiumId: 'g1',
+  teamId: 'g1',
   hasBudget: false,
   activeFormVersionId: 'fv1',
 };

@@ -17,7 +17,7 @@ async function setup(over: Partial<BudgetTreeNode> = {}, fail = '') {
   const api = { updateNode: jest.fn((_id: string, _patch: object) => answer()), changed: new Subject<void>() };
   const saved = jest.fn();
   const view = await render(CostCentreSettingsComponent, {
-    inputs: { node: { ...KS, ...over }, gremiumOptions: [{ value: 'g1', label: 'StuPa' }] },
+    inputs: { node: { ...KS, ...over }, teamOptions: [{ value: 'g1', label: 'StuPa' }] },
     on: { saved },
     providers: [{ provide: BudgetTreeApi, useValue: api }],
   });
@@ -54,8 +54,8 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.field('Name').value).toBe('Kultur');
     expect(screen.queryByRole('combobox', { name: /Seite/ })).toBeNull();
     expect(view.field('Farbe als Hex-Wert').value).toBe('#112233');
-    expect(screen.getByRole('combobox', { name: /Sichtbar für Gremium/ })).toHaveTextContent('Ohne Gremium');
-    expect(screen.getByRole('combobox', { name: /Entscheidendes Gremium/ })).toHaveTextContent('Wie übergeordnet');
+    expect(screen.getByRole('combobox', { name: /Sichtbar für Team/ })).toHaveTextContent('Ohne Team');
+    expect(screen.getByRole('combobox', { name: /Entscheidendes Team/ })).toHaveTextContent('Wie übergeordnet');
   });
 
   it('(spec 000877): a page with its own save takes the key and the name, and locked fields take none', async () => {
@@ -224,24 +224,24 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode.mock.calls.map((call) => call[1])).toEqual([{ active: false }, { active: true }]);
   });
 
-  it('(spec 000831): a refused Gremium shows the saved one again', async () => {
+  it('(spec 000831): a refused Team shows the saved one again', async () => {
     const view = await setup();
     const pending = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(pending);
-    await pick(/Sichtbar für Gremium/, 'StuPa');
-    await waitFor(() => expect(screen.getByRole('combobox', { name: /Sichtbar für Gremium/ })).toHaveTextContent('StuPa'));
+    await pick(/Sichtbar für Team/, 'StuPa');
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /Sichtbar für Team/ })).toHaveTextContent('StuPa'));
     pending.error({ status: 409, error: { code: 'x' } });
-    await waitFor(() => expect(screen.getByRole('combobox', { name: /Sichtbar für Gremium/ })).toHaveTextContent('Ohne Gremium'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /Sichtbar für Team/ })).toHaveTextContent('Ohne Team'));
   });
 
-  it('(spec 000831): a refused deciding Gremium shows the saved one again', async () => {
+  it('(spec 000831): a refused deciding Team shows the saved one again', async () => {
     const view = await setup();
     const pending = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(pending);
-    await pick(/Entscheidendes Gremium/, 'StuPa');
-    await waitFor(() => expect(screen.getByRole('combobox', { name: /Entscheidendes Gremium/ })).toHaveTextContent('StuPa'));
+    await pick(/Entscheidendes Team/, 'StuPa');
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /Entscheidendes Team/ })).toHaveTextContent('StuPa'));
     pending.error({ status: 409, error: { code: 'x' } });
-    await waitFor(() => expect(screen.getByRole('combobox', { name: /Entscheidendes Gremium/ })).toHaveTextContent('Wie übergeordnet'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /Entscheidendes Team/ })).toHaveTextContent('Wie übergeordnet'));
   });
 
   it('(spec 000849): a refused name shows the name of the save before it', async () => {
@@ -306,27 +306,27 @@ describe('CostCentreSettingsComponent', () => {
     const view = await setup();
     const first = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(first);
-    await pick(/Sichtbar für Gremium/, 'StuPa');
-    await pick(/Sichtbar für Gremium/, 'Ohne Gremium');
+    await pick(/Sichtbar für Team/, 'StuPa');
+    await pick(/Sichtbar für Team/, 'Ohne Team');
     await retype(view.field('Name'), 'Kultur neu');
     expect(view.api.updateNode).toHaveBeenCalledTimes(1);
     first.next({});
     first.complete();
-    view.fixture.componentRef.setInput('node', { ...KS, viewGremiumId: 'g1', name: 'Kultur neu' });
+    view.fixture.componentRef.setInput('node', { ...KS, viewTeamId: 'g1', name: 'Kultur neu' });
     view.fixture.detectChanges();
     expect(view.api.updateNode.mock.calls.map((call) => call[1])).toEqual([
-      { viewGremiumId: 'g1' },
-      { viewGremiumId: null },
+      { viewTeamId: 'g1' },
+      { viewTeamId: null },
       { name: 'Kultur neu' },
     ]);
     await new Promise((done) => setTimeout(done, 50));
     view.fixture.detectChanges();
-    expect(screen.getByRole('combobox', { name: /Sichtbar für Gremium/ })).toHaveTextContent('Ohne Gremium');
+    expect(screen.getByRole('combobox', { name: /Sichtbar für Team/ })).toHaveTextContent('Ohne Team');
     view.fixture.componentRef.setInput('node', { ...KS, name: 'Kultur neu' });
     view.fixture.detectChanges();
-    view.fixture.componentRef.setInput('node', { ...KS, viewGremiumId: 'g1', name: 'Kultur neu' });
+    view.fixture.componentRef.setInput('node', { ...KS, viewTeamId: 'g1', name: 'Kultur neu' });
     view.fixture.detectChanges();
-    await waitFor(() => expect(screen.getByRole('combobox', { name: /Sichtbar für Gremium/ })).toHaveTextContent('StuPa'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /Sichtbar für Team/ })).toHaveTextContent('StuPa'));
   });
 
   it('(spec 000849): a name keeps the last text when the tree of the save before comes after the last save', async () => {
@@ -395,16 +395,16 @@ describe('CostCentreSettingsComponent', () => {
     ]);
   });
 
-  it('(spec 000849): a Kostenstelle that the person selects again shows no Gremium while the save that removes it runs', async () => {
-    const view = await setup({ viewGremiumId: 'g1' });
-    const box = () => screen.getByRole('combobox', { name: /Sichtbar für Gremium/ });
+  it('(spec 000849): a Kostenstelle that the person selects again shows no Team while the save that removes it runs', async () => {
+    const view = await setup({ viewTeamId: 'g1' });
+    const box = () => screen.getByRole('combobox', { name: /Sichtbar für Team/ });
     await waitFor(() => expect(box()).toHaveTextContent('StuPa'));
     view.api.updateNode.mockReturnValueOnce(new Subject<object>());
-    await pick(/Sichtbar für Gremium/, 'Ohne Gremium');
-    view.fixture.componentRef.setInput('node', { ...KS, id: 'other', viewGremiumId: 'g1' });
+    await pick(/Sichtbar für Team/, 'Ohne Team');
+    view.fixture.componentRef.setInput('node', { ...KS, id: 'other', viewTeamId: 'g1' });
     view.fixture.detectChanges();
     await waitFor(() => expect(box()).toHaveTextContent('StuPa'));
-    view.fixture.componentRef.setInput('node', { ...KS, viewGremiumId: 'g1' });
+    view.fixture.componentRef.setInput('node', { ...KS, viewTeamId: 'g1' });
     view.fixture.detectChanges();
     await waitFor(() => expect(box()).not.toHaveTextContent('StuPa'));
   });
@@ -445,17 +445,17 @@ describe('CostCentreSettingsComponent', () => {
     expect(active).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('(spec 000849): a Gremium that is removed and set again while the save runs is saved again', async () => {
-    const view = await setup({ viewGremiumId: 'g1' });
-    await waitFor(() => expect(screen.getByRole('combobox', { name: /Sichtbar für Gremium/ })).toHaveTextContent('StuPa'));
+  it('(spec 000849): a Team that is removed and set again while the save runs is saved again', async () => {
+    const view = await setup({ viewTeamId: 'g1' });
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /Sichtbar für Team/ })).toHaveTextContent('StuPa'));
     const first = new Subject<object>();
     view.api.updateNode.mockReturnValueOnce(first);
-    await pick(/Sichtbar für Gremium/, 'Ohne Gremium');
-    await pick(/Sichtbar für Gremium/, 'StuPa');
+    await pick(/Sichtbar für Team/, 'Ohne Team');
+    await pick(/Sichtbar für Team/, 'StuPa');
     first.next({});
     first.complete();
-    expect(view.api.updateNode.mock.calls.map((call) => call[1])).toEqual([{ viewGremiumId: null }, { viewGremiumId: 'g1' }]);
-    expect(screen.getByRole('combobox', { name: /Sichtbar für Gremium/ })).toHaveTextContent('StuPa');
+    expect(view.api.updateNode.mock.calls.map((call) => call[1])).toEqual([{ viewTeamId: null }, { viewTeamId: 'g1' }]);
+    expect(screen.getByRole('combobox', { name: /Sichtbar für Team/ })).toHaveTextContent('StuPa');
   });
 
   it('(spec 000849): the fourth press is saved when the trees of the first two saves come during the third', async () => {
@@ -594,28 +594,28 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.saved).not.toHaveBeenCalled();
   });
 
-  it('saves the colour, the Gremien and the switch', async () => {
+  it('saves the colour, the Teams and the switch', async () => {
     const view = await setup();
     await userEvent.click(screen.getByRole('button', { name: `Farbe ${PALETTE[0]}` }));
     await userEvent.click(screen.getByRole('button', { name: 'Farbe entfernen' }));
-    await pick(/Sichtbar für Gremium/, 'StuPa');
-    await pick(/Entscheidendes Gremium/, 'StuPa');
+    await pick(/Sichtbar für Team/, 'StuPa');
+    await pick(/Entscheidendes Team/, 'StuPa');
     await userEvent.click(screen.getByRole('switch', { name: 'Aktiv' }));
     expect(view.api.updateNode.mock.calls.map((call) => call[1])).toEqual([
       { color: PALETTE[0] },
       { color: '' },
-      { viewGremiumId: 'g1' },
-      { decisionGremiumId: 'g1' },
+      { viewTeamId: 'g1' },
+      { decisionTeamId: 'g1' },
       { active: false },
     ]);
   });
 
-  it('saves no Gremium that did not change', async () => {
-    const view = await setup({ viewGremiumId: 'g1' });
+  it('saves no Team that did not change', async () => {
+    const view = await setup({ viewTeamId: 'g1' });
     const settings = view.fixture.componentInstance;
-    settings.saveGremium('viewGremiumId', 'g1');
-    settings.saveGremium('decisionGremiumId', null);
-    settings.saveGremium('decisionGremiumId', '');
+    settings.saveTeam('viewTeamId', 'g1');
+    settings.saveTeam('decisionTeamId', null);
+    settings.saveTeam('decisionTeamId', '');
     expect(view.api.updateNode).not.toHaveBeenCalled();
   });
 
@@ -627,12 +627,12 @@ describe('CostCentreSettingsComponent', () => {
     expect(view.api.updateNode).not.toHaveBeenCalled();
   });
 
-  it('removes a Gremium with the empty choice', async () => {
-    const view = await setup({ viewGremiumId: 'g1' });
-    await waitFor(() => expect(screen.getByRole('combobox', { name: /Sichtbar für Gremium/ })).toHaveTextContent('StuPa'));
-    await pick(/Sichtbar für Gremium/, 'Ohne Gremium');
-    expect(view.api.updateNode).toHaveBeenCalledWith('ks', { viewGremiumId: null });
-    await pick(/Entscheidendes Gremium/, 'Wie übergeordnet');
+  it('removes a Team with the empty choice', async () => {
+    const view = await setup({ viewTeamId: 'g1' });
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /Sichtbar für Team/ })).toHaveTextContent('StuPa'));
+    await pick(/Sichtbar für Team/, 'Ohne Team');
+    expect(view.api.updateNode).toHaveBeenCalledWith('ks', { viewTeamId: null });
+    await pick(/Entscheidendes Team/, 'Wie übergeordnet');
     expect(view.api.updateNode).toHaveBeenCalledTimes(1);
   });
 

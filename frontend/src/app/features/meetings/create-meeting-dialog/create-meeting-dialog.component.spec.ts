@@ -12,7 +12,7 @@ import { runAxe } from '../../../../testing/a11y';
 import { CreateMeetingDialogComponent } from './create-meeting-dialog.component';
 import { optionLabels, pickOption } from '../../../../testing/select';
 
-const GREMIEN = [
+const TEAMS = [
   { id: 'g-1', name: 'Studierendenparlament', slug: 'stupa' },
   { id: 'g-2', name: 'Finanzausschuss', slug: 'fa' },
 ];
@@ -28,7 +28,7 @@ function fakeAuth(admin: boolean, managed: string[], perms: string[] = []): Part
   return {
     isAdmin: (() => admin) as unknown as AuthService['isAdmin'],
     can: ((perm: string) => perms.includes(perm)) as unknown as AuthService['can'],
-    sessionManageGremien: (() => managed) as unknown as AuthService['sessionManageGremien'],
+    sessionManageTeams: (() => managed) as unknown as AuthService['sessionManageTeams'],
   };
 }
 
@@ -37,14 +37,14 @@ async function setup(
     admin?: boolean;
     managed?: string[];
     perms?: string[];
-    gremiumId?: string;
+    teamId?: string;
     open?: boolean;
   } = {},
 ) {
   const closed = jest.fn();
   const navigate = jest.fn(() => Promise.resolve(true));
   const view = await render(CreateMeetingDialogComponent, {
-    inputs: { open: opts.open ?? true, gremiumId: opts.gremiumId ?? '' },
+    inputs: { open: opts.open ?? true, teamId: opts.teamId ?? '' },
     on: { closed },
     providers: [
       provideHttpClient(),
@@ -67,22 +67,22 @@ async function setup(
   return { ...view, http, cmp, closed, navigate, toasts };
 }
 
-function flushGremien(
+function flushTeams(
   http: HttpTestingController,
   fixture: { detectChanges(): void },
-  rows = GREMIEN,
+  rows = TEAMS,
 ): void {
-  http.expectOne('/api/committees').flush(rows);
+  http.expectOne('/api/teams').flush(rows);
   fixture.detectChanges();
 }
 
 describe('CreateMeetingDialogComponent', () => {
-  it('asks in step 1 for the Gremium, the date, the start and an optional end', async () => {
+  it('asks in step 1 for the Team, the date, the start and an optional end', async () => {
     const { http, fixture } = await setup();
-    flushGremien(http, fixture);
+    flushTeams(http, fixture);
     const dialog = screen.getByRole('dialog', { name: 'Sitzung anlegen' });
     expect(within(dialog).getByText('Schritt 1 von 2')).toBeInTheDocument();
-    expect(within(dialog).getByLabelText(/Gremium/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Team/)).toBeInTheDocument();
     expect(within(dialog).getByText('Geplantes Datum')).toBeInTheDocument();
     expect(within(dialog).getByText('Uhrzeit')).toBeInTheDocument();
     expect(within(dialog).getByText('Ende (optional)')).toBeInTheDocument();
@@ -95,9 +95,9 @@ describe('CreateMeetingDialogComponent', () => {
    */
   it('goes to step 2 with a prefilled title and lists only members who can keep the minutes', async () => {
     const { http, cmp, fixture } = await setup();
-    flushGremien(http, fixture);
-    await pickOption(screen.getByLabelText(/Gremium/), 'Studierendenparlament');
-    http.expectOne('/api/committees/g-1/meeting-members').flush(MEMBERS);
+    flushTeams(http, fixture);
+    await pickOption(screen.getByLabelText(/Team/), 'Studierendenparlament');
+    http.expectOne('/api/teams/g-1/meeting-members').flush(MEMBERS);
     cmp.date.set('2026-11-10');
     cmp.time.set('18:00');
     fixture.detectChanges();
@@ -112,9 +112,9 @@ describe('CreateMeetingDialogComponent', () => {
 
   it('creates the meeting, closes and opens its page', async () => {
     const { http, cmp, fixture, closed, navigate, toasts } = await setup();
-    flushGremien(http, fixture);
-    cmp.onGremiumChange('g-1');
-    http.expectOne('/api/committees/g-1/meeting-members').flush(MEMBERS);
+    flushTeams(http, fixture);
+    cmp.onTeamChange('g-1');
+    http.expectOne('/api/teams/g-1/meeting-members').flush(MEMBERS);
     cmp.date.set('2026-11-10');
     cmp.time.set('18:00');
     cmp.endTime.set('20:00');
@@ -127,7 +127,7 @@ describe('CreateMeetingDialogComponent', () => {
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
       title: 'Sitzung des Studierendenparlament am 10. November 2026',
-      gremiumId: 'g-1',
+      teamId: 'g-1',
       date: '2026-11-10',
       startTime: '18:00',
       endTime: '20:00',
@@ -145,9 +145,9 @@ describe('CreateMeetingDialogComponent', () => {
   /** The first submit goes to step 2, and a second submit while the first runs is ignored. */
   it('sends no end and no minute-taker when none is set, and reports a failed create', async () => {
     const { http, cmp, closed, toasts, fixture } = await setup();
-    flushGremien(http, fixture);
-    cmp.onGremiumChange('g-2');
-    http.expectOne('/api/committees/g-2/meeting-members').flush([]);
+    flushTeams(http, fixture);
+    cmp.onTeamChange('g-2');
+    http.expectOne('/api/teams/g-2/meeting-members').flush([]);
     cmp.date.set('2026-11-10');
     cmp.time.set('18:00');
     cmp.submit();
@@ -165,11 +165,11 @@ describe('CreateMeetingDialogComponent', () => {
 
   it('keeps step 1 when the end is before the start, or when a field is missing', async () => {
     const { http, cmp, toasts, fixture } = await setup();
-    flushGremien(http, fixture);
+    flushTeams(http, fixture);
     cmp.next();
     expect(cmp.step()).toBe(1);
-    cmp.onGremiumChange('g-1');
-    http.expectOne('/api/committees/g-1/meeting-members').flush([]);
+    cmp.onTeamChange('g-1');
+    http.expectOne('/api/teams/g-1/meeting-members').flush([]);
     cmp.date.set('2026-11-10');
     cmp.time.set('18:00');
     cmp.endTime.set('17:00');
@@ -180,9 +180,9 @@ describe('CreateMeetingDialogComponent', () => {
 
   it('keeps a title that the user typed, and goes back to step 1', async () => {
     const { http, cmp, fixture } = await setup();
-    flushGremien(http, fixture);
-    cmp.onGremiumChange('g-1');
-    http.expectOne('/api/committees/g-1/meeting-members').flush([]);
+    flushTeams(http, fixture);
+    cmp.onTeamChange('g-1');
+    http.expectOne('/api/teams/g-1/meeting-members').flush([]);
     cmp.date.set('2026-11-10');
     cmp.time.set('18:00');
     cmp.next();
@@ -197,9 +197,9 @@ describe('CreateMeetingDialogComponent', () => {
 
   it('follows the new date while the title is still the prefill', async () => {
     const { http, cmp, fixture } = await setup();
-    flushGremien(http, fixture);
-    cmp.onGremiumChange('g-1');
-    http.expectOne('/api/committees/g-1/meeting-members').flush([]);
+    flushTeams(http, fixture);
+    cmp.onTeamChange('g-1');
+    http.expectOne('/api/teams/g-1/meeting-members').flush([]);
     cmp.date.set('2026-11-10');
     cmp.time.set('18:00');
     cmp.next();
@@ -210,84 +210,84 @@ describe('CreateMeetingDialogComponent', () => {
   });
 
   /** A required field has no row for its placeholder. */
-  it('offers a non-admin only the Gremien with session.manage', async () => {
+  it('offers a non-admin only the Teams with session.manage', async () => {
     const { http, fixture } = await setup({ admin: false, managed: ['g-2'] });
-    flushGremien(http, fixture);
-    expect(await optionLabels(screen.getByLabelText(/Gremium/))).toEqual(['Finanzausschuss']);
+    flushTeams(http, fixture);
+    expect(await optionLabels(screen.getByLabelText(/Team/))).toEqual(['Finanzausschuss']);
   });
 
   /** (spec 003318) */
-  it('offers every Gremium to agenda.write', async () => {
+  it('offers every Team to agenda.write', async () => {
     const { http, fixture } = await setup({ admin: false, perms: ['agenda.write'] });
-    flushGremien(http, fixture);
-    const labels = await optionLabels(screen.getByLabelText(/Gremium/));
+    flushTeams(http, fixture);
+    const labels = await optionLabels(screen.getByLabelText(/Team/));
     expect(labels).toContain('Finanzausschuss');
     expect(labels.length).toBeGreaterThan(1);
   });
 
-  it('says so when there is no Gremium to choose, also when the list fails', async () => {
+  it('says so when there is no Team to choose, also when the list fails', async () => {
     const { http, fixture } = await setup();
-    http.expectOne('/api/committees').flush(null, { status: 500, statusText: 'e' });
+    http.expectOne('/api/teams').flush(null, { status: 500, statusText: 'e' });
     fixture.detectChanges();
-    expect(screen.getByRole('status')).toHaveTextContent('Kein Gremium verfügbar');
+    expect(screen.getByRole('status')).toHaveTextContent('Kein Team verfügbar');
   });
 
-  it('preselects the Gremium of the list filter', async () => {
-    const { http, cmp, fixture } = await setup({ gremiumId: 'g-1' });
-    http.expectOne('/api/committees/g-1/meeting-members').flush(MEMBERS);
-    flushGremien(http, fixture);
-    expect(cmp.gremium()).toBe('g-1');
+  it('preselects the Team of the list filter', async () => {
+    const { http, cmp, fixture } = await setup({ teamId: 'g-1' });
+    http.expectOne('/api/teams/g-1/meeting-members').flush(MEMBERS);
+    flushTeams(http, fixture);
+    expect(cmp.team()).toBe('g-1');
     expect(cmp.members()).toEqual(MEMBERS);
   });
 
-  it('drops a preselected Gremium that the user cannot manage', async () => {
-    const { http, cmp, fixture } = await setup({ gremiumId: 'g-9' });
-    http.expectOne('/api/committees/g-9/meeting-members').flush(MEMBERS);
-    flushGremien(http, fixture);
-    expect(cmp.gremium()).toBe('');
+  it('drops a preselected Team that the user cannot manage', async () => {
+    const { http, cmp, fixture } = await setup({ teamId: 'g-9' });
+    http.expectOne('/api/teams/g-9/meeting-members').flush(MEMBERS);
+    flushTeams(http, fixture);
+    expect(cmp.team()).toBe('');
     expect(cmp.members()).toEqual([]);
   });
 
-  it('starts empty on every opening and loads the Gremien once', async () => {
+  it('starts empty on every opening and loads the Teams once', async () => {
     const { http, cmp, fixture } = await setup({ open: false });
-    http.expectNone('/api/committees');
+    http.expectNone('/api/teams');
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
-    flushGremien(http, fixture);
-    cmp.onGremiumChange('g-1');
-    http.expectOne('/api/committees/g-1/meeting-members').flush([]);
+    flushTeams(http, fixture);
+    cmp.onTeamChange('g-1');
+    http.expectOne('/api/teams/g-1/meeting-members').flush([]);
     cmp.date.set('2026-11-10');
     fixture.componentRef.setInput('open', false);
     fixture.detectChanges();
-    fixture.componentRef.setInput('gremiumId', 'g-2');
+    fixture.componentRef.setInput('teamId', 'g-2');
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
-    http.expectNone('/api/committees');
-    http.expectOne('/api/committees/g-2/meeting-members').flush([]);
+    http.expectNone('/api/teams');
+    http.expectOne('/api/teams/g-2/meeting-members').flush([]);
     expect(cmp.date()).toBe('');
-    expect(cmp.gremium()).toBe('g-2');
+    expect(cmp.team()).toBe('g-2');
   });
 
-  it('drops a members answer for a Gremium that the user changed since, and an error', async () => {
+  it('drops a members answer for a Team that the user changed since, and an error', async () => {
     const { http, cmp, fixture } = await setup();
-    flushGremien(http, fixture);
-    cmp.onGremiumChange('g-1');
-    const stale = http.expectOne('/api/committees/g-1/meeting-members');
-    cmp.onGremiumChange('g-2');
+    flushTeams(http, fixture);
+    cmp.onTeamChange('g-1');
+    const stale = http.expectOne('/api/teams/g-1/meeting-members');
+    cmp.onTeamChange('g-2');
     stale.flush(MEMBERS);
     expect(cmp.members()).toEqual([]);
-    http.expectOne('/api/committees/g-2/meeting-members').flush(null, { status: 500, statusText: 'e' });
+    http.expectOne('/api/teams/g-2/meeting-members').flush(null, { status: 500, statusText: 'e' });
     expect(cmp.members()).toEqual([]);
-    cmp.onGremiumChange('');
+    cmp.onTeamChange('');
     http.expectNone((r) => r.url.includes('meeting-members'));
   });
 
   it('has no axe violations in both steps', async () => {
     const { http, cmp, fixture } = await setup();
-    flushGremien(http, fixture);
+    flushTeams(http, fixture);
     expect(await runAxe(document.body)).toHaveNoViolations();
-    cmp.onGremiumChange('g-1');
-    http.expectOne('/api/committees/g-1/meeting-members').flush(MEMBERS);
+    cmp.onTeamChange('g-1');
+    http.expectOne('/api/teams/g-1/meeting-members').flush(MEMBERS);
     cmp.date.set('2026-11-10');
     cmp.time.set('18:00');
     cmp.next();
@@ -301,7 +301,7 @@ describe('CreateMeetingDialogComponent', () => {
    */
   it('closes on cancel without a request', async () => {
     const { http, closed, fixture } = await setup();
-    flushGremien(http, fixture);
+    flushTeams(http, fixture);
     expect(screen.getByRole('button', { name: 'Schließen' })).toBeInTheDocument();
     const footerCancel = screen.getByRole('button', { name: 'Abbrechen' });
     await userEvent.click(footerCancel);
@@ -312,9 +312,9 @@ describe('CreateMeetingDialogComponent', () => {
   it('prints the prefilled date in English for the English locale', async () => {
     const { http, cmp, fixture } = await setup();
     fixture.debugElement.injector.get(I18nService).setLocale('en');
-    flushGremien(http, fixture);
-    cmp.onGremiumChange('g-1');
-    http.expectOne('/api/committees/g-1/meeting-members').flush([]);
+    flushTeams(http, fixture);
+    cmp.onTeamChange('g-1');
+    http.expectOne('/api/teams/g-1/meeting-members').flush([]);
     cmp.date.set('2026-11-10');
     cmp.time.set('18:00');
     cmp.next();
@@ -333,11 +333,11 @@ describe('CreateMeetingDialogComponent', () => {
       localStorage.setItem('ap.locale', 'de');
       const { http, cmp, fixture } = await setup();
       fixture.debugElement.injector.get(I18nService).setLocale('de');
-      flushGremien(http, fixture);
-      cmp.onGremiumChange('g-1');
-      http.expectOne('/api/committees/g-1/meeting-members').flush([]);
+      flushTeams(http, fixture);
+      cmp.onTeamChange('g-1');
+      http.expectOne('/api/teams/g-1/meeting-members').flush([]);
       http
-        .expectOne('/api/committees/g-1/meeting-defaults')
+        .expectOne('/api/teams/g-1/meeting-defaults')
         .flush({ guestsVoteAllowed: false, quorumPercent: 50, inviteDaysOrdinary: 7, inviteDaysExtraordinary: 3 });
       cmp.date.set(inDays(10));
       cmp.time.set('18:00');
@@ -362,22 +362,22 @@ describe('CreateMeetingDialogComponent', () => {
 
   describe('public participation', () => {
     /** (spec 000904), (spec 000905) */
-    it('lets guests only watch where the Gremium gives them no ballot', async () => {
+    it('lets guests only watch where the Team gives them no ballot', async () => {
       localStorage.setItem('ap.locale', 'de');
       const { http, cmp, fixture } = await setup();
       fixture.debugElement.injector.get(I18nService).setLocale('de');
       fixture.detectChanges();
-      flushGremien(http, fixture);
-      cmp.onGremiumChange('g-1');
-      http.expectOne('/api/committees/g-1/meeting-members').flush([]);
-      http.expectOne('/api/committees/g-1/meeting-defaults').flush({ guestsVoteAllowed: false, quorumPercent: 50 });
-      cmp.onGremiumChange('g-2');
-      http.expectOne('/api/committees/g-2/meeting-members').flush([]);
-      const late = http.expectOne('/api/committees/g-2/meeting-defaults');
-      cmp.onGremiumChange('g-1');
+      flushTeams(http, fixture);
+      cmp.onTeamChange('g-1');
+      http.expectOne('/api/teams/g-1/meeting-members').flush([]);
+      http.expectOne('/api/teams/g-1/meeting-defaults').flush({ guestsVoteAllowed: false, quorumPercent: 50 });
+      cmp.onTeamChange('g-2');
+      http.expectOne('/api/teams/g-2/meeting-members').flush([]);
+      const late = http.expectOne('/api/teams/g-2/meeting-defaults');
+      cmp.onTeamChange('g-1');
       late.flush({ guestsVoteAllowed: true, quorumPercent: null });
-      http.expectOne('/api/committees/g-1/meeting-members').flush([]);
-      http.expectOne('/api/committees/g-1/meeting-defaults').flush({ guestsVoteAllowed: false, quorumPercent: 50 });
+      http.expectOne('/api/teams/g-1/meeting-members').flush([]);
+      http.expectOne('/api/teams/g-1/meeting-defaults').flush({ guestsVoteAllowed: false, quorumPercent: 50 });
       expect(cmp.guestsMode()).toBe('watch');
       cmp.date.set('2026-11-10');
       cmp.time.set('18:00');
@@ -385,19 +385,19 @@ describe('CreateMeetingDialogComponent', () => {
       cmp.publicJoin.set(true);
       fixture.detectChanges();
       expect(screen.getByRole('switch', { name: /Öffentliche Teilnahme/ })).toBeEnabled();
-      expect(screen.getByRole('dialog')).toHaveTextContent('Gäste schauen in diesem Gremium nur zu.');
+      expect(screen.getByRole('dialog')).toHaveTextContent('Gäste schauen in diesem Team nur zu.');
       expect(screen.queryByRole('radio', { name: /Gäste dürfen abstimmen/ })).toBeNull();
 
-      cmp.onGremiumChange('g-2');
-      http.expectOne('/api/committees/g-2/meeting-members').flush([]);
-      http.expectOne('/api/committees/g-2/meeting-defaults').flush({ guestsVoteAllowed: true, quorumPercent: null });
+      cmp.onTeamChange('g-2');
+      http.expectOne('/api/teams/g-2/meeting-members').flush([]);
+      http.expectOne('/api/teams/g-2/meeting-defaults').flush({ guestsVoteAllowed: true, quorumPercent: null });
       expect(cmp.guestsMode()).toBe('vote');
       cmp.submit();
       const req = http.expectOne('/api/meetings');
       expect(req.request.body).toEqual(expect.objectContaining({ publicJoin: true, guestsMode: 'vote' }));
       req.flush({ code: 'guests_vote_off' }, { status: 422, statusText: 'x' });
       const toasts = fixture.debugElement.injector.get(ToastService).toasts().map((t) => t.message);
-      expect(toasts).toContain('In diesem Gremium dürfen Gäste nicht abstimmen.');
+      expect(toasts).toContain('In diesem Team dürfen Gäste nicht abstimmen.');
     });
 
     /** (spec 000903), (spec 000907) */
@@ -406,10 +406,10 @@ describe('CreateMeetingDialogComponent', () => {
       const { http, cmp, fixture } = await setup();
       fixture.debugElement.injector.get(I18nService).setLocale('de');
       fixture.detectChanges();
-      flushGremien(http, fixture);
-      cmp.onGremiumChange('g-1');
-      http.expectOne('/api/committees/g-1/meeting-members').flush([]);
-      http.expectOne('/api/committees/g-1/meeting-defaults').error(new ProgressEvent('x'));
+      flushTeams(http, fixture);
+      cmp.onTeamChange('g-1');
+      http.expectOne('/api/teams/g-1/meeting-members').flush([]);
+      http.expectOne('/api/teams/g-1/meeting-defaults').error(new ProgressEvent('x'));
       cmp.date.set('2026-11-10');
       cmp.time.set('18:00');
       fixture.detectChanges();
@@ -441,9 +441,9 @@ describe('CreateMeetingDialogComponent', () => {
       localStorage.setItem('ap.locale', 'de');
       const { http, cmp, fixture, toasts } = await setup();
       fixture.debugElement.injector.get(I18nService).setLocale('de');
-      flushGremien(http, fixture);
-      cmp.onGremiumChange('g-1');
-      http.expectOne('/api/meetings?gremiumId=g-1').flush([
+      flushTeams(http, fixture);
+      cmp.onTeamChange('g-1');
+      http.expectOne('/api/meetings?teamId=g-1').flush([
         { id: 'm-1', title: '34. Sitzung', date: '2026-11-03', status: 'closed', votes: [], createdAt: 'x' },
         { id: 'm-2', title: '36. Sitzung', date: '2026-11-24', status: 'planned', votes: [], createdAt: 'x' },
         { id: 'm-3', title: 'Ohne Datum', status: 'planned', votes: [], createdAt: 'x' },
@@ -472,15 +472,15 @@ describe('CreateMeetingDialogComponent', () => {
         { type: 'about:blank', status: 422, code: 'repeat_first_meeting_invalid' },
         { status: 422, statusText: 'Unprocessable' },
       );
-      expect(toasts()).toContain('Die erste Sitzung muss eine frühere Sitzung des Gremiums sein.');
+      expect(toasts()).toContain('Die erste Sitzung muss eine frühere Sitzung des Teams sein.');
     });
 
-    it('drops the first meeting with a new Gremium and has no list after a failed read', async () => {
+    it('drops the first meeting with a new Team and has no list after a failed read', async () => {
       const { http, cmp, fixture } = await setup();
-      flushGremien(http, fixture);
-      cmp.onGremiumChange('g-1');
+      flushTeams(http, fixture);
+      cmp.onTeamChange('g-1');
       cmp.repeatOf.set('m-1');
-      cmp.onGremiumChange('g-2');
+      cmp.onTeamChange('g-2');
       expect(cmp.repeatOf()).toBe('');
       const [stale, current] = http.match((r) => r.url === '/api/meetings' && r.method === 'GET');
       stale!.flush([{ id: 'm-1', title: 'x', status: 'planned', votes: [], createdAt: 'x' }]);

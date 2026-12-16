@@ -130,7 +130,7 @@ describe('todos.util', () => {
     });
 
     /** A title that is the supplier names neither twice; without an amount the date shows. */
-    it('lists the facts of a vote, a gremium, an invoice and a booking', () => {
+    it('lists the facts of a vote, a team, an invoice and a booking', () => {
       const sub = (l: Parameters<typeof linkSub>[0]) =>
         linkSub(l, 'de-DE', 'de', t, (kind, key) => (kind === 'order' && key === 'ordered' ? 'Bestellt' : key));
       const eur = (v: string) => formatMoney(v, 'de-DE');
@@ -143,7 +143,7 @@ describe('todos.util', () => {
         sub(link({ kind: 'appointment', detail: { date: '2026-11-18', startTime: '14:00:00', place: 'Aula' } })),
       ).toBe('Termin · Mi, 18.11.2026 · 14:00 · Aula');
       expect(sub(link({ kind: 'appointment', detail: {} }))).toBe('Termin');
-      expect(sub(link({ kind: 'gremium', title: 'StuPa', detail: {} }))).toBe('Gremium');
+      expect(sub(link({ kind: 'team', title: 'StuPa', detail: {} }))).toBe('Team');
       expect(
         sub(link({ kind: 'invoice', title: 'RE-7', detail: { number: 'RE-7', counterparty: 'Druckhaus', amount: '119.00' } })),
       ).toBe(`Rechnung · Druckhaus · ${eur('119.00')}`);
@@ -164,7 +164,7 @@ describe('todos.util', () => {
       );
       expect(sub(link({ kind: 'budget', detail: {} }))).toBe('Kostenstelle');
       expect(linkTitle(link({ kind: 'invoice', accessible: false, title: null }), t)).toBe('Rechnung (kein Zugriff)');
-      expect(linkTitle(link({ kind: 'gremium', accessible: false, title: null }), t)).toBe('Gremium (kein Zugriff)');
+      expect(linkTitle(link({ kind: 'team', accessible: false, title: null }), t)).toBe('Team (kein Zugriff)');
     });
 
     it('writes the link line of a tile', () => {
@@ -435,23 +435,23 @@ describe('todos.util', () => {
       expect(order(placeTile(b, tile({ id: 'k-3', columnId: 'c-4', rank: 'a' })))).toEqual(['k-3', 'k-1', 'k-2']);
     });
 
-    it('opens the personal board, else the first own gremium board, else any', () => {
+    it('opens the personal board, else the first own team board, else any', () => {
       const personal = summary({ id: 'p', kind: 'personal' });
       const team = summary({ id: 't', kind: 'free' });
-      const gremium = summary({ id: 'g', kind: 'team', gremiumId: 'gr-1' });
-      expect(defaultBoard([personal, team, gremium], ['gr-1'])?.id).toBe('p');
-      expect(defaultBoard([team, gremium], ['gr-1'])?.id).toBe('g');
+      const team = summary({ id: 'g', kind: 'team', teamId: 'gr-1' });
+      expect(defaultBoard([personal, team, team], ['gr-1'])?.id).toBe('p');
+      expect(defaultBoard([team, team], ['gr-1'])?.id).toBe('g');
       expect(defaultBoard([team, personal])?.id).toBe('p');
-      expect(defaultBoard([team, gremium])?.id).toBe('g');
+      expect(defaultBoard([team, team])?.id).toBe('g');
       expect(defaultBoard([team])?.id).toBe('t');
       expect(defaultBoard([])).toBeNull();
     });
 
-    it('skips the gremium boards an admin sees but does not belong to', () => {
+    it('skips the team boards an admin sees but does not belong to', () => {
       const personal = summary({ id: 'p', kind: 'personal' });
-      const asta = summary({ id: 'a', kind: 'team', gremiumId: 'gr-asta' });
-      const fs = summary({ id: 'f', kind: 'team', gremiumId: 'gr-fs' });
-      const stupa = summary({ id: 's', kind: 'team', gremiumId: 'gr-stupa' });
+      const asta = summary({ id: 'a', kind: 'team', teamId: 'gr-asta' });
+      const fs = summary({ id: 'f', kind: 'team', teamId: 'gr-fs' });
+      const stupa = summary({ id: 's', kind: 'team', teamId: 'gr-stupa' });
       expect(defaultBoard([asta, fs, stupa], ['gr-stupa'])?.id).toBe('s');
       expect(defaultBoard([personal, asta, fs, stupa], ['gr-stupa'])?.id).toBe('p');
     });

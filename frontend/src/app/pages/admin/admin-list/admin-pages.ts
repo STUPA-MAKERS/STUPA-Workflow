@@ -5,7 +5,7 @@ import type { IconName } from '@stupa-makers/ui-kit';
 /** A group of the admin navigation, in navigation order. */
 export type AdminGroupKey =
   | 'people'
-  | 'gremien'
+  | 'teams'
   | 'applications'
   | 'finance'
   | 'appearance'
@@ -37,7 +37,7 @@ export const ADMIN_GROUPS: readonly {
   readonly title: TranslationKey;
 }[] = [
   { key: 'people', title: 'admin.nav.group.people' },
-  { key: 'gremien', title: 'admin.nav.group.gremien' },
+  { key: 'teams', title: 'admin.nav.group.teams' },
   { key: 'applications', title: 'admin.nav.group.applications' },
   { key: 'finance', title: 'admin.nav.group.finance' },
   { key: 'appearance', title: 'admin.nav.group.appearance' },
@@ -59,9 +59,9 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
   { link: 'roles', title: 'admin.nav.roles', desc: 'admin.nav.rolesDesc', icon: 'shield', group: 'people', permissions: ['admin.roles'] },
   { link: 'group-mappings', title: 'admin.nav.groupMappings', desc: 'admin.nav.groupMappingsDesc', icon: 'link', group: 'people', permissions: ['admin.roles'] },
   { link: 'oauth-grants', title: 'admin.nav.oauthGrants', desc: 'admin.nav.oauthGrantsDesc', icon: 'handshake', group: 'people', permissions: ['admin.users'] },
-  { link: 'committees', title: 'admin.nav.gremien', desc: 'admin.nav.gremienDesc', icon: 'landmark', group: 'gremien', permissions: ['admin.teams'] },
-  { link: 'delegations', title: 'admin.nav.delegations', desc: 'admin.nav.delegationsDesc', icon: 'repeat', group: 'gremien', permissions: ['admin.offices'], feature: 'meetings' },
-  { link: 'calendars', title: 'admin.nav.calendars', desc: 'admin.nav.calendarsDesc', icon: 'cal', group: 'gremien', permissions: ['admin.integrations'], feature: 'calendar' },
+  { link: 'teams', title: 'admin.nav.teams', desc: 'admin.nav.teamsDesc', icon: 'landmark', group: 'teams', permissions: ['admin.teams'] },
+  { link: 'delegations', title: 'admin.nav.delegations', desc: 'admin.nav.delegationsDesc', icon: 'repeat', group: 'teams', permissions: ['admin.offices'], feature: 'meetings' },
+  { link: 'calendars', title: 'admin.nav.calendars', desc: 'admin.nav.calendarsDesc', icon: 'cal', group: 'teams', permissions: ['admin.integrations'], feature: 'calendar' },
   { link: 'forms', title: 'admin.nav.forms', desc: 'admin.nav.formsDesc', icon: 'form', group: 'applications', permissions: ['form.configure'] },
   { link: 'flow', title: 'admin.nav.flow', desc: 'admin.nav.flowDesc', icon: 'flow', group: 'applications', permissions: ['flow.configure', 'admin.types'] },
   { link: 'forced-status', title: 'admin.nav.forced', desc: 'admin.nav.forcedDesc', icon: 'bolt', group: 'applications', permissions: ['audit.read'] },

@@ -16,14 +16,14 @@ function node(over: Partial<BudgetTreeNode> = {}): BudgetTreeNode {
   return {
     id: 'n-1',
     parentId: null,
-    gremiumId: null,
+    teamId: null,
     key: 'VS',
     pathKey: 'VS',
     name: 'VS-Mittel',
     currency: 'EUR',
     active: true,
     color: null,
-    viewGremiumId: null,
+    viewTeamId: null,
     fiscalStartMonth: 1,
     fiscalStartDay: 1,
     byFiscalYear: [],
@@ -52,11 +52,11 @@ describe('BudgetTreeApi', () => {
   afterEach(() => http.verify());
 
   describe('tree', () => {
-    it('GETs /budgets without a gremium param when omitted', () => {
+    it('GETs /budgets without a team param when omitted', () => {
       api.tree().subscribe();
       const req = http.expectOne(`${BASE}/budgets`);
       expect(req.request.method).toBe('GET');
-      expect(req.request.params.has('gremium')).toBe(false);
+      expect(req.request.params.has('team')).toBe(false);
       req.flush([]);
     });
 
@@ -70,10 +70,10 @@ describe('BudgetTreeApi', () => {
       http.expectNone(`${BASE}/budgets`);
     });
 
-    it('GETs /budgets with the gremium param when provided', () => {
+    it('GETs /budgets with the team param when provided', () => {
       api.tree('g-1').subscribe();
       const req = http.expectOne((r) => r.url === `${BASE}/budgets`);
-      expect(req.request.params.get('gremium')).toBe('g-1');
+      expect(req.request.params.get('team')).toBe('g-1');
       req.flush([]);
     });
   });
@@ -369,21 +369,21 @@ describe('BudgetTreeApi', () => {
       req.flush(new Blob());
     });
 
-    it('exportXlsx sets node/fiscalYear/gremium params when provided', () => {
-      api.exportXlsx({ node: 'n-1', fiscalYear: 'fy-1', gremium: 'g-1' }).subscribe();
+    it('exportXlsx sets node/fiscalYear/team params when provided', () => {
+      api.exportXlsx({ node: 'n-1', fiscalYear: 'fy-1', team: 'g-1' }).subscribe();
       const req = http.expectOne((r) => r.url === `${BASE}/budget/export.xlsx`);
       expect(req.request.params.get('node')).toBe('n-1');
       expect(req.request.params.get('fiscalYear')).toBe('fy-1');
-      expect(req.request.params.get('gremium')).toBe('g-1');
+      expect(req.request.params.get('team')).toBe('g-1');
       req.flush(new Blob());
     });
 
-    it('exportXlsx omits falsy node/fiscalYear/gremium', () => {
+    it('exportXlsx omits falsy node/fiscalYear/team', () => {
       api.exportXlsx({ node: '', fiscalYear: undefined }).subscribe();
       const req = http.expectOne(`${BASE}/budget/export.xlsx`);
       expect(req.request.params.has('node')).toBe(false);
       expect(req.request.params.has('fiscalYear')).toBe(false);
-      expect(req.request.params.has('gremium')).toBe(false);
+      expect(req.request.params.has('team')).toBe(false);
       req.flush(new Blob());
     });
   });

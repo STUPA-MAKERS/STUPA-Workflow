@@ -51,7 +51,7 @@ describe('PageTitleService', () => {
             ],
           },
           { path: 'untitled', component: PlainPage },
-          { path: 'committees/:id', component: PlainPage, data: { title: 'nav.gremien' } },
+          { path: 'teams/:id', component: PlainPage, data: { title: 'nav.teams' } },
         ]),
         { provide: TitleStrategy, useExisting: PageTitleService },
       ],
@@ -102,11 +102,11 @@ describe('PageTitleService', () => {
 
   it('takes the breadcrumb label of a page for its URL', async () => {
     const frame = TestBed.inject(PageFrameService);
-    await harness.navigateByUrl('/committees/7');
-    frame.crumbLabel.set({ url: '/committees/7', label: 'StuPa' });
+    await harness.navigateByUrl('/teams/7');
+    frame.crumbLabel.set({ url: '/teams/7', label: 'StuPa' });
     expect(current()).toBe(`StuPa – ${app}`);
-    frame.crumbLabel.set({ url: '/committees/8', label: 'AStA' });
-    expect(current()).toBe(`${tr('nav.gremien')} – ${app}`);
+    frame.crumbLabel.set({ url: '/teams/8', label: 'AStA' });
+    expect(current()).toBe(`${tr('nav.teams')} – ${app}`);
   });
 
   it('follows the language and the configured app name', async () => {

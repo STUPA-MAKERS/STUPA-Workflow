@@ -29,8 +29,8 @@ export class FlowEditorOptionsService {
   private readonly budgetApi = inject(BudgetTreeApi);
   private readonly i18n = inject(I18nService);
 
-  /** Gremien for the vote-state config and for the Gremium guards and actions. */
-  readonly gremiumOptions = signal<SelectOption[]>([]);
+  /** Teams for the vote-state config and for the Team guards and actions. */
+  readonly teamOptions = signal<SelectOption[]>([]);
   /** Global roles for roleIs/applicantRoleIs guards. */
   readonly globalRoleOptions = signal<SelectOption[]>([]);
   /** Cost-center names (id maps to "name (key)") that resolve `budgetIs` guard values. */
@@ -40,9 +40,9 @@ export class FlowEditorOptionsService {
 
   constructor() {
     this.options
-      .gremiumOptions()
+      .teamOptions()
       .pipe(takeUntilDestroyed())
-      .subscribe({ next: (o) => this.gremiumOptions.set(o), error: () => undefined });
+      .subscribe({ next: (o) => this.teamOptions.set(o), error: () => undefined });
     this.api
       .listRoles()
       .pipe(takeUntilDestroyed())
@@ -77,7 +77,7 @@ export class FlowEditorOptionsService {
     return {
       translate: (key) => this.i18n.translate(key),
       roleOptions: this.globalRoleOptions(),
-      gremiumOptions: this.gremiumOptions(),
+      teamOptions: this.teamOptions(),
       budgetNameById: this.budgetNameById(),
     };
   }
@@ -90,7 +90,7 @@ export class FlowEditorOptionsService {
     return kinds.map((k) => ({ value: k, label: this.kindLabel(k) }));
   }
 
-  /** Actor gates (roleIs/isInCommittee) apply to MANUAL transitions only.
+  /** Actor gates (roleIs/isInTeam) apply to MANUAL transitions only.
    *  An automatic transition gets the condition operators only. */
   guardOpOptions(automatic: boolean | undefined): SelectOption[] {
     const ops: readonly string[] = automatic

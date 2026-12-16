@@ -54,15 +54,15 @@ import { personLabel } from '@shared/person-label.util';
 /**
  * "Sitzung anlegen" in two steps.
  *
- * Step 1 asks for the Gremium, the kind, the date, the start, an optional end, the
+ * Step 1 asks for the Team, the kind, the date, the start, an optional end, the
  * place and the form. A Wiederholungssitzung also asks for its first meeting (spec 000940).
  * Step 2 asks
  * for the title (prefilled from step 1) and the minute-taker. Only members with
- * `protocol.write` in the Gremium can keep the minutes, so the list offers only
+ * `protocol.write` in the Team can keep the minutes, so the list offers only
  * them. The dialog creates the meeting and opens its page.
  *
- * The Gremium list holds every Gremium for an admin and the Gremien with
- * `session.manage` for everybody else. The server refuses every other Gremium.
+ * The Team list holds every Team for an admin and the Teams with
+ * `session.manage` for everybody else. The server refuses every other Team.
  *
  * The time fields are always 24 h, because the native type="time" follows the browser locale
  * (AM/PM). One pair of buttons serves both steps, because a slot projects only direct children.
@@ -98,14 +98,14 @@ export class CreateMeetingDialogComponent {
   private readonly options = inject(AdminOptionsService);
 
   readonly open = input(false);
-  /** The Gremium to preselect, for example the active list filter. */
-  readonly gremiumId = input('');
+  /** The Team to preselect, for example the active list filter. */
+  readonly teamId = input('');
   /** The dialog closed, with or without a new meeting. */
   readonly closed = output<void>();
 
   readonly step = signal<1 | 2>(1);
   readonly creating = signal(false);
-  readonly gremium = signal('');
+  readonly team = signal('');
   readonly date = signal('');
   readonly time = signal('');
   /** Optional end. It must be after the start. */
@@ -120,7 +120,7 @@ export class CreateMeetingDialogComponent {
   readonly kind = signal<MeetingKind>('ordinary');
   /** The first meeting of a Wiederholungssitzung (spec 000940). */
   readonly repeatOf = signal('');
-  /** The meetings of the chosen Gremium. */
+  /** The meetings of the chosen Team. */
   readonly meetings = signal<Meeting[]>([]);
   readonly repeatOfOptions = computed(() =>
     firstMeetingOptions(this.meetings(), this.i18n.formatLocale(), this.date()),
@@ -136,13 +136,13 @@ export class CreateMeetingDialogComponent {
   /** The place is too long for the server. */
   readonly locationTooLong = computed(() => locationTooLong(this.location()));
   readonly locationError = computed(() => locationError(this.i18n, this.location()));
-  /** What the chosen Gremium allows: a guest ballot only with its switch and no quorum. */
+  /** What the chosen Team allows: a guest ballot only with its switch and no quorum. */
   readonly defaults = signal<MeetingDefaults | null>(null);
   /** The invitation period that the date misses, else `null`. It never blocks the save (spec 000918). */
   readonly lateInvite = computed(() => lateInviteDays(this.date(), this.kind(), this.defaults()));
   readonly members = signal<MeetingMember[]>([]);
-  readonly gremiumOptions = signal<SelectOption[]>([]);
-  /** The Gremium list arrived. Before that an empty list is no "no Gremium" case. */
+  readonly teamOptions = signal<SelectOption[]>([]);
+  /** The Team list arrived. Before that an empty list is no "no Team" case. */
   readonly optionsLoaded = signal(false);
   /** The last prefilled title. A title that the user changed stays. */
   private lastPrefill = '';
@@ -163,7 +163,7 @@ export class CreateMeetingDialogComponent {
 
   readonly step1Valid = computed(
     () =>
-      !!this.gremium() &&
+      !!this.team() &&
       !!this.date().trim() &&
       !!this.time().trim() &&
       !this.locationTooLong() &&
@@ -177,7 +177,7 @@ export class CreateMeetingDialogComponent {
     });
   }
 
-  /** Start empty on every opening, with the preselected Gremium. */
+  /** Start empty on every opening, with the preselected Team. */
   private reset(): void {
     this.step.set(1);
     this.creating.set(false);
@@ -195,44 +195,44 @@ export class CreateMeetingDialogComponent {
     this.form.set('presence');
     this.members.set([]);
     this.lastPrefill = '';
-    this.gremium.set(this.gremiumId());
-    if (this.optionsLoaded()) this.keepKnownGremium();
+    this.team.set(this.teamId());
+    if (this.optionsLoaded()) this.keepKnownTeam();
     else this.loadOptions();
-    if (this.gremium()) this.loadMembers(this.gremium());
+    if (this.team()) this.loadMembers(this.team());
   }
 
   private loadOptions(): void {
-    this.options.gremiumOptions().subscribe({
+    this.options.teamOptions().subscribe({
       next: (opts) => {
-        const managed = new Set(this.auth.sessionManageGremien());
-        this.gremiumOptions.set(
-          // `agenda.write` creates a meeting in every Gremium (spec 003318).
+        const managed = new Set(this.auth.sessionManageTeams());
+        this.teamOptions.set(
+          // `agenda.write` creates a meeting in every Team (spec 003318).
           this.auth.isAdmin() || this.auth.can('agenda.write')
             ? opts
             : opts.filter((o) => managed.has(o.value)),
         );
         this.optionsLoaded.set(true);
-        this.keepKnownGremium();
+        this.keepKnownTeam();
       },
       error: () => {
-        this.gremiumOptions.set([]);
+        this.teamOptions.set([]);
         this.optionsLoaded.set(true);
-        this.keepKnownGremium();
+        this.keepKnownTeam();
       },
     });
   }
 
-  /** A preselected Gremium that the user cannot manage is no choice. */
-  private keepKnownGremium(): void {
-    const id = this.gremium();
-    if (id && !this.gremiumOptions().some((o) => o.value === id)) {
-      this.gremium.set('');
+  /** A preselected Team that the user cannot manage is no choice. */
+  private keepKnownTeam(): void {
+    const id = this.team();
+    if (id && !this.teamOptions().some((o) => o.value === id)) {
+      this.team.set('');
       this.members.set([]);
     }
   }
 
-  onGremiumChange(id: string): void {
-    this.gremium.set(id);
+  onTeamChange(id: string): void {
+    this.team.set(id);
     this.keeper.set('');
     this.repeatOf.set('');
     this.members.set([]);
@@ -240,11 +240,11 @@ export class CreateMeetingDialogComponent {
     if (id) this.loadMembers(id);
   }
 
-  private loadDefaults(gremiumId: string): void {
+  private loadDefaults(teamId: string): void {
     this.defaults.set(null);
-    this.api.meetingDefaults(gremiumId).subscribe({
+    this.api.meetingDefaults(teamId).subscribe({
       next: (d) => {
-        if (this.gremium() !== gremiumId) return;
+        if (this.team() !== teamId) return;
         this.defaults.set(d);
         this.guestsMode.set(d.guestsVoteAllowed ? 'vote' : 'watch');
       },
@@ -252,18 +252,18 @@ export class CreateMeetingDialogComponent {
     });
   }
 
-  /** A late answer for a Gremium that the user changed since then is stale. */
-  private loadMembers(gremiumId: string): void {
-    this.loadDefaults(gremiumId);
-    this.api.listMeetings(gremiumId).subscribe({
+  /** A late answer for a Team that the user changed since then is stale. */
+  private loadMembers(teamId: string): void {
+    this.loadDefaults(teamId);
+    this.api.listMeetings(teamId).subscribe({
       next: (rows) => {
-        if (this.gremium() === gremiumId) this.meetings.set(rows);
+        if (this.team() === teamId) this.meetings.set(rows);
       },
       error: () => this.meetings.set([]),
     });
-    this.api.listMeetingMembers(gremiumId).subscribe({
+    this.api.listMeetingMembers(teamId).subscribe({
       next: (rows) => {
-        if (this.gremium() === gremiumId) this.members.set(rows);
+        if (this.team() === teamId) this.members.set(rows);
       },
       error: () => this.members.set([]),
     });
@@ -276,9 +276,9 @@ export class CreateMeetingDialogComponent {
       this.toast.show(this.i18n.translate('meetings.create.endBeforeStart'), 'error');
       return;
     }
-    const committee = this.gremiumOptions().find((o) => o.value === this.gremium())?.label ?? '';
+    const team = this.teamOptions().find((o) => o.value === this.team())?.label ?? '';
     const suggestion = this.i18n.translate('meetings.create.namePrefill', {
-      committee,
+      team,
       date: longDate(this.date().trim(), this.i18n.formatLocale()) || this.date().trim(),
     });
     if (!this.title().trim() || this.title() === this.lastPrefill) {
@@ -306,7 +306,7 @@ export class CreateMeetingDialogComponent {
     this.api
       .createMeeting({
         title: this.title().trim(),
-        gremiumId: this.gremium(),
+        teamId: this.team(),
         date: this.date().trim(),
         startTime: this.time().trim(),
         endTime: this.endTime().trim() || null,

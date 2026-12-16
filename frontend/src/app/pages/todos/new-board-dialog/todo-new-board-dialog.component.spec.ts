@@ -9,9 +9,9 @@ import { TodoNewBoardDialogComponent } from './todo-new-board-dialog.component';
 import { toastMock } from '../../../../testing/toast';
 
 async function setup() {
-  const created = board({ id: 'b-9', name: 'Ersti-Woche', kind: 'free', gremiumId: null });
+  const created = board({ id: 'b-9', name: 'Ersti-Woche', kind: 'free', teamId: null });
   const api = {
-    entryOptions: jest.fn(() => of({ teams: [{ id: 'g-1', name: 'AStA', gremiumId: null, parentName: null, logoUrl: null }], persons: [] })),
+    entryOptions: jest.fn(() => of({ teams: [{ id: 'g-1', name: 'AStA', teamId: null, parentName: null, logoUrl: null }], persons: [] })),
     createBoard: jest.fn(() => of(created)),
   };
   const toast = toastMock();

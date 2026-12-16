@@ -38,9 +38,9 @@ type Period = 'active' | 'past';
  * date), newest meeting last, or those of the past meetings, newest first. Each row has
  * meeting, date, from → to, the tags "Stimmrecht" and "Pool", and "Widerrufen" in the ⋮
  * menu (danger, with a confirmation). An admin may revoke at any time. A member creates
- * the own delegation on the meeting page; the gremium must allow it.
+ * the own delegation on the meeting page; the team must allow it.
  *
- * The substitute pool of a gremium has its own page below the Gremien (spec 002692).
+ * The substitute pool of a team has its own page below the Teams (spec 002692).
  */
 @Component({
   selector: 'app-delegations',
@@ -170,7 +170,7 @@ export class DelegationsComponent {
 
   protected who(d: Delegation, side: 'from' | 'to'): string {
     const name = side === 'from' ? d.delegatorName : d.delegateName;
-    return name || this.i18n.translate('admin.gremien.unknownMember');
+    return name || this.i18n.translate('admin.teams.unknownMember');
   }
 
   protected askRevoke(d: Delegation): void {

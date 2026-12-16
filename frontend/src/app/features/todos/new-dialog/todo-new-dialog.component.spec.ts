@@ -65,17 +65,17 @@ describe('TodoNewDialogComponent', () => {
     expect(cmp.columnOptions().map((o) => o.label)).toEqual(['Offen', 'In Arbeit', 'Wartet', 'Erledigt']);
   });
 
-  it('starts on the board of the gremium', async () => {
-    const byGremium = await setup({ inputs: { gremiumId: 'g-2' } });
-    byGremium.open();
-    expect(byGremium.cmp.selectedBoard()).toBe('b-2');
-    expect(byGremium.cmp.column()).toBe('c-1');
+  it('starts on the board of the team', async () => {
+    const byTeam = await setup({ inputs: { teamId: 'g-2' } });
+    byTeam.open();
+    expect(byTeam.cmp.selectedBoard()).toBe('b-2');
+    expect(byTeam.cmp.column()).toBe('c-1');
   });
 
   it('else starts on the first writable board and its first column', async () => {
     const first = await setup({
       boards: [{ ...BOARDS[0], canWrite: false }, BOARDS[1]],
-      inputs: { boardId: 'b-0', gremiumId: 'g-9', columnId: 'nope' },
+      inputs: { boardId: 'b-0', teamId: 'g-9', columnId: 'nope' },
     });
     first.open();
     expect(first.cmp.selectedBoard()).toBe('b-1');

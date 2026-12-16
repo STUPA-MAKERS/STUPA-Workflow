@@ -31,7 +31,7 @@ describe('TodoBoardPickerComponent', () => {
     expect(screen.getByRole('group', { name: 'Board wählen' })).toBeInTheDocument();
     expect(screen.getByText('Persönlich')).toBeInTheDocument();
     expect(screen.getByText('Teams')).toBeInTheDocument();
-    expect(screen.queryByText('Gremien')).toBeNull();
+    expect(screen.queryByText('Teams')).toBeNull();
     expect(screen.getByText('nur du')).toBeInTheDocument();
     expect(screen.queryByText(/offen/)).toBeNull();
     const current = screen.getByRole('button', { name: /^Studierendenparlament/ });
@@ -43,7 +43,7 @@ describe('TodoBoardPickerComponent', () => {
 
   /** (spec 001067), 001061, 001068: the free boards after the team boards, the actions with their rights. */
   it('lists the free boards after the team boards and offers "Neues Board" with the right', async () => {
-    const free = { ...BOARDS[1], id: 'b-free', name: 'Ersti-Woche', kind: 'free' as const, gremiumId: null };
+    const free = { ...BOARDS[1], id: 'b-free', name: 'Ersti-Woche', kind: 'free' as const, teamId: null };
     const { cmp, flush, fixture } = await setup({ boards: [...BOARDS, free] });
     const create = jest.fn();
     const archived = jest.fn();

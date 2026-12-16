@@ -162,10 +162,10 @@ export class MeetingsComponent {
   /** The meeting id of the route, `null` on the list. */
   private routeId: string | null = null;
   /**
-   * `?committee=<id>` of a link from a Gremium: the list opens filtered to it (spec 001871).
+   * `?team=<id>` of a link from a Team: the list opens filtered to it (spec 001871).
    * The query subscription runs first, so the list load reads it.
    */
-  private committeeParam = '';
+  private teamParam = '';
 
   protected readonly pageState = computed<'forbidden' | 'loading' | 'error' | 'ready' | 'list' | null>(() =>
     this.showForbidden()
@@ -184,7 +184,7 @@ export class MeetingsComponent {
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((qp) => {
       this.agendaSvc.requestTop(qp.get('item'));
-      this.committeeParam = qp.get('committee') ?? '';
+      this.teamParam = qp.get('team') ?? '';
     });
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((pm) => {
       const id = pm.get('id');
@@ -194,7 +194,7 @@ export class MeetingsComponent {
         this.session.loadMeeting(id);
       } else {
         this.meeting.set(null);
-        this.timeline.gremiumFilter.set(this.committeeParam);
+        this.timeline.teamFilter.set(this.teamParam);
         this.timeline.loadList();
       }
     });
@@ -322,7 +322,7 @@ export class MeetingsComponent {
 
   /**
    * Finalize the protocol. The page asks first, because a final protocol does not change
-   * and the mail goes out at once (spec 000952). For a gremium that publishes its protocols
+   * and the mail goes out at once (spec 000952). For a team that publishes its protocols
    * the dialog also reminds of the public page and can hold this protocol back.
    */
   finalize(): void {
@@ -331,7 +331,7 @@ export class MeetingsComponent {
 
   confirmFinalize(opts: { publicWithheld: boolean }): void {
     this.finalizeDialogOpen.set(false);
-    this.session.finalize(this.protocol()?.gremiumProtocolsPublic ? opts : undefined);
+    this.session.finalize(this.protocol()?.teamProtocolsPublic ? opts : undefined);
   }
 
   setAttendance(member: Attendance, status: AttendanceStatus, note?: string | null): void {

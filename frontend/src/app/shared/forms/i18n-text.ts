@@ -31,7 +31,7 @@ export function langAttr(textLang: string | null | undefined, uiLang: string): s
 }
 
 /**
- * The display name of a configured object with an `*_i18n` label (a role, a gremium
+ * The display name of a configured object with an `*_i18n` label (a role, a team
  * role): the first non-empty label of the fallback chain of the language, then `fallback`
  * (the key). Unlike `resolveI18n` it never shows a language outside the chain, so a role
  * with only an `en` label reads as its key in German, and an empty label counts as missing.

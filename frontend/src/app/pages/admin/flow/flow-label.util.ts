@@ -4,6 +4,7 @@ import type { SelectOption } from '@stupa-makers/ui-kit';
 import type { FlowGraph, StateDef, TransitionDef } from '../admin.models';
 import type { GuardGroup, TransitionLists } from './flow-editor.models';
 import { guardValueKind } from './flow-guard.util';
+import { appGuardValueKind, kitValue } from '@core/kit/kit-names';
 
 export function stateDisplayLabel(s: StateDef): string {
   return s.label['de'] || s.label['en'] || s.key;
@@ -14,7 +15,7 @@ export function stateDisplayLabel(s: StateDef): string {
 export interface GuardLabelContext {
   readonly translate: (key: TranslationKey) => string;
   readonly roleOptions: readonly SelectOption[];
-  readonly gremiumOptions: readonly SelectOption[];
+  readonly teamOptions: readonly SelectOption[];
   readonly budgetNameById: ReadonlyMap<string, string>;
 }
 
@@ -22,13 +23,13 @@ function optionLabel(options: readonly SelectOption[], value: string): string {
   return options.find((o) => o.value === value)?.label ?? value;
 }
 
-/** Resolve a role key, a Gremium UUID or a cost center UUID to a display name. An
+/** Resolve a role key, a Team UUID or a cost center UUID to a display name. An
  *  unknown value stays visible as raw text. */
 function resolveGuardValue(op: string, value: string, ctx: GuardLabelContext): string {
   if (!value) return value;
-  const kind = guardValueKind(op);
+  const kind = appGuardValueKind(guardValueKind(kitValue(op)));
   if (kind === 'role') return optionLabel(ctx.roleOptions, value);
-  if (kind === 'committee') return optionLabel(ctx.gremiumOptions, value);
+  if (kind === 'team') return optionLabel(ctx.teamOptions, value);
   if (op === 'budgetIs') return ctx.budgetNameById.get(value) ?? value;
   return value;
 }

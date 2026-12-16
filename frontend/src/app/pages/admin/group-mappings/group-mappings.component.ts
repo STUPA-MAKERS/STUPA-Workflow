@@ -32,10 +32,10 @@ import {
 } from '@stupa-makers/ui-kit/screens';
 import { AdminApiService } from '../admin-api.service';
 import type {
-  Gremium,
-  GremiumMembershipMapping,
-  GremiumRole,
-  GremiumRoleMapping,
+  Team,
+  TeamMembershipMapping,
+  TeamRole,
+  TeamRoleMapping,
   GroupMapping,
   Role,
 } from '../admin.models';
@@ -52,22 +52,22 @@ interface GlobalRow {
 interface MembershipRow {
   readonly id: string;
   readonly oidcGroup: string;
-  readonly gremiumLabel: string;
+  readonly teamLabel: string;
 }
 
 interface RoleRow {
   readonly id: string;
   readonly oidcGroup: string;
-  readonly gremiumLabel: string;
+  readonly teamLabel: string;
   readonly roleLabel: string;
 }
 
-/** One row of a section: "group → target", for a gremium role "gremium · role". */
+/** One row of a section: "group → target", for a team role "team · role". */
 export interface MappingRow {
   readonly id: string;
   readonly oidcGroup: string;
   readonly target: string;
-  /** The gremium role, set in bold after the gremium. */
+  /** The team role, set in bold after the team. */
   readonly role: string | null;
 }
 
@@ -90,9 +90,9 @@ const RESERVED_GROUP_PREFIX = 'vote:';
  * mappings use them, and they do not depend on each other:
  *
  * 1. group → global role,
- * 2. group → gremium membership (default gremium role `member`),
- * 3. group → gremium role. It applies only to members of that gremium (2) and
- *    never gives a membership. If more than one applies in a gremium, the role
+ * 2. group → team membership (default team role `member`),
+ * 3. group → team role. It applies only to members of that team (2) and
+ *    never gives a membership. If more than one applies in a team, the role
  *    with the most permissions wins.
  *
  * Nobody sets a membership or a role by hand. The frontend only gates the UX. The
@@ -128,16 +128,16 @@ export class GroupMappingsComponent {
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
 
-  /** The link to the gremium roles page needs its own permission. */
-  protected readonly canManageGremiumRoles = computed(() => this.auth.can('admin.roles'));
+  /** The link to the team roles page needs its own permission. */
+  protected readonly canManageTeamRoles = computed(() => this.auth.can('admin.roles'));
 
   private readonly globalMappings = signal<GroupMapping[]>([]);
-  private readonly membershipMappings = signal<GremiumMembershipMapping[]>([]);
-  private readonly roleMappings = signal<GremiumRoleMapping[]>([]);
+  private readonly membershipMappings = signal<TeamMembershipMapping[]>([]);
+  private readonly roleMappings = signal<TeamRoleMapping[]>([]);
   private readonly roles = signal<Role[]>([]);
-  private readonly gremien = signal<Gremium[]>([]);
-  /** Gremium roles per gremium id. The page loads them on demand. */
-  private readonly gremiumRoles = signal<ReadonlyMap<string, GremiumRole[]>>(new Map());
+  private readonly teams = signal<Team[]>([]);
+  /** Team roles per team id. The page loads them on demand. */
+  private readonly teamRoles = signal<ReadonlyMap<string, TeamRole[]>>(new Map());
 
   /**
    * True until the first answer. Without it a table shows its empty text while the
@@ -161,8 +161,8 @@ export class GroupMappingsComponent {
   readonly editId = signal<string | null>(null);
   readonly oidcGroup = signal('');
   readonly roleId = signal('');
-  readonly gremiumId = signal('');
-  readonly gremiumRoleId = signal('');
+  readonly teamId = signal('');
+  readonly teamRoleId = signal('');
   readonly saving = signal(false);
   /** The mapping to delete, after the confirmation. */
   readonly confirm = signal<{ kind: MappingKind; id: string } | null>(null);
@@ -181,12 +181,12 @@ export class GroupMappingsComponent {
     const kind = this.dialog();
     if (!kind || !this.oidcGroup().trim() || this.groupReserved()) return false;
     if (kind === 'global') return !!this.roleId();
-    if (kind === 'membership') return !!this.gremiumId();
-    return !!this.gremiumRoleId();
+    if (kind === 'membership') return !!this.teamId();
+    return !!this.teamRoleId();
   });
 
-  private readonly gremienById = computed(
-    () => new Map(this.gremien().map((g) => [g.id, g.name])),
+  private readonly teamsById = computed(
+    () => new Map(this.teams().map((g) => [g.id, g.name])),
   );
 
   readonly globalRows = computed<GlobalRow[]>(() => {
@@ -205,19 +205,19 @@ export class GroupMappingsComponent {
     this.membershipMappings().map((m) => ({
       id: m.id,
       oidcGroup: m.oidcGroup,
-      gremiumLabel: this.gremiumName(m.gremiumId),
+      teamLabel: this.teamName(m.teamId),
     })),
   );
 
   readonly roleRows = computed<RoleRow[]>(() => {
-    const byGremium = this.gremiumRoles();
+    const byTeam = this.teamRoles();
     return this.roleMappings().map((m) => {
-      const role = byGremium.get(m.gremiumId)?.find((r) => r.id === m.gremiumRoleId);
+      const role = byTeam.get(m.teamId)?.find((r) => r.id === m.teamRoleId);
       return {
         id: m.id,
         oidcGroup: m.oidcGroup,
-        gremiumLabel: this.gremiumName(m.gremiumId),
-        roleLabel: role ? this.gremiumRoleName(role) : this.unknown(),
+        teamLabel: this.teamName(m.teamId),
+        roleLabel: role ? this.teamRoleName(role) : this.unknown(),
       };
     });
   });
@@ -230,11 +230,11 @@ export class GroupMappingsComponent {
     ),
     this.section(
       'membership',
-      this.membershipRows().map((r) => ({ id: r.id, oidcGroup: r.oidcGroup, target: r.gremiumLabel, role: null })),
+      this.membershipRows().map((r) => ({ id: r.id, oidcGroup: r.oidcGroup, target: r.teamLabel, role: null })),
     ),
     this.section(
       'role',
-      this.roleRows().map((r) => ({ id: r.id, oidcGroup: r.oidcGroup, target: r.gremiumLabel, role: r.roleLabel })),
+      this.roleRows().map((r) => ({ id: r.id, oidcGroup: r.oidcGroup, target: r.teamLabel, role: r.roleLabel })),
     ),
   ]);
 
@@ -264,16 +264,16 @@ export class GroupMappingsComponent {
   readonly roleOptions = computed<SelectOption[]>(() =>
     this.roles().map((r) => ({ value: r.id, label: this.roleName(r) })),
   );
-  readonly gremiumOptions = computed<SelectOption[]>(() =>
-    this.gremien().map((g) => ({ value: g.id, label: g.name })),
+  readonly teamOptions = computed<SelectOption[]>(() =>
+    this.teams().map((g) => ({ value: g.id, label: g.name })),
   );
-  /** The roles of the gremium chosen in the role dialog. undefined = still loading. */
-  readonly dialogGremiumRoles = computed<GremiumRole[] | undefined>(() => {
-    const gid = this.gremiumId();
-    return gid ? this.gremiumRoles().get(gid) : [];
+  /** The roles of the team chosen in the role dialog. undefined = still loading. */
+  readonly dialogTeamRoles = computed<TeamRole[] | undefined>(() => {
+    const gid = this.teamId();
+    return gid ? this.teamRoles().get(gid) : [];
   });
-  readonly gremiumRoleOptions = computed<SelectOption[]>(() =>
-    (this.dialogGremiumRoles() ?? []).map((r) => ({ value: r.id, label: this.gremiumRoleName(r) })),
+  readonly teamRoleOptions = computed<SelectOption[]>(() =>
+    (this.dialogTeamRoles() ?? []).map((r) => ({ value: r.id, label: this.teamRoleName(r) })),
   );
 
   constructor() {
@@ -281,9 +281,9 @@ export class GroupMappingsComponent {
       next: (r) => this.roles.set(r),
       error: () => this.roles.set([]),
     });
-    this.api.listGremienOptions().subscribe({
-      next: (g) => this.gremien.set(g),
-      error: () => this.gremien.set([]),
+    this.api.listTeamsOptions().subscribe({
+      next: (g) => this.teams.set(g),
+      error: () => this.teams.set([]),
     });
     this.refresh('global');
     this.refresh('membership');
@@ -323,7 +323,7 @@ export class GroupMappingsComponent {
       this.api.listRoleMappings().subscribe({
         next: (m) => {
           this.roleMappings.set(m);
-          for (const gid of new Set(m.map((x) => x.gremiumId))) this.loadGremiumRoles(gid);
+          for (const gid of new Set(m.map((x) => x.teamId))) this.loadTeamRoles(gid);
           done();
         },
         error: fail,
@@ -331,32 +331,32 @@ export class GroupMappingsComponent {
     }
   }
 
-  /** Load the roles of one gremium once. A failed load gives an empty list. */
-  private loadGremiumRoles(gremiumId: string): void {
-    if (this.gremiumRoles().has(gremiumId)) return;
-    this.api.listGremiumRoles(gremiumId as Uuid, { quiet: true }).subscribe({
-      next: (r) => this.setGremiumRoles(gremiumId, r),
-      error: () => this.setGremiumRoles(gremiumId, []),
+  /** Load the roles of one team once. A failed load gives an empty list. */
+  private loadTeamRoles(teamId: string): void {
+    if (this.teamRoles().has(teamId)) return;
+    this.api.listTeamRoles(teamId as Uuid, { quiet: true }).subscribe({
+      next: (r) => this.setTeamRoles(teamId, r),
+      error: () => this.setTeamRoles(teamId, []),
     });
   }
 
-  private setGremiumRoles(gremiumId: string, roles: GremiumRole[]): void {
-    this.gremiumRoles.update((m) => new Map(m).set(gremiumId, roles));
+  private setTeamRoles(teamId: string, roles: TeamRole[]): void {
+    this.teamRoles.update((m) => new Map(m).set(teamId, roles));
   }
 
   private unknown(): string {
     return this.i18n.translate('admin.groupMappings.unknown');
   }
 
-  private gremiumName(id: string): string {
-    return this.gremienById().get(id) ?? this.unknown();
+  private teamName(id: string): string {
+    return this.teamsById().get(id) ?? this.unknown();
   }
 
   private roleName(role: Role): string {
     return i18nLabel(role.label, this.i18n.uiLocale(), role.key);
   }
 
-  private gremiumRoleName(role: GremiumRole): string {
+  private teamRoleName(role: TeamRole): string {
     return i18nLabel(role.name, this.i18n.uiLocale(), role.key);
   }
 
@@ -387,8 +387,8 @@ export class GroupMappingsComponent {
     this.editId.set(null);
     this.oidcGroup.set('');
     this.roleId.set('');
-    this.gremiumId.set('');
-    this.gremiumRoleId.set('');
+    this.teamId.set('');
+    this.teamRoleId.set('');
     this.saving.set(false);
     this.dialog.set(kind);
   }
@@ -400,17 +400,17 @@ export class GroupMappingsComponent {
     this.editId.set(id);
     this.oidcGroup.set(m.oidcGroup);
     if ('roleId' in m) this.roleId.set(m.roleId);
-    if ('gremiumId' in m) this.gremiumId.set(m.gremiumId);
-    if ('gremiumRoleId' in m) {
-      this.loadGremiumRoles(m.gremiumId);
-      this.gremiumRoleId.set(m.gremiumRoleId);
+    if ('teamId' in m) this.teamId.set(m.teamId);
+    if ('teamRoleId' in m) {
+      this.loadTeamRoles(m.teamId);
+      this.teamRoleId.set(m.teamRoleId);
     }
   }
 
   private find(
     kind: MappingKind,
     id: string,
-  ): GroupMapping | GremiumMembershipMapping | GremiumRoleMapping | undefined {
+  ): GroupMapping | TeamMembershipMapping | TeamRoleMapping | undefined {
     const list =
       kind === 'global'
         ? this.globalMappings()
@@ -419,17 +419,17 @@ export class GroupMappingsComponent {
           : this.roleMappings();
     return (list as { id: string }[]).find((x) => x.id === id) as
       | GroupMapping
-      | GremiumMembershipMapping
-      | GremiumRoleMapping
+      | TeamMembershipMapping
+      | TeamRoleMapping
       | undefined;
   }
 
-  /** The gremium select of the role dialog only filters the role list. */
-  onDialogGremium(gremiumId: string): void {
-    if (gremiumId === this.gremiumId()) return;
-    this.gremiumId.set(gremiumId);
-    this.gremiumRoleId.set('');
-    if (this.dialog() === 'role' && gremiumId) this.loadGremiumRoles(gremiumId);
+  /** The team select of the role dialog only filters the role list. */
+  onDialogTeam(teamId: string): void {
+    if (teamId === this.teamId()) return;
+    this.teamId.set(teamId);
+    this.teamRoleId.set('');
+    if (this.dialog() === 'role' && teamId) this.loadTeamRoles(teamId);
   }
 
   closeDialog(): void {
@@ -444,13 +444,13 @@ export class GroupMappingsComponent {
         return id ? this.api.updateGroupMapping(id, body) : this.api.createGroupMapping(body);
       }
       case 'membership': {
-        const body = { oidcGroup, gremiumId: this.gremiumId() as Uuid };
+        const body = { oidcGroup, teamId: this.teamId() as Uuid };
         return id
           ? this.api.updateMembershipMapping(id, body)
           : this.api.createMembershipMapping(body);
       }
       case 'role': {
-        const body = { oidcGroup, gremiumRoleId: this.gremiumRoleId() as Uuid };
+        const body = { oidcGroup, teamRoleId: this.teamRoleId() as Uuid };
         return id ? this.api.updateRoleMapping(id, body) : this.api.createRoleMapping(body);
       }
     }

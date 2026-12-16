@@ -18,7 +18,7 @@ import type {
   FlowGraph,
   FormDraft,
   GuestSettings,
-  GremiumDefaults,
+  TeamDefaults,
   MeetingPeriods,
   MeetingSettings,
   FeatureSwitches,
@@ -29,11 +29,11 @@ import type {
   LoginSettings,
   MailTemplate,
   FormOverviewItem,
-  Gremium,
-  GremiumMembership,
-  GremiumMembershipMapping,
-  GremiumRole,
-  GremiumRoleMapping,
+  Team,
+  TeamMembership,
+  TeamMembershipMapping,
+  TeamRole,
+  TeamRoleMapping,
   GroupMapping,
   MergeArea,
   MergeConflict,
@@ -215,13 +215,13 @@ export const MOCK_PRINCIPALS: readonly AdminPrincipal[] = [
 
 /**
  * The id of the mock Studierendenparlament. It is the id of the core mock API
- * (`mock-api.interceptor.ts`), where the mock principal manages this Gremium
- * (`session_manage_gremien`). With the same id, "Neue Sitzung" offers it.
+ * (`mock-api.interceptor.ts`), where the mock principal manages this Team
+ * (`session_manage_teams`). With the same id, "Neue Sitzung" offers it.
  */
-export const MOCK_GREMIUM_STUPA_ID = 'g0000000-0000-0000-0000-000000000001';
+export const MOCK_TEAM_STUPA_ID = 'g0000000-0000-0000-0000-000000000001';
 
-export const MOCK_GREMIEN: readonly Gremium[] = [
-  { id: MOCK_GREMIUM_STUPA_ID, name: 'Studierendenparlament', cdVariantId: 'cd-stupa', defaultLang: 'de', allowVoteDelegation: true, delegationLeadMinutes: 60, delegationAllowExternal: false, delegationMaxPerDelegate: 2, delegationInElections: false, quorumPercent: 50 },
+export const MOCK_TEAMS: readonly Team[] = [
+  { id: MOCK_TEAM_STUPA_ID, name: 'Studierendenparlament', cdVariantId: 'cd-stupa', defaultLang: 'de', allowVoteDelegation: true, delegationLeadMinutes: 60, delegationAllowExternal: false, delegationMaxPerDelegate: 2, delegationInElections: false, quorumPercent: 50 },
   { id: 'g-asta', name: 'AStA', cdVariantId: 'cd-asta', defaultLang: 'de', allowVoteDelegation: false, delegationLeadMinutes: 0, delegationAllowExternal: false, quorumPercent: null },
 ];
 
@@ -238,31 +238,31 @@ export const MOCK_ROLES: readonly Role[] = [
 ];
 
 /**
- * The forced roles of each mock gremium (mirror of `FORCED_GREMIUM_ROLES` in the backend)
+ * The forced roles of each mock team (mirror of `FORCED_TEAM_ROLES` in the backend)
  * and one own role of the Studierendenparlament.
  */
-export const MOCK_GREMIUM_ROLES: readonly GremiumRole[] = [
-  ...MOCK_GREMIEN.map((g) => ({ g, k: g.id === MOCK_GREMIUM_STUPA_ID ? 'stupa' : 'asta' })).flatMap(({ g, k }) => [
-    { id: `gr-${k}-vorstand`, gremiumId: g.id, key: 'vorstand', name: { de: 'Vorstand', en: 'Board' }, forced: true, permissions: ['session.manage', 'vote.manage', 'vote.cast', 'protocol.write', 'protocol.finalize'] },
-    { id: `gr-${k}-manager`, gremiumId: g.id, key: 'manager', name: { de: 'Manager', en: 'Manager' }, forced: true, permissions: ['session.manage', 'vote.manage', 'vote.cast', 'protocol.write', 'protocol.finalize'] },
-    { id: `gr-${k}-member`, gremiumId: g.id, key: 'member', name: { de: 'Mitglied', en: 'Member' }, forced: true, permissions: ['vote.cast'] },
+export const MOCK_TEAM_ROLES: readonly TeamRole[] = [
+  ...MOCK_TEAMS.map((g) => ({ g, k: g.id === MOCK_TEAM_STUPA_ID ? 'stupa' : 'asta' })).flatMap(({ g, k }) => [
+    { id: `gr-${k}-vorstand`, teamId: g.id, key: 'vorstand', name: { de: 'Vorstand', en: 'Board' }, forced: true, permissions: ['session.manage', 'vote.manage', 'vote.cast', 'protocol.write', 'protocol.finalize'] },
+    { id: `gr-${k}-manager`, teamId: g.id, key: 'manager', name: { de: 'Manager', en: 'Manager' }, forced: true, permissions: ['session.manage', 'vote.manage', 'vote.cast', 'protocol.write', 'protocol.finalize'] },
+    { id: `gr-${k}-member`, teamId: g.id, key: 'member', name: { de: 'Mitglied', en: 'Member' }, forced: true, permissions: ['vote.cast'] },
   ]),
-  { id: 'gr-stupa-protokoll', gremiumId: MOCK_GREMIUM_STUPA_ID, key: 'protokoll', name: { de: 'Protokoll', en: 'Minutes' }, forced: false, permissions: ['vote.cast', 'protocol.write'] },
+  { id: 'gr-stupa-protokoll', teamId: MOCK_TEAM_STUPA_ID, key: 'protokoll', name: { de: 'Protokoll', en: 'Minutes' }, forced: false, permissions: ['vote.cast', 'protocol.write'] },
 ];
 
 /** Read-only memberships. In the real backend the OIDC group sync writes them. */
-export const MOCK_GREMIUM_MEMBERSHIPS: readonly GremiumMembership[] = [
-  { id: 'gms-1', principalId: 'p-1', gremiumId: MOCK_GREMIUM_STUPA_ID, gremiumRoleId: 'gr-stupa-vorstand' },
-  { id: 'gms-2', principalId: 'p-2', gremiumId: MOCK_GREMIUM_STUPA_ID, gremiumRoleId: 'gr-stupa-member' },
-  { id: 'gms-3', principalId: 'p-6', gremiumId: MOCK_GREMIUM_STUPA_ID, gremiumRoleId: 'gr-stupa-protokoll' },
-  { id: 'gms-4', principalId: 'p-7', gremiumId: MOCK_GREMIUM_STUPA_ID, gremiumRoleId: 'gr-stupa-manager' },
-  { id: 'gms-5', principalId: 'p-4', gremiumId: MOCK_GREMIUM_STUPA_ID, gremiumRoleId: 'gr-stupa-member' },
-  { id: 'gms-6', principalId: 'p-8', gremiumId: MOCK_GREMIUM_STUPA_ID, gremiumRoleId: 'gr-stupa-member' },
-  { id: 'gms-7', principalId: 'p-9', gremiumId: MOCK_GREMIUM_STUPA_ID, gremiumRoleId: 'gr-stupa-member' },
-  { id: 'gms-8', principalId: 'p-10', gremiumId: MOCK_GREMIUM_STUPA_ID, gremiumRoleId: 'gr-stupa-member' },
-  { id: 'gms-9', principalId: 'p-11', gremiumId: MOCK_GREMIUM_STUPA_ID, gremiumRoleId: 'gr-stupa-member' },
-  { id: 'gms-10', principalId: 'p-4', gremiumId: 'g-asta', gremiumRoleId: 'gr-asta-member' },
-  { id: 'gms-11', principalId: 'p-7', gremiumId: 'g-asta', gremiumRoleId: 'gr-asta-vorstand' },
+export const MOCK_TEAM_MEMBERSHIPS: readonly TeamMembership[] = [
+  { id: 'gms-1', principalId: 'p-1', teamId: MOCK_TEAM_STUPA_ID, teamRoleId: 'gr-stupa-vorstand' },
+  { id: 'gms-2', principalId: 'p-2', teamId: MOCK_TEAM_STUPA_ID, teamRoleId: 'gr-stupa-member' },
+  { id: 'gms-3', principalId: 'p-6', teamId: MOCK_TEAM_STUPA_ID, teamRoleId: 'gr-stupa-protokoll' },
+  { id: 'gms-4', principalId: 'p-7', teamId: MOCK_TEAM_STUPA_ID, teamRoleId: 'gr-stupa-manager' },
+  { id: 'gms-5', principalId: 'p-4', teamId: MOCK_TEAM_STUPA_ID, teamRoleId: 'gr-stupa-member' },
+  { id: 'gms-6', principalId: 'p-8', teamId: MOCK_TEAM_STUPA_ID, teamRoleId: 'gr-stupa-member' },
+  { id: 'gms-7', principalId: 'p-9', teamId: MOCK_TEAM_STUPA_ID, teamRoleId: 'gr-stupa-member' },
+  { id: 'gms-8', principalId: 'p-10', teamId: MOCK_TEAM_STUPA_ID, teamRoleId: 'gr-stupa-member' },
+  { id: 'gms-9', principalId: 'p-11', teamId: MOCK_TEAM_STUPA_ID, teamRoleId: 'gr-stupa-member' },
+  { id: 'gms-10', principalId: 'p-4', teamId: 'g-asta', teamRoleId: 'gr-asta-member' },
+  { id: 'gms-11', principalId: 'p-7', teamId: 'g-asta', teamRoleId: 'gr-asta-vorstand' },
 ];
 
 /** OIDC group → global role. */
@@ -271,38 +271,38 @@ export const MOCK_GROUP_MAPPINGS: readonly GroupMapping[] = [
   { id: 'gm-2', oidcGroup: 'stupa-referate', roleId: 'r-referent' },
 ];
 
-/** OIDC group → gremium membership. */
-export const MOCK_GREMIUM_MEMBERSHIP_MAPPINGS: readonly GremiumMembershipMapping[] = [
-  { id: 'gmm-1', gremiumId: MOCK_GREMIUM_STUPA_ID, oidcGroup: 'stupa-mitglieder' },
-  { id: 'gmm-2', gremiumId: 'g-asta', oidcGroup: 'asta-referate' },
+/** OIDC group → team membership. */
+export const MOCK_TEAM_MEMBERSHIP_MAPPINGS: readonly TeamMembershipMapping[] = [
+  { id: 'gmm-1', teamId: MOCK_TEAM_STUPA_ID, oidcGroup: 'stupa-mitglieder' },
+  { id: 'gmm-2', teamId: 'g-asta', oidcGroup: 'asta-referate' },
 ];
 
-/** OIDC group → role of one gremium. */
-export const MOCK_GREMIUM_ROLE_MAPPINGS: readonly GremiumRoleMapping[] = [
-  { id: 'grm-1', gremiumId: MOCK_GREMIUM_STUPA_ID, gremiumRoleId: 'gr-stupa-vorstand', oidcGroup: 'stupa-praesidium' },
-  { id: 'grm-2', gremiumId: MOCK_GREMIUM_STUPA_ID, gremiumRoleId: 'gr-stupa-manager', oidcGroup: 'stupa-sitzungsleitung' },
-  { id: 'grm-3', gremiumId: MOCK_GREMIUM_STUPA_ID, gremiumRoleId: 'gr-stupa-protokoll', oidcGroup: 'stupa-protokoll' },
-  { id: 'grm-4', gremiumId: 'g-asta', gremiumRoleId: 'gr-asta-vorstand', oidcGroup: 'asta-vorstand' },
+/** OIDC group → role of one team. */
+export const MOCK_TEAM_ROLE_MAPPINGS: readonly TeamRoleMapping[] = [
+  { id: 'grm-1', teamId: MOCK_TEAM_STUPA_ID, teamRoleId: 'gr-stupa-vorstand', oidcGroup: 'stupa-praesidium' },
+  { id: 'grm-2', teamId: MOCK_TEAM_STUPA_ID, teamRoleId: 'gr-stupa-manager', oidcGroup: 'stupa-sitzungsleitung' },
+  { id: 'grm-3', teamId: MOCK_TEAM_STUPA_ID, teamRoleId: 'gr-stupa-protokoll', oidcGroup: 'stupa-protokoll' },
+  { id: 'grm-4', teamId: 'g-asta', teamRoleId: 'gr-asta-vorstand', oidcGroup: 'asta-vorstand' },
 ];
 
-/** Extra protocol recipients per gremium (`/admin/committees/{id}/mail-recipients`). */
-export const MOCK_GREMIUM_MAIL_RECIPIENTS: Record<string, readonly string[]> = {
-  [MOCK_GREMIUM_STUPA_ID]: ['protokolle@stupa.example', 'verteiler@lists.stupa.example'],
+/** Extra protocol recipients per team (`/admin/teams/{id}/mail-recipients`). */
+export const MOCK_TEAM_MAIL_RECIPIENTS: Record<string, readonly string[]> = {
+  [MOCK_TEAM_STUPA_ID]: ['protokolle@stupa.example', 'verteiler@lists.stupa.example'],
 };
 
 /** Seed for the forms overview, until `/admin/application-types` is real. */
 export const MOCK_FORMS: readonly FormOverviewItem[] = [
-  { id: 'f-foerderung', name: { de: 'Förderantrag', en: 'Funding application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, status: 'active', version: 3 },
-  { id: 'f-veranstaltung', name: { de: 'Veranstaltungsantrag', en: 'Event application' }, gremiumId: 'g-asta', status: 'active', version: 2 },
-  { id: 'f-anschaffung', name: { de: 'Anschaffungsantrag', en: 'Procurement application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, status: 'draft', version: 1 },
-  { id: 'f-altfall', name: { de: 'Härtefallantrag', en: 'Hardship application' }, gremiumId: 'g-asta', status: 'inactive', version: 5 },
+  { id: 'f-foerderung', name: { de: 'Förderantrag', en: 'Funding application' }, teamId: MOCK_TEAM_STUPA_ID, status: 'active', version: 3 },
+  { id: 'f-veranstaltung', name: { de: 'Veranstaltungsantrag', en: 'Event application' }, teamId: 'g-asta', status: 'active', version: 2 },
+  { id: 'f-anschaffung', name: { de: 'Anschaffungsantrag', en: 'Procurement application' }, teamId: MOCK_TEAM_STUPA_ID, status: 'draft', version: 1 },
+  { id: 'f-altfall', name: { de: 'Härtefallantrag', en: 'Hardship application' }, teamId: 'g-asta', status: 'inactive', version: 5 },
 ];
 
 /** Application types/forms for the forms builder — mock until the backend is real. */
 export const MOCK_APP_TYPES: readonly ApplicationTypeFull[] = [
-  { id: 'f-foerderung', name: { de: 'Förderantrag', en: 'Funding application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, hasBudget: true, activeFormVersionId: 'fv-foerderung-3', activeFormVersion: 3, groupId: 'atg-projekte', position: 0, signatureRows: [{ label: 'Sachlich richtig', signer: 'Finanzreferent:in' }, { label: 'Ausführungsermächtigt', signer: 'Haushaltsbeauftragte:r' }], comparisonOffers: { required: true, minCount: 3 } },
-  { id: 'f-veranstaltung', name: { de: 'Veranstaltungsantrag', en: 'Event application' }, gremiumId: 'g-asta', hasBudget: false, activeFormVersionId: 'fv-veranstaltung-2', activeFormVersion: 2, groupId: 'atg-projekte', position: 1, public: false, teamIds: ['a8000000-0000-4000-8000-000000000001', 'a8000000-0000-4000-8000-000000000002'] },
-  { id: 'f-anschaffung', name: { de: 'Anschaffungsantrag', en: 'Procurement application' }, gremiumId: MOCK_GREMIUM_STUPA_ID, hasBudget: true, activeFormVersionId: null, activeFormVersion: null, groupId: null, position: 0 },
+  { id: 'f-foerderung', name: { de: 'Förderantrag', en: 'Funding application' }, teamId: MOCK_TEAM_STUPA_ID, hasBudget: true, activeFormVersionId: 'fv-foerderung-3', activeFormVersion: 3, groupId: 'atg-projekte', position: 0, signatureRows: [{ label: 'Sachlich richtig', signer: 'Finanzreferent:in' }, { label: 'Ausführungsermächtigt', signer: 'Haushaltsbeauftragte:r' }], comparisonOffers: { required: true, minCount: 3 } },
+  { id: 'f-veranstaltung', name: { de: 'Veranstaltungsantrag', en: 'Event application' }, teamId: 'g-asta', hasBudget: false, activeFormVersionId: 'fv-veranstaltung-2', activeFormVersion: 2, groupId: 'atg-projekte', position: 1, public: false, teamIds: ['a8000000-0000-4000-8000-000000000001', 'a8000000-0000-4000-8000-000000000002'] },
+  { id: 'f-anschaffung', name: { de: 'Anschaffungsantrag', en: 'Procurement application' }, teamId: MOCK_TEAM_STUPA_ID, hasBudget: true, activeFormVersionId: null, activeFormVersion: null, groupId: null, position: 0 },
 ];
 
 /** The groups of Antragsarten (spec 001180). */
@@ -381,7 +381,7 @@ export const MOCK_FORM_DRAFTS: Record<string, FormDraft> = {
   },
 };
 
-const NO_FILTER = { gremiumIds: [], typeIds: [], stateKeys: [] } as const;
+const NO_FILTER = { teamIds: [], typeIds: [], stateKeys: [] } as const;
 
 export const MOCK_WEBHOOKS: readonly WebhookConfig[] = [
   {
@@ -390,7 +390,7 @@ export const MOCK_WEBHOOKS: readonly WebhookConfig[] = [
     url: 'https://hooks.example.org/matrix',
     active: true,
     subscriptions: [
-      { event: 'application.created', fields: ['title', 'type', 'gremium', 'amount', 'url'] },
+      { event: 'application.created', fields: ['title', 'type', 'team', 'amount', 'url'] },
       { event: 'application.transition', fields: ['title', 'toStatus', 'url'] },
     ],
     ...NO_FILTER,
@@ -401,7 +401,7 @@ export const MOCK_WEBHOOKS: readonly WebhookConfig[] = [
     url: 'https://archive.example.org/api/hooks/protocols/receive-and-store-every-final-protocol',
     active: true,
     subscriptions: [
-      { event: 'protocol.finalized', fields: ['meetingTitle', 'gremium', 'publicUrl'] },
+      { event: 'protocol.finalized', fields: ['meetingTitle', 'team', 'publicUrl'] },
     ],
     ...NO_FILTER,
   },
@@ -438,7 +438,7 @@ export const MOCK_WEBHOOK_CATALOG: readonly WebhookCatalogEvent[] = [
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'Finanzantrag' },
       },
       {
-        key: 'gremium',
+        key: 'team',
         personal: false,
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'StuPa' },
       },
@@ -472,7 +472,7 @@ export const MOCK_WEBHOOK_CATALOG: readonly WebhookCatalogEvent[] = [
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'Finanzantrag' },
       },
       {
-        key: 'gremium',
+        key: 'team',
         personal: false,
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'StuPa' },
       },
@@ -506,7 +506,7 @@ export const MOCK_WEBHOOK_CATALOG: readonly WebhookCatalogEvent[] = [
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'Finanzantrag' },
       },
       {
-        key: 'gremium',
+        key: 'team',
         personal: false,
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'StuPa' },
       },
@@ -551,7 +551,7 @@ export const MOCK_WEBHOOK_CATALOG: readonly WebhookCatalogEvent[] = [
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'Finanzantrag' },
       },
       {
-        key: 'gremium',
+        key: 'team',
         personal: false,
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'StuPa' },
       },
@@ -597,7 +597,7 @@ export const MOCK_WEBHOOK_CATALOG: readonly WebhookCatalogEvent[] = [
       { key: 'question', personal: false, example: 'Zuschuss Sommerfest bewilligen?' },
       { key: 'kind', personal: false, example: 'vote' },
       {
-        key: 'gremium',
+        key: 'team',
         personal: false,
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'StuPa' },
       },
@@ -619,7 +619,7 @@ export const MOCK_WEBHOOK_CATALOG: readonly WebhookCatalogEvent[] = [
       { key: 'question', personal: false, example: 'Zuschuss Sommerfest bewilligen?' },
       { key: 'kind', personal: false, example: 'vote' },
       {
-        key: 'gremium',
+        key: 'team',
         personal: false,
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'StuPa' },
       },
@@ -642,7 +642,7 @@ export const MOCK_WEBHOOK_CATALOG: readonly WebhookCatalogEvent[] = [
     fields: [
       { key: 'title', personal: false, example: '3. ordentliche Sitzung' },
       {
-        key: 'gremium',
+        key: 'team',
         personal: false,
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'StuPa' },
       },
@@ -665,7 +665,7 @@ export const MOCK_WEBHOOK_CATALOG: readonly WebhookCatalogEvent[] = [
     fields: [
       { key: 'title', personal: false, example: '3. ordentliche Sitzung' },
       {
-        key: 'gremium',
+        key: 'team',
         personal: false,
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'StuPa' },
       },
@@ -688,7 +688,7 @@ export const MOCK_WEBHOOK_CATALOG: readonly WebhookCatalogEvent[] = [
     fields: [
       { key: 'title', personal: false, example: '3. ordentliche Sitzung' },
       {
-        key: 'gremium',
+        key: 'team',
         personal: false,
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'StuPa' },
       },
@@ -711,7 +711,7 @@ export const MOCK_WEBHOOK_CATALOG: readonly WebhookCatalogEvent[] = [
     fields: [
       { key: 'meetingTitle', personal: false, example: '3. ordentliche Sitzung' },
       {
-        key: 'gremium',
+        key: 'team',
         personal: false,
         example: { id: '3f6c1d2e-8a4b-4c5d-9e6f-7a8b9c0d1e2f', name: 'StuPa' },
       },
@@ -825,7 +825,7 @@ export const MOCK_WEBHOOK_STATUS: readonly WebhookDeliveryStatus[] = [
 
 /** The guest settings of the mock backend (the server defaults). */
 export const MOCK_GUEST_SETTINGS: GuestSettings = { confirmTtlHours: 12, linkTtlDays: null };
-export const MOCK_GREMIUM_DEFAULTS: GremiumDefaults = {
+export const MOCK_TEAM_DEFAULTS: TeamDefaults = {
   quorumPercent: 40,
   repeatQuorumPercent: 25,
   guestsMayVote: false,
@@ -928,7 +928,7 @@ export const MOCK_LOGIN_SETTINGS: LoginSettings = {
   updatedBy: null,
 };
 
-/** CD variants of the mock gremien. */
+/** CD variants of the mock teams. */
 export const MOCK_CD_VARIANTS: readonly CdVariant[] = [
   {
     id: 'cd-stupa',
@@ -1223,15 +1223,15 @@ export const MOCK_FLOW: FlowGraph = {
       label: { de: 'Auf Tagesordnung', en: 'On the agenda' },
       kind: 'vote',
       editAllowed: false,
-      config: { gremiumId: MOCK_GREMIUM_STUPA_ID },
+      config: { teamId: MOCK_TEAM_STUPA_ID },
     },
     {
-      key: 'gremium_abstimmung',
-      label: { de: 'Gremium-Abstimmung', en: 'Committee vote' },
+      key: 'team_abstimmung',
+      label: { de: 'Team-Abstimmung', en: 'Team vote' },
       kind: 'vote',
       editAllowed: false,
-      /** The gremium comes from the cost center of the application. */
-      config: { gremiumSource: 'budget' },
+      /** The team comes from the cost center of the application. */
+      config: { teamSource: 'budget' },
     },
     { key: 'bewilligt', label: { de: 'Bewilligt', en: 'Approved' }, color: '#72a384', isTerminal: true, isApproved: true, editAllowed: false },
     { key: 'abgelehnt', label: { de: 'Abgelehnt', en: 'Rejected' }, color: '#ce1625', isTerminal: true, isDenied: true, editAllowed: false },
@@ -1245,7 +1245,7 @@ export const MOCK_FLOW: FlowGraph = {
       label: { de: 'Prüfung beginnen', en: 'Start review' },
       guard: { roleIs: 'referent' },
       actions: [
-        { type: 'assignBudgetFromApplicantGremium', parentId: 'b1000000-0000-0000-0000-000000000020' },
+        { type: 'assignBudgetFromApplicantTeam', parentId: 'b1000000-0000-0000-0000-000000000020' },
         {
           type: 'assignBudgetFromMap',
           field: 'fachschaft',
@@ -1261,31 +1261,31 @@ export const MOCK_FLOW: FlowGraph = {
       to: 'tagesordnung',
       label: { de: 'Auf Tagesordnung setzen', en: 'Put on the agenda' },
       color: '#72a384',
-      guard: { and: [{ isInCommittee: MOCK_GREMIUM_STUPA_ID }, { compare: { field: 'amount', op: '>', value: 1000 } }] },
+      guard: { and: [{ isInTeam: MOCK_TEAM_STUPA_ID }, { compare: { field: 'amount', op: '>', value: 1000 } }] },
       actions: [
-        { type: 'addToNextSession', gremiumId: MOCK_GREMIUM_STUPA_ID },
-        { type: 'notify', recipients: [{ kind: 'applicant' }, { kind: 'gremium', ref: MOCK_GREMIUM_STUPA_ID }] },
+        { type: 'addToNextSession', teamId: MOCK_TEAM_STUPA_ID },
+        { type: 'notify', recipients: [{ kind: 'applicant' }, { kind: 'team', ref: MOCK_TEAM_STUPA_ID }] },
       ],
     },
     { from: 'pruefung', to: 'abgelehnt', label: { de: 'Ablehnen', en: 'Reject' }, color: '#ce1625' },
     {
       from: 'pruefung',
-      to: 'gremium_abstimmung',
-      label: { de: 'Gremium entscheidet', en: 'Committee decides' },
-      guard: { and: [{ roleIs: 'referent' }, { budgetHasDecisionGremium: true }] },
+      to: 'team_abstimmung',
+      label: { de: 'Team entscheidet', en: 'Team decides' },
+      guard: { and: [{ roleIs: 'referent' }, { budgetHasDecisionTeam: true }] },
       actions: [
         { type: 'addToNextSession' },
-        { type: 'notify', recipients: [{ kind: 'voteGremium' }, { kind: 'applicant' }] },
+        { type: 'notify', recipients: [{ kind: 'voteTeam' }, { kind: 'applicant' }] },
       ],
     },
     {
-      from: 'gremium_abstimmung',
+      from: 'team_abstimmung',
       to: 'tagesordnung',
       label: { de: 'An das STUPA abgeben', en: 'Hand over to the STUPA' },
-      guard: { isInVoteGremium: true },
+      guard: { isInVoteTeam: true },
     },
-    { from: 'gremium_abstimmung', to: 'bewilligt', branch: 'pass' },
-    { from: 'gremium_abstimmung', to: 'abgelehnt', branch: 'fail' },
+    { from: 'team_abstimmung', to: 'bewilligt', branch: 'pass' },
+    { from: 'team_abstimmung', to: 'abgelehnt', branch: 'fail' },
     { from: 'tagesordnung', to: 'bewilligt', branch: 'pass' },
     { from: 'tagesordnung', to: 'abgelehnt', branch: 'fail' },
   ],
@@ -1297,7 +1297,7 @@ export const MOCK_FLOW: FlowGraph = {
       zurueckgezogen: { x: 40, y: 260 },
       nachforderung: { x: 560, y: 260 },
       tagesordnung: { x: 560, y: 460 },
-      gremium_abstimmung: { x: 820, y: 260 },
+      team_abstimmung: { x: 820, y: 260 },
       bewilligt: { x: 300, y: 660 },
       abgelehnt: { x: 820, y: 660 },
     },
@@ -1359,7 +1359,7 @@ export function mockMergePreview(
     conflicts,
     extraPermissions:
       targetId === 'p-3'
-        ? [{ key: 'vote.cast', gremium: 'STUPA' }, { key: 'budget.view', gremium: null }]
+        ? [{ key: 'vote.cast', team: 'STUPA' }, { key: 'budget.view', team: null }]
         : [],
     actorHoldsExtra: true,
     canMerge: conflicts.length === 0,

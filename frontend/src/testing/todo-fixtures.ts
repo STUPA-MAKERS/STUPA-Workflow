@@ -1,5 +1,5 @@
 /**
- * Test data of the to-do specs: a gremium board with four columns (the last is done), two
+ * Test data of the to-do specs: a team board with four columns (the last is done), two
  * labels and three cards, a card detail and the board list.
  */
 import type { Provider } from '@angular/core';
@@ -21,7 +21,7 @@ export const TODAY = '2026-10-16';
 
 /**
  * A to-do API without linked cards and without boards, for pages that show the
- * back-references "Verknüpft", the due cards of the start page or the tab of a Gremium.
+ * back-references "Verknüpft", the due cards of the start page or the tab of a Team.
  */
 export const NO_LINKED_TODOS: Provider = {
   provide: TodosApiService,
@@ -122,7 +122,7 @@ export function board(over: Partial<TodoBoard> = {}): TodoBoard {
     id: 'b-1',
     name: 'Studierendenparlament',
     kind: 'team',
-    gremiumId: 'g-1',
+    teamId: 'g-1',
     archiveAfterDays: 30,
     canWrite: true,
     canConfigure: true,
@@ -142,7 +142,7 @@ export function summary(over: Partial<TodoBoardSummary> = {}): TodoBoardSummary 
     id: 'b-1',
     name: 'Studierendenparlament',
     kind: 'team',
-    gremiumId: 'g-1',
+    teamId: 'g-1',
     canWrite: true,
     canConfigure: true,
     openCount: 2,
@@ -151,10 +151,10 @@ export function summary(over: Partial<TodoBoardSummary> = {}): TodoBoardSummary 
 }
 
 export const BOARDS: TodoBoardSummary[] = [
-  summary({ id: 'b-0', name: 'Meine To-Dos', kind: 'personal', gremiumId: null, canConfigure: true, openCount: 1 }),
+  summary({ id: 'b-0', name: 'Meine To-Dos', kind: 'personal', teamId: null, canConfigure: true, openCount: 1 }),
   summary(),
-  summary({ id: 'b-2', name: 'Fachschaft Informatik', gremiumId: 'g-2', canConfigure: false, openCount: 4 }),
-  summary({ id: 'b-3', name: 'Plattform', kind: 'team', gremiumId: null, canConfigure: false, openCount: 6 }),
+  summary({ id: 'b-2', name: 'Fachschaft Informatik', teamId: 'g-2', canConfigure: false, openCount: 4 }),
+  summary({ id: 'b-3', name: 'Plattform', kind: 'team', teamId: null, canConfigure: false, openCount: 6 }),
 ];
 
 export const MEMBERS: TodoMember[] = [

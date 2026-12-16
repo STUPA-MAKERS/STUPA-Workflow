@@ -136,8 +136,8 @@ export class MeetingSessionService implements OnDestroy {
   /** The highest draft sequence number seen per agenda item (viewer side). */
   private draftSeen: ReadonlyMap<Uuid, number> = new Map();
 
-  /** The admin manages the meetings of every Gremium. Everybody else manages per
-   *  Gremium through `session.manage`, which the server reports as `canManage`. */
+  /** The admin manages the meetings of every Team. Everybody else manages per
+   *  Team through `session.manage`, which the server reports as `canManage`. */
   readonly canManageAny = computed(() => this.auth.isAdmin());
   readonly canManage = computed(() => this.meeting()?.canManage ?? this.canManageAny());
   readonly canWrite = computed(() => this.meeting()?.canWrite ?? false);
@@ -522,7 +522,7 @@ export class MeetingSessionService implements OnDestroy {
   }
 
   /**
-   * Finalize the protocol. `publicWithheld` keeps the protocol of a public gremium off
+   * Finalize the protocol. `publicWithheld` keeps the protocol of a public team off
    * the public protocol page (the finalize dialog asks for it).
    *
    * `isLocked` also covers `rendering`, so there is no second start and no 409 on PATCH. The
@@ -563,7 +563,7 @@ export class MeetingSessionService implements OnDestroy {
 
   /**
    * Hold the protocol back from the public protocol page, or publish it again. The
-   * server checks the right to finalize in the gremium.
+   * server checks the right to finalize in the team.
    */
   setPublicWithheld(withheld: boolean): void {
     const proto = this.protocol();

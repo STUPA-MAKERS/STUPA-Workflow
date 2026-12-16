@@ -365,7 +365,7 @@ export interface ExpenseQuery {
 export interface BudgetTreeNode {
   readonly id: Uuid;
   readonly parentId: Uuid | null;
-  readonly gremiumId: Uuid | null;
+  readonly teamId: Uuid | null;
   readonly key: string;
   readonly pathKey: string;
   readonly name: string;
@@ -373,15 +373,15 @@ export interface BudgetTreeNode {
   readonly active: boolean;
   /** Display color for the pie and the tree. `null` means automatic. */
   readonly color: string | null;
-  /** Visibility gremium: its members see this subtree in the budget tab as a root.
+  /** Visibility team: its members see this subtree in the budget tab as a root.
    *  They need no global budget.* permissions. */
-  readonly viewGremiumId: Uuid | null;
-  /** The gremium that decides on spending from this node (its OWN value). */
-  readonly decisionGremiumId?: Uuid | null;
+  readonly viewTeamId: Uuid | null;
+  /** The team that decides on spending from this node (its OWN value). */
+  readonly decisionTeamId?: Uuid | null;
   /** The own value, else the value of the nearest ancestor, else `null` (read only). */
-  readonly effectiveDecisionGremiumId?: Uuid | null;
+  readonly effectiveDecisionTeamId?: Uuid | null;
   /** The node that supplies the effective value: this node, an ancestor, or `null`. */
-  readonly decisionGremiumSourceId?: Uuid | null;
+  readonly decisionTeamSourceId?: Uuid | null;
   /** Fiscal-year cutoff: the day and month of the period start. Only the top level
    *  uses it. */
   readonly fiscalStartMonth: number;
@@ -409,16 +409,16 @@ export interface BudgetTreeNode {
 export interface BudgetNode {
   readonly id: Uuid;
   readonly parentId: Uuid | null;
-  readonly gremiumId: Uuid | null;
+  readonly teamId: Uuid | null;
   readonly key: string;
   readonly pathKey: string;
   readonly name: string;
   readonly currency: string;
   readonly active: boolean;
   readonly color?: string | null;
-  readonly decisionGremiumId?: Uuid | null;
-  readonly effectiveDecisionGremiumId?: Uuid | null;
-  readonly decisionGremiumSourceId?: Uuid | null;
+  readonly decisionTeamId?: Uuid | null;
+  readonly effectiveDecisionTeamId?: Uuid | null;
+  readonly decisionTeamSourceId?: Uuid | null;
   readonly fiscalStartMonth?: number;
   readonly fiscalStartDay?: number;
   readonly planEnabled?: boolean;
@@ -448,8 +448,8 @@ export interface BudgetNodeCreate {
   readonly key: string;
   readonly name: string;
   readonly parentId?: Uuid | null;
-  readonly gremiumId?: Uuid | null;
-  readonly decisionGremiumId?: Uuid | null;
+  readonly teamId?: Uuid | null;
+  readonly decisionTeamId?: Uuid | null;
   readonly currency?: string;
   readonly color?: string | null;
   readonly fiscalStartMonth?: number;
@@ -462,10 +462,10 @@ export interface BudgetNodeUpdate {
   readonly name?: string;
   readonly active?: boolean;
   readonly color?: string | null;
-  /** Visibility gremium. `null` clears the assignment. */
-  readonly viewGremiumId?: Uuid | null;
-  /** Deciding gremium of the node. `null` clears it; the node then inherits. */
-  readonly decisionGremiumId?: Uuid | null;
+  /** Visibility team. `null` clears the assignment. */
+  readonly viewTeamId?: Uuid | null;
+  /** Deciding team of the node. `null` clears it; the node then inherits. */
+  readonly decisionTeamId?: Uuid | null;
   readonly fiscalStartMonth?: number;
   readonly fiscalStartDay?: number;
   readonly planCoverableDefault?: boolean;
@@ -583,9 +583,9 @@ export class BudgetTreeApi {
    * `Budget` is off the tree is empty without a request (spec 000758), so a filter or a
    * choice of cost centres on another page has nothing to show.
    */
-  tree(gremiumId?: string): Observable<BudgetTreeNode[]> {
+  tree(teamId?: string): Observable<BudgetTreeNode[]> {
     if (!this.features.isOn('budget')) return of([]);
-    const params = gremiumId ? { gremium: gremiumId } : undefined;
+    const params = teamId ? { team: teamId } : undefined;
     return this.http.get<BudgetTreeNode[]>(`${this.base}/budgets`, {
       params,
       context: cached(TREE_TTL_MS, skipLoading()),
@@ -826,12 +826,12 @@ export class BudgetTreeApi {
 
   /** Budget tree as ``.xlsx`` (P(``finance.export``)), filtered like the dashboard. */
   exportXlsx(
-    opts: { node?: string; fiscalYear?: string; gremium?: string } = {},
+    opts: { node?: string; fiscalYear?: string; team?: string } = {},
   ): Observable<Blob> {
     const params: Readonly<Record<string, string>> = {
       ...(opts.node ? { node: opts.node } : {}),
       ...(opts.fiscalYear ? { fiscalYear: opts.fiscalYear } : {}),
-      ...(opts.gremium ? { gremium: opts.gremium } : {}),
+      ...(opts.team ? { team: opts.team } : {}),
     };
     return this.http.get(`${this.base}/budget/export.xlsx`, { params, responseType: 'blob' });
   }

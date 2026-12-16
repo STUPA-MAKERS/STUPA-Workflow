@@ -326,8 +326,8 @@ describe('UserMergeComponent', () => {
         of(
           preview({
             extraPermissions: [
-              { key: 'admin', gremium: null },
-              { key: 'vote.cast', gremium: 'StuPa' },
+              { key: 'admin', team: null },
+              { key: 'vote.cast', team: 'StuPa' },
             ],
             actorHoldsExtra: true,
           }),

@@ -13,7 +13,7 @@ function item(id: string, title: string | null, state = true): ApplicationListIt
     state: state
       ? { id: 's-1', key: 'approved', label: 'Bewilligt', color: null, editAllowed: false, kind: 'normal' }
       : null,
-    gremiumId: null,
+    teamId: null,
     amount: null,
     currency: null,
     createdAt: '2025-05-12T10:00:00Z',

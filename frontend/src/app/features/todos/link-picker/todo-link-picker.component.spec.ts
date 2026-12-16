@@ -176,12 +176,12 @@ describe('TodoLinkPickerComponent', () => {
     expect(screen.queryByText('Anträge', { selector: '.lp__group' })).toBeNull();
   });
 
-  /** The icons are those of the navigation: Abstimmungen, Gremien, Rechnungen, Buchungen. */
-  it('groups votes, gremien, invoices and bookings with their icons', async () => {
+  /** The icons are those of the navigation: Abstimmungen, Teams, Rechnungen, Buchungen. */
+  it('groups votes, teams, invoices and bookings with their icons', async () => {
     const hits: TodoLinkTarget[] = [
       { kind: 'vote', targetId: 'v-1', title: 'Plakate annehmen?', detail: { voteStatus: 'open' } },
       { kind: 'appointment', targetId: 'a-1', title: 'Vollversammlung', detail: { date: '2026-11-18', place: 'Aula' } },
-      { kind: 'gremium', targetId: 'g-1', title: 'StuPa', detail: {} },
+      { kind: 'team', targetId: 'g-1', title: 'StuPa', detail: {} },
       { kind: 'invoice', targetId: 'i-1', title: 'RE-7', detail: { number: 'RE-7', counterparty: 'Druckhaus' } },
       { kind: 'expense', targetId: 'e-1', title: 'Plakate', detail: { costCentre: 'VS-800' } },
       { kind: 'order', targetId: 'o-1', title: 'Beamer', detail: { orderStatus: 'ordered' } },
@@ -191,7 +191,7 @@ describe('TodoLinkPickerComponent', () => {
     await open();
     type('Pla');
     const groups = [...document.querySelectorAll('.lp__group')].map((g) => g.textContent?.trim());
-    expect(groups).toEqual(['Abstimmungen', 'Termine', 'Gremien', 'Rechnungen', 'Buchungen', 'Bestellungen']);
+    expect(groups).toEqual(['Abstimmungen', 'Termine', 'Teams', 'Rechnungen', 'Buchungen', 'Bestellungen']);
     expect(screen.getByText('Bestellung · Bestellt')).toBeInTheDocument();
     expect(screen.getByText('Termin · Mi, 18.11.2026 · Aula')).toBeInTheDocument();
     expect(screen.getByText('Abstimmung · Offen')).toBeInTheDocument();
@@ -203,7 +203,7 @@ describe('TodoLinkPickerComponent', () => {
     for (const [label, kind] of [
       ['Abstimmungen', 'vote'],
       ['Termine', 'appointment'],
-      ['Gremien', 'gremium'],
+      ['Teams', 'team'],
       ['Rechnungen', 'invoice'],
       ['Buchungen', 'expense'],
       ['Bestellungen', 'order'],

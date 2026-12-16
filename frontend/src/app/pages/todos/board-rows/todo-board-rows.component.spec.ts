@@ -38,8 +38,8 @@ function row(over: Partial<TodoAssignedBoard> = {}): TodoAssignedBoard {
       tile({ id: 'k-3', columnId: 'c-4', title: 'Bus anfragen', assignees: [ME] }),
     ],
   });
-  const { id, name, kind, gremiumId, canWrite, columns, labels, cards } = b;
-  return { id, name, kind, gremiumId, canWrite, columns, labels, cards, ...over };
+  const { id, name, kind, teamId, canWrite, columns, labels, cards } = b;
+  return { id, name, kind, teamId, canWrite, columns, labels, cards, ...over };
 }
 
 function team(over: Partial<TodoAssignedBoard> = {}): TodoAssignedBoard {
@@ -47,7 +47,7 @@ function team(over: Partial<TodoAssignedBoard> = {}): TodoAssignedBoard {
     id: 'b-9',
     name: 'Plattform',
     kind: 'free',
-    gremiumId: null,
+    teamId: null,
     canWrite: false,
     columns: [
       { id: 't-1', name: 'Neu', position: 0, isDone: false, cardCount: 1 },
@@ -810,7 +810,7 @@ describe('TodoBoardRowsComponent', () => {
 
   describe('on a phone', () => {
     function lead(over: Partial<TodoAssignedBoard> = {}): RowLead {
-      const b = row({ id: 'p-1', name: 'Meine To-Dos', kind: 'personal', gremiumId: null, ...over });
+      const b = row({ id: 'p-1', name: 'Meine To-Dos', kind: 'personal', teamId: null, ...over });
       const cards = new Map(b.columns.map((c) => [c.id, b.cards.filter((k) => k.columnId === c.id)] as const));
       return { board: b, cards };
     }

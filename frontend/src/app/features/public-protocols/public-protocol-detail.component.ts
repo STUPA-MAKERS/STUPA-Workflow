@@ -28,7 +28,7 @@ import { detailStateOf } from '@shared/ui/load-state/detail-state';
 
 /**
  * One public protocol (`/protocols/:id`, no login): the public version of a final
- * protocol. The head names the gremium, the meeting and the dates; the agenda shows the
+ * protocol. The head names the team, the meeting and the dates; the agenda shows the
  * full text of each public item as rendered Markdown with its decisions. A vote callout
  * in the text shows as the same decision box as a decision outside it. A non-public
  * item keeps its number and shows no title, text or decision. The attendance is counts
@@ -61,7 +61,7 @@ export class PublicProtocolDetailComponent {
 
   protected readonly protocol = signal<PublicProtocolDetail | null>(null);
   /**
-   * `lang` of the protocol text (the default language of the gremium) when it is not the
+   * `lang` of the protocol text (the default language of the team) when it is not the
    * UI language (app spec 000523).
    */
   protected readonly textLang = computed(() => langAttr(this.protocol()?.lang, this.i18n.uiLocale()));

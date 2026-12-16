@@ -26,7 +26,7 @@ const KIND_ICON: Record<SearchKind, IconName> = {
   expense: 'swap',
   order: 'package',
   budget: 'pie',
-  gremium: 'landmark',
+  team: 'landmark',
   principal: 'user',
   todo: 'circleok',
   event: 'cal',

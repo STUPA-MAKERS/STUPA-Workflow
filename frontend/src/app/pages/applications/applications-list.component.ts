@@ -303,8 +303,8 @@ export class ApplicationsListComponent {
 
   readonly types = signal<ApplicationType[]>([]);
 
-  /** The committee filter (`?committee=`) has no visible control. It still mirrors the URL. */
-  readonly gremium = signal('');
+  /** The team filter (`?team=`) has no visible control. It still mirrors the URL. */
+  readonly team = signal('');
   /**
    * `mine=true`: only the own applications ("Alle ansehen" under "Meine Anträge" on the
    * start page). A removable chip shows it, and the reset clears it with the others.
@@ -793,7 +793,7 @@ export class ApplicationsListComponent {
     }
   }
 
-  /** The Antrag of the dialog "Beschluss erfassen", read in full for its vote Gremium. */
+  /** The Antrag of the dialog "Beschluss erfassen", read in full for its vote Team. */
   readonly outsideFor = signal<Application | null>(null);
   readonly outsideTitle = signal('');
   readonly outsideOpen = signal(false);
@@ -1057,7 +1057,7 @@ export class ApplicationsListComponent {
   private readonly filters: readonly FilterDef[] = [
     { param: 'q', signal: this.q, empty: '', trim: true },
     { param: 'type', signal: this.typeId, empty: '' },
-    { param: 'committee', field: 'gremium', signal: this.gremium, empty: '' },
+    { param: 'team', field: 'team', signal: this.team, empty: '' },
     { param: 'mine', signal: this.mine, empty: '', parse: (raw) => (raw === 'true' ? raw : '') },
     { param: 'budget', signal: this.budgetId, empty: '' },
     { param: 'amountMin', signal: this.amountMin, empty: '', numeric: true, trim: true },

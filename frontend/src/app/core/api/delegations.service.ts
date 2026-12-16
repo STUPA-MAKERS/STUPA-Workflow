@@ -2,10 +2,10 @@
  * Delegations API for `/api/delegations`.
  *
  * A delegation is session-bound. The caller creates it with `meetingId` and
- * `delegateId` plus an optional voting right. The Gremium and the validity come
+ * `delegateId` plus an optional voting right. The Team and the validity come
  * from the meeting. The service also serves the meeting context (gates,
  * deadline, recipients), the vote status for the ballot banner and the
- * per-Gremium substitute pool. The server stays authoritative for RBAC. This
+ * per-Team substitute pool. The server stays authoritative for RBAC. This
  * client only binds data.
  */
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -22,8 +22,8 @@ export interface Delegation {
   readonly meetingId: Uuid;
   readonly meetingTitle: string | null;
   readonly meetingDate: string | null;
-  readonly gremiumId: Uuid;
-  readonly gremiumName: string | null;
+  readonly teamId: Uuid;
+  readonly teamName: string | null;
   readonly delegatorId: Uuid;
   readonly delegatorName: string | null;
   readonly delegateId: Uuid;
@@ -60,7 +60,7 @@ export interface DelegationRecipient {
 /** Context of the "create delegation" dialog (GET /delegations/meetings/{id}/context). */
 export interface MeetingDelegationContext {
   readonly meetingId: Uuid;
-  readonly gremiumId: Uuid;
+  readonly teamId: Uuid;
   readonly allowVoteDelegation: boolean;
   readonly delegationAllowExternal: boolean;
   /** Deadline for non-pool delegations (ISO/UTC). `null` = status gate only. */
@@ -87,8 +87,8 @@ export interface VoteDelegationStatus {
 /** Substitute-pool entry (GET/POST /delegations/substitutes). */
 export interface DelegationSubstitute {
   readonly id: Uuid;
-  readonly gremiumId: Uuid;
-  /** `null` = Gremium-wide substitute that represents every member. */
+  readonly teamId: Uuid;
+  /** `null` = Team-wide substitute that represents every member. */
   readonly memberId: Uuid | null;
   readonly memberName: string | null;
   readonly substituteId: Uuid;
@@ -97,7 +97,7 @@ export interface DelegationSubstitute {
 
 /** Body for POST /delegations/substitutes. */
 export interface SubstituteInput {
-  readonly gremiumId: Uuid;
+  readonly teamId: Uuid;
   readonly memberId?: Uuid | null;
   readonly substituteId: Uuid;
 }
@@ -150,7 +150,7 @@ export class DelegationsApiService {
 
   /**
    * The pool substitutes of one member for the lead entry: the personal entries for
-   * the member and the gremium-wide entries. Only the meeting lead may ask (else 403).
+   * the member and the team-wide entries. Only the meeting lead may ask (else 403).
    */
   poolSubstitutes(meetingId: Uuid, delegatorId: Uuid): Observable<DelegationRecipient[]> {
     return this.http.get<DelegationRecipient[]>(
@@ -166,9 +166,9 @@ export class DelegationsApiService {
     });
   }
 
-  substitutes(gremiumId: Uuid): Observable<DelegationSubstitute[]> {
+  substitutes(teamId: Uuid): Observable<DelegationSubstitute[]> {
     return this.http.get<DelegationSubstitute[]>(`${this.base}/delegations/substitutes`, {
-      params: new HttpParams().set('gremiumId', gremiumId),
+      params: new HttpParams().set('teamId', teamId),
     });
   }
 

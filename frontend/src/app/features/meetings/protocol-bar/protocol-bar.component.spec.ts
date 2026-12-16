@@ -63,7 +63,7 @@ describe('ProtocolBarViewComponent', () => {
     const { fixture } = await setup(closed({ canFinalize: false }), protocol());
     const button = screen.getByRole('button', { name: 'Finalisieren' });
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('title', expect.stringContaining('Gremien-Recht „Protokoll finalisieren & senden“'));
+    expect(button).toHaveAttribute('title', expect.stringContaining('Team-Recht „Protokoll finalisieren & senden“'));
     fixture.componentRef.setInput('meeting', closed({ canFinalize: false, canWrite: false }));
     fixture.detectChanges();
     expect(screen.queryByRole('button', { name: 'Finalisieren' })).toBeNull();
@@ -173,7 +173,7 @@ describe('ProtocolBarViewComponent', () => {
       const { sendDraft, select } = await setup(closed(), protocol({ draftSentAt: '2026-11-03T18:30:00Z' }));
       await select('Entwurf senden');
       const confirm = screen.getByRole('dialog', { name: 'Entwurf senden?' });
-      expect(confirm).toHaveTextContent('Der Entwurf ging zuletzt am 3. November 2026 an die Mitglieder des Gremiums.');
+      expect(confirm).toHaveTextContent('Der Entwurf ging zuletzt am 3. November 2026 an die Mitglieder des Teams.');
       expect(confirm).not.toHaveTextContent('Wasserzeichen');
       await userEvent.click(within(confirm).getByRole('button', { name: 'Senden' }));
       expect(sendDraft).toHaveBeenCalledTimes(1);
@@ -233,8 +233,8 @@ describe('ProtocolBarViewComponent', () => {
     });
   });
 
-  describe('public gremium', () => {
-    const pub = (over: Partial<Protocol> = {}) => final({ gremiumProtocolsPublic: true, ...over });
+  describe('public team', () => {
+    const pub = (over: Partial<Protocol> = {}) => final({ teamProtocolsPublic: true, ...over });
 
     it('offers to hold a public protocol back', async () => {
       const { publish, select } = await setup(closed(), pub());
@@ -253,8 +253,8 @@ describe('ProtocolBarViewComponent', () => {
       expect(labels()).not.toContain('Nicht veröffentlichen');
     });
 
-    it('offers no switch for a private gremium', async () => {
-      const { labels } = await setup(closed(), pub({ gremiumProtocolsPublic: false }));
+    it('offers no switch for a private team', async () => {
+      const { labels } = await setup(closed(), pub({ teamProtocolsPublic: false }));
       expect(labels()).not.toContain('Nicht veröffentlichen');
     });
 

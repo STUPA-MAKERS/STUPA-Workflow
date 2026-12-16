@@ -33,7 +33,7 @@ const MEETING: MeetingOutWire = {
   endTime: null,
   activeApplicationId: 'app-1',
   currentAgendaItemId: null,
-  gremiumId: null,
+  teamId: null,
   protocolId: 'p-1',
   canControl: true,
   canManage: true,
@@ -79,8 +79,8 @@ const MEETING_MODEL: Meeting = {
   endTime: null,
   activeApplicationId: 'app-1',
   currentAgendaItemId: null,
-  gremiumId: null,
-  gremiumName: null,
+  teamId: null,
+  teamName: null,
   protocolId: 'p-1',
   createdAt: '2026-06-12T17:00:00Z',
   protokollantId: null,
@@ -153,8 +153,8 @@ function fakeAuth(perms: string[], userId: string | null = 'pr-1'): Partial<Auth
     canAny: (...p: string[]) => p.some((x) => set.has(x)),
     isAdmin: (() => set.has('admin')) as unknown as AuthService['isAdmin'],
     userId: (() => userId) as unknown as AuthService['userId'],
-    gremien: (() => []) as unknown as AuthService['gremien'],
-    sessionManageGremien: (() => []) as unknown as AuthService['sessionManageGremien'],
+    teams: (() => []) as unknown as AuthService['teams'],
+    sessionManageTeams: (() => []) as unknown as AuthService['sessionManageTeams'],
     inSubstitutePool: (() => false) as unknown as AuthService['inSubstitutePool'],
   };
 }
@@ -175,7 +175,7 @@ function routerStub(navigate: jest.Mock = jest.fn(() => Promise.resolve(true))) 
 }
 
 /**
- * The Gremium dropdown loads `/committees` at start, only for a meeting manager. The overview route
+ * The Team dropdown loads `/teams` at start, only for a meeting manager. The overview route
  * loads the timeline: one cursor page each for past and upcoming.
  */
 /** The vote button of the dock, which opens the vote cards below the wide layout. */
@@ -185,15 +185,15 @@ async function setup(
   opts: {
     perms?: string[];
     id?: string | null;
-    gremien?: { id: string; name: string }[];
+    teams?: { id: string; name: string }[];
     meetings?: MeetingOutWire[];
     userId?: string | null;
     /** Do NOT auto-answer the initial timeline requests. The test flushes them itself. */
     skipTimelineFlush?: boolean;
     /** The `?item=` of a link to an agenda item. */
     item?: string;
-    /** The `?committee=` of a link from a Gremium. */
-    committee?: string;
+    /** The `?team=` of a link from a Team. */
+    team?: string;
   } = {},
 ) {
   const perms = opts.perms ?? ['admin', 'protocol.write'];
@@ -216,7 +216,7 @@ async function setup(
           queryParamMap: of(
             convertToParamMap({
               ...(opts.item ? { item: opts.item } : {}),
-              ...(opts.committee ? { committee: opts.committee } : {}),
+              ...(opts.team ? { team: opts.team } : {}),
             }),
           ),
         },
@@ -224,7 +224,7 @@ async function setup(
     ],
   });
   const http = view.fixture.debugElement.injector.get(HttpTestingController);
-  http.match((r) => r.url.endsWith('/committees')).forEach((req) => req.flush(opts.gremien ?? []));
+  http.match((r) => r.url.endsWith('/teams')).forEach((req) => req.flush(opts.teams ?? []));
   const isPast = (m: MeetingOutWire) => m.status === 'closed';
   if (!opts.skipTimelineFlush) {
     http
@@ -248,14 +248,14 @@ function flushLoad(http: HttpTestingController, meeting: MeetingOutWire = MEETIN
 }
 
 /** Delegation card: answer the meeting context neutrally. The feature is disabled
- *  in the test Gremium, so the card stays hidden. */
+ *  in the test Team, so the card stays hidden. */
 function flushDelegationContext(http: HttpTestingController): void {
   http
     .match((r) => r.url.endsWith('/api/delegations/meetings/m-1/context'))
     .forEach((req) =>
       req.flush({
         meetingId: 'm-1',
-        gremiumId: 'g-1',
+        teamId: 'g-1',
         allowVoteDelegation: false,
         delegationAllowExternal: false,
         deadline: null,
@@ -271,17 +271,17 @@ function flushDelegationContext(http: HttpTestingController): void {
 
 describe('MeetingsComponent', () => {
   /** The list and its header do not show, so the page header titles the notice. */
-  it('opens the list filtered to the Gremium of `?committee=` (spec 001871)', async () => {
+  it('opens the list filtered to the Team of `?team=` (spec 001871)', async () => {
     const { http } = await setup({
       id: null,
-      committee: 'g-2',
+      team: 'g-2',
       skipTimelineFlush: true,
-      gremien: [{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'FA' }],
+      teams: [{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'FA' }],
     });
     const reqs = http.match((r) => r.url.endsWith('/meetings/timeline'));
     expect(reqs.length).toBe(2);
     for (const r of reqs) {
-      expect(r.request.params.get('gremiumId')).toBe('g-2');
+      expect(r.request.params.get('teamId')).toBe('g-2');
       r.flush({ items: [], nextCursor: null });
     }
   });
@@ -609,12 +609,12 @@ describe('MeetingsComponent', () => {
   });
 
   /** "Abbrechen" closes without a finalize. */
-  it('asks before it finalizes the protocol of a public gremium, and can hold it back', async () => {
+  it('asks before it finalizes the protocol of a public team, and can hold it back', async () => {
     const { http } = await setup();
     http.expectOne('/api/meetings/m-1').flush({ ...MEETING, status: 'closed' });
     http
       .expectOne('/api/meetings/m-1/protocol')
-      .flush({ ...PROTOCOL, gremiumProtocolsPublic: true });
+      .flush({ ...PROTOCOL, teamProtocolsPublic: true });
     http.expectOne('/api/meetings/m-1/attendance').flush([]);
     http.expectOne('/api/meetings/m-1/agenda').flush([]);
 
@@ -1929,7 +1929,7 @@ describe('MeetingsComponent — methods', () => {
     });
 
     /**
-     * Viewer B is a member with protocol.write in the gremium, not the keeper yet. A hands the
+     * Viewer B is a member with protocol.write in the team, not the keeper yet. A hands the
      * minutes over to B, and the event carries no rights. After the read B can write, so the editor
      * loads the protocol.
      */
@@ -1998,7 +1998,7 @@ describe('MeetingsComponent — methods', () => {
         );
       fixture.detectChanges();
       const dialog = await screen.findByRole('dialog', { name: 'Protokollführung übergeben' });
-      expect(within(dialog).getByRole('alert')).toHaveTextContent('Diese Person hat im Gremium kein Protokollrecht.');
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('Diese Person hat im Team kein Protokollrecht.');
       cmp.handOver(cmp.meeting()!, 'next_item');
       http
         .expectOne('/api/meetings/m-1/minute-taker-handover')
@@ -2069,10 +2069,10 @@ describe('MeetingsComponent — methods', () => {
 
   describe('overview gating + filters', () => {
     /**
-     * Standard auth has gremien=[], so there is no overview. A signal override is costly, so this
+     * Standard auth has teams=[], so there is no overview. A signal override is costly, so this
      * test checks the computed logic through the flags.
      */
-    it('shows the overview for a plain committee member without manage rights', async () => {
+    it('shows the overview for a plain team member without manage rights', async () => {
       const { fixture } = await setup({
         id: null,
         perms: [],
@@ -2083,7 +2083,7 @@ describe('MeetingsComponent — methods', () => {
       expect(cmp.showOverview()).toBe(false);
     });
 
-    it('shows the overview to a meeting.view reader without a gremium', async () => {
+    it('shows the overview to a meeting.view reader without a team', async () => {
       const { fixture } = await setup({ id: null, perms: ['meeting.view'], meetings: [] });
       const cmp = fixture.componentInstance as Cmp;
       expect(cmp.showOverview()).toBe(true);
@@ -2091,7 +2091,7 @@ describe('MeetingsComponent — methods', () => {
     });
 
     /** The page and loadList() share one predicate, so the overview of this reader is not empty. */
-    it('loads and renders the timeline for a meeting.view reader without a gremium', async () => {
+    it('loads and renders the timeline for a meeting.view reader without a team', async () => {
       const { http } = await setup({ id: null, perms: ['meeting.view'], skipTimelineFlush: true });
       const reqs = http.match((r) => r.url.endsWith('/meetings/timeline') && r.method === 'GET');
       expect(reqs.map((r) => r.request.params.get('direction')).sort()).toEqual(['past', 'upcoming']);

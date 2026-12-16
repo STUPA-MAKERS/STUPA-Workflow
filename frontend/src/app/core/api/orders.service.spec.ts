@@ -110,9 +110,9 @@ describe('OrdersApiService', () => {
     svc.page().subscribe();
     http.expectOne('/api/orders').flush({ items: [], total: 0 });
 
-    svc.applications({ gremium: 'g-1', status: ['planned'], billing: 'booked' }).subscribe();
+    svc.applications({ team: 'g-1', status: ['planned'], billing: 'booked' }).subscribe();
     const offered = http.expectOne((r) => r.url === '/api/orders/applications');
-    expect(offered.request.params.get('gremium')).toBe('g-1');
+    expect(offered.request.params.get('team')).toBe('g-1');
     expect(offered.request.params.has('status')).toBe(false);
     expect(offered.request.params.has('billing')).toBe(false);
     offered.flush({ items: [], total: 0 });

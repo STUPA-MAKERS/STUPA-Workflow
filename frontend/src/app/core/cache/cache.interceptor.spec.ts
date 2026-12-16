@@ -213,9 +213,9 @@ describe('cacheInterceptor', () => {
 
     const seen: unknown[] = [];
     http
-      .get('/api/budgets', { params: { gremium: 'g1' }, context: cached() })
+      .get('/api/budgets', { params: { team: 'g1' }, context: cached() })
       .subscribe((b) => seen.push(b));
-    mock.expectOne('/api/budgets?gremium=g1').flush(['scoped']);
+    mock.expectOne('/api/budgets?team=g1').flush(['scoped']);
     expect(seen).toEqual([['scoped']]);
   });
 

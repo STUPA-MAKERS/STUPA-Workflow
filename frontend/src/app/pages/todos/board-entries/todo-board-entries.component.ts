@@ -10,13 +10,13 @@ import {
   type FilterSelectOption,
   IconComponent,
 } from '@stupa-makers/ui-kit';
-import { GremiumLogoComponent } from '../../../features/gremien/gremium-logo/gremium-logo.component';
+import { TeamLogoComponent } from '../../../features/teams/team-logo/team-logo.component';
 import {
-  GremiumPersonPickerComponent,
+  TeamPersonPickerComponent,
   type PickerHit,
   type PickerPerson,
   type PickerTeam,
-} from '../../../features/gremien/gremium-person-picker/gremium-person-picker.component';
+} from '../../../features/teams/team-person-picker/team-person-picker.component';
 
 /** The roles in their order, with their names (spec 001062). */
 export const ENTRY_ROLES: readonly { readonly role: TodoEntryRole; readonly label: TranslationKey }[] = [
@@ -55,8 +55,8 @@ export const NEW_ENTRY_ROLE: TodoEntryRole = 'edit';
   imports: [
     AvatarComponent,
     FilterSelectComponent,
-    GremiumLogoComponent,
-    GremiumPersonPickerComponent,
+    TeamLogoComponent,
+    TeamPersonPickerComponent,
     IconComponent,
     TranslatePipe,
   ],

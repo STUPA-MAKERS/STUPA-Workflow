@@ -27,7 +27,7 @@
   <app-todo-new-dialog
     appBodyPortal
     [(open)]="todoOpen"
-    [gremiumId]="meeting().gremiumId"
+    [teamId]="meeting().teamId"
     [initialLinks]="todoLinks()"
     (created)="onTodoCreated($event)"
   />

@@ -1,6 +1,6 @@
 /**
- * (spec 003072): the tab Gremien is the tab Teams. `/committees` leads to
- * `/teams`, and an old link to a Gremium leads to the list with `?gremium=`, which opens the
+ * (spec 003072): the tab Teams is the tab Teams. `/teams` leads to
+ * `/teams`, and an old link to a Team leads to the list with `?team=`, which opens the
  * inherent team.
  */
 import { ChangeDetectionStrategy, Component } from '@angular/core';
@@ -13,9 +13,9 @@ import { routes } from './app.routes';
 class TeamsStub {}
 
 const shell = routes.find((r) => r.children?.some((c) => c.path === 'teams'));
-const redirects: Route[] = (shell?.children ?? []).filter((r) => r.path?.startsWith('committees'));
+const redirects: Route[] = (shell?.children ?? []).filter((r) => r.path?.startsWith('teams'));
 
-describe('the old route /committees (spec 003072)', () => {
+describe('the old route /teams (spec 003072)', () => {
   async function open(url: string): Promise<string> {
     TestBed.configureTestingModule({
       providers: [provideRouter([...redirects, { path: 'teams', component: TeamsStub, children: [] }])],
@@ -26,14 +26,14 @@ describe('the old route /committees (spec 003072)', () => {
   }
 
   it('has the two redirects in the shell', () => {
-    expect(redirects.map((r) => r.path)).toEqual(['committees', 'committees/:id']);
+    expect(redirects.map((r) => r.path)).toEqual(['teams', 'teams/:id']);
   });
 
-  it('opens /committees as /teams', async () => {
-    expect(await open('/committees')).toBe('/teams');
+  it('opens /teams as /teams', async () => {
+    expect(await open('/teams')).toBe('/teams');
   });
 
-  it('opens a Gremium as the list that finds its team', async () => {
-    expect(await open('/committees/g-1')).toBe('/teams?gremium=g-1');
+  it('opens a Team as the list that finds its team', async () => {
+    expect(await open('/teams/g-1')).toBe('/teams?team=g-1');
   });
 });

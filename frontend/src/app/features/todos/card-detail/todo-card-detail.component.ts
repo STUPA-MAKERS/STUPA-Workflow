@@ -343,7 +343,7 @@ export class TodoCardDetailComponent {
   }
 
   /**
-   * The board whose Gremien can take the card as a TOP (spec 000553, 001069): a team
+   * The board whose Teams can take the card as a TOP (spec 000553, 001069): a team
    * board or a free board, a card the person writes, not archived and not on an agenda yet.
    */
   private readonly agendaBoard = computed(() => {
@@ -352,8 +352,8 @@ export class TodoCardDetailComponent {
     return c.links.some((l) => l.kind === 'agenda_item') ? null : c.boardId;
   });
   /**
-   * The planned meetings whose agenda the person edits: of the Gremium of the board, or of
-   * each Gremium with an entry on a free board, by Gremium and the next first.
+   * The planned meetings whose agenda the person edits: of the Team of the board, or of
+   * each Team with an entry on a free board, by Team and the next first.
    */
   readonly agendaMeetings = signal<readonly Meeting[]>([]);
   readonly agendaOpen = signal(false);
@@ -381,7 +381,7 @@ export class TodoCardDetailComponent {
       .pipe(
         map((boards) => {
           const board = boards.find((b) => b.id === boardId);
-          return board?.agendaGremiumIds ?? (board?.gremiumId ? [board.gremiumId] : []);
+          return board?.agendaTeamIds ?? (board?.teamId ? [board.teamId] : []);
         }),
         switchMap((ids) =>
           ids.length
@@ -394,7 +394,7 @@ export class TodoCardDetailComponent {
             .filter((m) => m.status === 'planned' && m.canWrite && (!m.date || m.date >= today))
             .sort(
               (a, b) =>
-                (a.gremiumName ?? '').localeCompare(b.gremiumName ?? '') ||
+                (a.teamName ?? '').localeCompare(b.teamName ?? '') ||
                 (a.date ?? '9999').localeCompare(b.date ?? '9999'),
             ),
         ),

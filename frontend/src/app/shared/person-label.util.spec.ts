@@ -25,8 +25,8 @@ describe('personLabel', () => {
 
   it('takes the I18nService as the translator', () => {
     const i18n = { translate: jest.fn(t) };
-    expect(personLabel({}, i18n, { fallback: 'admin.gremien.unknownMember' })).toBe('(ohne Namen)');
-    expect(i18n.translate).toHaveBeenCalledWith('admin.gremien.unknownMember');
+    expect(personLabel({}, i18n, { fallback: 'admin.teams.unknownMember' })).toBe('(ohne Namen)');
+    expect(i18n.translate).toHaveBeenCalledWith('admin.teams.unknownMember');
   });
 });
 

@@ -8,10 +8,10 @@ const ENTRIES: readonly TodoBoardEntry[] = [
   { id: 'e-1', kind: 'person', targetId: 'p-1', name: 'Astrid Berg', role: 'edit', fixed: false },
 ];
 
-async function setup(failGremien = false) {
+async function setup(failTeams = false) {
   const api = {
     entryOptions: jest.fn((q?: string) =>
-      failGremien && q === undefined
+      failTeams && q === undefined
         ? throwError(() => new Error('down'))
         : of({ teams: [{ id: 'g-2', name: 'Fachschaft', logoUrl: null }], persons: [{ id: 'p-2', name: 'Bert' }] }),
     ),
@@ -30,7 +30,7 @@ async function setup(failGremien = false) {
 describe('TodoBoardEntriesComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  /** (spec 001064), 001077: the fixed own Gremium shows its role only, a person has a role and a ×. */
+  /** (spec 001064), 001077: the fixed own Team shows its role only, a person has a role and a ×. */
   it('lists the entries, changes a role, removes and adds an entry', async () => {
     const view = await setup();
     const list = screen.getByRole('list', { name: 'Mitglieder' });
@@ -71,7 +71,7 @@ describe('TodoBoardEntriesComponent', () => {
     expect(view.cmp.roleName('read')).toBe('Bearbeiten');
   });
 
-  it('offers no Gremien when they cannot load', async () => {
+  it('offers no Teams when they cannot load', async () => {
     const view = await setup(true);
     expect(view.cmp.teams()).toEqual([]);
   });

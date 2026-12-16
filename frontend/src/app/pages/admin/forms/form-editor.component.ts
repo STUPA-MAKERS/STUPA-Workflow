@@ -33,6 +33,7 @@ import {
 } from '@stupa-makers/ui-kit';
 import {
   type AudienceTeam,
+  type FormFieldDef as KitFormFieldDef,
   FormEditorViewComponent,
   type RuleDraft,
   formEditorValid,
@@ -40,11 +41,13 @@ import {
   toRule,
 } from '@stupa-makers/ui-kit/views/form-editor';
 import { TeamsApiService } from '@core/api/teams.service';
+import type { FormFieldDef } from '@core/api/models';
+import { fromKit, toKit } from '@core/kit/kit-names';
 import {
-  GremiumPersonPickerComponent,
+  TeamPersonPickerComponent,
   type PickerHit,
   type PickerTeam,
-} from '../../../features/gremien/gremium-person-picker/gremium-person-picker.component';
+} from '../../../features/teams/team-person-picker/team-person-picker.component';
 import { BreadcrumbsComponent } from '../../../layout/breadcrumbs.component';
 import { AdminApiService } from '../admin-api.service';
 import type { SignatureRow } from '../admin.models';
@@ -80,7 +83,7 @@ import { injectPanePage } from '../pane-page';
     ContentLangSwitchComponent,
     DialogBodyDirective,
     DialogComponent,
-    GremiumPersonPickerComponent,
+    TeamPersonPickerComponent,
     FabComponent,
     FormEditorViewComponent,
     TranslatePipe,
@@ -277,7 +280,7 @@ export class FormEditorComponent {
     this.api.getFormDraft(id).subscribe({
       next: (draft) => {
         this.groups.set(
-          groupsFromFields(draft.fields.map((f) => ({ ...f, label: { ...f.label } }))),
+          groupsFromFields(toKit<KitFormFieldDef[]>(draft.fields.map((f) => ({ ...f, label: { ...f.label } })))),
         );
         this.selected.set(this.groups()[0]?.fields.length ? { gi: 0, qi: 0 } : null);
         const d = draft.description ?? {};
@@ -367,7 +370,7 @@ export class FormEditorComponent {
       return;
     }
     const flat = groupsToFields(this.groups());
-    const normalized = flat.map(normalizeFormField);
+    const normalized = fromKit<FormFieldDef[]>(flat.map(normalizeFormField));
     const description: I18nMap = { ...this.description() };
     const rules = this.rules().map(toRule);
     const snapshot = this.formSnapshot();

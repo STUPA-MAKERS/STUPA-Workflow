@@ -5,14 +5,14 @@ import type { BudgetPlan, PlanLine, PlanVersion, Side } from './budget-plan.api'
 export function node(over: Partial<BudgetTreeNode> & { readonly id: string }): BudgetTreeNode {
   return {
     parentId: null,
-    gremiumId: null,
+    teamId: null,
     key: over.id,
     pathKey: over.id.toUpperCase(),
     name: `Node ${over.id}`,
     currency: 'EUR',
     active: true,
     color: null,
-    viewGremiumId: null,
+    viewTeamId: null,
     fiscalStartMonth: 3,
     fiscalStartDay: 1,
     byFiscalYear: [],

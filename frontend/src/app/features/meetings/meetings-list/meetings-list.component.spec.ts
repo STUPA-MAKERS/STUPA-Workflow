@@ -34,8 +34,8 @@ function wire(id: string, title: string, status: MeetingOutWire['status'], over:
     endTime: null,
     activeApplicationId: null,
     currentAgendaItemId: null,
-    gremiumId: 'g-1',
-    gremiumName: 'Studierendenparlament',
+    teamId: 'g-1',
+    teamName: 'Studierendenparlament',
     protocolId: null,
     protokollantName: null,
     canManage: true,
@@ -70,8 +70,8 @@ function fakeAuth(opts: { admin?: boolean; managed?: string[] } = {}): Partial<A
   return {
     can: () => false,
     isAdmin: (() => opts.admin ?? false) as unknown as AuthService['isAdmin'],
-    gremien: (() => [{ id: 'g-1', name: 'StuPa' }]) as unknown as AuthService['gremien'],
-    sessionManageGremien: (() => opts.managed ?? ['g-1']) as unknown as AuthService['sessionManageGremien'],
+    teams: (() => [{ id: 'g-1', name: 'StuPa' }]) as unknown as AuthService['teams'],
+    sessionManageTeams: (() => opts.managed ?? ['g-1']) as unknown as AuthService['sessionManageTeams'],
     inSubstitutePool: (() => false) as unknown as AuthService['inSubstitutePool'],
   };
 }
@@ -127,12 +127,12 @@ function timelineReq(http: HttpTestingController, direction: 'past' | 'upcoming'
   );
 }
 
-/** Load the list: filter Gremien, then the first upcoming page and the past preview. */
+/** Load the list: filter Teams, then the first upcoming page and the past preview. */
 function load(
   view: View,
-  pages: { upcoming?: Page; past?: Page; gremien?: { id: string; name: string }[] } = {},
+  pages: { upcoming?: Page; past?: Page; teams?: { id: string; name: string }[] } = {},
 ): { past: TestRequest; upcoming: TestRequest } {
-  view.http.expectOne('/api/meetings/committees').flush(pages.gremien ?? []);
+  view.http.expectOne('/api/meetings/teams').flush(pages.teams ?? []);
   view.timeline.loadList();
   const upcoming = timelineReq(view.http, 'upcoming');
   const past = timelineReq(view.http, 'past');
@@ -213,7 +213,7 @@ describe('MeetingsListComponent', () => {
   });
 
   /** In the one-pane layout a chevron says that the row opens a step. */
-  it('shows the status, the Gremium, the time and the number of agenda items', async () => {
+  it('shows the status, the Team, the time and the number of agenda items', async () => {
     const view = await setup();
     load(view);
     const [liveRow, plannedRow, novRow, closedRow] = screen.getAllByRole('listitem');
@@ -235,7 +235,7 @@ describe('MeetingsListComponent', () => {
   it('names a meeting without a date or a time and a group without a date', async () => {
     const view = await setup();
     load(view, {
-      upcoming: { items: [wire('m-x', 'Ohne Datum', 'planned', { date: null, startTime: null, gremiumName: null })], nextCursor: null },
+      upcoming: { items: [wire('m-x', 'Ohne Datum', 'planned', { date: null, startTime: null, teamName: null })], nextCursor: null },
       past: { items: [wire('m-y', 'Ohne Zeit', 'closed', { date: '2026-09-01', startTime: null })], nextCursor: null },
     });
     expect(screen.getByRole('heading', { name: 'Anstehend · ohne Datum' })).toBeInTheDocument();
@@ -286,72 +286,72 @@ describe('MeetingsListComponent', () => {
     view.fixture.componentRef.setInput('canCreate', false);
     view.timeline.pastHasMore.set(true);
     view.fixture.detectChanges();
-    expect(screen.getByText('Sobald dein Gremium eine Sitzung plant, steht sie hier.')).toBeInTheDocument();
+    expect(screen.getByText('Sobald dein Team eine Sitzung plant, steht sie hier.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Frühere Sitzungen laden' })).toBeInTheDocument();
   });
 
   it('shows the placeholder rows while the list loads', async () => {
     const view = await setup();
-    view.http.expectOne('/api/meetings/committees').flush([]);
+    view.http.expectOne('/api/meetings/teams').flush([]);
     view.timeline.loadList();
     view.fixture.detectChanges();
     expect(screen.getByRole('status')).toHaveTextContent('Sitzungen werden geladen');
     view.http.match((r) => r.url === '/api/meetings/timeline');
   });
 
-  it('offers the Gremium chip for more than one Gremium and reloads with it', async () => {
+  it('offers the Team chip for more than one Team and reloads with it', async () => {
     const view = await setup();
-    load(view, { gremien: [{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'Finanzausschuss' }] });
+    load(view, { teams: [{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'Finanzausschuss' }] });
     expect(view.container.querySelector('select')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Gremium' }));
-    const list = screen.getByRole('listbox', { name: 'Gremium' });
+    await userEvent.click(screen.getByRole('button', { name: 'Team' }));
+    const list = screen.getByRole('listbox', { name: 'Team' });
     await userEvent.click(within(list).getByRole('option', { name: 'Finanzausschuss' }));
     view.fixture.detectChanges();
-    expect(screen.getByRole('button', { name: 'Gremium: Finanzausschuss' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Team: Finanzausschuss' })).toBeInTheDocument();
     const up = timelineReq(view.http, 'upcoming');
-    expect(up.request.params.get('gremiumId')).toBe('g-2');
+    expect(up.request.params.get('teamId')).toBe('g-2');
     up.flush({ items: [], nextCursor: null });
     timelineReq(view.http, 'past').flush({ items: [], nextCursor: null });
   });
 
-  it('writes the Gremium of the chip into the URL and takes it out again (spec 001871)', async () => {
+  it('writes the Team of the chip into the URL and takes it out again (spec 001871)', async () => {
     const view = await setup({ url: '/meetings' });
-    load(view, { gremien: [{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'Finanzausschuss' }] });
-    view.timeline.selectGremiumFilter('g-2');
+    load(view, { teams: [{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'Finanzausschuss' }] });
+    view.timeline.selectTeamFilter('g-2');
     view.fixture.detectChanges();
     await view.fixture.whenStable();
-    expect(view.router.url).toBe('/meetings?committee=g-2');
+    expect(view.router.url).toBe('/meetings?team=g-2');
     view.http.match((r) => r.url === '/api/meetings/timeline').forEach((r) => r.flush({ items: [], nextCursor: null }));
-    view.timeline.selectGremiumFilter('');
+    view.timeline.selectTeamFilter('');
     view.fixture.detectChanges();
     await view.fixture.whenStable();
     expect(view.router.url).toBe('/meetings');
     view.http.match((r) => r.url === '/api/meetings/timeline').forEach((r) => r.flush({ items: [], nextCursor: null }));
   });
 
-  it('drops a filter Gremium that the chip does not offer and loads every meeting', async () => {
+  it('drops a filter Team that the chip does not offer and loads every meeting', async () => {
     const view = await setup();
-    view.timeline.gremiumFilter.set('g-gone');
-    view.http.expectOne('/api/meetings/committees').flush([{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'FA' }]);
-    expect(view.timeline.gremiumFilter()).toBe('');
+    view.timeline.teamFilter.set('g-gone');
+    view.http.expectOne('/api/meetings/teams').flush([{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'FA' }]);
+    expect(view.timeline.teamFilter()).toBe('');
     const up = timelineReq(view.http, 'upcoming');
-    expect(up.request.params.has('gremiumId')).toBe(false);
+    expect(up.request.params.has('teamId')).toBe(false);
     up.flush({ items: [], nextCursor: null });
     timelineReq(view.http, 'past').flush({ items: [], nextCursor: null });
   });
 
-  it('reads an unknown Gremium of the filter as no choice', async () => {
+  it('reads an unknown Team of the filter as no choice', async () => {
     const view = await setup();
-    load(view, { gremien: [{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'FA' }] });
-    view.timeline.gremiumFilter.set('g-gone');
+    load(view, { teams: [{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'FA' }] });
+    view.timeline.teamFilter.set('g-gone');
     view.fixture.detectChanges();
-    expect(screen.getByRole('button', { name: 'Gremium' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Team' })).toBeInTheDocument();
   });
 
-  it('hides the chip for one Gremium', async () => {
+  it('hides the chip for one Team', async () => {
     const view = await setup();
-    load(view, { gremien: [{ id: 'g-1', name: 'StuPa' }] });
-    expect(screen.queryByRole('button', { name: /^Gremium/ })).toBeNull();
+    load(view, { teams: [{ id: 'g-1', name: 'StuPa' }] });
+    expect(screen.queryByRole('button', { name: /^Team/ })).toBeNull();
   });
 
   /** A meeting from a server without the agenda count comes without it. */

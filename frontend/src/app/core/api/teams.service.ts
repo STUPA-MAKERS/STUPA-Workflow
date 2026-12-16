@@ -11,7 +11,7 @@ import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { API_BASE_URL } from '@core/api/api.config';
 import type { Uuid } from '@core/api/models';
-import type { GremiumNextMeeting, LocalizedText } from '@core/api/team-tabs.service';
+import type { TeamNextMeeting, LocalizedText } from '@core/api/team-tabs.service';
 import { skipLoading } from '@stupa-makers/ui-kit';
 
 /** A feature that a team switches on, for example `meetings` or `voting`. */
@@ -32,7 +32,7 @@ export interface Team {
   readonly roleName: LocalizedText | null;
   /** A meeting of the team runs now. */
   readonly live: boolean;
-  readonly nextMeeting: GremiumNextMeeting | null;
+  readonly nextMeeting: TeamNextMeeting | null;
   /** The square logo of the CD variant (`/api/teams/{id}/logo`), else null. */
   readonly logoUrl: string | null;
   readonly features: readonly TeamFeature[];

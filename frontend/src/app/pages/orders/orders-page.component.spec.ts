@@ -23,7 +23,7 @@ interface Options {
   readonly permissions?: readonly string[];
   readonly userId?: string | null;
   readonly failOptions?: boolean;
-  readonly gremien?: readonly { id: string; name: string }[];
+  readonly teams?: readonly { id: string; name: string }[];
 }
 
 async function setup(options: Options = {}) {
@@ -44,8 +44,8 @@ async function setup(options: Options = {}) {
     tree: jest.fn(() => (options.failOptions ? fail() : of([]))),
   };
   const client = {
-    listMeetingFilterGremien: jest.fn(() =>
-      options.failOptions ? fail() : of(options.gremien ?? [{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'AStA' }]),
+    listMeetingFilterTeams: jest.fn(() =>
+      options.failOptions ? fail() : of(options.teams ?? [{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'AStA' }]),
     ),
   };
   const view = await render(OrdersPageComponent, {
@@ -77,11 +77,11 @@ describe('OrdersPageComponent', () => {
   afterEach(() => localStorage.clear());
 
   it('reads the filter of the API from the query of the screen', () => {
-    expect(orderQuery(query({ billing: 'booked', fiscalYear: 'fy-1', budget: 'b-1', gremium: 'g-1', kind: 'outlay', buyer: 'me-1' }, ' Beamer '))).toEqual({
+    expect(orderQuery(query({ billing: 'booked', fiscalYear: 'fy-1', budget: 'b-1', team: 'g-1', kind: 'outlay', buyer: 'me-1' }, ' Beamer '))).toEqual({
       billing: 'booked',
       fiscalYear: 'fy-1',
       budget: 'b-1',
-      gremium: 'g-1',
+      team: 'g-1',
       kind: 'outlay',
       buyer: 'me-1',
       q: 'Beamer',
@@ -90,7 +90,7 @@ describe('OrdersPageComponent', () => {
       billing: undefined,
       fiscalYear: undefined,
       budget: undefined,
-      gremium: undefined,
+      team: undefined,
       kind: undefined,
       buyer: undefined,
       q: undefined,
@@ -191,21 +191,21 @@ describe('OrdersPageComponent', () => {
   });
 
   /** (spec 002885): the chips of the filter. */
-  it('offers the chips for year, Kostenstelle, Gremium, kind and the own purchases', async () => {
+  it('offers the chips for year, Kostenstelle, Team, kind and the own purchases', async () => {
     const { cmp } = await setup();
-    expect(cmp.filters().map((f: { key: string }) => f.key)).toEqual(['status', 'billing', 'fiscalYear', 'gremium', 'kind', 'buyer']);
+    expect(cmp.filters().map((f: { key: string }) => f.key)).toEqual(['status', 'billing', 'fiscalYear', 'team', 'kind', 'buyer']);
     expect(cmp.filters()[2].options).toEqual([{ value: 'fy-1', label: 'Haushalt 2026' }]);
     expect(cmp.filters()[5].options).toEqual([{ value: 'me-1', label: 'Meine Käufe' }]);
   });
 
-  it('leaves a chip out when its options failed, when one Gremium is all, and without an account id', async () => {
+  it('leaves a chip out when its options failed, when one Team is all, and without an account id', async () => {
     const failed = await setup({ failOptions: true, userId: null });
     expect(failed.cmp.filters().map((f: { key: string }) => f.key)).toEqual(['status', 'billing', 'kind']);
   });
 
-  it('shows no Gremium chip to a person with one Gremium', async () => {
-    const { cmp } = await setup({ gremien: [{ id: 'g-1', name: 'StuPa' }] });
-    expect(cmp.filters().map((f: { key: string }) => f.key)).not.toContain('gremium');
+  it('shows no Team chip to a person with one Team', async () => {
+    const { cmp } = await setup({ teams: [{ id: 'g-1', name: 'StuPa' }] });
+    expect(cmp.filters().map((f: { key: string }) => f.key)).not.toContain('team');
   });
 
   /** (spec 002886): the export takes the filter of the list. */

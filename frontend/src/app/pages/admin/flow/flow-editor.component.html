@@ -95,9 +95,9 @@
             @case ('state') {
               @if (selectedState(); as s) {
                 <app-state-inspector-view
-                  [state]="s"
+                  [state]="kitState(s)"
                   [kindOptions]="kindOptionsSel"
-                  [gremiumOptions]="gremiumOptions()"
+                  [gremiumOptions]="teamOptions()"
                   [guardGroups]="guardGroupRows(s.key)"
                   (keyChange)="setStateKey(s.key, $event)"
                   (labelChange)="setStateLabel(s.key, $event)"
@@ -107,8 +107,8 @@
                   (terminalChange)="setStateTerminal(s.key, $event)"
                   (outcomeChange)="setStateOutcome(s.key, $event.outcome, $event.on)"
                   (kindChange)="setStateKind(s.key, $event)"
-                  (gremiumChange)="setStateGremium(s.key, $event)"
-                  (gremiumSourceChange)="setStateGremiumSource(s.key, $event)"
+                  (gremiumChange)="setStateTeam(s.key, $event)"
+                  (gremiumSourceChange)="setStateTeamSource(s.key, $event)"
                   (guardMove)="moveGuard(s.key, $event)"
                 />
                 @if (stateTransitionLists(); as lists) {
@@ -144,7 +144,7 @@
                 <app-transition-detail
                   [transition]="sel.t"
                   [roleOptions]="globalRoleOptions()"
-                  [gremiumOptions]="gremiumOptions()"
+                  [gremiumOptions]="teamOptions()"
                   [budgetTree]="budgetTree()"
                   [targetBudgetVote]="targetIsBudgetVote(sel.t.to)"
                   (guardChange)="setGuard(sel.index, $event)"

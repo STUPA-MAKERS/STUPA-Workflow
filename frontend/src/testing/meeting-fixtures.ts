@@ -42,8 +42,8 @@ export function meeting(over: Partial<Meeting> = {}): Meeting {
     status: 'live',
     activeApplicationId: null,
     currentAgendaItemId: 't-1',
-    gremiumId: 'g-1',
-    gremiumName: 'StuPa',
+    teamId: 'g-1',
+    teamName: 'StuPa',
     votes: [],
     protocolId: 'p-1',
     createdAt: '2026-10-01T00:00:00Z',
@@ -127,7 +127,7 @@ export const WITH_VOTER: Attendance[] = [
 /** The neutral delegation context of the attendance popover (the feature is off). */
 export const DELEGATION_CONTEXT = {
   meetingId: 'm-1',
-  gremiumId: 'g-1',
+  teamId: 'g-1',
   allowVoteDelegation: false,
   delegationAllowExternal: false,
   deadline: null,

@@ -108,7 +108,7 @@ function sameKinds(a: readonly MeetingKind[], b: readonly MeetingKind[]): boolea
  * invitation periods of an ordinary and of every other meeting, the period of a late
  * excuse, the shortest window of an Umlaufbeschluss (all in days), the number of
  * unexcused absences that ends a Mandat, the month in which a term starts, the rule of a
- * plan vote and of an Umlaufverfahren, the guest mode of a Gremium with a quorum and the
+ * plan vote and of an Umlaufverfahren, the guest mode of a Team with a quorum and the
  * meeting kinds that the attendance counts.
  *
  * The section shows nothing without `admin.deadlines` and nothing after a 403. It shares

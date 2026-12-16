@@ -20,7 +20,7 @@ function summary(over: Partial<PublicProtocolSummary> = {}): PublicProtocolSumma
     date: '2026-09-29',
     semester: 'ss-2026',
     finalizedAt: '2026-10-02T10:00:00Z',
-    gremium: { id: 'g-1', name: 'Studierendenparlament', slug: 'stupa' },
+    team: { id: 'g-1', name: 'Studierendenparlament', slug: 'stupa' },
     tops: [
       { number: 1, title: 'Begrüßung', nonPublic: false, results: [] },
       { number: 2, title: null, nonPublic: true, results: [] },

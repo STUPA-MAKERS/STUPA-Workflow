@@ -121,7 +121,7 @@ describe('PublicCalendarApiService', () => {
   });
   afterEach(() => http.verify());
 
-  it('reads the entries, the hits and the Gremien of the public calendar', () => {
+  it('reads the entries, the hits and the Teams of the public calendar', () => {
     const got: unknown[] = [];
     api.entries('2026-11-01', '2026-11-30').subscribe((items) => got.push(items));
     const entries = http.expectOne((r) => r.url === '/api/public/calendar/entries');
@@ -132,8 +132,8 @@ describe('PublicCalendarApiService', () => {
     const search = http.expectOne((r) => r.url === '/api/public/calendar/search');
     expect(search.request.params.get('q')).toBe('Voll');
     search.flush({ items: [{ id: 'b' }] });
-    api.gremien().subscribe((list) => got.push(list));
-    http.expectOne('/api/public/calendar/committees').flush([{ id: 'g-1', name: 'StuPa' }]);
+    api.teams().subscribe((list) => got.push(list));
+    http.expectOne('/api/public/calendar/teams').flush([{ id: 'g-1', name: 'StuPa' }]);
     expect(got).toEqual([[{ id: 'a' }], [{ id: 'b' }], [{ id: 'g-1', name: 'StuPa' }]]);
   });
 

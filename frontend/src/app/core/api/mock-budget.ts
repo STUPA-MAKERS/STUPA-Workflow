@@ -45,7 +45,7 @@ interface Spec {
   readonly key: string;
   readonly name: string;
   readonly color?: string;
-  /** Own deciding gremium (`decisionGremiumId`); the children inherit it. */
+  /** Own deciding team (`decisionTeamId`); the children inherit it. */
   readonly decision?: string;
   /** allocated, bound, expended, income, requested in the current year. */
   readonly cur: readonly [number, number, number, number?, number?];
@@ -118,17 +118,17 @@ function build(spec: Spec, parent: BudgetTreeNode | null): BudgetTreeNode {
   const node: BudgetTreeNode = {
     id: spec.id,
     parentId: parent?.id ?? null,
-    gremiumId: null,
+    teamId: null,
     key: spec.key,
     pathKey: parent ? `${parent.pathKey}${parent.parentId === null ? '-' : ''}${spec.key}` : spec.key,
     name: spec.name,
     currency: 'EUR',
     active: true,
     color: spec.color ?? null,
-    viewGremiumId: null,
-    decisionGremiumId: spec.decision ?? null,
-    effectiveDecisionGremiumId: spec.decision ?? parent?.effectiveDecisionGremiumId ?? null,
-    decisionGremiumSourceId: spec.decision ? spec.id : (parent?.decisionGremiumSourceId ?? null),
+    viewTeamId: null,
+    decisionTeamId: spec.decision ?? null,
+    effectiveDecisionTeamId: spec.decision ?? parent?.effectiveDecisionTeamId ?? null,
+    decisionTeamSourceId: spec.decision ? spec.id : (parent?.decisionTeamSourceId ?? null),
     fiscalStartMonth: 1,
     fiscalStartDay: 1,
     byFiscalYear: [

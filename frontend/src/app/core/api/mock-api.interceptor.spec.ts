@@ -118,12 +118,12 @@ describe('mockApiInterceptor', () => {
   });
 
   /** Every other request keeps the demo data. */
-  it('plays a new person without gremium, tasks, applications, votes and meetings', async () => {
+  it('plays a new person without team, tasks, applications, votes and meetings', async () => {
     const { api } = setup(true);
     localStorage.setItem('mockNewUser', '1');
     try {
       const me = await firstValueFrom(api.me());
-      expect(me.gremien).toEqual([]);
+      expect(me.teams).toEqual([]);
       expect(await firstValueFrom(api.listTasks())).toEqual([]);
       expect((await firstValueFrom(api.listApplications({ mine: true }))).total).toBe(0);
       expect((await firstValueFrom(api.listVotes())).total).toBe(0);
@@ -303,16 +303,16 @@ describe('mockApiInterceptor', () => {
       expect(form.sections.length).toBeGreaterThan(0);
     });
 
-    it('GET /committees/{id}/meeting-defaults → a quorum for the StuPa, a guest ballot elsewhere', async () => {
+    it('GET /teams/{id}/meeting-defaults → a quorum for the StuPa, a guest ballot elsewhere', async () => {
       expect(
-        await get('/api/committees/g0000000-0000-0000-0000-000000000001/meeting-defaults'),
+        await get('/api/teams/g0000000-0000-0000-0000-000000000001/meeting-defaults'),
       ).toEqual({
         guestsVoteAllowed: false,
         quorumPercent: 50,
         inviteDaysOrdinary: 7,
         inviteDaysExtraordinary: 3,
       });
-      expect(await get('/api/committees/g-other/meeting-defaults')).toEqual({
+      expect(await get('/api/teams/g-other/meeting-defaults')).toEqual({
         guestsVoteAllowed: true,
         quorumPercent: null,
         inviteDaysOrdinary: 7,
@@ -552,7 +552,7 @@ describe('mockApiInterceptor', () => {
         page = await get<{ items: Row[] }>('/api/applications', params);
         expect(page.items.map((r) => r.title)).toEqual([
           'Anreise zur Bundeskonferenz der Studierendenschaften',
-          'Bahnfahrt zur Gremienschulung',
+          'Bahnfahrt zur Teamschulung',
         ]);
 
         params = new HttpParams().set('amountMin', '1000').set('amountMax', '2000');
@@ -672,7 +672,7 @@ describe('mockApiInterceptor', () => {
           ],
           decidedAt: '2026-07-09T14:05:00Z',
           voteId: 'b1000000-0000-0000-0000-000000000016',
-          gremiumName: 'Studierendenparlament',
+          teamName: 'Studierendenparlament',
           meetingTitle: '34. Sitzung',
           agendaPosition: 6,
         });
@@ -770,7 +770,7 @@ describe('mockApiInterceptor', () => {
           http.post(`/api/applications/${voting}/outside-decision`, {
             result: 'passed',
             meetingDate: '2026-11-18',
-            gremiumId: 'g1',
+            teamId: 'g1',
             yes: 5,
             meetingId: 'm1',
             decision: { approvedAmount: '1000.00', conditions: [] },
@@ -787,7 +787,7 @@ describe('mockApiInterceptor', () => {
             approvedAmount: '1100.00',
             reason: 'Mehrkosten Druck',
             decisionDate: '2026-11-18',
-            gremiumId: 'g1',
+            teamId: 'g1',
           }),
         );
         const change = (await get<Event[]>(`/api/applications/${voting}/timeline`)).pop();
@@ -798,7 +798,7 @@ describe('mockApiInterceptor', () => {
           http.post(`/api/applications/${rejectedRow}/outside-decision`, {
             result: 'failed',
             meetingDate: '2026-11-18',
-            gremiumId: 'g1',
+            teamId: 'g1',
           }),
         );
         expect((await get<Detail>(`/api/applications/${rejectedRow}`)).state.key).toBe('rejected');
@@ -821,7 +821,7 @@ describe('mockApiInterceptor', () => {
         await firstValueFrom(http.post(`/api/applications/${second}/force-status`, { stateId: 'nope' }));
       });
 
-      it('serves the forced-status report and the Gremien', async () => {
+      it('serves the forced-status report and the Teams', async () => {
         const report = await get<{ byReason: unknown[]; to: string }>(
           '/api/admin/forced-status',
           new HttpParams().set('to', '2026-11-19'),
@@ -832,7 +832,7 @@ describe('mockApiInterceptor', () => {
         const all = await get<unknown[]>('/api/admin/forced-status/events');
         const some = await get<unknown[]>('/api/admin/forced-status/events', new HttpParams().set('reason', 'none'));
         expect(all.length).toBeGreaterThan(some.length);
-        expect(await get<unknown[]>('/api/committees')).toHaveLength(2);
+        expect(await get<unknown[]>('/api/teams')).toHaveLength(2);
       });
 
       it('answers 404 for an unknown demo id', async () => {
@@ -1006,7 +1006,7 @@ describe('mockApiInterceptor', () => {
         const review = 'a1000000-0000-0000-0000-000000000004';
         const meetings = await get<{ id: string; status: string; title: string }[]>(
           '/api/meetings',
-          new HttpParams().set('gremiumId', 'g0000000-0000-0000-0000-000000000001'),
+          new HttpParams().set('teamId', 'g0000000-0000-0000-0000-000000000001'),
         );
         expect(meetings).toHaveLength(3);
         expect(meetings.every((m) => m.status === 'planned')).toBe(true);
@@ -1144,11 +1144,11 @@ describe('mockApiInterceptor', () => {
         expect(page.total).toBe(5);
       });
 
-      it('filters by status, gremium and search, and pages', async () => {
+      it('filters by status, team and search, and pages', async () => {
         const drafts = await list(new HttpParams().append('status', 'draft'));
         expect(drafts.items.map((r) => r.id)).toEqual(['b0000000-0000-0000-0000-000000000002']);
         const hha = await list(
-          new HttpParams().set('gremiumId', 'g0000000-0000-0000-0000-000000000002'),
+          new HttpParams().set('teamId', 'g0000000-0000-0000-0000-000000000002'),
         );
         expect(hha.total).toBe(2);
         const found = await list(new HttpParams().set('q', 'campuszeitung'));
@@ -1236,7 +1236,7 @@ describe('mockApiInterceptor', () => {
       expect(rest.nextCursor).toBeNull();
     });
 
-    it('GET /meetings/timeline with q searches both directions, with gremiumId filters', async () => {
+    it('GET /meetings/timeline with q searches both directions, with teamId filters', async () => {
       const hits = await get<{ items: { title: string }[] }>(
         '/api/meetings/timeline',
         new HttpParams().set('q', 'haushaltsausschuss'),
@@ -1245,22 +1245,22 @@ describe('mockApiInterceptor', () => {
         '12. Sitzung des Haushaltsausschusses',
         '11. Sitzung des Haushaltsausschusses',
       ]);
-      const filtered = await get<{ items: { gremiumId: string }[] }>(
+      const filtered = await get<{ items: { teamId: string }[] }>(
         '/api/meetings/timeline',
         new HttpParams()
           .set('direction', 'past')
-          .set('gremiumId', 'g0000000-0000-0000-0000-000000000002'),
+          .set('teamId', 'g0000000-0000-0000-0000-000000000002'),
       );
       expect(filtered.items.length).toBe(1);
     });
 
-    it('GET /meetings/committees → the filter Gremien', async () => {
-      const gs = await get<{ name: string }[]>('/api/meetings/committees');
+    it('GET /meetings/teams → the filter Teams', async () => {
+      const gs = await get<{ name: string }[]>('/api/meetings/teams');
       expect(gs.map((g) => g.name)).toEqual(['Studierendenparlament', 'Haushaltsausschuss']);
     });
 
-    it('GET /committees/{id}/meeting-members → members, one without protocol.write', async () => {
-      const ms = await get<{ canKeepProtocol: boolean }[]>('/api/committees/g1/meeting-members');
+    it('GET /teams/{id}/meeting-members → members, one without protocol.write', async () => {
+      const ms = await get<{ canKeepProtocol: boolean }[]>('/api/teams/g1/meeting-members');
       expect(ms.length).toBe(9);
       expect(ms.filter((m) => !m.canKeepProtocol).length).toBe(4);
     });
@@ -1307,7 +1307,7 @@ describe('mockApiInterceptor', () => {
       expect(rows.find((m) => m.title.startsWith('33.'))?.agendaItemCount).toBe(9);
       const ha = await get<{ title: string }[]>(
         '/api/meetings',
-        range.set('gremiumId', 'g0000000-0000-0000-0000-000000000002'),
+        range.set('teamId', 'g0000000-0000-0000-0000-000000000002'),
       );
       expect(ha.map((m) => m.title)).toEqual(['12. Sitzung des Haushaltsausschusses']);
     });
@@ -1323,15 +1323,15 @@ describe('mockApiInterceptor', () => {
       expect(none).toEqual([]);
     });
 
-    it('/delegations/substitutes → the pool of a gremium: list, add, duplicate, remove', async () => {
+    it('/delegations/substitutes → the pool of a team: list, add, duplicate, remove', async () => {
       type Row = { id: string; memberId: string | null; substituteId: string };
-      const stupa = new HttpParams().set('gremiumId', 'g0000000-0000-0000-0000-000000000001');
+      const stupa = new HttpParams().set('teamId', 'g0000000-0000-0000-0000-000000000001');
       const before = await get<Row[]>('/api/delegations/substitutes', stupa);
       expect(before.map((r) => r.substituteId)).toEqual(['p-12', 'p-3']);
       expect(
-        await get<Row[]>('/api/delegations/substitutes', new HttpParams().set('gremiumId', 'g-x')),
+        await get<Row[]>('/api/delegations/substitutes', new HttpParams().set('teamId', 'g-x')),
       ).toEqual([]);
-      const body = { gremiumId: 'g0000000-0000-0000-0000-000000000001', substituteId: 'p-5' };
+      const body = { teamId: 'g0000000-0000-0000-0000-000000000001', substituteId: 'p-5' };
       const added = await firstValueFrom(http.post<Row>('/api/delegations/substitutes', body));
       expect(added).toMatchObject({ memberId: null, substituteId: 'p-5' });
       await expect(
@@ -2178,7 +2178,7 @@ describe('mockApiInterceptor', () => {
 
       /**
        * Anything else on a closed meeting is refused. The roster of a closed meeting is the roster
-       * of the gremium.
+       * of the team.
        */
       it('serves the closed meetings: draft, edit of the text, finalize, and a final one', async () => {
         const draft = 'd0000000-0000-0000-0000-000000000101';
@@ -2259,7 +2259,7 @@ describe('mockApiInterceptor', () => {
   it('serves the public protocols from the lazy mock', async () => {
     setup(true);
     const http = TestBed.inject(HttpClient);
-    expect(await firstValueFrom(http.get<unknown[]>('/api/public/committees'))).toHaveLength(2);
+    expect(await firstValueFrom(http.get<unknown[]>('/api/public/teams'))).toHaveLength(2);
     const page = await firstValueFrom(
       http.get<{ total: number; items: { tops: object[] }[] }>('/api/public/protocols?limit=3'),
     );
