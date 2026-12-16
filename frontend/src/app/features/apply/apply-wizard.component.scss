@@ -63,7 +63,6 @@
   margin: 0;
 }
 .wz__body {
-  padding: 20px 36px 28px;
   min-width: 0;
 }
 .wz__step {
@@ -228,7 +227,7 @@
     padding: var(--space-5) var(--space-5) 0;
   }
   .wz__body {
-    padding: var(--space-4) var(--space-5) var(--space-5);
+    --wz-frame-x: 14px;
   }
 }
 
@@ -272,7 +271,7 @@
     display: none;
   }
   .wz__discardPhone {
-    display: block;
+    display: inline-flex;
     align-self: center;
   }
   .wz__nav app-button {
@@ -317,9 +316,13 @@
 :host(.wz--fill) .wz__body {
   flex: 1 1 0;
   min-height: 0;
+  // The body scrolls in a round frame and the content cuts at its round corners (spec
+  // github.com/STUPA-MAKERS/ui-kit:003800). The frame reaches 6px further out at the sides and the
+  // bottom and pads it back, so the scroll edge does not cut a focus ring.
+  margin: 20px var(--wz-frame-x, 30px) 22px;
+  padding: 0 6px 6px;
+  border-radius: var(--radius-field);
   overflow-y: auto;
-  margin-top: 20px;
-  padding-top: 0;
 }
 :host(.wz--fill) .wz__nav {
   position: static;
