@@ -2,9 +2,9 @@
 id: "003567"
 title: admin.teams archives a team and ends its memberships
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 structures:
   - "003513"
 implementation: null
@@ -19,4 +19,4 @@ Only a person with `admin.teams` must be able to archive a team and to undo the 
 
 Reason: A team that ends its work must stay as history but must give no rights. Only the admins of the organisation decide that a team ends.
 
-Test: An integration test archives a team with a running membership and a membership that starts tomorrow. It finds the first one with the end date yesterday and the second one deleted. A person with `team.manage` gets 403. After the undo, the team has no member.
+Test: An integration test archives a team with a running membership and a membership that starts tomorrow. It finds the first one with the end date yesterday and the second one deleted. A person without `admin.teams` gets 403. After the undo, the team has no member.

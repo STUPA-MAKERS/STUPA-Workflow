@@ -14,7 +14,7 @@ scope:
 
 # The planned model of teams, roles and memberships
 
-The SQLAlchemy models of teams, roles, permissions, memberships and OIDC mappings must agree with this diagram after the migration (spec 003525). The classes `Role`, `RolePermission`, `Membership`, `MembershipRepresents` and `OidcMapping` replace the tables `role`, `role_permission`, `role_assignment`, `group_mapping`, `gremium_role`, `gremium_membership`, `gremium_membership_mapping`, `gremium_role_mapping`, `delegation_substitute` and `team_member`. The table `gremium` becomes `team_meeting_settings`: each column of the meetings, the delegations, the quorum and the protocols goes into it, and the columns `name`, `slug`, `default_lang`, `cd_variant_id` and `chair_role_id` go into `team`. The table `gremium_info` goes into `team_info`. Each foreign key to `gremium.id` or to the own team of a Gremium must point to `team.id`. Each column with the name `gremium_id` must get the name `team_id`, and a column with a prefix keeps the prefix: `view_team_id`, `decision_team_id`, `vote_team_id`, `basis_team_id`. The migration must delete the old tables (spec 003564). The downgrade must give each column its old name.
+The SQLAlchemy models of teams, roles, permissions, memberships and OIDC mappings must agree with this diagram after the migration (spec 003525). The classes `Role`, `RolePermission`, `Membership`, `MembershipRepresents` and `OidcMapping` replace the tables `role`, `role_permission`, `role_assignment`, `group_mapping`, `gremium_role`, `gremium_membership`, `gremium_membership_mapping`, `gremium_role_mapping`, `delegation_substitute` and `team_member`. The table `gremium` becomes `team_meeting_settings`: each column of the meetings, the delegations, the quorum and the protocols goes into it, and the columns `name`, `default_lang`, `cd_variant_id` and `chair_role_id` go into `team`. The column `slug` of `gremium` and of the old `team` goes away, and the model `Team` must have no column `slug` (spec 003514). The table `gremium_info` goes into `team_info`. Each foreign key to `gremium.id` or to the own team of a Gremium must point to `team.id`. Each column with the name `gremium_id` must get the name `team_id`, and a column with a prefix keeps the prefix: `view_team_id`, `decision_team_id`, `vote_team_id`, `basis_team_id`. The migration must delete the old tables (spec 003564). The downgrade must give each column its old name.
 
 The models must hold these constraints:
 
@@ -32,7 +32,6 @@ classDiagram
   class Team {
     +id: UUID PK
     +name: TEXT
-    +slug: TEXT UNIQUE
     +parent_id: UUID NULL
     +is_root: BOOL
     +features: TEXT[]

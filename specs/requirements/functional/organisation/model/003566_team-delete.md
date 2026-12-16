@@ -2,7 +2,7 @@
 id: "003566"
 title: Only a team without history is deleted
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-16
 structures:
@@ -25,4 +25,4 @@ Such a team can only be archived (spec 003567). The delete of a team must delete
 
 Reason: The memberships of a team are history, and its content is evidence. A team that a person made by mistake has neither and can go.
 
-Test: An integration test makes a team, removes the membership of the maker on the same day and deletes the team with 204. The delete of a team with an ended membership, with a child team or with a card gets 409.
+Test: An integration test makes a team and deletes it with 204. The delete of a team with an ended membership, with a child team or with a card gets 409.

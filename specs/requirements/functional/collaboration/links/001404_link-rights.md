@@ -2,9 +2,9 @@
 id: "001404"
 title: A person links what the person reads and writes on one end
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 implementation:
   - backend/app/modules/todos/link_rights.py
 scope:
@@ -21,7 +21,7 @@ A person must be able to add or remove a link only when the person reads both el
 | meeting, TOP | `session.manage` in the team of the meeting |
 | vote | `vote.manage` or `session.manage` in the team of the vote |
 | Termin | the creator, or `calendar.manage` |
-| team | `admin.teams`, or `team.manage` in the team |
+| team | `admin.teams` |
 | invoice | `invoice.manage` (spec 003582) |
 | Buchung | `budget.book` |
 | Bestellung | `order.manage` (spec 002887) |

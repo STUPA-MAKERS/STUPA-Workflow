@@ -2,9 +2,9 @@
 id: "003588"
 title: The migration makes a team of each free board and roles of its entries
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 structures:
   - "003513"
 implementation: null
@@ -21,9 +21,9 @@ The migration must change the free boards and the member entries of all boards a
 
 | Old rows | New rows |
 | --- | --- |
-| A free board | A team without a parent, with the name of the board, a slug from the name (spec 003531) and only `board` on. The board becomes the board of this team and keeps its id, columns, labels, cards and links. |
+| A free board | A team without a parent, with the name of the board and only `board` on. The board becomes the board of this team and keeps its id, columns, labels, cards and links. |
 | An archived free board | The same, and the team is archived. |
-| The board roles of a free board | Three roles of the new team with the source `manual`: "Lesen" with `team.view` and `todo.read`; "Bearbeiten" with these and `todo.write`; "Verwalten" with these and `todo.configure`, `team.manage` and `team.roles`. |
+| The board roles of a free board | Three roles of the new team with the source `manual`: "Lesen" with `team.view` and `todo.read`; "Bearbeiten" with these and `todo.write`; "Verwalten" with these and `todo.configure` and `team.roles`. |
 | A person entry of a free board | A membership of the role of the entry for the person. |
 | A team entry of a free board | A membership of the role of the entry for each person who is a member of the named team on the day of the migration. |
 | A person entry or a team entry on the board of a team (the old spec 001077) | In the team of the board, the roles "Board: Lesen" with `todo.read`, "Board: Bearbeiten" with `todo.read` and `todo.write`, and "Board: Verwalten" with these and `todo.configure`. The migration makes a role only when an entry needs it. The memberships follow the two rows above. |

@@ -2,7 +2,7 @@
 id: "003598"
 title: The own page of a team in the Verwaltung changes each setting of the team
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation: null
@@ -17,7 +17,7 @@ Each team must have its own page in the Verwaltung at `/admin/teams/<team id>`, 
 
 | Setting | For which team |
 | --- | --- |
-| The name, the slug (spec 003531) and the parent team (spec 003530) | Each team. The root team has no parent (spec 003529). |
+| The name and the parent team (spec 003530) | Each team. The root team has no parent (spec 003529). |
 | The features `meetings`, `substitutes`, `board`, `info` and `calendar` (spec 003515) | Each team |
 | The language and the CD variant (spec 000359) | Each team |
 | The Vorsitz role (spec 003381) | A team with `meetings` on |

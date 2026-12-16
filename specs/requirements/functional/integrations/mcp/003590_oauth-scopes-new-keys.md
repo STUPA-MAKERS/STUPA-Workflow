@@ -20,7 +20,7 @@ The OAuth scopes must carry these permissions of the scope `team` and these perm
 | `read` | `team.view`, `meeting.view`, `todo.read` |
 | `todos:write` | `todo.write`, `todo.configure` |
 | `meetings:write` | `agenda.write`, `session.manage`, `protocol.write`, `protocol.finalize` |
-| `committees:write` | `info.write`, `members.notify`, `team.manage` |
+| `committees:write` | `info.write`, `members.notify` |
 | `admin:write` | `admin.teams`, `admin.statuses` |
 
 No scope must carry `team.roles`, `admin.offices`, `admin.integrations`, `privacy.erase`, `privacy.export` or `admin.privacy`. A token still gets a permission only when the person of the token holds it, in the team where the person holds it. The other permissions of each scope stay as they are.

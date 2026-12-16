@@ -17,12 +17,11 @@ scope:
 
 The platform must have one permission catalogue. Each permission must have the scope `organisation` or `team`. The catalogue must hold exactly the keys of the two tables of this rule.
 
-These 17 keys must have the scope `team`:
+These 16 keys must have the scope `team`:
 
 | Key | What it gives in a team |
 | --- | --- |
 | `team.view` | Read the team: its page, its Info, its members and its child teams (spec 003574). |
-| `team.manage` | Switch the features `board`, `info` and `calendar` of the team and change its language and its CD variant (spec 003583). |
 | `team.roles` | Change the roles of the team and their memberships (spec 003583). |
 | `info.write` | Change the Info of the team (spec 001011). |
 | `members.notify` | Send a message to the members of the team (spec 001851). |
@@ -49,8 +48,8 @@ These 55 keys must have the scope `organisation`:
 | Verwaltung | `admin.site`, `admin.features`, `admin.translations`, `admin.teams`, `admin.roles`, `admin.offices`, `admin.users`, `admin.users.merge`, `admin.users.revoke_groups`, `admin.types`, `admin.types_delete`, `form.configure`, `flow.configure`, `admin.statuses`, `admin.deadlines`, `admin.cd_variants`, `admin.documents`, `admin.integrations`, `admin.notifications`, `webhook.manage` |
 | Prüfung und Daten | `audit.read`, `audit.verify`, `audit.revert`, `privacy.erase`, `privacy.export`, `admin.privacy`, `backup.manage` |
 
-A new key must come into the catalogue only with a change of this rule. The catalogue must hold no key `team.create`: only `admin.teams` makes a team (spec 003565).
+A new key must come into the catalogue only with a change of this rule. The catalogue must hold no key `team.create` and no key `team.manage`: only `admin.teams` makes a team and changes its settings (spec 003565, 003583).
 
 Reason: The global rights and the Gremium rights were two catalogues. The scope keeps what the code needs from the two: where a permission acts. One list in one rule shows each key and makes a key that two rules name in different ways visible.
 
-Test: A unit test compares the catalogue of the code with the two tables: 17 keys of the scope `team`, 55 keys of the scope `organisation`, and no other key.
+Test: A unit test compares the catalogue of the code with the two tables: 16 keys of the scope `team`, 55 keys of the scope `organisation`, and no other key.

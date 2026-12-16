@@ -30,4 +30,4 @@ So that a row knows the board of a team, each team of the list `GET /api/teams` 
 
 Reason: The rule of the ui-kit puts the actions of the detail that act on the whole element on its row. The owner chose the three links for the Teams. The owner decided on 2026-12-16 that the page Teams only shows a team, so the rename and the delete left the two menus.
 
-Test: A unit test of the list compares the entries of a row with the menu of the detail, for a team with and without `members.notify`, a board and `meetings`. It finds no entry "Umbenennen", "Archivieren" or "Team löschen" for a person with `admin.teams` and `team.manage`. A backend test checks `boardId` for a person who reads the board and for one who does not.
+Test: A unit test of the list compares the entries of a row with the menu of the detail, for a team with and without `members.notify`, a board and `meetings`. It finds no entry "Umbenennen", "Archivieren" or "Team löschen" for a person with `admin.teams`. A backend test checks `boardId` for a person who reads the board and for one who does not.

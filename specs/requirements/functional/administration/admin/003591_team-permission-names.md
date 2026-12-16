@@ -2,9 +2,9 @@
 id: "003591"
 title: Every team permission has a German and an English name
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 implementation: null
 scope:
   - backend/app/shared
@@ -19,7 +19,6 @@ Each key of the scope `team` of the permission catalogue (spec 003537) must have
 | Key | German | English |
 |---|---|---|
 | `team.view` | Team lesen | Read the team |
-| `team.manage` | Team verwalten | Manage the team |
 | `team.roles` | Rollen des Teams verwalten | Manage the roles of the team |
 | `info.write` | Info bearbeiten | Edit info |
 | `members.notify` | Mitglieder benachrichtigen | Notify members |

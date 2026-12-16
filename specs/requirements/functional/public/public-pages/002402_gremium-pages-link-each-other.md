@@ -2,7 +2,7 @@
 id: "002402"
 title: The two public pages of a team link each other
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:
@@ -17,4 +17,4 @@ The protocols page of a team must link the decisions page of the same team, and 
 
 Reason: A reader who switches between protocols and decisions stays in one team.
 
-Test: A frontend unit test finds the link to `/decisions/<slug>` on `/protocols/<slug>` and the link back.
+Test: A frontend unit test finds the link to `/decisions?team=<id>` on `/protocols?team=<id>` and the link back.

@@ -2,7 +2,7 @@
 id: "003077"
 title: A team with the feature info has an Info tab
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:
@@ -23,4 +23,4 @@ The page of a team with `info` on must have the tab Info. The tab must show one 
 
 Reason: A team needs one place for its purpose, its contacts and its links.
 
-Test: A backend test reads and saves the Info with `info.write`, gets 403 as a member with only `team.manage` and 409 for an old version. A frontend unit test shows the tab and the edit action only with the right.
+Test: A backend test reads and saves the Info with `info.write`, gets 403 as a member without `info.write` and 409 for an old version. A frontend unit test shows the tab and the edit action only with the right.

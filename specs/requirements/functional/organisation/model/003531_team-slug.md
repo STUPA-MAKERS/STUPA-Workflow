@@ -2,9 +2,9 @@
 id: "003531"
 title: Each team has a unique slug
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 structures:
   - "003513"
 implementation: null

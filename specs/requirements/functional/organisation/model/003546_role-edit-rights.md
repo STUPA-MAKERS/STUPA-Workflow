@@ -2,9 +2,9 @@
 id: "003546"
 title: admin.roles edits each role and team.roles edits the roles of its team
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 structures:
   - "003513"
 implementation: null
@@ -25,4 +25,4 @@ A role that a person makes without `admin.roles` must have the source `manual`. 
 
 Reason: A team organises its own roles without an admin. The right to vote and the seat of a substitute follow from an election, so only an admin of the organisation gives them.
 
-Test: An integration test makes a role with `todo.write` as a person with `team.roles` and gets 201. The same person gets 403 for a role with `vote.cast`, for a change of a role that holds `delegation.substitute` and for a role of a different team. A person with only `team.manage` gets 403. A person with `admin.roles` gets 201 for each.
+Test: An integration test makes a role with `todo.write` as a person with `team.roles` and gets 201. The same person gets 403 for a role with `vote.cast`, for a change of a role that holds `delegation.substitute` and for a role of a different team. A person with `admin.roles` gets 201 for each.
