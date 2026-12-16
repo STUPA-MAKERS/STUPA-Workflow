@@ -2,7 +2,7 @@
 id: "001011"
 title: Only info.write edits the Info of a team
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
@@ -20,7 +20,7 @@ scope:
 
 # Only info.write edits the Info of a team
 
-Only a holder of `info.write` in a team must be able to change the text and the links of the Info tab of that team. The permission must come from the holder query (spec 003522), so the scope rule applies (spec 003538). The OAuth scope `committees:write` must cap it.
+Only a holder of `info.write` in a team must be able to change the text and the links of the Info tab of that team. The permission must come from the holder query (spec 003522), so the scope rule applies (spec 003538). The OAuth scope `teams:write` must cap it (spec 003590).
 
 Reason: A separate permission lets a team give the right to the role that owns its standing information, for example a Schriftführung. No other permission of a team gives this right: `team.roles` changes the roles of a team and not its content (spec 003583).
 

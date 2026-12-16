@@ -2,7 +2,7 @@
 id: "001851"
 title: Only members.notify sends a message to the members
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
@@ -23,7 +23,7 @@ scope:
 
 # Only members.notify sends a message to the members
 
-Only a holder of `members.notify` in a team must be able to send a message to the members of that team (spec 001852). The permission must come from the holder query (spec 003522), so the scope rule applies (spec 003538). The OAuth scope `committees:write` must cap it. The role editor must show it as "Mitglieder benachrichtigen".
+Only a holder of `members.notify` in a team must be able to send a message to the members of that team (spec 001852). The permission must come from the holder query (spec 003522), so the scope rule applies (spec 003538). The OAuth scope `teams:write` must cap it (spec 003590). The role editor must show it as "Mitglieder benachrichtigen".
 
 Reason: A mail to all members is a message in the name of the team. A separate permission lets a team give the right to other roles, for example a Schriftführung.
 

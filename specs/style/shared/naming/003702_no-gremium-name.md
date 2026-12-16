@@ -2,7 +2,7 @@
 id: "003702"
 title: No name in the code, the API, the database or the UI says Gremium or committee
 kind: style
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation: null
@@ -20,8 +20,9 @@ These places are the only exceptions:
 
 - the migrations in `backend/migrations/` and their tests, which read and delete the old tables, columns and stored names (spec 003564, 003703);
 - the table of the old page addresses in `frontend/src/app/core/routing` and its test (spec 000592);
-- an entry of the audit log from the time before the migration, which keeps its action and its target type (spec 000183).
+- an entry of the audit log from the time before the migration, which keeps its action and its target type (spec 000183);
+- the code in `backend/app/modules/audit_log` that reads such an entry, which may know the stored old name of a target type and of an action.
 
-Reason: Two words for one thing make each reader ask for the difference, and a Gremium is a team (spec 003514).
+Reason: Two words for one thing make each reader ask for the difference, and a Gremium is a team (spec 003514). The audit log does not change an old entry, so the code that shows it must know its old names.
 
 Test: A unit test searches `backend/app`, `backend/worker`, `frontend/src`, `mcp/` and the two catalogue files of the UI texts for the three words and finds them only in the places of the exceptions. A backend unit test reads the columns of the metadata and the fields of the OpenAPI document and finds none of the words.

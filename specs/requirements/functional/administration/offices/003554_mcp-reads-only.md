@@ -2,9 +2,9 @@
 id: "003554"
 title: The MCP only reads teams, roles, holders and OIDC mappings
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 structures:
   - "003513"
 implementation: null
@@ -15,8 +15,10 @@ scope:
 
 # The MCP only reads teams, roles, holders and OIDC mappings
 
-The MCP must have a tool for each read of the teams, the roles, the holders of a role on a date, the memberships of a role and the OIDC mappings. Each tool must act with the rights of the person of the token. No MCP tool must make, change, archive or delete a team, a role, a membership or an OIDC mapping. No MCP tool must switch a feature of a team.
+The MCP must have a tool for each read of the teams, the roles, the holders of a role on a date, the memberships of a role and the OIDC mappings. Each tool must act with the rights of the person of the token. No MCP tool must make, change, archive or delete a team, a role, a membership or an OIDC mapping. No MCP tool must switch a feature of a team. No MCP tool must change the meeting settings of a team (spec 003705).
 
-Reason: An agent can answer who holds a role. A change of who may do what stays with a person on a page of the platform.
+These three tools write below `/api/teams` and are the only exceptions: `set_team_info` saves the Info of a team (spec 001011), `notify_team_members` sends a message to the members (spec 001851) and `set_team_mail_recipients` replaces the extra recipients of the protocol mail (spec 003705). Each of them must need the right of its route and its OAuth scope (spec 003590).
 
-Test: The MCP tool test reads the teams, the roles, the holders on a date and the OIDC mappings. A test of the tool list finds no tool that calls a write route of `/api/teams`, `/api/roles` or the OIDC mappings.
+Reason: An agent can answer who holds a role. A change of who may do what stays with a person on a page of the platform. The three tools of the exceptions change no team, no role and no membership.
+
+Test: The MCP tool test reads the teams, the roles, the holders on a date and the OIDC mappings. A test of the tool list finds no tool that calls a write route of `/api/roles` or the OIDC mappings. It finds the three tools of the exceptions and no other tool that calls a write route of `/api/teams`.
