@@ -17,7 +17,7 @@ LAST_OLD_ROLE_TABLES = "7b2b903d54bd"
 
 
 def _seed_module() -> Any:
-    path = Path(__file__).resolve().parents[1] / "migrations" / "versions" / "0002_seed.py"
+    path = Path(__file__).resolve().parents[2] / "migrations" / "versions" / "0002_seed.py"
     spec = importlib.util.spec_from_file_location("_seed_0002", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)

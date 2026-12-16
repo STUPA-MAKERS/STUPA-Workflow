@@ -73,7 +73,7 @@ async def test_list_boards_sorts_counts_and_creates_the_personal_board(
     asta = board(name="asta")
     team = board(name="Plattform")
     session = ScriptedSession(
-        scalars=[[team, stupa, personal, asta], [stupa.team_id, asta.team_id], [stupa.team_id]],
+        scalars=[[team, stupa, personal, asta], [stupa.team_id]],
         execute=[[(stupa.id, 3), (personal.id, 1)]],
     )
     out = await _svc(session).list_boards(USER, team_id=stupa.team_id)

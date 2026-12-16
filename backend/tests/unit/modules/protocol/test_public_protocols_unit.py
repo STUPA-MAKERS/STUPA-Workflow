@@ -218,7 +218,7 @@ async def test_list_protocols_without_storage_has_no_pdf() -> None:
 async def test_list_teams_and_semesters() -> None:
     session = _Session(
         [
-            [(GID, "AStA", "asta", 3, _date(2026, 11, 5))],
+            [(GID, "AStA", 3, _date(2026, 11, 5))],
             [(_date(2026, 10, 5),), (_date(2026, 11, 5),), (_date(2026, 5, 1),)],
         ]
     )
