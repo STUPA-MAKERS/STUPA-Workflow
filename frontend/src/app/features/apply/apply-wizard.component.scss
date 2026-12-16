@@ -292,7 +292,7 @@
 
 // A desktop: one window high with a wide sheet (spec 003497, github.com/STUPA-MAKERS/ui-kit:003494). The title and the
 // stepper stand on the left, the sheet takes the rest of the width. Only the body of the step
-// scrolls; it cuts hard 8px under the step title (003800), and the footer stays in place.
+// scrolls; it cuts hard 20px under the step title, and the footer stays in place.
 :host(.wz--fill) {
   display: flex;
   flex: 1 1 0;
@@ -319,7 +319,7 @@
   // The body scrolls in a round frame and the content cuts at its round corners (spec
   // github.com/STUPA-MAKERS/ui-kit:003800). The frame is exactly as wide as the content
   // and its sides line up with the buttons of the footer.
-  margin: var(--space-2) 24px 0;
+  margin: 20px 24px 0;
   border-radius: var(--radius-field);
   overflow-y: auto;
 }
