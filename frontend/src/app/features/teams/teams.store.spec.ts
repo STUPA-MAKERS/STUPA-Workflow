@@ -1,43 +1,35 @@
 import { TeamsApiService } from '@core/api/teams.service';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { TeamTabsApiService } from '@core/api/team-tabs.service';
-import { teamsApiMock, team, teamsApiMock } from '../../../testing/teams-fixtures';
+import { team, teamsApiMock } from '../../../testing/teams-fixtures';
 import { TEAMS_NOW, TeamsStore } from './teams.store';
 
 describe('TeamsStore', () => {
-  function setup(api = teamsApiMock()) {
+  function setup(api = teamsApiMock([team(), team({ id: 't-2', name: 'Ersti', parentId: 'g-1' })])) {
     TestBed.configureTestingModule({
-      providers: [
-        TeamsStore,
-        { provide: TeamTabsApiService, useValue: api },
-        { provide: TeamsApiService, useValue: teamsApiMock(api) },
-      ],
+      providers: [TeamsStore, { provide: TeamsApiService, useValue: api }],
     });
     return { store: TestBed.inject(TeamsStore), api };
   }
 
-  it('loads the overview and finds a team by id', () => {
+  it('loads the teams and finds a team by id', () => {
     const { store } = setup();
     expect(store.loading()).toBe(true);
     expect(store.loaded()).toBe(false);
     store.load();
     expect(store.loading()).toBe(false);
     expect(store.loaded()).toBe(true);
-    expect(store.find('g-1')).toEqual(team());
-    expect(store.find('g-x')).toBeNull();
-    expect(store.find(null)).toBeNull();
-    expect(store.team('g-1')?.teamId).toBe('g-1');
+    expect(store.team('g-1')).toEqual(team());
     expect(store.team('t-x')).toBeNull();
     expect(store.team(null)).toBeNull();
-    expect(store.teamOfTeam('g-1')?.id).toBe('g-1');
-    expect(store.teamOfTeam('g-x')).toBeNull();
-    expect(store.teamOfTeam(null)).toBeNull();
+    expect(store.subTeams('g-1').map((t) => t.id)).toEqual(['t-2']);
     expect(store.subTeams(null)).toEqual([]);
   });
 
   it('reports a failed read and counts it as loaded', () => {
-    const { store } = setup(teamsApiMock({ overview: jest.fn(() => throwError(() => new Error('x'))) }));
+    const api = teamsApiMock();
+    api.list.mockImplementation(() => throwError(() => new Error('x')));
+    const { store } = setup(api);
     store.load();
     expect(store.error()).toBe(true);
     expect(store.loading()).toBe(false);
@@ -50,16 +42,23 @@ describe('TeamsStore', () => {
     store.refresh();
     expect(store.loaded()).toBe(true);
     const rows = store.items();
-    const fail = jest.fn(() => throwError(() => new Error('x')));
-    (api.overview as jest.Mock).mockImplementation(fail);
+    api.list.mockImplementation(() => throwError(() => new Error('x')));
     store.refresh();
     expect(store.items()).toBe(rows);
     expect(store.refreshing()).toBe(false);
     expect(store.loading()).toBe(false);
-    (api.overview as jest.Mock).mockImplementation(() => of([]));
+    api.list.mockImplementation(() => of([]));
     store.refresh();
     expect(store.items()).toEqual([]);
     expect(store.refreshing()).toBe(false);
+  });
+
+  it('reads the teams again after a write', () => {
+    const { store, api } = setup();
+    store.load();
+    api.list.mockImplementation(() => of([team({ name: 'Neu' })]));
+    store.reloadTeams();
+    expect(store.team('g-1')?.name).toBe('Neu');
   });
 
   it('gives the current time by default', () => {

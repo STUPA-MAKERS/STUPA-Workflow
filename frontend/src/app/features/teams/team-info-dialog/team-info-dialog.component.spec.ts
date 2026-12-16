@@ -2,8 +2,7 @@ import { render } from '@testing-library/angular';
 import { throwError } from 'rxjs';
 import { TeamTabsApiService } from '@core/api/team-tabs.service';
 import { ToastService } from '@stupa-makers/ui-kit';
-import { TeamsApiService } from '@core/api/teams.service';
-import { teamsApiMock, teamInfo, teamsApiMock } from '../../../../testing/teams-fixtures';
+import { teamInfo, teamTabsApiMock } from '../../../../testing/teams-fixtures';
 import {
   TeamInfoDialogComponent,
   draftLinks,
@@ -22,19 +21,17 @@ const INFO = teamInfo({
   canEdit: true,
 });
 
-async function setup(api = teamsApiMock(), teamId: string | null = null) {
+async function setup(api = teamTabsApiMock()) {
   localStorage.setItem('ap.locale', 'de');
   const toast = toastMock();
-  const teamsApi = teamsApiMock(api);
   const view = await render(TeamInfoDialogComponent, {
-    inputs: { open: true, teamId: 'g-1', teamId, teamName: 'STUPA', info: INFO },
+    inputs: { open: true, teamId: 'g-1', teamName: 'STUPA', info: INFO },
     providers: [
       { provide: TeamTabsApiService, useValue: api },
-      { provide: TeamsApiService, useValue: teamsApi },
       { provide: ToastService, useValue: toast },
     ],
   });
-  return { ...view, api, teamsApi, toast, cmp: view.fixture.componentInstance };
+  return { ...view, api, toast, cmp: view.fixture.componentInstance };
 }
 
 describe('team info drafts', () => {
@@ -106,13 +103,6 @@ describe('TeamInfoDialogComponent', () => {
     expect(toast.success).toHaveBeenCalled();
   });
 
-  it('saves the Info of a free team to the team (spec 003077)', async () => {
-    const { cmp, api, teamsApi } = await setup(teamsApiMock(), 't-1');
-    cmp.save();
-    expect(teamsApi.saveInfo).toHaveBeenCalledWith('t-1', expect.objectContaining({ version: 2 }));
-    expect(api.saveInfo).not.toHaveBeenCalled();
-  });
-
   it('does not save an invalid row and shows its error', async () => {
     const { cmp, api } = await setup();
     cmp.setUrl(cmp.links()[0].key, 'ftp://x');
@@ -123,7 +113,7 @@ describe('TeamInfoDialogComponent', () => {
   });
 
   it('says so on a version conflict and asks the tab to reload', async () => {
-    const api = teamsApiMock({
+    const api = teamTabsApiMock({
       saveInfo: jest.fn(() =>
         throwError(() => ({ status: 409, error: { code: 'team_info_version_conflict' } })),
       ),
@@ -138,7 +128,7 @@ describe('TeamInfoDialogComponent', () => {
   });
 
   it('toasts another error and cancels', async () => {
-    const api = teamsApiMock({ saveInfo: jest.fn(() => throwError(() => ({ status: 500 }))) });
+    const api = teamTabsApiMock({ saveInfo: jest.fn(() => throwError(() => ({ status: 500 }))) });
     const { cmp, toast } = await setup(api);
     const closed = jest.fn();
     cmp.closed.subscribe(closed);

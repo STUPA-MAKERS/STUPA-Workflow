@@ -23,15 +23,6 @@ describe('TeamTabsApiService', () => {
 
   afterEach(() => http.verify());
 
-  it('reads the overview without the global overlay', () => {
-    let rows: unknown;
-    api.overview().subscribe((r) => (rows = r));
-    const req = http.expectOne('/api/teams/overview');
-    expect(req.request.context.get(SKIP_LOADING)).toBe(true);
-    req.flush([]);
-    expect(rows).toEqual([]);
-  });
-
   it('reads the members, and the former members on request', () => {
     api.members('g-1').subscribe();
     const current = http.expectOne((r) => r.url === '/api/teams/g-1/members');
