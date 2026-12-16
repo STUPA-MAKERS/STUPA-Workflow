@@ -4,20 +4,20 @@ title: A team starts its meetings with the meeting defaults
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/livevote/test_open_window.py:test_gremium_defaults_leave_an_old_gremium"
-  - "backend/tests/unit/modules/livevote/test_open_window.py:test_update_gremium_defaults_audits_only_the_change"
+  - "backend/tests/integration/modules/livevote/test_open_window.py:test_team_defaults_leave_an_old_team"
+  - "backend/tests/unit/modules/livevote/test_open_window.py:test_update_team_defaults_audits_only_the_change"
 implementation:
   - backend/app/modules/livevote/open_window.py
   - backend/app/modules/admin/router/settings_router.py
   - backend/app/modules/meetings/models.py
-  - frontend/src/app/pages/admin/committees/gremium-defaults-dialog/gremium-defaults-dialog.component.ts
-  - frontend/src/app/pages/admin/committees/gremium-dialog/gremium-dialog.component.ts
+  - frontend/src/app/pages/admin/teams/team-defaults-dialog/team-defaults-dialog.component.ts
+  - frontend/src/app/pages/admin/teams/team-dialog/team-dialog.component.ts
 scope:
   - backend/app/modules/admin
   - backend/app/modules/meetings
-  - backend/app/modules/gremien
+  - backend/app/modules/teams
   - frontend/src/app/pages/admin
 ---
 

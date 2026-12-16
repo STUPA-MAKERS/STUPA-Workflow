@@ -8,8 +8,8 @@ updated: 2026-12-15
 replaced_by:
   - "003528"
 tests:
-  - "frontend/src/app/pages/admin/committees/substitute-pool.component.spec.ts:SubstitutePoolComponent"
-  - "frontend/src/app/pages/admin/committees/gremien.component.spec.ts:AdminGremienComponent"
+  - "frontend/src/app/pages/admin/teams/substitute-pool.component.spec.ts:SubstitutePoolComponent"
+  - "frontend/src/app/pages/admin/teams/teams.component.spec.ts:AdminTeamsComponent"
 scope:
   - frontend/src/app/pages/admin
 ---

@@ -4,17 +4,17 @@ title: A team can need a least number of present members
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 tests:
   - "backend/tests/unit/modules/voting/test_voting_tally.py:test_least_number_of_present_persons"
   - "backend/tests/integration/modules/livevote/test_quorum_present.py:test_close_needs_the_least_number_of_present_members"
 implementation:
-  - backend/app/modules/gremien/models.py
+  - backend/app/modules/teams/models.py
   - backend/app/modules/livevote/vote_build.py
   - backend/app/modules/voting/tally.py
-  - frontend/src/app/pages/admin/committees/gremium-dialog/gremium-dialog.component.html
+  - frontend/src/app/pages/admin/teams/team-dialog/team-dialog.component.html
 scope:
-  - backend/app/modules/gremien
+  - backend/app/modules/teams
   - backend/app/modules/admin
   - backend/app/modules/voting
   - frontend/src/app/pages/admin

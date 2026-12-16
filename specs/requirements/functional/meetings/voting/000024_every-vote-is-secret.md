@@ -4,7 +4,7 @@ title: Every vote is secret
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-16
 implementation:
   - backend/app/modules/voting/schemas.py
   - backend/app/modules/voting/service
@@ -21,4 +21,4 @@ Every motion, election and poll must be secret. The API must refuse `secret: fal
 Reason: An open ballot shows how each member voted.
 
 Test:
-`backend/tests/unit/modules/voting/test_vote_create_gremium_only.py:test_create_open_vote_422`.
+`backend/tests/unit/modules/voting/test_vote_create_team_only.py:test_create_open_vote_422`.

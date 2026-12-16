@@ -2,15 +2,15 @@
 id: "003419"
 title: Each row of the tab Sitzungen of a team has the menu of its meeting
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 implementation:
-  - frontend/src/app/features/gremien/gremium-meetings
-  - backend/app/modules/gremien_overview
+  - frontend/src/app/features/teams/team-meetings
+  - backend/app/modules/team_pages
 scope:
-  - frontend/src/app/features/gremien/gremium-meetings
-  - backend/app/modules/gremien_overview
+  - frontend/src/app/features/teams/team-meetings
+  - backend/app/modules/team_pages
 ---
 
 # Each row of the tab Sitzungen of a team has the menu of its meeting
@@ -24,7 +24,7 @@ Each row of a meeting in the tab Sitzungen of a team with `meetings` on (spec 00
 
 A row without an entry has no ⋮ menu.
 
-Each meeting in the answer of `GET /api/committees/{id}/meetings` must have the fields `canEdit` and `canDelete`. Their values must be the values of the read of one meeting for the person.
+Each meeting in the answer of `GET /api/teams/{id}/meetings` must have the fields `canEdit` and `canDelete`. Their values must be the values of the read of one meeting for the person.
 
 The dialogs need the whole meeting. An entry must read the meeting with `GET /api/meetings/{id}` and then open its dialog in the tab. If the read fails, the tab must open no dialog and show the toast "Aktion fehlgeschlagen." (`meetings.toast.actionFailed`).
 

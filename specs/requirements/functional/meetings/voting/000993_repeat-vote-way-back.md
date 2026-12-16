@@ -2,9 +2,9 @@
 id: "000993"
 title: A repeated application vote moves the application in one step and has a way back
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-15
+updated: 2026-12-16
 tests:
   - "backend/tests/integration/modules/livevote/test_meeting_vote_edit_repeat.py:test_cancelled_repeat_gives_the_application_its_first_decision_back"
   - "backend/tests/unit/modules/voting/test_repeat_restore.py:test_the_restore_moves_back_and_swaps_the_decisions"
@@ -29,4 +29,4 @@ The open of a repeat of a closed application vote moves the application back int
 
 The cancel of an open repeat must bring the application back to the state that the first vote decided, and the decision of the first vote must be valid again. The timeline of the application must show this step with the note `vote:repeat-cancelled`. The cancel must not move an application that left the vote state by another way.
 
-Reason: An application in a vote state without a vote has no way out except a manual status change. After a cancelled repeat, the first vote is the only decision of the Gremium, so the application and the protocol must say the same.
+Reason: An application in a vote state without a vote has no way out except a manual status change. After a cancelled repeat, the first vote is the only decision of the team, so the application and the protocol must say the same.

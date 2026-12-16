@@ -1,17 +1,17 @@
 ---
 id: "000461"
-title: External delegates need a Gremium switch
+title: External delegates need a team switch
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-16
 implementation:
   - backend/app/modules/delegations/service.py
 scope:
   - backend/app/modules/delegations
-  - backend/app/modules/gremien/models.py
+  - backend/app/modules/teams/models.py
 ---
 
-# External delegates need a Gremium switch
+# External delegates need a team switch
 
-A delegate who is neither a member nor in the substitute pool must get 403, unless the Gremium has `delegationAllowExternal`.
+A delegate who is neither a member nor in the substitute pool must get 403, unless the team has `delegationAllowExternal`.

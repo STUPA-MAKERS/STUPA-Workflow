@@ -8,9 +8,9 @@ updated: 2026-12-15
 replaced_by:
   - "003528"
 tests:
-  - "frontend/src/app/pages/admin/gremium-roles/gremium-role-matrix.component.spec.ts:oneColumnPerRight"
+  - "frontend/src/app/pages/admin/roles/role-matrix.component.spec.ts:oneColumnPerRight"
 scope:
-  - frontend/src/app/pages/admin/gremium-roles
+  - frontend/src/app/pages/admin/roles
 ---
 
 # Each role of the role matrix is one line

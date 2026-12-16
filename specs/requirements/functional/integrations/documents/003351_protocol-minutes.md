@@ -2,9 +2,9 @@
 id: "003351"
 title: The platform writes a protocol as a dataset of the format minutes
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-09
+updated: 2026-12-16
 implementation: null
 scope:
   - backend/app/modules/protocol
@@ -25,7 +25,7 @@ The dataset of a protocol must have the `format` `minutes` (rule 000034 of STUPA
 | `body` | The blocks of the TOPs in the sequence of the agenda. A block has the time note, the heading, the text of the editor and one marker for each vote of the TOP. Without an agenda, `body` is the free text of the protocol. |
 | `images` | Each image of the body that the platform can load. |
 | `attachments` | Each PDF of the body and each Anlage (spec 000884), in the sequence of the first link, at most 20. |
-| `attachment_caption` | The text `documents.protocol.attachmentCaption` of the text catalog (spec 003363) with the name of the Gremium and the day, cut at 120 characters. |
+| `attachment_caption` | The text `documents.protocol.attachmentCaption` of the text catalog (spec 003363) with the name of the team and the day, cut at 120 characters. |
 | `signatures` | The signature fields (spec 003350). |
 
 The body must show a vote only with the marker `{{decision <id>}}` or `{{election <id>}}`. A poll is no decision and must stay text of the body.

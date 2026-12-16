@@ -1,22 +1,28 @@
 ---
 id: "003564"
-title: The old tables go in a later release than the migration
+title: The team migration deletes the eleven old tables
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 structures:
   - "003513"
 implementation: null
 scope:
+  - backend/migrations
   - backend/app/modules/teams
   - backend/app/modules/auth
 ---
 
-# The old tables go in a later release than the migration
+# The team migration deletes the eleven old tables
 
-The migration that fills the new tables must not delete the old tables of roles, members and mappings. The migration that deletes the old tables must be in a later release than the release in which the last code read of them goes (spec 003522).
+The migration to the new model (spec 003525) must delete these eleven tables, after it made the new rows from their rows (spec 003560):
 
-Reason: The old tables let a release go back while the new model proves itself.
+- `gremium_role`, `gremium_membership`, `gremium_membership_mapping`, `gremium_role_mapping`, `delegation_substitute` and `gremium_info`;
+- `role`, `role_permission`, `role_assignment`, `group_mapping` and `team_member`.
 
-Test: A migration test finds the old tables after the migration to the new model. A review of the migration that deletes them finds no read of them in the code of the release before.
+After the migration, the code must hold no model of these tables and no read of them. The downgrade must make each of the eleven tables again, with its columns and its constraints and without a row.
+
+Reason: A frozen table is a second model that each reader must learn, and it keeps the old names in the code. A downgrade with empty tables gives the old schema back, so that an older release starts. An admin then sets the roles again.
+
+Test: A migration test makes one row in each of the eleven tables, runs the migration and finds none of the tables. It runs the downgrade and finds each of the eleven tables with no row. A unit test reads the tables of the metadata and finds none of the eleven names.

@@ -2,13 +2,10 @@
 id: "002601"
 title: The admin page of the teams opens and shows the team of the link
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-12-15
-tests:
-  - "frontend/src/app/pages/admin/committees/gremien.component.spec.ts:AdminGremienComponent"
-implementation:
-  - frontend/src/app/pages/admin/committees/gremien.component.ts
+updated: 2026-12-16
+implementation: null
 scope:
   - frontend/src/app/pages/admin/committees
 ---

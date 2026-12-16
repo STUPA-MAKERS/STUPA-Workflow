@@ -2,9 +2,9 @@
 id: "003450"
 title: An Antragsart is public or open to chosen teams
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 implementation:
   - backend/app/modules/application_types
   - backend/app/modules/admin
@@ -25,6 +25,6 @@ Each Antragsart must have the switch "Öffentlich" and a list of teams. A team i
 
 An admin with `admin.types` must set the switch and the list in the tab "Formular" of the Antragsart (kit spec 003455). A new Antragsart and every Antragsart that exists before this change must have "Öffentlich" on and an empty list. When a team is deleted, it must leave every list; the switch stays as it is.
 
-Reason: Some Antragsarten are only for the members of a Gremium or of a team, for example an internal request. Other people must not see or file them, and the public apply page must not offer them.
+Reason: Some Antragsarten are only for the members of a team, for example an internal request. Other people must not see or file them, and the public apply page must not offer them.
 
 Test: A backend test reads and writes the switch and the list through the admin API and checks the defaults of a new type and the effect of a team delete.

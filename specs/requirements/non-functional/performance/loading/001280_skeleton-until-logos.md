@@ -1,25 +1,25 @@
 ---
 id: "001280"
-title: The Gremien list shows its skeleton until the logos have loaded
+title: The Teams list shows its skeleton until the logos have loaded
 kind: non-functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-16
 tests:
-  - "frontend/src/app/features/gremien/gremien-page/gremien.component.spec.ts:GremienComponent"
+  - "frontend/src/app/features/teams/teams-page/teams.component.spec.ts:TeamsComponent"
   - "frontend/src/app/shared/util/preload-images.spec.ts:preloadImages"
 implementation:
-  - frontend/src/app/features/gremien/gremien-page/gremien.component.ts
+  - frontend/src/app/features/teams/teams-page/teams.component.ts
   - frontend/src/app/shared/util/preload-images.ts
 scope:
-  - frontend/src/app/features/gremien/gremien-page/
+  - frontend/src/app/features/teams/teams-page/
   - frontend/src/app/shared/util/preload-images.ts
 ---
 
-# The Gremien list shows its skeleton until the logos have loaded
+# The Teams list shows its skeleton until the logos have loaded
 
-The Gremien list must give the Gremium logos as the images of its rows (spec github.com/STUPA-MAKERS/ui-kit:002288).
+The list of the page Teams must give the logos of the teams as the images of its rows (spec github.com/STUPA-MAKERS/ui-kit:002288).
 
-Reason: The logos are the images that make the Gremien list flicker.
+Reason: The logos are the images that make the list flicker.
 
 Test: A unit test of the list checks that a list without a logo does not wait.

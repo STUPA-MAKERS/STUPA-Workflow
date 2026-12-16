@@ -2,11 +2,11 @@
 id: "000259"
 title: Team members see the cost centres of their team
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/budget/test_budget_plan.py:test_the_gremium_of_the_view_must_exist"
+  - "backend/tests/integration/modules/budget/test_budget_plan.py:test_the_team_of_the_view_must_exist"
 implementation:
   - backend/app/modules/budget/access.py
   - backend/app/modules/budget/tree/view.py
@@ -17,7 +17,7 @@ scope:
 
 # Team members see the cost centres of their team
 
-Without a budget permission, a person must see only the subtrees whose `view_gremium_id` is a team of which the person is a member (spec 003519). The view must not depend on a feature of the team. A request that sets `viewGremiumId` to an id that is no team must answer 422 `view_gremium_invalid`.
+Without a budget permission, a person must see only the subtrees whose `view_team_id` is a team of which the person is a member (spec 003519). The view must not depend on a feature of the team. A request that sets `viewTeamId` to an id that is no team must answer 422 `view_team_invalid`.
 
 Reason: An id that names no team gives the view to nobody, and the database refuses it with an error that the person cannot read.
 

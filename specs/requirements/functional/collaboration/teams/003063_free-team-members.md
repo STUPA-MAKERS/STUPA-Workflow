@@ -8,8 +8,8 @@ updated: 2026-12-15
 replaced_by:
   - "003519"
 scope:
-  - backend/app/modules/gremien
-  - frontend/src/app/features/gremien
+  - backend/app/modules/teams
+  - frontend/src/app/features/teams
 ---
 
 # The managers of a team add its members by hand

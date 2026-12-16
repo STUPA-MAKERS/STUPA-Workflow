@@ -1,10 +1,10 @@
 ---
 id: "000127"
-title: The applicant sees the Gremium as actor
+title: The applicant sees the team as actor
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-16
 implementation:
   - backend/app/modules/applications/service/service_base.py
   - backend/app/modules/applications/service/reads.py
@@ -14,6 +14,6 @@ scope:
   - frontend/src/app/pages/applications
 ---
 
-# The applicant sees the Gremium as actor
+# The applicant sees the team as actor
 
-The applicant must see the Gremium as the actor of a step, not a member name. The status page must show the versions with metadata only. A mention in a comment must work only in internal comments.
+The applicant must see the team as the actor of a step, not a member name. The status page must show the versions with metadata only. A mention in a comment must work only in internal comments.

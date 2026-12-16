@@ -4,11 +4,11 @@ title: Every team with the feature board has its own board
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 implementation: null
 scope:
   - backend/app/modules/todos
-  - backend/app/modules/gremien
+  - backend/app/modules/teams
   - backend/migrations
 ---
 

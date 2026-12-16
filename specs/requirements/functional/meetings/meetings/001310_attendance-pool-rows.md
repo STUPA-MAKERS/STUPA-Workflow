@@ -4,16 +4,16 @@ title: The attendance matrix shows the substitutes
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 tests:
-  - "backend/tests/unit/modules/gremien_overview/test_gremien_service.py:test_attendance_pool_rows"
-  - "backend/tests/integration/modules/gremien/test_gremien_tab.py:test_attendance_matrix"
+  - "backend/tests/unit/modules/team_pages/test_teams_service.py:test_attendance_pool_rows"
+  - "backend/tests/integration/modules/teams/test_teams_tab.py:test_attendance_matrix"
 implementation:
-  - backend/app/modules/gremien_overview/service.py
-  - frontend/src/app/features/gremien/gremium-attendance/gremium-attendance.component.ts
+  - backend/app/modules/team_pages/service.py
+  - frontend/src/app/features/teams/team-attendance/team-attendance.component.ts
 scope:
-  - backend/app/modules/gremien_overview
-  - frontend/src/app/features/gremien/gremium-attendance
+  - backend/app/modules/team_pages
+  - frontend/src/app/features/teams/team-attendance
 ---
 
 # The attendance matrix shows the substitutes

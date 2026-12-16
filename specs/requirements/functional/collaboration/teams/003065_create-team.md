@@ -8,7 +8,7 @@ updated: 2026-12-15
 replaced_by:
   - "003565"
 scope:
-  - backend/app/modules/gremien
+  - backend/app/modules/teams
   - backend/app/modules/auth
 ---
 

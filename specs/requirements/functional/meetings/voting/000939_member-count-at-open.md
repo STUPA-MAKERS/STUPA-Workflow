@@ -2,9 +2,9 @@
 id: "000939"
 title: A vote without a meeting counts the members at its open
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-15
+updated: 2026-12-16
 tests:
   - "backend/tests/integration/modules/voting/test_circular_vote.py:test_a_draft_counts_the_members_at_its_open"
 implementation:
@@ -16,7 +16,7 @@ scope:
 
 # A vote without a meeting counts the members at its open
 
-A vote without a meeting must read the number of the eligible members of its Gremium when it opens. This number must apply until the vote closes. A draft must not keep the number of the time it was made.
+A vote without a meeting must read the number of the eligible members of its team when it opens. This number must apply until the vote closes. A draft must not keep the number of the time it was made.
 
 Reason: The members that are eligible at the open get a ballot. The majority of the members (spec 000894) must count the same persons.
 

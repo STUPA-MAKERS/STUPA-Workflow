@@ -4,9 +4,9 @@ title: A personal payload field is marked and off by default
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-23
+updated: 2026-12-16
 protocols:
-  - "000963"
+  - "003701"
 implementation:
   - backend/app/modules/webhooks/catalog.py
   - frontend/src/app/pages/admin/webhooks/webhooks.component.html

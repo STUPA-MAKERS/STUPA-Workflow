@@ -4,9 +4,9 @@ title: A webhook request is signed with a timestamp
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-16
 protocols:
-  - "000963"
+  - "003701"
 implementation:
   - backend/app/modules/webhooks/signing.py
 scope:

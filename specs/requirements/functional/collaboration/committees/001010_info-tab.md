@@ -1,25 +1,25 @@
 ---
 id: "001010"
-title: A Gremium has an Info tab
+title: The Info tab is the first tab of a team
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/gremien/test_gremium_info.py:test_empty_info_reads_for_member_and_view_all"
+  - "backend/tests/integration/modules/teams/test_team_info.py:test_empty_info_reads_for_member_and_view_all"
 implementation:
-  - backend/app/modules/gremien_overview/info.py
-  - frontend/src/app/features/gremien/gremium-info
-  - frontend/src/app/features/gremien/gremium-detail/gremium-detail.component.ts
+  - backend/app/modules/team_pages/info.py
+  - frontend/src/app/features/teams/team-info
+  - frontend/src/app/features/teams/team-detail/team-detail.component.ts
 scope:
-  - backend/app/modules/gremien_overview
-  - frontend/src/app/features/gremien
+  - backend/app/modules/team_pages
+  - frontend/src/app/features/teams
 ---
 
-# A Gremium has an Info tab
+# The Info tab is the first tab of a team
 
-The page of a Gremium in "Gremien" must have the tab "Info". The tab must show a Markdown text and a list of labelled links of the Gremium. Everyone who may read the team (spec 003574) must be able to read the tab. The tab must be the first tab and must open when the URL has no `?tab=`. The URL of the tab must be `?tab=info`.
+The page of a team with `info` on in "Teams" must have the tab "Info" (spec 003077). The tab must show a Markdown text and a list of labelled links of the team. Everyone who may read the team (spec 003574) must be able to read the tab. The tab must be the first tab and must open when the URL has no `?tab=`. The URL of the tab must be `?tab=info`.
 
-Reason: Members need one place for the wiki, the chat groups and the standing facts of their Gremium.
+Reason: Members need one place for the wiki, the chat groups and the standing facts of their team.
 
 Test: A backend test of the read route for a member, a holder of `team.view` in a role of the root team and a stranger (404). A component test of the tab order.

@@ -2,9 +2,9 @@
 id: "003346"
 title: The document of an Antrag is built from its form
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-10
+updated: 2026-12-16
 implementation: null
 scope:
   - backend/app/modules/documents
@@ -18,7 +18,7 @@ The document of an Antrag must be a dataset of the format `form`. `data.title` m
 2. For each section of the form of the Antragsart: one section `fields` with the shown answers that are not empty, in the sequence of the form. An answer of a Markdown field is a `markdown` value.
 3. For each positions field: one section `table` with the columns position, offer and amount, and the sum of the preferred offers as its total.
 4. One section `fields` with the answers that the current form does not have.
-5. One section `fields` with the decision: the Gremium, the day, the result, the approved amount and the conditions.
+5. One section `fields` with the decision: the team, the day, the result, the approved amount and the conditions.
 
 `data.signatures` must hold the signature rows of the Antragsart (spec 003005, 003009). A field that `visibleIf` hides for this Antrag must have no row.
 

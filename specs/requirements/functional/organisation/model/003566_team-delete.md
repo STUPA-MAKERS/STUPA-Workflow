@@ -2,9 +2,9 @@
 id: "003566"
 title: Only a team without history is deleted
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 structures:
   - "003513"
 implementation: null
@@ -19,7 +19,7 @@ Only a person with `admin.teams` must be able to delete a team. The delete must 
 
 - A role of the team has or had a membership, also an ended one (`team_has_history`).
 - The team has a child team (`team_has_sub_teams`).
-- The team has content: a meeting, a vote, a protocol, a card, an Info text, a Termin, an Event, an Antragsart or a budget (`team_has_content`, for a budget `gremium_has_budget`, spec 000844).
+- The team has content: a meeting, a vote, a protocol, a card, an Info text, a Termin, an Event, an Antragsart or a budget (`team_has_content`, for a budget `team_has_budget`, spec 000844).
 
 Such a team can only be archived (spec 003567). The delete of a team must delete its roles.
 

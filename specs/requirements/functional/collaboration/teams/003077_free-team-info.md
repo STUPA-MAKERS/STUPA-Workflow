@@ -4,16 +4,16 @@ title: A team with the feature info has an Info tab
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 implementation:
   - backend/app/modules/team_pages/info.py
   - backend/app/modules/team_pages/router.py
-  - frontend/src/app/features/gremien/gremium-detail/gremium-detail.component.ts
-  - frontend/src/app/features/gremien/gremium-info-dialog/gremium-info-dialog.component.ts
-  - mcp/antragsplattform_mcp/tools/committees.py
+  - frontend/src/app/features/teams/team-detail/team-detail.component.ts
+  - frontend/src/app/features/teams/team-info-dialog/team-info-dialog.component.ts
+  - mcp/antragsplattform_mcp/tools/teams.py
 scope:
   - backend/app/modules/team_pages
-  - frontend/src/app/features/gremien
+  - frontend/src/app/features/teams
   - mcp
 ---
 

@@ -2,9 +2,9 @@
 id: "000359"
 title: The CD variant selects the layout
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-16
 implementation:
   - backend/app/modules/protocol/service/render.py
 scope:
@@ -13,4 +13,4 @@ scope:
 
 # The CD variant selects the layout
 
-The CD variant of the Gremium must select the protocol layout through its `base_variant`, and it must supply the logos.
+The CD variant of the team must select the protocol layout through its `base_variant`, and it must supply the logos.

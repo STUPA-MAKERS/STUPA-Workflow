@@ -4,12 +4,12 @@ title: The tab Mitglieder lists the members by role and the substitutes apart
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 structures:
   - "003513"
 implementation: null
 scope:
-  - frontend/src/app/features/gremien
+  - frontend/src/app/features/teams
   - backend/app/modules/teams
 ---
 

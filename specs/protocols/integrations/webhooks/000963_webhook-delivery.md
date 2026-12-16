@@ -2,19 +2,16 @@
 id: "000963"
 title: A webhook delivery is a signed JSON POST
 kind: protocol
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-12-03
+updated: 2026-12-16
+replaced_by:
+  - "003701"
 version: 1
 media_type: application/json
 tests:
   - "backend/tests/unit/protocols/test_webhook_delivery.py:test_event_delivery_matches_schema"
   - "backend/tests/unit/protocols/test_webhook_delivery.py:test_test_delivery_matches_schema"
-implementation:
-  - backend/app/modules/webhooks/signing.py
-  - backend/app/modules/webhooks/service.py
-  - backend/app/modules/webhooks/events.py
-  - backend/app/modules/webhooks/catalog.py
 scope:
   - backend/app/modules/webhooks
 ---

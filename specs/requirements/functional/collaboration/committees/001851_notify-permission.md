@@ -4,20 +4,20 @@ title: Only members.notify sends a message to the members
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/gremien/test_gremium_notify.py:test_only_members_notify_sends"
+  - "backend/tests/integration/modules/teams/test_team_notify.py:test_only_members_notify_sends"
 implementation:
-  - backend/app/modules/gremien/gremium_roles.py
-  - backend/app/modules/gremien_overview/notify.py
+  - backend/app/modules/teams/roles.py
+  - backend/app/modules/team_pages/notify.py
   - backend/app/modules/auth/oauth.py
   - backend/migrations/versions/c4e8a1f07b52_members_notify.py
   - frontend/src/app/pages/admin/admin.models.ts
 scope:
-  - backend/app/modules/gremien
-  - backend/app/modules/gremien_overview
+  - backend/app/modules/teams
+  - backend/app/modules/team_pages
   - backend/app/modules/auth
-  - frontend/src/app/features/gremien
+  - frontend/src/app/features/teams
   - frontend/src/app/pages/admin
 ---
 

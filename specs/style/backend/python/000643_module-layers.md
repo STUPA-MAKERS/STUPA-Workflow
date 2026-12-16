@@ -2,9 +2,9 @@
 id: "000643"
 title: A backend module imports only from its layer and from lower layers
 kind: style
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-16
 implementation:
   - backend/pyproject.toml
   - .github/workflows/ci.yml
@@ -16,14 +16,15 @@ scope:
 
 # A backend module imports only from its layer and from lower layers
 
-The backend modules are in six layers, from the top to the bottom:
+The backend modules are in seven layers, from the top to the bottom:
 
-1. `admin`, `search`, `privacy`, `backup`, `config_revision`, `audit_log`, `account`, `attachments`, `gremien_overview`
+1. `admin`, `search`, `privacy`, `backup`, `config_revision`, `audit_log`, `account`, `attachments`, `team_pages`
 2. `protocol`, `livevote`, `todos`, `calendar` 3. `documents`
 4. `voting`, `budget`, `applications`, `flow`, `meetings`, `delegations`
 5. `forms`, `application_types`, `notifications`, `webhooks`, `files`, `media`, `translations`,
    `avatars`
-6. `gremien`, `site_config`, `audit`, `auth`, `antiabuse`, `pdf`
+6. `site_config`, `audit`, `auth`, `antiabuse`, `pdf`
+7. `teams`
 
 A module must import only from a module of its own layer or of a lower layer. An import inside a function counts like an import at the top of the file. A new module must get a layer in this list.
 

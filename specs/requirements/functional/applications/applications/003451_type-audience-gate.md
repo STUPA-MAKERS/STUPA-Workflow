@@ -2,9 +2,9 @@
 id: "003451"
 title: Only the audience of an Antragsart sees it and files it
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-13
+updated: 2026-12-16
 implementation:
   - backend/app/modules/application_types
   - backend/app/modules/applications
@@ -25,7 +25,7 @@ The gate must not apply:
 - to the capture on behalf of an applicant (`application.create_on_behalf`, spec 000122): the capture offers and accepts every Antragsart that accepts an Antrag;
 - to an Antrag that exists: its reads and its edits keep their rules when the audience of its Antragsart changes, and it shows the name of its Antragsart from its own read (spec 003456).
 
-Membership in a team is the membership that the team pages use (direct members of the team; the Gremium members of an inherent team).
+Membership in a team is the membership of (spec 003519).
 
 Reason: The audience is a gate of the server. A hidden entry in the list alone does not stop a direct call.
 

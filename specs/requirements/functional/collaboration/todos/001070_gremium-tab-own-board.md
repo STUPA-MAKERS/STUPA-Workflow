@@ -9,7 +9,7 @@ replaced_by:
   - "003585"
 scope:
   - frontend/src/app/features/todos
-  - frontend/src/app/features/gremien
+  - frontend/src/app/features/teams
 ---
 
 # The To-Dos tab of a team shows only the board of the team

@@ -2,9 +2,9 @@
 id: "000879"
 title: A person chooses Haushalt and Haushaltsjahr before the Kostenstelle
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-15
+updated: 2026-12-16
 tests:
   - "backend/tests/unit/modules/budget/test_budget_tree_rules.py:test_a_year_is_choosable_when_it_is_open_not_past_and_decided"
   - "backend/tests/integration/modules/budget/test_budget_tree_service.py:test_a_new_booking_takes_only_a_year_that_is_not_past"
@@ -30,6 +30,6 @@ A Haushalt with a plan must be choosable with each year that is not past, not cl
 
 A booking and a transfer also take a past year that is not closed, with a date in the year (spec 000990). The server must refuse a new booking, a new transfer and an assignment with any other year with the code `fiscal_year_not_choosable`. A transfer stays inside one pair. A booking or an assignment that exists in a past year stays readable and stays as it is, and a booking that moves to another Kostenstelle keeps its year. The action of the flow that assigns a Kostenstelle takes the current year and does nothing when the Haushalt has no current year that is choosable.
 
-Reason: Money moves on a decided Haushaltsplan of a year. A Kostenstelle alone does not say which year a booking belongs to, and a booking into a year without a plan in force would spend money that no Gremium decided.
+Reason: Money moves on a decided Haushaltsplan of a year. A Kostenstelle alone does not say which year a booking belongs to, and a booking into a year without a plan in force would spend money that no team decided.
 
 Test: Unit test of the rule for one year. Integration tests: the pairs of a Haushalt without a plan and with a plan; a booking into a past year and into a year without a plan in force is refused; a booking without a year takes the current one. Component test: the field lists the pairs and preselects the current year.

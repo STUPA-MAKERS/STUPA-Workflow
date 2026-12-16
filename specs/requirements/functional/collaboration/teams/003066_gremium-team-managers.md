@@ -8,7 +8,7 @@ updated: 2026-12-15
 replaced_by:
   - "003520"
 scope:
-  - backend/app/modules/gremien
+  - backend/app/modules/teams
 ---
 
 # team.manage in a Gremium role manages the inherent team

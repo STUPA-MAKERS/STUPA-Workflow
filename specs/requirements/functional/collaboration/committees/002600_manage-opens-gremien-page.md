@@ -1,22 +1,22 @@
 ---
 id: "002600"
-title: Team verwalten opens the team on the admin page of the teams
+title: Team verwalten opens the own page of the team in the Verwaltung
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 tests:
-  - "frontend/src/app/features/gremien/gremium-detail/gremium-detail.component.spec.ts:GremiumDetailComponent"
+  - "frontend/src/app/features/teams/team-detail/team-detail.component.spec.ts:TeamDetailComponent"
 implementation:
-  - frontend/src/app/features/gremien/gremium-detail/gremium-detail.component.ts
+  - frontend/src/app/features/teams/team-detail/team-detail.component.ts
 scope:
-  - frontend/src/app/features/gremien
+  - frontend/src/app/features/teams
 ---
 
-# Team verwalten opens the team on the admin page of the teams
+# Team verwalten opens the own page of the team in the Verwaltung
 
-The action "Team verwalten" of the page of a team must open the page of the teams of the Verwaltung (`/admin/committees`) with the query parameter `open=<team id>`. Only a person with `admin.teams` must see the action. The button in the head and the entry in the ⋮ menu of the phone are the same action.
+The action "Team verwalten" of the page of a team must open the own page of the team in the Verwaltung (spec 003598) at the address `/admin/teams/<team id>`. Only a person with `admin.teams` must see the action. The button in the head and the entry in the ⋮ menu of the phone are the same action.
 
-Reason: The meeting settings and the features of a team are on the page of the teams of the Verwaltung.
+Reason: Each setting of a team is on its own page in the Verwaltung (spec 003598).
 
-Test: A frontend test that the button and the menu entry open `/admin/committees?open=<id>`.
+Test: A frontend test that the button and the menu entry open `/admin/teams/<id>`.

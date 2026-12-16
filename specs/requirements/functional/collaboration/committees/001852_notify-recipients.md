@@ -4,14 +4,14 @@ title: The message goes to the voting members
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/gremien/test_gremium_notify.py:test_manager_notifies_every_active_member"
+  - "backend/tests/integration/modules/teams/test_team_notify.py:test_manager_notifies_every_active_member"
 implementation:
-  - backend/app/modules/gremien_overview/notify.py
+  - backend/app/modules/team_pages/notify.py
   - backend/app/modules/notifications/mail.py
 scope:
-  - backend/app/modules/gremien_overview
+  - backend/app/modules/team_pages
   - backend/app/modules/notifications
 ---
 

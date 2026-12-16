@@ -2,9 +2,9 @@
 id: "000482"
 title: An Event lists its decisions
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-10
+updated: 2026-12-16
 implementation:
   - backend/app/modules/events/facts.py
   - frontend/src/app/features/todos/card-detail/todo-card-detail.component.ts
@@ -19,6 +19,6 @@ scope:
 
 An Event must list the valid decisions of its linked Anträge and the closed votes of its linked TOPs and votes. Each row must show the date, the meeting, the result, the approved amount and the conditions. The newest row must be first.
 
-Reason: The decisions about an Event are in different meetings. The Gremium must find them in one place.
+Reason: The decisions about an Event are in different meetings. The team must find them in one place.
 
 Test: A backend unit test lists a decision of a linked Antrag and the vote of a linked TOP.

@@ -2,9 +2,9 @@
 id: "000940"
 title: A repeat meeting names its first meeting
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-15
+updated: 2026-12-16
 tests:
   - "backend/tests/unit/modules/livevote/test_repeat_first_meeting.py:test_a_repeat_meeting_without_a_first_meeting_is_refused"
   - "backend/tests/integration/modules/livevote/test_public_meeting.py:test_meeting_kind_place_and_form"
@@ -23,7 +23,7 @@ scope:
 
 # A repeat meeting names its first meeting
 
-A meeting of the kind `repeat` (spec 000903) must name an earlier meeting of the same Gremium as its first meeting. A request that makes a repeat meeting without this meeting must be refused.
+A meeting of the kind `repeat` (spec 000903) must name an earlier meeting of the same team as its first meeting. A request that makes a repeat meeting without this meeting must be refused.
 The page of the repeat meeting must link the first meeting.
 
 Reason: The repeat quorum (spec 000902) applies only to the Wiederholungssitzung of a Sitzung that had no quorum. Without the first meeting, each meeting can take the lower quorum.

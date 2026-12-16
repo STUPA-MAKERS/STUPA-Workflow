@@ -4,14 +4,14 @@ title: A member can give an excuse after the meeting
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-15
+updated: 2026-12-16
 implementation:
   - backend/app/modules/meetings/attendance_service.py
   - frontend/src/app/features/meetings/late-excuse-dialog/late-excuse-dialog.component.ts
 scope:
   - backend/app/modules/meetings
   - frontend/src/app/features/meetings
-  - frontend/src/app/features/gremien
+  - frontend/src/app/features/teams
 ---
 
 # A member can give an excuse after the meeting

@@ -4,14 +4,14 @@ title: The pool substitutes are an own row group
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-19
+updated: 2026-12-16
 tests:
-  - "frontend/src/app/features/gremien/gremium-attendance/gremium-attendance.component.spec.ts:poolRows"
+  - "frontend/src/app/features/teams/team-attendance/team-attendance.component.spec.ts:poolRows"
 implementation:
-  - frontend/src/app/features/gremien/gremium-attendance/gremium-attendance.component.html
-  - frontend/src/app/features/gremien/gremium-attendance/gremium-attendance.component.scss
+  - frontend/src/app/features/teams/team-attendance/team-attendance.component.html
+  - frontend/src/app/features/teams/team-attendance/team-attendance.component.scss
 scope:
-  - frontend/src/app/features/gremien/gremium-attendance
+  - frontend/src/app/features/teams/team-attendance
 ---
 
 # The pool substitutes are an own row group

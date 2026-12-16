@@ -8,7 +8,7 @@ updated: 2026-12-15
 replaced_by:
   - "003527"
 scope:
-  - frontend/src/app/features/gremien
+  - frontend/src/app/features/teams
   - frontend/src/app/app.routes.ts
 ---
 

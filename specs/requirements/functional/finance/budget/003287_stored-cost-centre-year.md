@@ -2,9 +2,9 @@
 id: "003287"
 title: A stored cost centre follows its successor in a new fiscal year
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-03
+updated: 2026-12-16
 implementation:
   - backend/app/modules/budget/plan_rules.py
   - backend/app/modules/budget/tree/stored.py
@@ -26,7 +26,7 @@ A **stored cost centre** is a cost centre that a setting holds and that the plat
 
 - Mollie: "Gebühren-Kostenstelle" and the cost centre of the payments without an Event (spec 003097, 003103).
 - pretix: the "Einnahmen-Kostenstelle" of an Event (spec 003086).
-- Ablauf: the actions "Kostenstelle setzen", "Kostenstelle aus Zuordnung" (each row) and "Kostenstelle aus Gremium" (the subtree), and the guard "Kostenstelle ist".
+- Ablauf: the actions "Kostenstelle setzen", "Kostenstelle aus Zuordnung" (each row) and "Kostenstelle aus Team" (the subtree), and the guard "Kostenstelle ist".
 
 **The year of a use.** A booking of pretix or Mollie must go into the fiscal year of the top-level budget that holds the day of the payment. When that year is closed, the booking must fail. An action of the Ablauf must use the current fiscal year of the application, as today.
 

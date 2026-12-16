@@ -4,12 +4,12 @@ title: A team can name its Vorsitz role
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-16
 implementation: null
 scope:
-  - backend/app/modules/gremien
+  - backend/app/modules/teams
   - backend/app/modules/admin
-  - frontend/src/app/pages/admin/committees
+  - frontend/src/app/pages/admin/teams
 ---
 
 # A team can name its Vorsitz role
