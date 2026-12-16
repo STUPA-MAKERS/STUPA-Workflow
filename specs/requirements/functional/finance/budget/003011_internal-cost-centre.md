@@ -2,7 +2,7 @@
 id: "003011"
 title: A Kostenstelle can be marked Intern, and the Kostenstellen below it are Intern too
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

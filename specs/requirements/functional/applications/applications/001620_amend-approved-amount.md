@@ -2,7 +2,7 @@
 id: "001620"
 title: An approved Antrag takes a changed approval
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

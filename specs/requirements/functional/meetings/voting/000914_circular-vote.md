@@ -2,7 +2,7 @@
 id: "000914"
 title: A team can decide by Umlaufverfahren
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

@@ -2,7 +2,7 @@
 id: "000910"
 title: An election takes no delegation ballot
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

@@ -2,7 +2,7 @@
 id: "000849"
 title: The settings of a Kostenstelle save one change after the other
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

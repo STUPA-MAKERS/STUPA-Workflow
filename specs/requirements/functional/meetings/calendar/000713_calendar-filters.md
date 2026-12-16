@@ -2,7 +2,7 @@
 id: "000713"
 title: The Kalender filters by kind and by team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

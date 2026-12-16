@@ -2,7 +2,7 @@
 id: "000983"
 title: A final protocol goes back to draft until it is approved
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

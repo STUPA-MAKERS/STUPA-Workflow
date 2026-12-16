@@ -2,7 +2,7 @@
 id: "003450"
 title: An Antragsart is public or open to chosen teams
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

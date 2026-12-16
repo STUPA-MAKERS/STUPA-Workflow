@@ -2,7 +2,7 @@
 id: "000890"
 title: A team that decides a plan reads the Haushalt
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

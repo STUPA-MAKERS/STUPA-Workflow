@@ -2,7 +2,7 @@
 id: "003276"
 title: A month without a meeting is a narrow column with a dash
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

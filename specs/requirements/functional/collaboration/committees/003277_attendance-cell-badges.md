@@ -2,7 +2,7 @@
 id: "003277"
 title: An attendance cell holds its badges
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

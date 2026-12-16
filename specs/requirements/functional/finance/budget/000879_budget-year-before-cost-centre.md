@@ -2,7 +2,7 @@
 id: "000879"
 title: A person chooses Haushalt and Haushaltsjahr before the Kostenstelle
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

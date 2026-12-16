@@ -2,7 +2,7 @@
 id: "000905"
 title: A team with a quorum can let guests only watch
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 replaces:

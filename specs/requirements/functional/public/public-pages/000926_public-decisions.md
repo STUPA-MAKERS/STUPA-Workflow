@@ -2,7 +2,7 @@
 id: "000926"
 title: The decisions of a public team are public
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

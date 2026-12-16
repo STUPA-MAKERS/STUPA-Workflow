@@ -2,7 +2,7 @@
 id: "000345"
 title: Meeting rights are per team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

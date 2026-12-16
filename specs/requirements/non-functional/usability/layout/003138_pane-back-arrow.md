@@ -2,7 +2,7 @@
 id: "003138"
 title: A sub-page in the pane has a back arrow before its title
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

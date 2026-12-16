@@ -2,7 +2,7 @@
 id: "001015"
 title: An empty Info tab shows only to its editors
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

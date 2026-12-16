@@ -2,7 +2,7 @@
 id: "000553"
 title: A card is put on the agenda from the card
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

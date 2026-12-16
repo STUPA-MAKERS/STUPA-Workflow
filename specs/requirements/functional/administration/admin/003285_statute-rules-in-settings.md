@@ -2,7 +2,7 @@
 id: "003285"
 title: The meeting settings hold the rules of the statute
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

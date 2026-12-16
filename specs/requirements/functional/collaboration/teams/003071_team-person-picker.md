@@ -2,7 +2,7 @@
 id: "003071"
 title: The picker of a Termin offers teams and persons
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation: null

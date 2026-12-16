@@ -2,7 +2,7 @@
 id: "000831"
 title: A Kostenstelle is edited in the Haushalt tab
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

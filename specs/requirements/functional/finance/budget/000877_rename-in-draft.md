@@ -2,7 +2,7 @@
 id: "000877"
 title: A Kostenstelle of a Haushalt with a plan gets a new key or name in a draft
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

@@ -2,7 +2,7 @@
 id: "000740"
 title: The answer list of a Termin names the invited persons without an answer
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

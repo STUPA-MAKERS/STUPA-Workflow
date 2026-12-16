@@ -2,7 +2,7 @@
 id: "000030"
 title: A vote on an Antrag belongs to the team of the Antrag
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

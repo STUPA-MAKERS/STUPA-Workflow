@@ -2,7 +2,7 @@
 id: "001850"
 title: A team notifies its members
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

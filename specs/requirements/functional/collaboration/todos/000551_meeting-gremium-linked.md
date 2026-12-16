@@ -2,7 +2,7 @@
 id: "000551"
 title: A meeting shows its links and a team its board
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

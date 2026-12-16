@@ -2,7 +2,7 @@
 id: "000738"
 title: The invitation search finds each active account by name
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

@@ -2,7 +2,7 @@
 id: "000357"
 title: The quorum of a protocol uses the counts of the close
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

@@ -2,7 +2,7 @@
 id: "002401"
 title: The public decisions have one page per team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

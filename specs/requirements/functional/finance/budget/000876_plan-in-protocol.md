@@ -2,7 +2,7 @@
 id: "000876"
 title: A plan on the agenda is an Anlage of the protocol
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

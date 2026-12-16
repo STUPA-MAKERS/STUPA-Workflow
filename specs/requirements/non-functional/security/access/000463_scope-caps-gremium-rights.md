@@ -2,7 +2,7 @@
 id: "000463"
 title: A scope caps every team right of a token
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 replaces:

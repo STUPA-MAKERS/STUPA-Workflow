@@ -2,7 +2,7 @@
 id: "000904"
 title: Guest ballots are a team setting
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

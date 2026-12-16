@@ -2,7 +2,7 @@
 id: "003140"
 title: A closed vote can be deleted
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 replaces:

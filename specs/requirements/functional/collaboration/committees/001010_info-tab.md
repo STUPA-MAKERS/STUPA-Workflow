@@ -2,7 +2,7 @@
 id: "001010"
 title: The Info tab is the first tab of a team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

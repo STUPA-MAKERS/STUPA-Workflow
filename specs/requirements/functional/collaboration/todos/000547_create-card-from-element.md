@@ -2,7 +2,7 @@
 id: "000547"
 title: A card is created from the detail of an element
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

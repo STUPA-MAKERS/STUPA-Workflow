@@ -2,7 +2,7 @@
 id: "002414"
 title: A webhook filters by team, Antragsart and target status
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

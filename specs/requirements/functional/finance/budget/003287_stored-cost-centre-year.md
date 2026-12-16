@@ -2,7 +2,7 @@
 id: "003287"
 title: A stored cost centre follows its successor in a new fiscal year
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

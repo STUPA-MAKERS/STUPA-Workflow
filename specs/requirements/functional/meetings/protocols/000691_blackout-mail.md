@@ -2,7 +2,7 @@
 id: "000691"
 title: A marked segment sends the public PDF to the mailing list
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

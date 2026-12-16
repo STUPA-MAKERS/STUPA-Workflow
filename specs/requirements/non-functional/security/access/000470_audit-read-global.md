@@ -2,7 +2,7 @@
 id: "000470"
 title: The audit read is global
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

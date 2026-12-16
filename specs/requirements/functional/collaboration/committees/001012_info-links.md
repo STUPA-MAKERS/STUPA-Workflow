@@ -2,7 +2,7 @@
 id: "001012"
 title: An Info link has a label and a web address
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:
