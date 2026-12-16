@@ -138,7 +138,7 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         return await self._insert(application_id, internal)
 
     async def _gremium_exists(self, gremium_id: UUID) -> bool:
-        from app.modules.gremien.models import Team
+        from app.modules.teams.models import Team
 
         found = await self.session.scalar(
             select(Team.id)

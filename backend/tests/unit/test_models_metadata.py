@@ -159,10 +159,10 @@ def test_circular_fk_uses_alter() -> None:
 
 MODEL_MODULES = {
     "team_meeting_settings": "app.modules.teams.models",
-    "gremium_role": "app.modules.gremien.models",
-    "gremium_membership": "app.modules.gremien.models",
-    "gremium_membership_mapping": "app.modules.gremien.models",
-    "gremium_role_mapping": "app.modules.gremien.models",
+    "gremium_role": "app.modules.teams.models",
+    "gremium_membership": "app.modules.teams.models",
+    "gremium_membership_mapping": "app.modules.teams.models",
+    "gremium_role_mapping": "app.modules.teams.models",
     "application_type": "app.modules.application_types.models",
     "webhook": "app.modules.webhooks.models",
     "webhook_delivery": "app.modules.webhooks.models",

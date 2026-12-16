@@ -33,7 +33,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, CreatedAtMixin, TimestampMixin, UUIDPkMixin
-from app.modules.gremien.models import DEFAULT_TERM_START_MONTH
+from app.modules.teams.models import DEFAULT_TERM_START_MONTH
 
 
 class Meeting(UUIDPkMixin, CreatedAtMixin, Base):

@@ -553,8 +553,8 @@ async def decision_source(
     names the Gremium of the decision that allows the change. A manual decision names
     the Gremium of the application.
     """
-    from app.modules.gremien.models import Team
     from app.modules.meetings.models import Meeting
+    from app.modules.teams.models import Team
     from app.modules.voting.models import Vote
 
     vote = await session.get(Vote, row.vote_id) if row.vote_id is not None else None

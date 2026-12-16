@@ -20,13 +20,18 @@ from app.modules.audit.actions import AuditAction
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.files.service import FilesService
-from app.modules.gremien.models import DEFAULT_TERM_START_MONTH
 from app.modules.meetings.models import Meeting, MeetingSettings
 from app.modules.meetings.periods import guests_may_vote, statute_rules
 from app.modules.site_config.models import CdVariant
 from app.modules.teams import holders
 from app.modules.teams.members import ensure_gremium_team, meeting_team
-from app.modules.teams.models import GREMIUM_FEATURES, Membership, Team, TeamMeetingSettings
+from app.modules.teams.models import (
+    DEFAULT_TERM_START_MONTH,
+    GREMIUM_FEATURES,
+    Membership,
+    Team,
+    TeamMeetingSettings,
+)
 from app.modules.teams.models import Role as TeamRole
 from app.modules.todos.boards import ensure_team_board
 from app.modules.todos.models import TodoBoard, TodoCard, TodoComment

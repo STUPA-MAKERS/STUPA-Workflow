@@ -19,11 +19,6 @@ from app.modules.applications.models import (
     MAX_CONFIRM_TTL_HOURS,
 )
 from app.modules.auth.models import MAX_SESSION_DAYS
-from app.modules.gremien.models import (
-    DEFAULT_DELEGATION_MAX_PER_DELEGATE,
-    DEFAULT_TERM_START_MONTH,
-    MAX_DELEGATIONS_PER_DELEGATE,
-)
 from app.modules.gremien.role_schemas import ROLE_KEY_PATTERN
 from app.modules.livevote.schemas import MeetingKind
 from app.modules.meetings.models import MAX_ABSENCE_LIMIT, MAX_LEAD_MINUTES, MAX_PERIOD_DAYS
@@ -35,6 +30,11 @@ from app.modules.site_config.branding import (
 )
 from app.modules.site_config.cd_logos import LogoSlot, RenderSlot, VendoredLogoName
 from app.modules.site_config.features import FeatureSwitches
+from app.modules.teams.models import (
+    DEFAULT_DELEGATION_MAX_PER_DELEGATE,
+    DEFAULT_TERM_START_MONTH,
+    MAX_DELEGATIONS_PER_DELEGATE,
+)
 from app.modules.webhooks.catalog import EVENTS as WEBHOOK_EVENTS
 from app.modules.webhooks.catalog import WebhookEventName
 from app.shared.config_schemas import ComparisonOffers, FlowGraph, MajorityRule
@@ -298,72 +298,6 @@ def _check_oidc_group(value: str) -> str:
     if value.startswith("vote:"):
         raise ValueError("the prefix 'vote:' is reserved")
     return value
-
-
-class _OidcGroupField(FrozenCamelModel, frozen=True):
-    """The OIDC group name of a mapping, outside the reserved ``vote:`` namespace."""
-
-    @field_validator("oidc_group", check_fields=False)
-    @classmethod
-    def _group(cls, value: str | None) -> str | None:
-        return None if value is None else _check_oidc_group(value)
-
-
-class GremiumMembershipMappingOut(FrozenCamelModel, frozen=True):
-    """OIDC group → membership in one gremium."""
-
-    id: UUID
-    gremium_id: UUID = Field(serialization_alias="gremiumId")
-    oidc_group: str = Field(serialization_alias="oidcGroup")
-
-
-class GremiumMembershipMappingCreate(_OidcGroupField, frozen=True):
-    """New OIDC group to gremium membership mapping."""
-
-    oidc_group: str = Field(alias="oidcGroup", min_length=1, max_length=256)
-    gremium_id: UUID = Field(alias="gremiumId")
-
-
-class GremiumMembershipMappingUpdate(_OidcGroupField, frozen=True):
-    """Change the group or the gremium of one membership mapping."""
-
-    oidc_group: str | None = Field(default=None, alias="oidcGroup", min_length=1, max_length=256)
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
-
-    @model_validator(mode="after")
-    def _at_least_one(self) -> GremiumMembershipMappingUpdate:
-        if not self.model_fields_set:
-            raise ValueError("at least one field required")
-        return self
-
-
-class GremiumRoleMappingOut(FrozenCamelModel, frozen=True):
-    """OIDC group → role in a gremium. ``gremiumId`` is the gremium of the role."""
-
-    id: UUID
-    gremium_id: UUID = Field(serialization_alias="gremiumId")
-    gremium_role_id: UUID = Field(serialization_alias="gremiumRoleId")
-    oidc_group: str = Field(serialization_alias="oidcGroup")
-
-
-class GremiumRoleMappingCreate(_OidcGroupField, frozen=True):
-    """New OIDC group to gremium role mapping."""
-
-    oidc_group: str = Field(alias="oidcGroup", min_length=1, max_length=256)
-    gremium_role_id: UUID = Field(alias="gremiumRoleId")
-
-
-class GremiumRoleMappingUpdate(_OidcGroupField, frozen=True):
-    """Change the group or the gremium role of one role mapping."""
-
-    oidc_group: str | None = Field(default=None, alias="oidcGroup", min_length=1, max_length=256)
-    gremium_role_id: UUID | None = Field(default=None, alias="gremiumRoleId")
-
-    @model_validator(mode="after")
-    def _at_least_one(self) -> GremiumRoleMappingUpdate:
-        if not self.model_fields_set:
-            raise ValueError("at least one field required")
-        return self
 
 
 class SignatureRow(FrozenStrictCamelModel, frozen=True):
@@ -731,28 +665,6 @@ class PrincipalUpdate(FrozenCamelModel, frozen=True):
     """Body of ``PATCH /admin/principals/{id}``: activate or deactivate a user."""
 
     active: bool
-
-
-class GroupMappingOut(FrozenCamelModel, frozen=True):
-    """OIDC group → global role. A global role has no gremium scope."""
-
-    id: UUID
-    oidc_group: str = Field(serialization_alias="oidcGroup")
-    role_id: UUID = Field(serialization_alias="roleId")
-
-
-class GroupMappingCreate(_OidcGroupField, frozen=True):
-    """New OIDC group to global role mapping."""
-
-    oidc_group: str = Field(alias="oidcGroup", min_length=1, max_length=256)
-    role_id: UUID = Field(alias="roleId")
-
-
-class GroupMappingUpdate(_OidcGroupField, frozen=True):
-    """Partial update of a group mapping."""
-
-    oidc_group: str | None = Field(default=None, alias="oidcGroup", min_length=1, max_length=256)
-    role_id: UUID | None = Field(default=None, alias="roleId")
 
 
 class WebhookSubscription(FrozenCamelModel, frozen=True):

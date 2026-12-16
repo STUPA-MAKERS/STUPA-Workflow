@@ -226,10 +226,9 @@ class AuditLogService(AuditService):
         from app.modules.application_types.models import ApplicationType
         from app.modules.applications.models import Application
         from app.modules.auth.identity import refs_by_id
-        from app.modules.auth.models import Role
         from app.modules.files.models import Attachment
-        from app.modules.gremien.models import Team
         from app.modules.site_config.models import CdVariant, SiteConfigVersion
+        from app.modules.teams.models import Role, Team
         from app.modules.voting.models import Vote
         from app.modules.webhooks.models import Webhook
 
@@ -361,13 +360,12 @@ class AuditLogService(AuditService):
         from app.modules.application_types.models import ApplicationType
         from app.modules.applications.models import Application
         from app.modules.auth.identity import refs_by_id
-        from app.modules.auth.models import Role
         from app.modules.budget.plan_models import BudgetPlanVersion
         from app.modules.budget.plan_rules import version_name
         from app.modules.budget.tree_models import Budget, FiscalYear
         from app.modules.files.models import Attachment
-        from app.modules.gremien.models import Team
         from app.modules.meetings.models import Meeting
+        from app.modules.teams.models import Role, Team
         from app.modules.voting.models import Vote
         from app.modules.webhooks.models import Webhook
 

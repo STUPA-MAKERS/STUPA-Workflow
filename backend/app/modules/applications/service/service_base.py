@@ -149,7 +149,7 @@ async def gremium_actor_name(session: AsyncSession, gremium_id: UUID | None) -> 
     """
     if gremium_id is None:
         return None
-    from app.modules.gremien.models import Team
+    from app.modules.teams.models import Team
 
     return await session.scalar(
         select(Team.name)

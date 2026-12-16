@@ -25,11 +25,8 @@ from app.modules.admin.schemas import (
     FlowVersionOut,
     GremiumAdminOut,
     GremiumMailRecipients,
-    GremiumMembershipMappingOut,
     GremiumOut,
     GremiumPublicPreview,
-    GremiumRoleMappingOut,
-    GroupMappingOut,
     PrincipalOut,
     PublicSiteConfigOut,
     RoleAssignmentOut,
@@ -37,7 +34,6 @@ from app.modules.admin.schemas import (
     SiteConfigOut,
     WebhookOut,
 )
-from app.modules.gremien.role_schemas import GremiumMembershipOut, GremiumRoleOut
 from app.modules.site_config.branding import Branding, PublicBranding
 from app.shared.errors import ConflictError, NotFoundError
 
@@ -221,22 +217,6 @@ class _FakeConfig:
     def list_permissions(self):
         return ["flow.configure", "admin.roles"]
 
-    async def list_group_mappings(self):
-        return []
-
-    async def create_group_mapping(self, payload, actor):
-        return GroupMappingOut(
-            id=uuid4(),
-            oidc_group=payload.oidc_group,
-            role_id=payload.role_id,
-        )
-
-    async def update_group_mapping(self, mapping_id, payload, actor):
-        return GroupMappingOut(id=mapping_id, oidc_group="g", role_id=uuid4())
-
-    async def delete_group_mapping(self, mapping_id, actor):
-        self.deleted_mapping = mapping_id
-
     async def list_webhooks(self):
         return [
             WebhookOut(
@@ -305,82 +285,6 @@ class _FakeSite:
             version=self._version,
             branding=PublicBranding.model_validate(self._branding.model_dump(by_alias=True)),
         )
-
-
-class _FakeGremiumRoles:
-    """Minimal fake for the Gremium roles and memberships (gate tests)."""
-
-    async def list_roles(self, gremium_id):
-        return [
-            GremiumRoleOut(
-                id=uuid4(),
-                gremium_id=gremium_id,
-                key="member",
-                name={"de": "Mitglied"},
-                forced=True,
-                permissions=[],
-            )
-        ]
-
-    async def list_memberships(self, gremium_id):
-        return [
-            GremiumMembershipOut(
-                id=uuid4(),
-                principal_id=uuid4(),
-                gremium_id=gremium_id,
-                gremium_role_id=uuid4(),
-            )
-        ]
-
-
-class _FakeOidcMappings:
-    """Fake for the gremium membership and gremium role mappings."""
-
-    async def list_membership_mappings(self):
-        return []
-
-    async def create_membership_mapping(self, payload, actor):
-        return GremiumMembershipMappingOut(
-            id=uuid4(), gremium_id=payload.gremium_id, oidc_group=payload.oidc_group
-        )
-
-    async def update_membership_mapping(self, mapping_id, payload, actor):
-        if str(mapping_id).startswith("00000000"):
-            raise NotFoundError("nope")
-        return GremiumMembershipMappingOut(
-            id=mapping_id,
-            gremium_id=payload.gremium_id or uuid4(),
-            oidc_group=payload.oidc_group or "stupa",
-        )
-
-    async def delete_membership_mapping(self, mapping_id, actor):
-        if str(mapping_id).startswith("00000000"):
-            raise NotFoundError("nope")
-
-    async def list_role_mappings(self):
-        return []
-
-    async def create_role_mapping(self, payload, actor):
-        return GremiumRoleMappingOut(
-            id=uuid4(),
-            gremium_id=uuid4(),
-            gremium_role_id=payload.gremium_role_id,
-            oidc_group=payload.oidc_group,
-        )
-
-    async def update_role_mapping(self, mapping_id, payload, actor):
-        if str(mapping_id).startswith("00000000"):
-            raise NotFoundError("nope")
-        return GremiumRoleMappingOut(
-            id=mapping_id,
-            gremium_id=uuid4(),
-            gremium_role_id=payload.gremium_role_id or uuid4(),
-            oidc_group=payload.oidc_group or "stupa-board",
-        )
-
-    async def delete_role_mapping(self, mapping_id, actor):
-        if str(mapping_id).startswith("00000000"):
-            raise NotFoundError("nope")
 
 
 @pytest.fixture

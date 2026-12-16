@@ -25,7 +25,6 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
-    PrimaryKeyConstraint,
     Text,
     UniqueConstraint,
     text,
@@ -166,21 +165,6 @@ class TeamMeetingSettings(Base):
         ),
     )
 
-
-class TeamMember(Base):
-    """A member of a free team, with the role ``member`` or ``manager``."""
-
-    __tablename__ = "team_member"
-
-    team_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("team.id", ondelete="CASCADE"))
-    principal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("principal.id", ondelete="CASCADE"))
-    role: Mapped[str] = mapped_column(Text, server_default="member")
-
-    __table_args__ = (
-        PrimaryKeyConstraint("team_id", "principal_id"),
-        CheckConstraint("role IN ('member', 'manager')", name="role"),
-        Index("ix_team_member_principal_id", "principal_id"),
-    )
 
 
 class TeamInfo(Base):

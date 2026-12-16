@@ -257,8 +257,8 @@ class ReadOps(ApplicationsServiceBase):
 
         The applicant view resolves no meeting, because it shows no meeting link.
         """
-        from app.modules.gremien.models import Team
         from app.modules.meetings.models import Meeting
+        from app.modules.teams.models import Team
 
         gremium_ids = {_uuid(d.get("gremiumId")) for d in stored if d} - {None}
         meeting_ids = (
@@ -290,7 +290,7 @@ class ReadOps(ApplicationsServiceBase):
         self, app: Application, *, applicant_view: bool, magic_link_view: bool
     ) -> list[TimelineEventOut]:
         """Build the entries of the later changes of the approval (spec 001621)."""
-        from app.modules.gremien.models import Team
+        from app.modules.teams.models import Team
 
         rows = (
             await self.session.execute(

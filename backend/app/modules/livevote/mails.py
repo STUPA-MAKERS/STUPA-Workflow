@@ -48,9 +48,9 @@ class MeetingMailer:
     async def _meeting_created(
         self, settings: Settings, meeting_id: uuid.UUID, pool: object
     ) -> None:
-        from app.modules.gremien.models import Team
         from app.modules.meetings.models import Meeting
         from app.modules.notifications.recipients import RecipientResolver
+        from app.modules.teams.models import Team
 
         queue = mail_queue_from_pool(pool)  # type: ignore[arg-type]
         sessionmaker = get_sessionmaker()
@@ -94,10 +94,10 @@ class MeetingMailer:
             logger.exception("absence mail failed (meeting=%s)", meeting_id)
 
     async def _absence_limit(self, settings: Settings, meeting_id: uuid.UUID, pool: object) -> None:
-        from app.modules.gremien.models import Team
         from app.modules.livevote.open_window import load_meeting_settings
         from app.modules.meetings.absence import absence_notices, manager_emails
         from app.modules.meetings.models import Meeting
+        from app.modules.teams.models import Team
 
         queue = mail_queue_from_pool(pool)  # type: ignore[arg-type]
         sessionmaker = get_sessionmaker()
@@ -153,9 +153,9 @@ class MeetingMailer:
         self, settings: Settings, meeting_id: uuid.UUID, member_sub: str, pool: object
     ) -> None:
         from app.modules.auth.models import Principal as PrincipalRow
-        from app.modules.gremien.models import Team
         from app.modules.meetings.absence import manager_emails
         from app.modules.meetings.models import Meeting, MeetingAttendance
+        from app.modules.teams.models import Team
 
         queue = mail_queue_from_pool(pool)  # type: ignore[arg-type]
         sessionmaker = get_sessionmaker()

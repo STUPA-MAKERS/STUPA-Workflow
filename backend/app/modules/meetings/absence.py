@@ -21,7 +21,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import DEFAULT_TERM_START_MONTH
 from app.modules.meetings.models import (
     DEFAULT_ATTENDANCE_KINDS,
     Meeting,
@@ -30,7 +29,7 @@ from app.modules.meetings.models import (
 )
 from app.modules.meetings.periods import counted_kind, term_end, term_start
 from app.modules.teams import holders
-from app.modules.teams.models import TeamMeetingSettings
+from app.modules.teams.models import DEFAULT_TERM_START_MONTH, TeamMeetingSettings
 
 MANAGE_PERMISSION = "session.manage"
 

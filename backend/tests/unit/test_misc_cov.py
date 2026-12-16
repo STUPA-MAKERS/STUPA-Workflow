@@ -68,7 +68,6 @@ from app.modules.applications.router import (
 from app.modules.applications.schemas import ApplicationListItem, StateOut
 from app.modules.applications.type_audience import get_type_gate
 from app.modules.auth.oauth_service import AccessGrant
-from app.modules.gremien.role_schemas import GremiumRoleOut
 from app.modules.site_config.branding import Branding, PublicBranding
 from app.settings import Settings, load_settings
 from app.shared import search as search_mod
@@ -469,39 +468,6 @@ class _AdminConfigFake:
     async def list_roles(self) -> list[RoleOut]:
         """Return no roles; the endpoint gates read them for the principal injection."""
         return []
-
-
-class _GremiumRolesFake:
-    def __init__(self) -> None:
-        self.events: list[str] = []
-
-    async def list_roles(self, gremium_id: Any) -> list[GremiumRoleOut]:
-        return []
-
-    async def create_role(self, gremium_id: Any, payload: Any, actor: str) -> GremiumRoleOut:
-        self.events.append("create_role")
-        return GremiumRoleOut(
-            id=uuid4(),
-            gremium_id=gremium_id,
-            key=payload.key,
-            name=getattr(payload, "name", {}) or {},
-            forced=False,
-            permissions=list(getattr(payload, "permissions", []) or []),
-        )
-
-    async def update_role(self, role_id: Any, payload: Any, actor: str) -> GremiumRoleOut:
-        self.events.append("update_role")
-        return GremiumRoleOut(
-            id=role_id,
-            gremium_id=uuid4(),
-            key="member",
-            name={"de": "Mitglied"},
-            forced=False,
-            permissions=[],
-        )
-
-    async def delete_role(self, role_id: Any, actor: str) -> None:
-        self.events.append("delete_role")
 
 
 class _SiteFake:

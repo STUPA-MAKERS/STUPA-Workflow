@@ -60,8 +60,8 @@ async def meeting_delegation_mail_info(
     """
     from app.modules.auth.models import Principal
     from app.modules.delegations.models import MeetingDelegation
-    from app.modules.gremien.models import Team
     from app.modules.meetings.models import Meeting
+    from app.modules.teams.models import Team
 
     delegator = Principal.__table__.alias("delegator")
     try:
