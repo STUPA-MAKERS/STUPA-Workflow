@@ -164,7 +164,7 @@ export class MeetingSessionService implements OnDestroy {
    */
   readonly canEditProtocol = computed(() => {
     const m = this.meeting();
-    // `agenda.write` writes the agenda item texts too (spec 003318).
+    // `agenda.write` writes the agenda item texts too (spec 003576).
     if (!m || (!m.canWrite && !this.auth.can('agenda.write'))) return false;
     if (m.status !== 'live') return true;
     return !m.protokollantId || this.isProtokollant();

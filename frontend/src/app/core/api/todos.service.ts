@@ -443,7 +443,7 @@ export class TodosApiService {
       );
   }
 
-  /** The archived free boards that the caller reads (spec 001068). */
+  /** The archived free boards that the caller reads (spec 003585). */
   archivedBoards(): Observable<TodoBoardSummary[]> {
     return this.http.get<TodoBoardSummary[]>(`${this.base}/todos/boards`, {
       params: httpParams({ archived: true }),
@@ -456,7 +456,7 @@ export class TodosApiService {
     return this.http.post<TodoBoard>(`${this.base}/todos/boards`, { name, entries }, { context: skipLoading() });
   }
 
-  /** Delete an archived free board; admins only (spec 001068). */
+  /** Delete an archived free board; admins only (spec 003585). */
   deleteBoard(boardId: Uuid): Observable<void> {
     return this.http.delete<void>(`${this.base}/todos/boards/${boardId}`, { context: skipLoading() });
   }

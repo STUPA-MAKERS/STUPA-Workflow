@@ -34,7 +34,7 @@ async def _editor(maker: async_sessionmaker[AsyncSession], api: FastAPI, perms: 
 async def test_edit_all_edits_every_meeting(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """(spec 003318): read, create, settings and agenda items without a Team role."""
+    """(spec 003576): read, create, settings and agenda items without a Team role."""
     s = await seed(maker, status="planned", items=2)
     await _editor(maker, api, {"agenda.write"})
     meeting = f"/api/meetings/{s.meeting_id}"
@@ -75,7 +75,7 @@ async def test_edit_all_edits_every_meeting(
 async def test_without_edit_all_no_foreign_meeting(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """(spec 003318): a person without the right and without a role reads nothing."""
+    """(spec 003576): a person without the right and without a role reads nothing."""
     s = await seed(maker, status="planned")
     await _editor(maker, api, set())
     with TestClient(api) as client:

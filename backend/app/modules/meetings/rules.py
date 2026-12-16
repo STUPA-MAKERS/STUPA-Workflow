@@ -37,7 +37,7 @@ def _reads_all(principal: Principal) -> bool:
     """Check for a read of every meeting: root-team `meeting.view` or `agenda.write`.
 
     The holder of `agenda.write` reads every meeting, because the right edits
-    them (spec 003318). Both go through `Principal.has`, so the OAuth scope
+    them (spec 003576). Both go through `Principal.has`, so the OAuth scope
     cap applies.
     """
     return principal.has("meeting.view") or principal.has("agenda.write")
@@ -123,7 +123,7 @@ class MeetingRuleOps(MeetingReads):
         """Check who creates a meeting of a Team and changes its settings.
 
         The meeting manager (`can_manage`) passes, and so does the holder of the root-team
-        `agenda.write` (spec 003318). That right goes through `Principal.has`, so the
+        `agenda.write` (spec 003576). That right goes through `Principal.has`, so the
         OAuth scope cap applies.
         """
         if principal.has("agenda.write"):
@@ -134,7 +134,7 @@ class MeetingRuleOps(MeetingReads):
         """Check who adds, changes, moves and removes the agenda items of a meeting.
 
         A writer of the meeting (`can_write`) passes, and so does the holder of the
-        root-team `agenda.write` (spec 003318). That right goes through
+        root-team `agenda.write` (spec 003576). That right goes through
         `Principal.has`, so the OAuth scope cap applies. The windows of the agenda and the
         live rule of the item text are separate checks.
         """

@@ -201,7 +201,7 @@ export class TodoBoardSettingsComponent {
     if (entry.id) this.runEntries(this.api.removeEntry(this.board().id, entry.id));
   }
 
-  /** "Archivieren" in "Board archivieren?": the board leaves the picker (spec 001068). */
+  /** "Archivieren" in "Board archivieren?": the board leaves the picker (spec 003585). */
   archiveBoard(): void {
     this.busy.set(true);
     this.api.archiveBoard(this.board().id).subscribe({

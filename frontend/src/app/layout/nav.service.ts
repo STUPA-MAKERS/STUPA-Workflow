@@ -136,7 +136,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'network',
     /**
      * A member of any team sees the own teams; `team.create` may add one; `team.view`
-     * (and the admin) sees every one (spec 003076).
+     * (and the admin) sees every one (spec 003571).
      */
     permissions: ['team.view', 'team.create'],
     inAnyTeam: true,

@@ -224,7 +224,7 @@ class TodoBoardOut(FrozenCamelModel, frozen=True):
     archived_count: int = Field(default=0, serialization_alias="archivedCount")
     #: The team of the board is archived: the board is read-only (spec 003568).
     archived: bool = False
-    #: The teams whose meetings take a card of the board (spec 001069).
+    #: The teams whose meetings take a card of the board (spec 003585).
     agenda_team_ids: tuple[UUID, ...] = Field(
         default_factory=tuple, serialization_alias="agendaTeamIds"
     )

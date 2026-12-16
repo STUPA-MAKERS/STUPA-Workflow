@@ -803,7 +803,7 @@ def test_invoice_write_needs_invoice_manage_or_book(
 
 
 def test_invoice_manage_gives_no_booking_and_no_read(fake: _FakeService) -> None:
-    """(spec 003015): the permission moves no money and reads no invoice."""
+    """(spec 003582): the permission moves no money and reads no invoice."""
     keeper = _client(fake, ("invoice.manage",))
     booked = keeper.post(
         "/api/expenses",

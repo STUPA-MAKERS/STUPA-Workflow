@@ -2285,7 +2285,7 @@ export interface Meeting {
   /** Write the protocol and the agenda. The assigned protokollant or a manager may. */
   readonly canWrite: boolean;
   /** Change the settings and the agenda items: `canManage` or the global
-   *  `agenda.write` (spec 003318). The mapper fills it; a mock may leave it out. */
+   *  `agenda.write` (spec 003576). The mapper fills it; a mock may leave it out. */
   readonly canEdit?: boolean;
   /** Open and close motions. */
   readonly canManageVotes: boolean;
