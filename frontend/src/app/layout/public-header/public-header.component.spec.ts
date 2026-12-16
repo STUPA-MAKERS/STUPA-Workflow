@@ -56,6 +56,20 @@ describe('PublicHeaderComponent', () => {
   it('links the sign-in to the login page', async () => {
     await setup();
     expect(screen.getByRole('link', { name: 'Anmelden' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'Anmelden' }).querySelector('app-icon[name="user"]')).not.toBeNull();
+  });
+
+  it('shows only the user icon of Anmelden on a phone, the text stays its name (spec github.com/STUPA-MAKERS/ui-kit:001356)', async () => {
+    const restore = matchMediaQueries(MEDIA.phone);
+    try {
+      await setup();
+      const link = screen.getByRole('link', { name: 'Anmelden' });
+      expect(link.querySelector('app-icon[name="user"]')).not.toBeNull();
+      expect(link).not.toHaveTextContent('Anmelden');
+      expect(link.querySelector('.btn--icon')).not.toBeNull();
+    } finally {
+      restore();
+    }
   });
 
   it('shows Abmelden in place of Anmelden for an e-mail session (F/applications/applications/000588)', async () => {

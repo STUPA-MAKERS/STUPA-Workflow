@@ -80,4 +80,16 @@
   .pdb {
     padding: 14px;
   }
+  .pdb__tally {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pdb__cell {
+    min-width: 0;
+  }
+  .pdb__cell--result {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    margin-left: 0;
+  }
 }

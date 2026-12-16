@@ -8,8 +8,12 @@ import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { MarkdownViewComponent } from '@shared/markdown/markdown-view.component';
 import {
   EmptyStateComponent,
+  ButtonLinkComponent,
   IconComponent,
+  MEDIA,
+  mediaQuery,
   NoteComponent,
+  PageHeaderComponent,
   SkeletonComponent,
 } from '@stupa-makers/ui-kit';
 import type { PublicProtocolDetail, PublicTop } from './public-protocols.models';
@@ -46,6 +50,8 @@ import { detailStateOf } from '@shared/ui/load-state/detail-state';
     EmptyStateComponent,
     MarkdownViewComponent,
     NoteComponent,
+    PageHeaderComponent,
+    ButtonLinkComponent,
     SkeletonComponent,
   ],
   templateUrl: './public-protocol-detail.component.html',
@@ -55,6 +61,8 @@ export class PublicProtocolDetailComponent {
   private readonly api = inject(PublicProtocolsService);
   private readonly files = inject(FileOpenService);
   private readonly i18n = inject(I18nService);
+  /** On a phone the page header sits in the bar beside the back arrow, so the pane shows the title itself (spec 003522). */
+  protected readonly phone = mediaQuery(MEDIA.phone);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 

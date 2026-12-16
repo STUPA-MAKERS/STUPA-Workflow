@@ -1,6 +1,7 @@
 /** UI string catalog. DE is the reference. A missing EN key falls back to DE. */
 
 import type deCatalog from '@catalog/de.json';
+import { mockCatalog } from './mock-catalog';
 
 export type Locale = 'de' | 'en';
 
@@ -84,6 +85,11 @@ export function loadCatalog(locale: Locale): Promise<void> {
 }
 
 async function fetchCatalog(locale: Locale): Promise<void> {
+  const mock = mockCatalog(locale);
+  if (mock) {
+    registerCatalog(locale, await mock);
+    return;
+  }
   const response = await fetch(catalogUrl(locale), { credentials: 'same-origin' });
   if (!response.ok) throw new Error(`catalog ${locale}: HTTP ${response.status}`);
   registerCatalog(locale, (await response.json()) as Partial<Record<TranslationKey, string>>);
