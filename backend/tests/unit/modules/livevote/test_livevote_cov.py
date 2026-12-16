@@ -225,7 +225,7 @@ async def _queued_ids(session: Any, *_a: Any, **_k: Any) -> set[Any]:
 def _queued_teams(monkeypatch: pytest.MonkeyPatch) -> None:
     """The member and the pool teams of the caller each come from one queued result."""
     monkeypatch.setattr(permissions_mod, "team_member_ids", _queued_ids)
-    monkeypatch.setattr(permissions_mod, "substitute_teams_for_sub", _queued_ids)
+    monkeypatch.setattr(permissions_mod, "substitute_team_ids_for_sub", _queued_ids)
 
 
 def _admin() -> Principal:

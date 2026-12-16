@@ -35,8 +35,8 @@ from tests.integration.conftest import clear_privacy_tables
 _MADE: set[uuid.UUID] = set()
 
 
-def _clear(eng: Engine) -> None:
-    clear_privacy_tables(eng)
+def delete_made_teams(eng: Engine) -> None:
+    """Delete the teams that ``add_team`` made and each team without meeting settings."""
     made = [str(team_id) for team_id in _MADE]
     with eng.begin() as conn:
         conn.execute(
@@ -47,6 +47,11 @@ def _clear(eng: Engine) -> None:
             {"made": made},
         )
     _MADE.clear()
+
+
+def _clear(eng: Engine) -> None:
+    clear_privacy_tables(eng)
+    delete_made_teams(eng)
 
 
 @pytest.fixture

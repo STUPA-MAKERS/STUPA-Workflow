@@ -151,10 +151,7 @@ def _cleanup(engine: Engine) -> Iterator[None]:
                 ("oauth_authorization_code", "principal_id"),
                 ("auth_session", "principal_id"),
                 ("notification_preference", "principal_id"),
-                ("role_assignment", "principal_id"),
                 ("team_membership", "principal_id"),
-                ("delegation_substitute", "substitute_principal_id"),
-                ("delegation_substitute", "member_principal_id"),
                 ("erasure_request", "principal_id"),
             ):
                 conn.execute(text(f"DELETE FROM {table} WHERE {column} = ANY(:ids)"), p)
@@ -173,7 +170,7 @@ def _cleanup(engine: Engine) -> Iterator[None]:
                     "DELETE FROM budget WHERE id = :b",
                 ):
                     conn.execute(text(stmt), {"b": budget_id})
-        conn.execute(text("DELETE FROM role WHERE key LIKE 'merger\\_%'"))
+        conn.execute(text("DELETE FROM team_role WHERE key LIKE 'merger\\_%'"))
     _CREATED.clear()
 
 

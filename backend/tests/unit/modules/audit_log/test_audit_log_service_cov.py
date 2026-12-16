@@ -9,7 +9,7 @@ import uuid
 from datetime import UTC, datetime
 
 from app.modules.audit.models import AuditEntry
-from app.modules.audit_log.service import AuditLogService
+from app.modules.audit_log.service import OLD_TEAM_TARGET, AuditLogService
 from tests._support.audit_fakes import fake_session, result
 from tests._support.identity_rows import id_ref
 
@@ -86,6 +86,7 @@ async def test_resolve_target_labels_team_and_webhook_fill() -> None:
     )
     assert out == {
         ("team", str(g_ok)): "Vorstand",
+        (OLD_TEAM_TARGET, str(g_ok)): "Vorstand",
         ("webhook", str(w_ok)): "Slack",
     }
 
@@ -287,6 +288,7 @@ async def test_resolve_target_labels_all_types_together() -> None:
     assert out == {
         ("application", str(app_id)): "Antrag A",
         ("team", str(grem_id)): "Vorstand",
+        (OLD_TEAM_TARGET, str(grem_id)): "Vorstand",
         ("application_type", str(at_id)): "Typ",
         ("role", str(role_id)): "Admin",
         ("principal", str(princ_id)): "Eve",

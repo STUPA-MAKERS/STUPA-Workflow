@@ -641,7 +641,7 @@ async def test_pool_substitute_sees_team_timeline(
         return {pool_g}
 
     monkeypatch.setattr(livevote_permissions_mod, "team_member_ids", _members)
-    monkeypatch.setattr(livevote_permissions_mod, "substitute_teams_for_sub", _pool)
+    monkeypatch.setattr(livevote_permissions_mod, "substitute_team_ids_for_sub", _pool)
     svc = MeetingService(fake_session())
     visible = await svc._visible_team_ids(Principal(sub="sub-1", permissions=set()))
     assert visible == {member_g, pool_g}
