@@ -187,8 +187,11 @@ def delete_mapping(db: Db, mapping_id: str) -> int:
     return db.execute("DELETE FROM group_mapping WHERE id = %s", (mapping_id,))
 
 
-def list_gremien(db: Db) -> list[dict[str, Any]]:
-    return db.query("SELECT t.id, t.name FROM team t JOIN team_meeting_settings s ON s.team_id = t.id ORDER BY t.name")
+def list_meeting_teams(db: Db) -> list[dict[str, Any]]:
+    return db.query(
+        "SELECT t.id, t.name FROM team t"
+        " JOIN team_meeting_settings s ON s.team_id = t.id ORDER BY t.name"
+    )
 
 
 def list_audit(
