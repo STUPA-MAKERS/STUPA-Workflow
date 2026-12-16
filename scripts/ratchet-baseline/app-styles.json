@@ -162,7 +162,7 @@
   "frontend/src/app/features/public-meeting/public-meeting.component.ts": 1,
   "frontend/src/app/features/public-protocols/_public-protocols.shared.scss": 108,
   "frontend/src/app/features/public-protocols/public-decision-box.component.html": 20,
-  "frontend/src/app/features/public-protocols/public-decision-box.component.scss": 79,
+  "frontend/src/app/features/public-protocols/public-decision-box.component.scss": 91,
   "frontend/src/app/features/public-protocols/public-decision-box.component.ts": 1,
   "frontend/src/app/features/public-protocols/public-decision-detail.component.html": 4,
   "frontend/src/app/features/public-protocols/public-decision-detail.component.scss": 35,
