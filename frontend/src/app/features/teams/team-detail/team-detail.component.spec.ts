@@ -6,11 +6,11 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { screen, within } from '@testing-library/angular';
 import { NEVER, of, throwError } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
-import { TeamTabsApiService, type TeamOverview } from '@core/api/team-tabs.service';
+import { TeamTabsApiService } from '@core/api/team-tabs.service';
 import { AuthService } from '@core/auth/auth.service';
-import { MEDIA, ToastService } from '@stupa-makers/ui-kit';
+import { MEDIA } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
-import { freeTeam, teamsApiMock, team, teamInfo, teamsApiMock } from '../../../../testing/teams-fixtures';
+import { freeTeam, meetingSettings, team, teamInfo, teamTabsApiMock, teamsApiMock } from '../../../../testing/teams-fixtures';
 import { matchMediaQueries } from '../../../../testing/meeting-fixtures';
 import { PageFrameService } from '../../../layout/page-frame.service';
 import type { CalendarSubscribeComponent } from '../../meetings/calendar-subscribe/calendar-subscribe.component';
@@ -36,20 +36,16 @@ class CreateMeetingStub {
 })
 class TargetStub {}
 
-const ITEMS: TeamOverview[] = [
+const ITEMS: Team[] = [
   team(),
   team({
     id: 'g-2',
     name: 'Wahlausschuss',
-    slug: 'wa',
     isMember: false,
     roleKey: null,
     roleName: null,
     memberCount: 1,
     live: true,
-    quorumPercent: null,
-    protocolsPublic: false,
-    allowVoteDelegation: false,
     nextMeeting: { id: 'm-live', title: 'Wahlsitzung', date: '2026-10-15', startTime: '10:00:00', status: 'live' },
   }),
 ];
@@ -73,7 +69,6 @@ async function start(url: string, opts: StartOptions = {}) {
   const restore = matchMediaQueries(...(opts.media ?? []));
   const boardId = opts.boards?.find((b) => b.kind === 'team' && (b.teamId ?? 'g-1') === 'g-1')?.id ?? null;
   const items = ITEMS.map((g) => (g.id === 'g-1' ? { ...g, boardId } : g));
-  const api = teamsApiMock({ overview: opts.overview ?? jest.fn(() => of(items)) });
   const auth = {
     can: jest.fn((p: string) => (p === 'admin.teams' && opts.admin === true) || p === 'team.view'),
     canInTeam: jest.fn((_id: string, p: string) => opts.plan === true && p === 'session.manage'),
@@ -85,7 +80,12 @@ async function start(url: string, opts: StartOptions = {}) {
     linked: jest.fn(() => of([])),
     links: jest.fn(() => of({ canLink: false, links: [] })),
   };
-  const teamsApi = teamsApiMock(api, opts.teams ?? []);
+  const teamsApi = teamsApiMock([...items, ...(opts.teams ?? [])]);
+  teamsApi.meetingSettings.mockImplementation((id: string) =>
+    of(id === 'g-2' ? meetingSettings({ quorumPercent: null, protocolsPublic: false, allowVoteDelegation: false }) : meetingSettings()),
+  );
+  if (opts.overview) teamsApi.list = opts.overview;
+  const api = teamTabsApiMock();
   TestBed.overrideComponent(TeamDetailComponent, {
     remove: { imports: [CreateMeetingDialogComponent] },
     add: { imports: [CreateMeetingStub] },
@@ -102,7 +102,7 @@ async function start(url: string, opts: StartOptions = {}) {
         { path: 'meetings/:id', component: TargetStub },
         { path: 'voting', component: TargetStub },
         { path: 'todos/:id', component: TargetStub },
-        { path: 'admin/teams', component: TargetStub },
+        { path: 'admin/teams/:id', component: TargetStub },
       ]),
       { provide: TeamTabsApiService, useValue: api },
       { provide: TeamsApiService, useValue: teamsApi },
@@ -222,7 +222,7 @@ describe('TeamDetailComponent', () => {
 
     screen.getByRole('button', { name: 'Team verwalten' }).click();
     await s.settle();
-    expect(s.router.url).toBe('/admin/teams?open=g-1');
+    expect(s.router.url).toBe('/admin/teams/g-1');
   });
 
   it('runs every entry of the ⋮ menu', async () => {
@@ -241,7 +241,7 @@ describe('TeamDetailComponent', () => {
     await s.settle();
     s.detail().onMenu({ id: 'admin', label: '' }, abo);
     await s.settle();
-    expect(s.router.url).toBe('/admin/teams?open=g-1');
+    expect(s.router.url).toBe('/admin/teams/g-1');
 
     await s.router.navigateByUrl('/teams/g-1');
     await s.settle();
@@ -321,10 +321,10 @@ describe('TeamDetailComponent', () => {
     restore = s.restore;
     const d = s.detail();
     expect(d.tab()).toBe('members');
-    expect(d.tabs().map((t) => t.label)).toEqual(['Mitglieder', 'Beschlüsse', 'Sub-Teams']);
-    d.selectTab('decisions');
+    expect(d.tabs().map((t) => t.label)).toEqual(['Mitglieder', 'Sub-Teams']);
+    d.selectTab('subTeams');
     await s.settle();
-    expect(s.router.url).toBe('/teams/g-1?tab=decisions');
+    expect(s.router.url).toBe('/teams/g-1?tab=subTeams');
     d.selectTab('members');
     await s.settle();
     expect(s.router.url).toBe('/teams/g-1');
@@ -411,36 +411,32 @@ describe('TeamDetailComponent', () => {
     });
   });
 
-  describe('a team without a Team (spec 003072)', () => {
+  describe('a team without meetings (spec 003072)', () => {
     const team = freeTeam({ id: 't-1', name: 'Ersti-Woche', parentId: 'g-1', parentName: 'Studierendenparlament' });
 
-    it('has the tabs To-Dos, Mitglieder and Sub-Teams, and no Team actions', async () => {
+    it('has the tabs Mitglieder, To-Dos and Sub-Teams, and only the board in its menu', async () => {
       const s = await start('/teams/t-1', { media: [MEDIA.wide], teams: [team] });
       restore = s.restore;
       const d = s.detail();
-      expect(d.free()).toBe(true);
       expect(screen.getByRole('heading', { level: 2, name: 'Ersti-Woche' })).toBeTruthy();
-      expect(d.facts()).toEqual(['Verwaltung', '↳ Studierendenparlament']);
-      expect(d.tabs().map((t) => t.label)).toEqual(['To-Dos', 'Mitglieder', 'Sub-Teams']);
+      expect(d.facts()).toEqual(['Deine Rolle: Mitglied', '3 Mitglieder', '↳ Studierendenparlament']);
+      expect(d.tabs().map((t) => t.label)).toEqual(['Mitglieder', 'To-Dos', 'Sub-Teams']);
       expect(d.boardId()).toBe('b-t1');
-      expect(s.todos.boards).not.toHaveBeenCalled();
+      expect(s.teamsApi.meetingSettings).not.toHaveBeenCalled();
       expect(d.canPlan()).toBe(false);
-      const sheet = within(s.harness.fixture.nativeElement.querySelector('app-team-detail') as HTMLElement);
-      expect(sheet.queryByRole('button', { name: 'Sitzungen abonnieren' })).toBeNull();
-      expect(d.menu()[0].items.map((i) => i.id)).toEqual(['board', 'rename', 'delete']);
+      expect(d.menu()[0].items.map((i) => i.id)).toEqual(['board']);
       expect(await runAxe(s.harness.fixture.nativeElement)).toHaveNoViolations();
     });
 
-    it('shows the Info tab of a free team to a manager, first, and loads it by the team (spec 003077)', async () => {
+    it('shows the Info tab first to an editor, and loads it by the team (spec 003077)', async () => {
       const s = await start('/teams/t-1', { teams: [team] });
       restore = s.restore;
-      s.teamsApi.info.mockReturnValue(of(teamInfo({ canEdit: true })));
+      s.api.info.mockReturnValue(of(teamInfo({ canEdit: true })));
       s.detail().reloadInfo();
       await s.settle();
       const d = s.detail();
-      expect(s.teamsApi.info).toHaveBeenCalledWith('t-1');
-      expect(s.api.info).not.toHaveBeenCalled();
-      expect(d.tabs().map((t) => t.label)).toEqual(['Info', 'To-Dos', 'Mitglieder', 'Sub-Teams']);
+      expect(s.api.info).toHaveBeenCalledWith('t-1');
+      expect(d.tabs().map((t) => t.label)).toEqual(['Info', 'Mitglieder', 'To-Dos', 'Sub-Teams']);
       expect(d.tab()).toBe('info');
       expect(s.harness.fixture.nativeElement.querySelector('app-team-info')).toBeTruthy();
     });
@@ -448,63 +444,28 @@ describe('TeamDetailComponent', () => {
     it('shows a filled Info to a member and hides an empty one', async () => {
       const s = await start('/teams/t-1', { teams: [team] });
       restore = s.restore;
-      expect(s.detail().tabs().map((t) => t.label)).toEqual(['To-Dos', 'Mitglieder', 'Sub-Teams']);
-      s.teamsApi.info.mockReturnValue(of(teamInfo({ bodyMd: 'Hallo', version: 2 })));
+      expect(s.detail().tabs().map((t) => t.label)).toEqual(['Mitglieder', 'To-Dos', 'Sub-Teams']);
+      s.api.info.mockReturnValue(of(teamInfo({ bodyMd: 'Hallo', version: 2 })));
       s.detail().reloadInfo();
       await s.settle();
       expect(s.detail().tabs()[0].label).toBe('Info');
     });
 
-    it('reads no Info for a person outside the team', async () => {
-      const outside = freeTeam({ id: 't-1', isMember: false, canManage: false });
-      const s = await start('/teams/t-1', { teams: [outside] });
+    it('reads no Info for a team without the feature info', async () => {
+      const s = await start('/teams/t-1', { teams: [freeTeam({ id: 't-1', features: ['board'] })] });
       restore = s.restore;
-      expect(s.teamsApi.info).not.toHaveBeenCalled();
+      expect(s.api.info).not.toHaveBeenCalled();
       expect(s.detail().shownTabs()).not.toContain('info');
     });
 
-    it('shows no board and no manage items to a person outside the team', async () => {
-      const outside = freeTeam({ id: 't-1', isMember: false, canManage: false });
+    it('shows no board, no role and no menu items to a person outside the team', async () => {
+      const outside = freeTeam({ id: 't-1', isMember: false, roleKey: null, roleName: null, boardId: null });
       const s = await start('/teams/t-1', { teams: [outside] });
       restore = s.restore;
       const d = s.detail();
       expect(d.boardId()).toBeNull();
-      expect(d.facts()).toEqual([]);
+      expect(d.facts()).toEqual(['3 Mitglieder']);
       expect(d.menu()[0].items).toEqual([]);
-    });
-
-    it('renames and deletes the team from the ⋮ menu', async () => {
-      const s = await start('/teams/t-1', { media: [MEDIA.wide], teams: [team] });
-      restore = s.restore;
-      const d = s.detail();
-      d.onMenu({ id: 'rename', label: 'Umbenennen' }, {} as CalendarSubscribeComponent);
-      expect(d.renameOpen()).toBe(true);
-      d.onTeamChanged();
-      expect(s.teamsApi.list).toHaveBeenCalledTimes(2);
-      d.onMenu({ id: 'delete', label: 'Team löschen' }, {} as CalendarSubscribeComponent);
-      expect(d.deleteOpen()).toBe(true);
-      d.deleteTeam();
-      await s.settle();
-      expect(s.teamsApi.remove).toHaveBeenCalledWith('t-1');
-      expect(s.router.url).toBe('/teams');
-    });
-
-    it('says why the server keeps the team', async () => {
-      const s = await start('/teams/t-1', { teams: [team] });
-      restore = s.restore;
-      const toast = TestBed.inject(ToastService);
-      const show = jest.spyOn(toast, 'show');
-      for (const code of ['team_has_sub_teams', 'team_board_not_empty', 'x']) {
-        s.teamsApi.remove.mockReturnValueOnce(throwError(() => ({ error: { code } })));
-        s.detail().deleteTeam();
-      }
-      expect(show.mock.calls.map((c) => c[0])).toEqual([
-        'Das Team hat noch Sub-Teams. Lösche oder verschiebe sie zuerst.',
-        'Das Board des Teams hat noch Karten. Verschiebe oder lösche sie zuerst.',
-        'Die Änderung konnte nicht gespeichert werden.',
-      ]);
-      expect(s.detail().deleteOpen()).toBe(false);
     });
   });
 });
-

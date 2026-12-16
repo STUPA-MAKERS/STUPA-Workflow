@@ -3,16 +3,15 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { fireEvent, screen, within } from '@testing-library/angular';
+import { fireEvent, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { teamActions } from '../team-actions.util';
 import { of, throwError } from 'rxjs';
 import { ApiClient } from '@core/api/api-client.service';
-import { TeamTabsApiService, type TeamOverview } from '@core/api/team-tabs.service';
 import { AuthService } from '@core/auth/auth.service';
 import { MEDIA, PageFrame } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
-import { freeTeam, teamsApiMock, team, teamsApiMock } from '../../../../testing/teams-fixtures';
+import { freeTeam, team, teamsApiMock } from '../../../../testing/teams-fixtures';
 import { matchMediaQueries } from '../../../../testing/meeting-fixtures';
 import type { CalendarSubscribeComponent } from '../../meetings/calendar-subscribe/calendar-subscribe.component';
 import { TeamsNoneComponent } from '../teams-none/teams-none.component';
@@ -26,12 +25,11 @@ import { IMAGE_PRELOADER, type ImagePreloader } from '@shared/util/preload-image
 })
 class DetailStub {}
 
-const ITEMS: TeamOverview[] = [
+const ITEMS: Team[] = [
   team(),
   team({
     id: 'g-2',
     name: 'Wahlausschuss',
-    slug: 'wa',
     roleKey: 'vorstand',
     roleName: { de: 'Vorstand', en: 'Board' },
     memberCount: 1,
@@ -41,7 +39,6 @@ const ITEMS: TeamOverview[] = [
   team({
     id: 'g-3',
     name: 'Fachschaft Informatik',
-    slug: 'fs-inf',
     isMember: false,
     roleKey: null,
     roleName: null,
@@ -53,28 +50,28 @@ const ITEMS: TeamOverview[] = [
 async function start(
   url: string,
   opts: {
-    items?: TeamOverview[];
+    items?: Team[];
     viewAll?: boolean;
     media?: string[];
     overview?: jest.Mock;
     preload?: ImagePreloader;
     /** Teams besides the inherent teams of the Teams. */
     teams?: readonly Team[];
-    create?: boolean;
     /** The own role in g-1 holds `members.notify`. */
     notify?: boolean;
   } = {},
 ) {
   localStorage.setItem('ap.locale', 'de');
   const restore = matchMediaQueries(...(opts.media ?? []));
-  const api = teamsApiMock({ overview: opts.overview ?? jest.fn(() => of(opts.items ?? ITEMS)) });
   const auth = {
     can: jest.fn(
-      (p: string) => (opts.viewAll === true && p === TEAM_VIEW_ALL) || (opts.create === true && p === 'team.create'),
+      (p: string) => (opts.viewAll === true && p === TEAM_VIEW_ALL),
     ),
     teamPermissions: jest.fn(() => (opts.notify === true ? { 'g-1': ['members.notify'] } : {})),
   };
-  const teamsApi = teamsApiMock(api, opts.teams ?? []);
+  const teamsApi = teamsApiMock([...(opts.items ?? ITEMS), ...(opts.teams ?? [])]);
+  if (opts.overview) teamsApi.list = opts.overview;
+  const api = teamsApi;
   TestBed.configureTestingModule({
     providers: [
       provideRouter([
@@ -90,7 +87,6 @@ async function start(
         { path: 'voting', component: DetailStub },
         { path: 'todos/:id', component: DetailStub },
       ]),
-      { provide: TeamTabsApiService, useValue: api },
       { provide: TeamsApiService, useValue: teamsApi },
       { provide: AuthService, useValue: auth },
       { provide: ApiClient, useValue: {} },
@@ -124,12 +120,12 @@ describe('TeamsComponent', () => {
     it('offers the actions of the detail of a Team, by the rights of the person', async () => {
       const s = await start('/teams', {
         notify: true,
-        items: [team({ boardId: 'b-1' }), team({ id: 'g-2', name: 'Wahlausschuss', slug: 'wa' })],
+        items: [team({ boardId: 'b-1' }), team({ id: 'g-2', name: 'Wahlausschuss' })],
       });
       restore = s.restore;
       expect(
         teamActions(
-          { teamId: 'g-1', canNotify: true, boardId: 'b-1', meetingsOn: true, votingOn: true, canManage: false },
+          { teamId: 'g-1', canNotify: true, boardId: 'b-1', meetingsOn: true, votingOn: true },
           label,
         ).map((i) => i.id),
       ).toEqual(['notify', 'board', 'meetings', 'votes']);
@@ -159,62 +155,11 @@ describe('TeamsComponent', () => {
       expect(s.router.url).toBe('/meetings?team=g-1');
     });
 
-    it('renames and deletes a free team for a manager, and shows no ⋮ to a person outside', async () => {
-      const s = await start('/teams', {
-        viewAll: true,
-        items: [],
-        teams: [freeTeam(), freeTeam({ id: 't-2', name: 'Fremdes Team', isMember: false, canManage: false })],
-      });
-      restore = s.restore;
-      expect(menuOf('Fremdes Team')).toBeNull();
-      fireEvent.click(menuOf('Ersti-Woche')!);
-      s.harness.detectChanges();
-      await s.settle();
-      expect(entries()).toEqual(['Board öffnen', 'Umbenennen', 'Team löschen']);
-      await userEvent.click(screen.getByRole('menuitem', { name: 'Umbenennen' }));
-      await s.settle();
-      expect(s.cmp.renaming()?.id).toBe('t-1');
-      s.cmp.renamed();
-      expect(s.cmp.renaming()).toBeNull();
-      fireEvent.click(menuOf('Ersti-Woche')!);
-      s.harness.detectChanges();
-      await s.settle();
-      await userEvent.click(screen.getByRole('menuitem', { name: 'Team löschen' }));
-      await s.settle();
-      const dialog = screen.getByRole('dialog');
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Team löschen' }));
-      await s.settle();
-      expect(s.teamsApi.remove).toHaveBeenCalledWith('t-1');
-      expect(s.cmp.removing()).toBeNull();
-    });
-
-    it('reports a failed delete and keeps the list', async () => {
-      const s = await start('/teams/t-1', { items: [], teams: [freeTeam()] });
-      restore = s.restore;
-      s.teamsApi.remove.mockReturnValue(throwError(() => ({ error: { code: 'team_has_sub_teams' } })));
-      s.cmp.removing.set(freeTeam());
-      s.cmp.remove();
-      await s.settle();
-      expect(s.cmp.removing()).toBeNull();
-      expect(s.router.url).toBe('/teams/t-1');
-    });
-
-    it('does nothing without a team to delete or for an entry without a route', async () => {
+    it('does nothing for an entry without a route', async () => {
       const s = await start('/teams', { items: [], teams: [freeTeam()] });
       restore = s.restore;
-      s.cmp.remove();
-      expect(s.teamsApi.remove).not.toHaveBeenCalled();
       const row = s.cmp.mine()[0]!;
       s.cmp.onRowMenu(row, { id: 'other', label: 'Andere' });
-      await s.settle();
-      expect(s.router.url).toBe('/teams');
-    });
-
-    it('closes the open detail of a deleted team', async () => {
-      const s = await start('/teams/t-1', { items: [], teams: [freeTeam()] });
-      restore = s.restore;
-      s.cmp.removing.set(freeTeam());
-      s.cmp.remove();
       await s.settle();
       expect(s.router.url).toBe('/teams');
     });
@@ -271,7 +216,7 @@ describe('TeamsComponent', () => {
     restore = s.restore;
     expect(s.cmp.split()).toBe(false);
     expect(s.router.url).toBe('/teams');
-    expect(s.api.overview).toHaveBeenCalledTimes(1);
+    expect(s.api.list).toHaveBeenCalledTimes(1);
     const rows = s.cmp.mine();
     expect(rows.map((r) => r.sub)).toEqual(['31 Mitglieder', '1 Mitglied']);
     expect(rows.map((r) => r.live)).toEqual([false, true]);
@@ -291,7 +236,7 @@ describe('TeamsComponent', () => {
   it('shows every team with team.view, and only the own ones on request', async () => {
     const s = await start('/teams', { viewAll: true });
     restore = s.restore;
-    expect(s.cmp.others().map((r) => r.item?.id)).toEqual(['g-3']);
+    expect(s.cmp.others().map((r) => r.team.id)).toEqual(['g-3']);
     expect(s.cmp.others()[0].sub).toBe('12 Mitglieder');
     expect(s.cmp.others()[0].live).toBe(false);
     expect(screen.getByText('Weitere Teams')).toBeTruthy();
@@ -306,14 +251,14 @@ describe('TeamsComponent', () => {
     expect(s.cmp.scope()).toBe('all');
   });
 
-  it('searches the name and the slug in the browser', async () => {
+  it('searches the name in the browser', async () => {
     const s = await start('/teams', { viewAll: true });
     restore = s.restore;
     s.cmp.query.set('WAHL');
-    expect(s.cmp.mine().map((r) => r.item?.id)).toEqual(['g-2']);
+    expect(s.cmp.mine().map((r) => r.team.id)).toEqual(['g-2']);
     expect(s.cmp.others()).toEqual([]);
-    s.cmp.query.set('fs-inf');
-    expect(s.cmp.others().map((r) => r.item?.id)).toEqual(['g-3']);
+    s.cmp.query.set('informatik');
+    expect(s.cmp.others().map((r) => r.team.id)).toEqual(['g-3']);
     s.cmp.query.set('zzz');
     s.harness.detectChanges();
     expect(screen.getByText('Kein Team passt zur Suche.')).toBeTruthy();
@@ -327,7 +272,7 @@ describe('TeamsComponent', () => {
   });
 
   it('reports a failed read and reads again', async () => {
-    const overview = jest.fn((): ReturnType<TeamTabsApiService['overview']> => throwError(() => new Error('x')));
+    const overview = jest.fn((): ReturnType<TeamsApiService['list']> => throwError(() => new Error('x')));
     const s = await start('/teams', { overview });
     restore = s.restore;
     expect(loadErrorToast()).toContain('Die Teams konnten nicht geladen werden.');
@@ -376,10 +321,10 @@ describe('TeamsComponent', () => {
     it('puts each sub-team right under its parent, with its members, no role and no parent text', async () => {
       const teams = [
         freeTeam({ id: 't-1', name: 'Ersti-Woche' }),
-        freeTeam({ id: 't-2', name: 'Party', parentId: 't-1', parentName: 'Ersti-Woche', canManage: false }),
-        freeTeam({ id: 't-3', name: 'Presse', parentId: 'g-1', parentName: 'StuPa', canManage: false }),
+        freeTeam({ id: 't-2', name: 'Party', parentId: 't-1', parentName: 'Ersti-Woche' }),
+        freeTeam({ id: 't-3', name: 'Presse', parentId: 'g-1', parentName: 'StuPa' }),
         freeTeam({ id: 't-4', name: 'Solo', memberCount: 1 }),
-        freeTeam({ id: 't-5', name: 'Zombie', teamId: 'g-gone', memberCount: null }),
+        freeTeam({ id: 't-5', name: 'Zombie', parentId: 'g-gone', parentName: 'Weg' }),
       ];
       const s = await start('/teams', { teams, items: [team()] });
       restore = s.restore;
@@ -389,7 +334,7 @@ describe('TeamsComponent', () => {
         ['Ersti-Woche', 0, '3 Mitglieder'],
         ['Party', 1, '3 Mitglieder'],
         ['Solo', 0, '1 Mitglied'],
-        ['Zombie', 0, ''],
+        ['Zombie', 0, '3 Mitglieder'],
       ]);
       const party = screen.getByRole('link', { name: 'Party' }).closest('app-list-item') as HTMLElement;
       expect(party.getAttribute('aria-level')).toBe('2');
@@ -397,36 +342,6 @@ describe('TeamsComponent', () => {
       expect(await runAxe(s.harness.fixture.nativeElement)).toHaveNoViolations();
     });
 
-    it('opens the inherent team of an old link to a Team, and the list for an unknown one', async () => {
-      const s = await start('/teams?team=g-1', { items: [team()] });
-      restore = s.restore;
-      await s.settle();
-      expect(s.router.url).toBe('/teams/g-1');
-      await s.router.navigateByUrl('/teams?team=g-x');
-      await s.settle();
-      expect(s.router.url).toBe('/teams');
-    });
-
-    it('creates a team with team.create and opens it', async () => {
-      const s = await start('/teams', { create: true, media: [MEDIA.wide] });
-      restore = s.restore;
-      expect(s.cmp.canCreate()).toBe(true);
-      screen.getByRole('button', { name: 'Team anlegen' }).click();
-      s.harness.detectChanges();
-      expect(s.cmp.createOpen()).toBe(true);
-      s.cmp.created({ team: freeTeam({ id: 't-new' }), members: [], subTeams: [] });
-      await s.settle();
-      expect(s.teamsApi.list).toHaveBeenCalledTimes(2);
-      expect(s.router.url).toBe('/teams/t-new');
-    });
-
-    it('puts "Team anlegen" into the ⋮ menu on a phone, and hides it without team.create', async () => {
-      const s = await start('/teams', { create: true, media: [MEDIA.phone] });
-      restore = s.restore;
-      expect(s.cmp.phoneMenu()[0].items.map((i) => i.id)).toEqual(['create', 'calendar']);
-      s.cmp.onPhoneMenu({ id: 'create', label: 'Team anlegen' }, {} as CalendarSubscribeComponent);
-      expect(s.cmp.createOpen()).toBe(true);
-    });
   });
 });
 
