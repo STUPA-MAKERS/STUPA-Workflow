@@ -11,18 +11,15 @@ import {
   type StatusList,
   type StatusListKind,
 } from '@core/api/statuses.service';
-import { HttpClient, type HttpContext, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { searchWords, textsMatch } from './list-search';
 import { skipLoading } from '@stupa-makers/ui-kit';
 import { Injectable, inject, signal } from '@angular/core';
-import { type Observable, forkJoin, map, of, switchMap, throwError } from 'rxjs';
+import { type Observable, map, of, throwError } from 'rxjs';
 import {
-  MEETING_TEAM_FEATURES,
-  meetingSettingsOf,
   roleRow,
   teamRow,
   type RoleWire,
-  type TeamMeetingSettingsWire,
   type TeamMemberWire,
   type TeamWire,
 } from './admin-team-wire';
@@ -85,8 +82,6 @@ import {
   type FormOverviewItem,
   type FormStatus,
   type Team,
-  type TeamCreateBody,
-  type TeamPublicPreview,
   type TeamMembership,
   type TeamMembershipMapping,
   type TeamMembershipMappingBody,
@@ -97,7 +92,6 @@ import {
   type ErasureStatus,
   type PrivacySettings,
   type TeamRole,
-  type TeamUpdateBody,
   type GroupMapping,
   type GroupMappingBody,
   type MailPreview,
@@ -141,7 +135,6 @@ import {
   MOCK_TEAM_MEMBERSHIPS,
   MOCK_TEAM_ROLE_MAPPINGS,
   MOCK_TEAM_ROLES,
-  MOCK_TEAM_STUPA_ID,
   MOCK_GROUP_MAPPINGS,
   MOCK_GUEST_SETTINGS,
   MOCK_TEAM_DEFAULTS,
@@ -310,148 +303,16 @@ export class AdminApiService {
     return this.http.get<ConfigSchemas>(`${this.base}/admin/config-schemas`);
   }
 
-  /** `quiet` = the teams page shows its own loading indicator (no overlay). */
-  listTeams(opts: { quiet?: boolean } = {}): Observable<Team[]> {
-    if (this.mock) {
-      return of(
-        structuredCopy(this.store.teams).map((g) => ({
-          ...g,
-          memberCount: new Set(
-            MOCK_TEAM_MEMBERSHIPS.filter((m) => m.teamId === g.id).map((m) => m.principalId),
-          ).size,
-          roleCount: this.store.teamRoles.filter((r) => r.teamId === g.id).length,
-        })),
-      );
-    }
-    return this.teamRows(opts.quiet ? skipLoading() : undefined);
-  }
-
-  /**
-   * The teams (`GET /teams`) as rows of the page, each with its meeting settings
-   * (`GET /teams/{id}/meeting-settings`) when the team holds meetings.
-   */
-  private teamRows(context?: HttpContext): Observable<Team[]> {
-    return this.http.get<readonly TeamWire[]>(`${this.base}/teams`, { context }).pipe(
-      switchMap((teams) =>
-        teams.length
-          ? forkJoin(
-              teams.map((t) =>
-                t.features.includes('meetings')
-                  ? this.http
-                      .get<TeamMeetingSettingsWire>(`${this.base}/teams/${t.id}/meeting-settings`, { context })
-                      .pipe(map((m) => teamRow(t, m)))
-                  : of(teamRow(t, null)),
-              ),
-            )
-          : of([]),
-      ),
-    );
-  }
-
-  /** The meeting settings of a body, for `PATCH /teams/{id}/meeting-settings`. */
-  private saveTeamSettings(id: Uuid, body: TeamUpdateBody): Observable<unknown> {
-    const settings = meetingSettingsOf(body);
-    return Object.keys(settings).length
-      ? this.http.patch(`${this.base}/teams/${id}/meeting-settings`, settings)
-      : of(null);
-  }
-
   /**
    * Teams master data as a dropdown source — GET `/teams`. Any logged-in principal
-   * can call it. No admin right is necessary. Unlike {@link listTeams}
-   * (the teams with their meeting settings), it also works for "create meeting" and for
+   * can call it. No admin right is necessary, so it also works for "create meeting" and for
    * budget, where the actor only holds a team role or `budget.*`.
    */
   listTeamsOptions(): Observable<Team[]> {
     if (this.mock) return of(structuredCopy(this.store.teams));
     return this.http
       .get<readonly TeamWire[]>(`${this.base}/teams`)
-      .pipe(map((teams) => teams.map((t) => teamRow(t, null))));
-  }
-
-  /** POST /teams, then PATCH its meeting settings — create a team (P `admin.teams`). */
-  createTeam(body: TeamCreateBody): Observable<Team> {
-    if (this.mock) {
-      const created: Team = { id: `g-${this.store.teams.length + 1}`, allowVoteDelegation: false, ...body };
-      this.store.teams.push(mockRow(created));
-      this.store.teamRoles = [
-        ...this.store.teamRoles,
-        ...MOCK_TEAM_ROLES.filter((r) => r.teamId === MOCK_TEAM_STUPA_ID && r.forced).map((r) => ({
-          ...mockTable(r),
-          id: `${created.id}-${r.key}`,
-          teamId: created.id,
-        })),
-      ];
-      return of(structuredCopy(created));
-    }
-    return this.http
-      .post<{ team: TeamWire }>(`${this.base}/teams`, {
-        name: body.name,
-        parentId: null,
-        features: MEETING_TEAM_FEATURES,
-        defaultLang: body.defaultLang,
-        cdVariantId: body.cdVariantId,
-      })
-      .pipe(
-        switchMap(({ team }) =>
-          this.saveTeamSettings(team.id, body).pipe(map(() => ({ ...teamRow(team, null), ...body }))),
-        ),
-      );
-  }
-
-  /** PATCH /teams/{id} and its meeting settings — edit a team (P `admin.teams`). */
-  updateTeam(id: Uuid, body: TeamUpdateBody): Observable<Team> {
-    if (this.mock) {
-      const row = this.store.teams.find((g) => g.id === id);
-      if (row) Object.assign(row, body);
-      return of(structuredCopy(row ?? this.store.teams[0]));
-    }
-    const team: Record<string, unknown> = {};
-    if (body.name !== undefined) team['name'] = body.name;
-    if (body.defaultLang !== undefined) team['defaultLang'] = body.defaultLang;
-    if (body.cdVariantId !== undefined) team['cdVariantId'] = body.cdVariantId;
-    const patch = Object.keys(team).length
-      ? this.http.patch<{ team: TeamWire }>(`${this.base}/teams/${id}`, team).pipe(map((d) => d.team))
-      : this.http.get<{ team: TeamWire }>(`${this.base}/teams/${id}`).pipe(map((d) => d.team));
-    return patch.pipe(
-      switchMap((t) => this.saveTeamSettings(id, body).pipe(map(() => ({ ...teamRow(t, null), ...body })))),
-    );
-  }
-
-  deleteTeam(id: Uuid): Observable<void> {
-    if (this.mock) {
-      this.store.teams = this.store.teams.filter((g) => g.id !== id);
-      return of(void 0);
-    }
-    return this.http.delete<void>(`${this.base}/teams/${id}`);
-  }
-
-  /** GET /teams/{id}/public-preview — what the switch to "public" publishes. */
-  getTeamPublicPreview(id: Uuid): Observable<TeamPublicPreview> {
-    if (this.mock) return of({ finalCount: 6, missingCount: 5 });
-    return this.http.get<TeamPublicPreview>(`${this.base}/teams/${id}/public-preview`, {
-      context: skipLoading(),
-    });
-  }
-
-  /** GET /teams/{id}/mail-recipients — extra protocol recipients. */
-  getTeamMailRecipients(id: Uuid): Observable<{ recipients: string[] }> {
-    if (this.mock) return of({ recipients: [...(this.store.mailRecipients[id] ?? [])] });
-    return this.http.get<{ recipients: string[] }>(`${this.base}/teams/${id}/mail-recipients`);
-  }
-
-  /** PUT /teams/{id}/mail-recipients — replace extra recipients (idempotent). */
-  setTeamMailRecipients(
-    id: Uuid,
-    recipients: readonly string[],
-  ): Observable<{ recipients: string[] }> {
-    if (this.mock) {
-      this.store.mailRecipients[id] = [...recipients];
-      return of({ recipients: [...recipients] });
-    }
-    return this.http.put<{ recipients: string[] }>(`${this.base}/teams/${id}/mail-recipients`, {
-      recipients,
-    });
+      .pipe(map((teams) => teams.map((t) => teamRow(t))));
   }
 
   /**

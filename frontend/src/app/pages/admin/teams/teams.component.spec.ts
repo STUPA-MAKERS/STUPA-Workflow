@@ -1,532 +1,197 @@
-import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
-import { RouterTestingHarness } from '@angular/router/testing';
-import { render, screen, waitFor, within } from '@testing-library/angular';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
-import { AuthService } from '@core/auth/auth.service';
+import type { Team } from '@core/api/teams.service';
+import { TeamsApiService } from '@core/api/teams.service';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { of, throwError } from 'rxjs';
+import { routes } from '../../../app.routes';
+import { ADMIN_PAGES } from '../admin-list/admin-pages';
 import { AdminApiService } from '../admin-api.service';
-import type { Team } from '../admin.models';
 import { AdminTeamsComponent } from './teams.component';
-import { loadErrorToast, toastWith } from '../../../../testing/load-error';
 
-const TEAMS: Team[] = [
-  {
-    id: 'g-1',
-    name: 'Studierendenparlament',
-    slug: 'stupa',
-    cdVariantId: 'cd-1',
-    defaultLang: 'de',
-    allowVoteDelegation: true,
-    delegationLeadMinutes: 60,
-    delegationAllowExternal: false,
-    quorumPercent: 50,
-    memberCount: 23,
-    roleCount: 4,
-    protocolsPublic: true,
-  },
-  {
-    id: 'g-2',
-    name: 'AStA',
-    slug: 'asta',
-    cdVariantId: null,
-    defaultLang: 'en',
-    allowVoteDelegation: false,
-    quorumPercent: null,
-    memberCount: 1,
-    roleCount: 1,
-  },
-  {
-    id: 'g-3',
-    name: 'Ohne Zahlen',
-    slug: 'oz',
-    cdVariantId: 'cd-x',
-    defaultLang: 'de',
-    allowVoteDelegation: true,
-    delegationLeadMinutes: 0,
-    delegationAllowExternal: true,
-  },
-];
-
-const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
-
-function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
+function team(id: string, name: string, more: Partial<Team> = {}): Team {
   return {
-    listTeams: jest.fn(() => of(clone(TEAMS))),
-    listCdVariantOptions: jest.fn(() =>
-      of([{ id: 'cd-1', key: 'stupa', name: 'StuPa-Protokoll' }]),
-    ),
-    getTeamMailRecipients: jest.fn((id: string) =>
-      of({
-        recipients: id === 'g-1' ? ['protokolle@stupa.example', 'verteiler@lists.example'] : [],
-      }),
-    ),
-    setTeamMailRecipients: jest.fn((_id: string, recipients: string[]) => of({ recipients })),
-    createTeam: jest.fn((b: Partial<Team>) => of({ id: 'g-new', ...b })),
-    updateTeam: jest.fn((id: string, b: Partial<Team>) => of({ ...TEAMS[0], id, ...b })),
-    deleteTeam: jest.fn(() => of(void 0)),
-    getTeamDefaults: jest.fn(() =>
-      of({
-        quorumPercent: 40,
-        repeatQuorumPercent: 25,
-        guestsMayVote: false,
-        allowVoteDelegation: false,
-        delegationLeadMinutes: 120,
-      }),
-    ),
-    putTeamDefaults: jest.fn((b: object) => of(b)),
-    listTeamRoles: jest.fn((gid: string) =>
-      of([
-        {
-          id: `${gid}-v`,
-          teamId: gid,
-          key: 'vorstand',
-          name: { de: 'Vorstand' },
-          forced: true,
-          permissions: ['session.manage'],
-        },
-      ]),
-    ),
-    listRoleMappings: jest.fn(() => of([])),
-    listMembershipMappings: jest.fn(() => of([])),
-    createTeamRole: jest.fn((gid: string, b: object) =>
-      of({ id: 'gr-new', teamId: gid, forced: false, ...b }),
-    ),
-    ...over,
+    id,
+    name,
+    parentId: null,
+    parentName: null,
+    boardId: null,
+    memberCount: 0,
+    isMember: false,
+    roleKey: null,
+    roleName: null,
+    live: false,
+    nextMeeting: null,
+    logoUrl: null,
+    features: [],
+    isRoot: false,
+    archived: false,
+    defaultLang: 'de',
+    cdVariantId: null,
+    ...more,
   };
 }
 
-/** NgModel writes its value after a microtask. */
-async function setup(opts: { api?: ReturnType<typeof makeApi>; perms?: string[] } = {}) {
-  const api = opts.api ?? makeApi();
-  const perms = opts.perms ?? ['admin.teams', 'admin.roles', 'admin.roles'];
-  const toast = { success: jest.fn(), error: jest.fn() };
+const ACTIVE = [
+  team('root', 'Studierendenschaft', { isRoot: true }),
+  team('kultur', 'Referat Kultur', { parentId: 'root' }),
+  team('stupa', 'Studierendenparlament', { parentId: 'root' }),
+  team('hha', 'Haushaltsausschuss', { parentId: 'stupa' }),
+];
+const ARCHIVED = [team('wa', 'Wahlausschuss 2024', { parentId: 'stupa', archived: true })];
+
+const conflict = (code: string) => ({ status: 409, error: { code, detail: code } });
+
+async function setup(opts: { open?: string; fail?: boolean } = {}) {
+  localStorage.setItem('ap.locale', 'de');
+  const navigate = jest.spyOn(Router.prototype, 'navigate').mockResolvedValue(true);
+  let archived = [...ARCHIVED];
+  let active = [...ACTIVE];
+  const api = {
+    list: jest.fn((onlyArchived = false) =>
+      opts.fail ? throwError(() => ({ status: 500 })) : of(onlyArchived ? archived : active),
+    ),
+    archive: jest.fn((id: string) => {
+      const t = active.find((x) => x.id === id)!;
+      active = active.filter((x) => x.id !== id);
+      archived = [...archived, { ...t, archived: true }];
+      return of({ team: t, subTeams: [] });
+    }),
+    unarchive: jest.fn((id: string) => {
+      const t = archived.find((x) => x.id === id)!;
+      archived = archived.filter((x) => x.id !== id);
+      active = [...active, { ...t, archived: false }];
+      return of({ team: t, subTeams: [] });
+    }),
+    remove: jest.fn(() => throwError(() => conflict('team_has_content'))),
+  };
+  const admin = { getTeamDefaults: jest.fn(() => of(null)), putTeamDefaults: jest.fn() };
   const view = await render(AdminTeamsComponent, {
     providers: [
       provideRouter([]),
-      { provide: AdminApiService, useValue: api },
-      { provide: ToastService, useFactory: () => toastWith(toast) },
-      { provide: AuthService, useValue: { can: (p: string) => perms.includes(p) } },
+      { provide: TeamsApiService, useValue: api },
+      { provide: AdminApiService, useValue: admin },
+      {
+        provide: ActivatedRoute,
+        useValue: { snapshot: { queryParamMap: convertToParamMap(opts.open ? { open: opts.open } : {}) } },
+      },
     ],
   });
+  const toast = jest.spyOn(view.fixture.debugElement.injector.get(ToastService), 'show');
   await view.fixture.whenStable();
-  view.fixture.detectChanges();
-  return { ...view, api, toast };
+  view.detectChanges();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const cmp = view.fixture.componentInstance as any;
+  return { ...view, api, cmp, navigate, toast };
 }
 
-const item = (name: string) =>
-  screen.getByRole('button', { name: new RegExp(`^${name}`) }).closest('li') as HTMLElement;
-
-/** Choose an item of the ⋮ menu of one team row. */
-async function pick(name: string, label: string): Promise<void> {
-  await userEvent.click(screen.getByRole('button', { name: `Weitere Aktionen: ${name}` }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: label }));
+/** The names of the rows, in their order. */
+function rowNames(container: Element): string[] {
+  return [...container.querySelectorAll('li[data-team] .li__titleText')].map((e) => e.textContent?.trim() ?? '');
 }
 
-describe('AdminTeamsComponent', () => {
-  beforeEach(() => localStorage.setItem('ap.locale', 'de'));
+describe('AdminTeamsComponent (spec 003597, 003599)', () => {
+  afterEach(() => jest.restoreAllMocks());
 
-  /** The row has no inline link or icons: the ⋮ menu holds edit, members and delete. */
-  it('lists the teams with slug and counts; the first row starts open', async () => {
-    const { api } = await setup();
-    const first = item('Studierendenparlament');
-    expect(within(first).getByText('stupa · 23 Mitglieder · 4 Rollen')).toBeInTheDocument();
-    expect(within(item('AStA')).getByText('asta · 1 Mitglied · 1 Rolle')).toBeInTheDocument();
-    expect(within(item('Ohne Zahlen')).queryByText(/Rolle/)).toBeNull();
-    expect(within(first).queryByRole('link')).toBeNull();
-    expect(within(first).getByRole('button', { name: 'Weitere Aktionen: Studierendenparlament' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Studierendenparlament/ })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: /^AStA/ })).toHaveAttribute('aria-expanded', 'false');
-    expect(api.listTeamRoles).toHaveBeenCalledWith('g-1', { quiet: true });
-    expect(api.listTeamRoles).not.toHaveBeenCalledWith('g-2', expect.anything());
+  it('lists each team by name, each child right below its parent, and opens its own page', async () => {
+    const { container } = await setup();
+    expect(rowNames(container)).toEqual([
+      'Studierendenschaft',
+      'Referat Kultur',
+      'Studierendenparlament',
+      'Haushaltsausschuss',
+    ]);
+    const link = container.querySelector('li[data-team="hha"] a');
+    expect(link?.getAttribute('href')).toBe('/admin/teams/hha');
+    expect(screen.getByRole('search')).toBeInTheDocument();
+    expect(container.querySelector('app-records-screen app-search-pill')).not.toBeNull();
   });
 
-  it('opens the members page from the ⋮ menu of a row', async () => {
-    const { fixture } = await setup();
-    const nav = jest.spyOn(fixture.debugElement.injector.get(Router), 'navigate').mockResolvedValue(true);
-    await pick('AStA', 'Mitglieder');
-    expect(nav).toHaveBeenCalledWith(['/admin/teams', 'g-2', 'members']);
+  it('shows the archived teams only with the filter "Archiviert"', async () => {
+    const { container, cmp, api, detectChanges, fixture } = await setup();
+    expect(rowNames(container)).not.toContain('Wahlausschuss 2024');
+    cmp.setArchived(true);
+    await fixture.whenStable();
+    detectChanges();
+    expect(api.list).toHaveBeenLastCalledWith(true);
+    expect(rowNames(container)).toEqual(['Wahlausschuss 2024']);
+    expect(cmp.archivedText()).toBe('Archiviert: Archivierte');
+    cmp.setArchived(true);
+    expect(api.list).toHaveBeenCalledTimes(2);
   });
 
-  /** (spec 002692): "Stellvertretungen" follows "Mitglieder" and needs admin.delegations. */
-  it('opens the substitutes page from the ⋮ menu of a row', async () => {
-    const { fixture } = await setup({ perms: ['admin.teams', 'admin.offices'] });
-    const nav = jest.spyOn(fixture.debugElement.injector.get(Router), 'navigate').mockResolvedValue(true);
-    await userEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen: AStA' }));
-    const items = (await screen.findAllByRole('menuitem')).map((m) => m.textContent?.trim());
-    expect(items.indexOf('Stellvertretungen')).toBe(items.indexOf('Mitglieder') + 1);
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Stellvertretungen' }));
-    expect(nav).toHaveBeenCalledWith(['/admin/teams', 'g-2', 'substitutes']);
+  it('archives a team after the confirmation, and undoes the archive', async () => {
+    const { container, cmp, api, detectChanges, fixture, toast } = await setup();
+    const kultur = ACTIVE[1];
+    expect(cmp.menuFor(kultur)[0].items[0].id).toBe('archive');
+    cmp.onRowMenu({ id: 'archive', label: '' }, kultur);
+    detectChanges();
+    expect(screen.getByText('Team archivieren?')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Archivieren' }));
+    await fixture.whenStable();
+    detectChanges();
+    expect(api.archive).toHaveBeenCalledWith('kultur');
+    expect(toast).toHaveBeenCalledWith('Team archiviert.', 'success');
+    expect(rowNames(container)).not.toContain('Referat Kultur');
+
+    cmp.setArchived(true);
+    await fixture.whenStable();
+    detectChanges();
+    expect(rowNames(container)).toContain('Referat Kultur');
+    const archived = cmp.teams().find((t: Team) => t.id === 'kultur');
+    expect(cmp.menuFor(archived)[0].items[0].id).toBe('unarchive');
+    cmp.onRowMenu({ id: 'unarchive', label: '' }, archived);
+    await fixture.whenStable();
+    detectChanges();
+    expect(api.unarchive).toHaveBeenCalledWith('kultur');
+    expect(rowNames(container)).not.toContain('Referat Kultur');
   });
 
-  it('has no "Stellvertretungen" without admin.delegations', async () => {
-    await setup();
-    await userEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen: AStA' }));
-    await screen.findAllByRole('menuitem');
-    expect(screen.queryByRole('menuitem', { name: 'Stellvertretungen' })).toBeNull();
+  it('shows the cause of a refused delete and keeps the row', async () => {
+    const { container, cmp, api, detectChanges, fixture, toast } = await setup();
+    cmp.onRowMenu({ id: 'delete', label: '' }, ACTIVE[2]);
+    detectChanges();
+    await userEvent.click(screen.getByRole('button', { name: 'Team löschen' }));
+    await fixture.whenStable();
+    detectChanges();
+    expect(api.remove).toHaveBeenCalledWith('stupa');
+    expect(toast).toHaveBeenCalledWith('Das Team hat noch Inhalte. Archiviere es stattdessen.', 'error');
+    expect(rowNames(container)).toContain('Studierendenparlament');
   });
 
-  /** (spec 002690), (spec 002691): the search of Benutzer filters by name and slug. */
-  it('searches the teams by name and slug', async () => {
-    const { fixture } = await setup();
-    const pill = screen.getByRole('searchbox', { name: 'Teams durchsuchen' });
-    await userEvent.type(pill, 'asta');
-    fixture.detectChanges();
-    expect(screen.queryByRole('button', { name: /^Studierendenparlament/ })).toBeNull();
-    expect(screen.getByRole('button', { name: /^AStA/ })).toBeInTheDocument();
-    await userEvent.clear(pill);
-    await userEvent.type(pill, 'nobody');
-    fixture.detectChanges();
-    expect(screen.getByText('Keine Treffer.')).toBeInTheDocument();
+  it('offers neither Archivieren nor Team löschen for the root team', async () => {
+    const { container, cmp } = await setup();
+    expect(cmp.menuFor(ACTIVE[0])).toEqual([]);
+    expect(container.querySelector('li[data-team="root"] app-row-menu')).toBeNull();
+    expect(container.querySelector('li[data-team="stupa"] app-row-menu')).not.toBeNull();
   });
 
-  it('tags a team that publishes its protocols and names the setting', async () => {
-    await setup();
-    expect(
-      within(item('Studierendenparlament')).getByText('Öffentlich', { selector: 'app-status-text' }),
-    ).toBeInTheDocument();
-    expect(within(item('AStA')).queryByText('Öffentlich', { selector: 'app-status-text' })).toBeNull();
-    const first = item('Studierendenparlament');
-    const dt = within(first).getByText('Öffentlich', { selector: 'dt' });
-    expect(dt.nextElementSibling).toHaveTextContent('Ja');
+  it('opens the page of a new team with "Team anlegen"', async () => {
+    const { cmp, navigate } = await setup();
+    cmp.onAction('create');
+    cmp.onAction('other');
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith(['/admin/teams', 'new']);
   });
 
-  it('shows every setting of an open row; the recipients wrap in full', async () => {
-    await setup();
-    const first = item('Studierendenparlament');
-    const value = (label: string) =>
-      within(first).getByText(label).nextElementSibling?.textContent?.trim();
-    expect(value('CD-Variante')).toBe('StuPa-Protokoll');
-    expect(value('Standardsprache')).toBe('Deutsch');
-    expect(value('Quorum')).toBe('50 %');
-    expect(value('Gäste dürfen abstimmen')).toBe('Nein');
-    expect(value('Stimm-Delegation erlauben')).toBe('Ja');
-    expect(value('Vorlauf für Delegationen')).toBe('60 Minuten');
-    expect(value('Delegation an Externe erlauben')).toBe('Nein');
-    expect(value('Zusätzliche Protokoll-Empfänger')).toBe(
-      'protokolle@stupa.example, verteiler@lists.example',
-    );
-    expect(within(first).queryByText(/Stimme nach Abgabe/)).toBeNull();
-    expect(
-      within(first).getByRole('heading', { name: 'Teamrollen und Berechtigungen' }),
-    ).toBeInTheDocument();
+  it('opens the own page of the team of an old link with ?open', async () => {
+    const { api, navigate } = await setup({ open: 'stupa' });
+    expect(api.list).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/admin/teams', 'stupa'], { replaceUrl: true });
   });
 
-  /** (spec 000906) */
-  it('opens the defaults for new Teams from the header and saves them', async () => {
-    const { api, toast } = await setup();
-    await userEvent.click(screen.getByRole('button', { name: 'Vorgaben' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Vorgaben für neue Teams' });
-    const repeat = within(dialog).getByRole('spinbutton', { name: 'Quorum der Wiederholungssitzung (%)' });
-    await waitFor(() => expect(repeat).toHaveValue(25));
-    await userEvent.clear(repeat);
-    await userEvent.type(repeat, '20');
-    await userEvent.click(within(dialog).getByText('Speichern').closest('button') as HTMLButtonElement);
-    expect(api.putTeamDefaults).toHaveBeenCalledWith(
-      expect.objectContaining({ quorumPercent: 40, repeatQuorumPercent: 20, delegationLeadMinutes: 120 }),
-    );
-    expect(toast.success).toHaveBeenCalledWith('Vorgaben gespeichert.');
+  it('reports a failed read', async () => {
+    const { cmp } = await setup({ fail: true });
+    expect(cmp.rows().state).toBe('error');
   });
 
-  /** (spec 000902) */
-  it('shows the repeat quorum of a Team that has one', async () => {
-    const list = clone(TEAMS);
-    const api = makeApi({
-      listTeams: jest.fn(() =>
-        of([{ ...list[0], repeatQuorumPercent: null }, { ...list[1], repeatQuorumPercent: 25 }]),
-      ),
-    });
-    await setup({ api });
-    await userEvent.click(screen.getByRole('button', { name: /^AStA/ }));
-    expect(
-      within(item('AStA')).getByText('Quorum der Wiederholungssitzung').nextElementSibling?.textContent?.trim(),
-    ).toBe('25 %');
-  });
-
-  /** Opening again reads the recipients only once. */
-  it('opens and closes a row with a press on the row', async () => {
-    const { api } = await setup();
-    await userEvent.click(screen.getByRole('button', { name: /^AStA/ }));
-    const asta = item('AStA');
-    const value = (label: string) =>
-      within(asta).getByText(label).nextElementSibling?.textContent?.trim();
-    expect(value('CD-Variante')).toBe('Standard des PDF-Renderers');
-    expect(value('Standardsprache')).toBe('English');
-    expect(value('Quorum')).toBe('Kein Quorum');
-    expect(within(asta).queryByText('Vorlauf für Delegationen')).toBeNull();
-    expect(value('Zusätzliche Protokoll-Empfänger')).toBe('Keine');
-    await userEvent.click(screen.getByRole('button', { name: /^AStA/ }));
-    expect(screen.getByRole('button', { name: /^AStA/ })).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(screen.getByRole('button', { name: /^AStA/ }));
-    expect(api.getTeamMailRecipients.mock.calls.filter(([id]) => id === 'g-2')).toHaveLength(1);
-  });
-
-  it('names "until the start" for a lead time of 0 and a failed recipient read', async () => {
-    const api = makeApi({
-      getTeamMailRecipients: jest.fn(() => throwError(() => ({ status: 500 }))),
-    });
-    await setup({ api });
-    await userEvent.click(screen.getByRole('button', { name: /^Ohne Zahlen/ }));
-    const oz = item('Ohne Zahlen');
-    const value = (label: string) =>
-      within(oz).getByText(label).nextElementSibling?.textContent?.trim();
-    expect(value('Vorlauf für Delegationen')).toBe('Bis Sitzungsbeginn');
-    expect(value('Delegation an Externe erlauben')).toBe('Ja');
-    expect(value('CD-Variante')).toBe('Standard des PDF-Renderers');
-    expect(value('Zusätzliche Protokoll-Empfänger')).toBe(
-      'Die Protokoll-Empfänger konnten nicht geladen werden.',
-    );
-  });
-
-  it('edits a team in the dialog and reloads the list', async () => {
-    const { api, toast } = await setup();
-    await pick('Studierendenparlament', 'Bearbeiten');
-    const dialog = screen.getByRole('dialog', { name: 'Team bearbeiten' });
-    await waitFor(() =>
-      expect(within(dialog).getByRole('textbox', { name: /Name/ })).toHaveValue(
-        'Studierendenparlament',
-      ),
-    );
-    await userEvent.click(within(dialog).getByText('Speichern'));
-    expect(api.updateTeam).toHaveBeenCalled();
-    expect(toast.success).toHaveBeenCalledWith('Team gespeichert.');
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(api.listTeams).toHaveBeenCalledTimes(2);
-  });
-
-  it('creates a team and opens its row', async () => {
-    const api = makeApi();
-    const { toast } = await setup({ api });
-    await userEvent.click(screen.getByRole('button', { name: /Team anlegen/ }));
-    const dialog = screen.getByRole('dialog', { name: 'Team anlegen' });
-    await userEvent.type(within(dialog).getByRole('textbox', { name: /Name/ }), 'Neu');
-    api.listTeams.mockReturnValue(
-      of([...clone(TEAMS), { ...clone(TEAMS[1]), id: 'g-new', name: 'Neu', slug: 'neu' }]),
-    );
-    await userEvent.click(within(dialog).getByText('Anlegen'));
-    expect(toast.success).toHaveBeenCalledWith('Team angelegt.');
-    expect(screen.getByRole('button', { name: /^Neu/ })).toHaveAttribute('aria-expanded', 'true');
-  });
-
-  it('shows a new team after its recipients failed and the dialog was cancelled', async () => {
-    const api = makeApi({
-      setTeamMailRecipients: jest.fn(() => throwError(() => ({ status: 422 }))),
-    });
-    const { toast } = await setup({ api });
-    await userEvent.click(screen.getByRole('button', { name: /Team anlegen/ }));
-    const dialog = screen.getByRole('dialog', { name: 'Team anlegen' });
-    await userEvent.type(within(dialog).getByRole('textbox', { name: /Name/ }), 'Neu');
-    api.listTeams.mockReturnValue(
-      of([...clone(TEAMS), { ...clone(TEAMS[1]), id: 'g-new', name: 'Neu', slug: 'neu' }]),
-    );
-    await userEvent.click(within(dialog).getByText('Anlegen'));
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      /eine Empfänger-Adresse ist ungültig/,
-    );
-    await userEvent.click(within(dialog).getByText('Abbrechen'));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(toast.success).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: /^Neu/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(api.getTeamMailRecipients).toHaveBeenCalledWith('g-new');
-  });
-
-  it('shows the edited values after the recipients failed and the dialog was cancelled', async () => {
-    const api = makeApi({
-      setTeamMailRecipients: jest.fn(() => throwError(() => ({ status: 422 }))),
-    });
-    await setup({ api });
-    await pick('AStA', 'Bearbeiten');
-    const dialog = screen.getByRole('dialog', { name: 'Team bearbeiten' });
-    const name = within(dialog).getByRole('textbox', { name: /Name/ });
-    await waitFor(() => expect(name).toHaveValue('AStA'));
-    await userEvent.clear(name);
-    await userEvent.type(name, 'AStA neu');
-    api.listTeams.mockReturnValue(
-      of(clone(TEAMS).map((g) => (g.id === 'g-2' ? { ...g, name: 'AStA neu' } : g))),
-    );
-    await userEvent.click(within(dialog).getByText('Speichern'));
-    expect(api.updateTeam).toHaveBeenCalledWith(
-      'g-2',
-      expect.objectContaining({ name: 'AStA neu' }),
-    );
-    await userEvent.click(within(dialog).getByText('Abbrechen'));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('button', { name: /^AStA neu/ })).toBeInTheDocument();
-    expect(api.listTeams).toHaveBeenCalledTimes(2);
-  });
-
-  it('keeps the shown recipients when the dialog did not save them', async () => {
-    const { fixture } = await setup();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const c = fixture.componentInstance as any;
-    const before = c.recipients().get('g-1');
-    expect(before).toEqual(['protokolle@stupa.example', 'verteiler@lists.example']);
-    c.onSaved({ team: TEAMS[0], created: false, recipients: null });
-    expect(c.recipients().get('g-1')).toEqual(before);
-  });
-
-  it('closes the dialog on cancel', async () => {
-    await setup();
-    await userEvent.click(screen.getByRole('button', { name: /Team anlegen/ }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByText('Abbrechen'));
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('deletes a team after the confirmation', async () => {
-    const api = makeApi();
-    const { toast } = await setup({ api });
-    await pick('AStA', 'Löschen');
-    const dialog = screen.getByRole('dialog', { name: 'Team löschen?' });
-    expect(dialog).toHaveTextContent('„AStA“');
-    await userEvent.click(within(dialog).getByText('Löschen'));
-    expect(api.deleteTeam).toHaveBeenCalledWith('g-2');
-    expect(toast.success).toHaveBeenCalledWith('Team gelöscht.');
-  });
-
-  it.each([
-    [
-      { status: 409, error: { code: 'open_vote' } },
-      'Eine Abstimmung des Teams ist noch offen. Schließe sie oder brich sie zuerst ab.',
-    ],
-    [
-      { status: 403, error: { code: 'meeting_finalized' } },
-      'Eine Sitzung des Teams hat ein finales Protokoll. Zum Löschen fehlt dir das Recht „meeting.delete_finalized“.',
-    ],
-    [
-      { status: 409, error: { code: 'team_has_budget' } },
-      'Dem Team gehört ein Haushalt. Lösche zuerst den Haushalt.',
-    ],
-  ])('(spec 000844): names the reason of a refused delete (%o)', async (err, message) => {
-    const api = makeApi({ deleteTeam: jest.fn(() => throwError(() => err)) });
-    const { toast } = await setup({ api });
-    await pick('AStA', 'Löschen');
-    await userEvent.click(within(screen.getByRole('dialog')).getByText('Löschen'));
-    expect(toast.error).toHaveBeenCalledWith(message);
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-  });
-
-  it('keeps the generic message for another 403', async () => {
-    const api = makeApi({
-      deleteTeam: jest.fn(() =>
-        throwError(() => ({ status: 403, error: { code: 'forbidden' } })),
-      ),
-    });
-    const { toast } = await setup({ api });
-    await pick('AStA', 'Löschen');
-    await userEvent.click(within(screen.getByRole('dialog')).getByText('Löschen'));
-    expect(toast.error).toHaveBeenCalledWith('Das Team konnte nicht gelöscht werden.');
-  });
-
-  it('names a failed delete and keeps the dialog', async () => {
-    const api = makeApi({ deleteTeam: jest.fn(() => throwError(() => ({ status: 500 }))) });
-    const { toast } = await setup({ api });
-    await pick('AStA', 'Löschen');
-    await userEvent.click(within(screen.getByRole('dialog')).getByText('Löschen'));
-    expect(toast.error).toHaveBeenCalledWith('Das Team konnte nicht gelöscht werden.');
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    await userEvent.click(within(screen.getByRole('dialog')).getByText('Abbrechen'));
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('updates the role count of a row after a role change', async () => {
-    const api = makeApi();
-    await setup({ api });
-    const first = item('Studierendenparlament');
-    await userEvent.click(within(first).getByRole('button', { name: /Team-Rolle anlegen/ }));
-    const dialog = screen.getByRole('dialog', { name: /Team-Rolle anlegen/ });
-    await userEvent.type(within(dialog).getByRole('textbox', { name: /Schlüssel/ }), 'kasse');
-    await userEvent.click(within(dialog).getByText('Speichern'));
-    expect(api.createTeamRole).toHaveBeenCalledWith(
-      'g-1',
-      expect.objectContaining({ key: 'kasse' }),
-    );
-    expect(within(first).getByText('stupa · 23 Mitglieder · 2 Rollen')).toBeInTheDocument();
-  });
-
-  it('has no link to the group mappings (spec 002620)', async () => {
-    await setup();
-    expect(screen.queryByRole('link', { name: 'Gruppen-Zuordnung' })).toBeNull();
-  });
-
-  it('names a failed load and an empty list', async () => {
-    await setup({
-      api: makeApi({ listTeams: jest.fn(() => throwError(() => ({ status: 500 }))) }),
-    });
-    expect(loadErrorToast()).toContain('Teams konnten nicht geladen werden.');
-  });
-
-  it('names a failed load and an empty list (2)', async () => {
-    await setup({
-      api: makeApi({
-        listTeams: jest.fn(() => of([])),
-        listCdVariantOptions: jest.fn(() => throwError(() => ({ status: 403 }))),
-      }),
-    });
-    expect(screen.getByText('Noch keine Teams angelegt.')).toBeInTheDocument();
-  });
-
-  it('shows an ellipsis while the recipients load and guards the delete', async () => {
-    const api = makeApi({ getTeamMailRecipients: jest.fn(() => of({ recipients: [] })) });
-    const { fixture } = await setup({ api });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const c = fixture.componentInstance as any;
-    const fresh = { ...TEAMS[1], id: 'g-fresh' };
-    const last = c.settings(fresh).at(-1);
-    expect(last.value).toBe('…');
-    c.doDelete();
-    c.confirmDelete.set(TEAMS[1]);
-    c.deleting.set(true);
-    c.doDelete();
-    expect(api.deleteTeam).not.toHaveBeenCalled();
-  });
-});
-
-/** The page behind a real route, so `?open=` reaches it through the ActivatedRoute (spec 002601). */
-describe('AdminTeamsComponent ?open=', () => {
-  beforeEach(() => localStorage.setItem('ap.locale', 'de'));
-
-  async function open(url: string) {
-    const scroll = jest.fn();
-    const proto = HTMLElement.prototype as { scrollIntoView?: unknown };
-    const before = proto.scrollIntoView;
-    proto.scrollIntoView = scroll;
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([{ path: 'admin/teams', component: AdminTeamsComponent }]),
-        { provide: AdminApiService, useValue: makeApi() },
-        { provide: ToastService, useFactory: () => toastWith({ success: jest.fn(), error: jest.fn() }) },
-        { provide: AuthService, useValue: { can: () => true } },
-      ],
-    });
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl(url);
-    harness.detectChanges();
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-    proto.scrollIntoView = before;
-    return { scroll };
-  }
-
-  const expanded = (name: string) =>
-    screen.getByRole('button', { name: new RegExp(`^${name}`) }).getAttribute('aria-expanded');
-
-  it('opens only the row of the link and scrolls it into view', async () => {
-    const { scroll } = await open('/admin/teams?open=g-2');
-    expect(expanded('AStA')).toBe('true');
-    expect(expanded('Studierendenparlament')).toBe('false');
-    expect(scroll).toHaveBeenCalledTimes(1);
-    expect(scroll.mock.contexts[0]).toBe(screen.getByRole('button', { name: /^AStA/ }));
-    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }));
-  });
-
-  it('opens the first row and does not scroll for an unknown id', async () => {
-    const { scroll } = await open('/admin/teams?open=g-x');
-    expect(expanded('Studierendenparlament')).toBe('true');
-    expect(expanded('AStA')).toBe('false');
-    expect(scroll).not.toHaveBeenCalled();
+  it('has the entry Teams first in the group Teams, behind admin.teams', () => {
+    const group = ADMIN_PAGES.filter((p) => p.group === 'teams');
+    expect(group[0]).toMatchObject({ link: 'teams', permissions: ['admin.teams'] });
+    const admin = routes.flatMap((r) => r.children ?? []).flatMap((r) => r.children ?? [r]);
+    for (const path of ['teams', 'teams/new', 'teams/:id']) {
+      expect(admin.find((r) => r.path === path)?.data?.['permission']).toBe('admin.teams');
+    }
   });
 });

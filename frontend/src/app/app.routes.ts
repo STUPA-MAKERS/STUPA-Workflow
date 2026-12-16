@@ -698,9 +698,22 @@ export const routes: Routes = [
               import('./pages/admin/teams/teams.component').then((m) => m.AdminTeamsComponent),
           },
           {
+            path: 'teams/new',
+            data: { title: 'admin.teams.new', permission: 'admin.teams', parent: ['admin', 'admin/teams'] },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/teams/team-settings/team-settings.component').then(
+                (m) => m.TeamSettingsComponent,
+              ),
+          },
+          {
             path: 'teams/:id',
-            pathMatch: 'full',
-            redirectTo: ({ params }) => `/admin/teams?open=${encodeURIComponent(params['id'] ?? '')}`,
+            data: { title: 'admin.teams.edit', permission: 'admin.teams', parent: ['admin', 'admin/teams'] },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/teams/team-settings/team-settings.component').then(
+                (m) => m.TeamSettingsComponent,
+              ),
           },
           {
             path: 'teams/:id/members',

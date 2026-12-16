@@ -23,7 +23,7 @@ import {
 import { LoadStateComponent, loadStateOf } from '@shared/ui/load-state/load-state.component';
 import { AdminApiService } from '../../admin-api.service';
 import type { TeamDefaults } from '../../admin.models';
-import { delegationLeadOf, delegationMaxOf, percentOrNull } from '../team-dialog/team-dialog.component';
+import { delegationLeadOf, delegationMaxOf, percentOrNull } from '../team-settings/team-settings.util';
 
 /**
  * "Vorgaben für neue Teams": the values that the form of a new Team starts with

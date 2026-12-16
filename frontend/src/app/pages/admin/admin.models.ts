@@ -260,59 +260,6 @@ export interface Team {
   readonly chairRoleId?: Uuid | null;
 }
 
-/** `GET /teams/{id}/public-preview`: what a switch to "public" publishes. */
-export interface TeamPublicPreview {
-  /** The final protocols that are not held back. */
-  readonly finalCount: number;
-  /** Of them, the protocols without a public version yet (a job makes it). */
-  readonly missingCount: number;
-}
-
-/** Body of the admin dialog for a new team: `POST /teams` plus its meeting settings. */
-export interface TeamCreateBody {
-  readonly name: string;
-  readonly cdVariantId: Uuid | null;
-  readonly defaultLang: string;
-  readonly allowVoteDelegation?: boolean;
-  readonly delegationLeadMinutes?: number;
-  readonly delegationAllowExternal?: boolean;
-  readonly delegationMaxPerDelegate?: number;
-  readonly delegationInElections?: boolean;
-  readonly quorumPercent?: number | null;
-  /** The least number of present persons for the quorum of a meeting vote. null = none. */
-  readonly quorumMinPresent?: number | null;
-  /** The quorum of a Wiederholungssitzung in percent. null = the normal quorum. */
-  readonly repeatQuorumPercent?: number | null;
-  /** Guests of a public meeting can get a ballot. Only without a quorum. */
-  readonly guestsMayVote?: boolean;
-  /** Without a value the team takes the month of the meeting periods. */
-  readonly termStartMonth?: number;
-  readonly protocolsPublic?: boolean;
-}
-
-/** Body of the admin dialog for a change: `PATCH /teams/{id}` plus its meeting settings. */
-export interface TeamUpdateBody {
-  readonly name?: string;
-  readonly cdVariantId?: Uuid | null;
-  readonly defaultLang?: string;
-  readonly allowVoteDelegation?: boolean;
-  readonly delegationLeadMinutes?: number;
-  readonly delegationAllowExternal?: boolean;
-  readonly delegationMaxPerDelegate?: number;
-  readonly delegationInElections?: boolean;
-  readonly quorumPercent?: number | null;
-  /** The least number of present persons for the quorum of a meeting vote. null = none. */
-  readonly quorumMinPresent?: number | null;
-  /** The quorum of a Wiederholungssitzung in percent. null = the normal quorum. */
-  readonly repeatQuorumPercent?: number | null;
-  /** Guests of a public meeting can get a ballot. Only without a quorum. */
-  readonly guestsMayVote?: boolean;
-  readonly termStartMonth?: number;
-  readonly protocolsPublic?: boolean;
-  /** The role of the team whose one holder signs as the Vorsitz (spec 003381). */
-  readonly chairRoleId?: Uuid | null;
-}
-
 /**
  * Document shape a corporate-design variant builds on. The variant types mirror
  * `admin/cd_logos.py` and the CD schemas. A variant only controls the logos of a rendered
