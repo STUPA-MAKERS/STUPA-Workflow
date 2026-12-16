@@ -2,7 +2,7 @@
 id: "003564"
 title: The team migration deletes the eleven old tables
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 structures:

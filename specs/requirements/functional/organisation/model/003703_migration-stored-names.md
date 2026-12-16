@@ -2,7 +2,7 @@
 id: "003703"
 title: The migration gives each stored name with Gremium or committee its new name
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 protocols:

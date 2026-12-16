@@ -2,7 +2,7 @@
 id: "002600"
 title: Team verwalten opens the own page of the team in the Verwaltung
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

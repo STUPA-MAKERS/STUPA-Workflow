@@ -2,7 +2,7 @@
 id: "001014"
 title: An Info save is versioned and audited
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

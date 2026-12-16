@@ -2,7 +2,7 @@
 id: "003599"
 title: The page Teams of the Verwaltung makes, archives and deletes a team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation: null

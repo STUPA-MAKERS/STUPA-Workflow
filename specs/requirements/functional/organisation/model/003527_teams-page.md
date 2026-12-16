@@ -2,7 +2,7 @@
 id: "003527"
 title: The page Teams lists the teams and each team has one page
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 replaces:

@@ -2,7 +2,7 @@
 id: "003566"
 title: Only a team without history is deleted
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 structures:

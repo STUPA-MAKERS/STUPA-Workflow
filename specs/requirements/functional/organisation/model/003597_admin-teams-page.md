@@ -2,7 +2,7 @@
 id: "003597"
 title: The Verwaltung has the page Teams
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation: null

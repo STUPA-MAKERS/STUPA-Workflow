@@ -2,7 +2,7 @@
 id: "000591"
 title: Every URL is in English
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

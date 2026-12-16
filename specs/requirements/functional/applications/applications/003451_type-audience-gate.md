@@ -2,7 +2,7 @@
 id: "003451"
 title: Only the audience of an Antragsart sees it and files it
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:

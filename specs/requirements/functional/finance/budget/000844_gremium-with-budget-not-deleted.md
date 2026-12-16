@@ -2,7 +2,7 @@
 id: "000844"
 title: A team with a budget is not deleted
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

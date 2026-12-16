@@ -2,7 +2,7 @@
 id: "000259"
 title: Team members see the cost centres of their team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

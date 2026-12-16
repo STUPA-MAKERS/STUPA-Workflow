@@ -2,7 +2,7 @@
 id: "001854"
 title: A members message is checked and audited
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 tests:

@@ -2,7 +2,7 @@
 id: "000397"
 title: Team rights come from the team API
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation:
