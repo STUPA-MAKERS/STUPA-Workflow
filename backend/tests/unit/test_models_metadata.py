@@ -27,10 +27,10 @@ EXPECTED_TABLES = {
     "submission_version",
     "status_event",
     "principal",
-    "role",
-    "role_permission",
-    "role_assignment",
-    "group_mapping",
+    "team_role",
+    "team_role_permission",
+    "team_membership",
+    "oidc_mapping",
 }
 
 
@@ -63,8 +63,8 @@ def test_uuid_pk_with_gen_random_uuid_default() -> None:
         ("applicant", "application_id", "application", "CASCADE"),
         ("submission_version", "application_id", "application", "CASCADE"),
         ("status_event", "application_id", "application", "CASCADE"),
-        ("role_permission", "role_id", "role", "CASCADE"),
-        ("role_assignment", "principal_id", "principal", "CASCADE"),
+        ("team_role_permission", "role_id", "team_role", "CASCADE"),
+        ("team_membership", "principal_id", "principal", "CASCADE"),
     ],
 )
 def test_fk_ondelete(table: str, column: str, referred: str, ondelete: str) -> None:
@@ -119,8 +119,26 @@ def test_state_has_color_column() -> None:
     assert "category" not in cols
 
 
+def test_old_role_tables_are_gone() -> None:
+    """No model holds one of the eleven old tables (spec 003564)."""
+    old = {
+        "gremium_role",
+        "gremium_membership",
+        "gremium_membership_mapping",
+        "gremium_role_mapping",
+        "delegation_substitute",
+        "gremium_info",
+        "role",
+        "role_permission",
+        "role_assignment",
+        "group_mapping",
+        "team_member",
+    }
+    assert not old & set(Base.metadata.tables)
+
+
 def test_role_permission_composite_pk() -> None:
-    pk = _table("role_permission").primary_key
+    pk = _table("team_role_permission").primary_key
     assert {c.name for c in pk.columns} == {"role_id", "permission"}
 
 
@@ -159,10 +177,6 @@ def test_circular_fk_uses_alter() -> None:
 
 MODEL_MODULES = {
     "team_meeting_settings": "app.modules.teams.models",
-    "gremium_role": "app.modules.teams.models",
-    "gremium_membership": "app.modules.teams.models",
-    "gremium_membership_mapping": "app.modules.teams.models",
-    "gremium_role_mapping": "app.modules.teams.models",
     "application_type": "app.modules.application_types.models",
     "webhook": "app.modules.webhooks.models",
     "webhook_delivery": "app.modules.webhooks.models",

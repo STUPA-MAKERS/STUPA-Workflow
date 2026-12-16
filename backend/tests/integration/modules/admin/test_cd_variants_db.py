@@ -215,6 +215,16 @@ def test_upgrade_from_an_installed_database(engine: Engine) -> None:
             text("ALTER TABLE team DROP CONSTRAINT IF EXISTS fk_team_cd_variant_id_cd_variant")
         )
         conn.execute(text("UPDATE team SET cd_variant_id = NULL"))
+        # The revision grants its right on the old tables `role` and `role_permission`,
+        # which 89ccf09d67b8 dropped (spec 003564); the test gives them back for the run.
+        conn.execute(text("CREATE TABLE role (id UUID PRIMARY KEY, key TEXT UNIQUE)"))
+        conn.execute(
+            text(
+                "CREATE TABLE role_permission (role_id UUID, permission TEXT, "
+                "PRIMARY KEY (role_id, permission))"
+            )
+        )
+        conn.execute(text("INSERT INTO role VALUES (gen_random_uuid(), 'admin')"))
         for stmt in mod._DOWNGRADE:
             conn.execute(text(stmt))
         conn.execute(text("DROP TABLE cd_variant_logo"))
@@ -285,6 +295,7 @@ def test_upgrade_from_an_installed_database(engine: Engine) -> None:
             )
         )
         conn.execute(text("DROP TABLE gremium"))
+        conn.execute(text("DROP TABLE role_permission, role"))
         conn.execute(
             text(
                 "ALTER TABLE team ADD CONSTRAINT fk_team_cd_variant_id_cd_variant "
@@ -297,7 +308,8 @@ def test_admin_role_holds_the_new_permission(engine: Engine) -> None:
     with engine.connect() as conn:
         granted = conn.execute(
             text(
-                "SELECT count(*) FROM role_permission rp JOIN role r ON r.id = rp.role_id "
+                "SELECT count(*) FROM team_role_permission rp JOIN team_role r "
+                "ON r.id = rp.role_id "
                 "WHERE r.key = 'admin' AND rp.permission = 'admin.cd_variants'"
             )
         ).scalar_one()
