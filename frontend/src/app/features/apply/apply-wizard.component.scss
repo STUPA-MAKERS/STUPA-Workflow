@@ -93,6 +93,8 @@
   font-size: var(--fs-md);
   text-align: start;
   cursor: pointer;
+  // The focus ring stands inside the row, so the edge of the scroll frame does not cut it.
+  outline-offset: -2px;
 }
 @media (hover: hover) {
   .wz__type:hover {
@@ -196,7 +198,8 @@
   align-items: center;
   gap: 10px;
   margin-top: auto;
-  padding: 14px 24px;
+  // Below the buttons as much space as beside them (spec github.com/STUPA-MAKERS/ui-kit:003800).
+  padding: 14px 24px 24px;
   border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
   // Solid in the colour of the sheet (`bar`, spec 002010), so at the end of the step the bar
   // is one with the sheet.
@@ -227,7 +230,7 @@
     padding: var(--space-5) var(--space-5) 0;
   }
   .wz__body {
-    --wz-frame-x: 14px;
+    --wz-frame-x: var(--space-5);
   }
 }
 
@@ -317,10 +320,8 @@
   flex: 1 1 0;
   min-height: 0;
   // The body scrolls in a round frame and the content cuts at its round corners (spec
-  // github.com/STUPA-MAKERS/ui-kit:003800). The frame reaches 6px further out at the sides and the
-  // bottom and pads it back, so the scroll edge does not cut a focus ring.
-  margin: 20px var(--wz-frame-x, 30px) 22px;
-  padding: 0 6px 6px;
+  // github.com/STUPA-MAKERS/ui-kit:003800). The frame is exactly as wide as the content.
+  margin: 20px var(--wz-frame-x, 36px) 0;
   border-radius: var(--radius-field);
   overflow-y: auto;
 }

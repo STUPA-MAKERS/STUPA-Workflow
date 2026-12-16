@@ -25,7 +25,9 @@
 
   <section class="wz__sheet" aria-labelledby="wz-step-title">
     <header class="wz__head">
-      <span class="wz__stepLine">{{ stepLine() }}</span>
+      @if (phone()) {
+        <span class="wz__stepLine">{{ stepLine() }}</span>
+      }
       <h2 class="wz__stepTitle" id="wz-step-title">{{ stepTitle() }}</h2>
     </header>
 
@@ -222,14 +224,18 @@
     </footer>
   </section>
 
-  @if (effForm()) {
+  @if (effForm() && phone() && !bar()) {
     <app-button-group class="wz__discardPhone">
-      <app-button variant="danger" (click)="confirmDiscard.set(true)">
-        {{ 'apply.nav.discard' | t }}
-      </app-button>
+      <ng-container *ngTemplateOutlet="discardButton" />
     </app-button-group>
   }
 </div>
+
+<ng-template #discardButton>
+  <ng-container btnGrpContent>
+    <app-button variant="danger" (click)="confirmDiscard.set(true)">{{ 'apply.nav.discard' | t }}</app-button>
+  </ng-container>
+</ng-template>
 
 <app-confirm-dialog
   [open]="confirmNoFile()"

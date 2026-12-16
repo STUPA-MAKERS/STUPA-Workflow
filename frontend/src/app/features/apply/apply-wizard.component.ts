@@ -3,11 +3,13 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  TemplateRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -53,6 +55,7 @@ import {
   IconComponent,
   InputComponent,
   ListDetailBarComponent,
+  ListDetailNav,
   ListDetailNavDirective,
   MEDIA,
   NoteComponent,
@@ -216,6 +219,8 @@ export class ApplyWizardComponent {
    * stack two bars; there the title stays in the page.
    */
   protected readonly bar = computed(() => this.phone() && this.loggedIn());
+  private readonly barNav = viewChild(ListDetailNavDirective, { read: ListDetailNav });
+  private readonly discardButton = viewChild.required<TemplateRef<unknown>>('discardButton');
 
   readonly types = signal<ApplicationType[]>([]);
   /** The groups of step 1 in their order (spec 001181). A failed load shows one list. */
@@ -497,6 +502,15 @@ export class ApplyWizardComponent {
       this.modelSignal();
       this.activeIndex();
       untracked(() => this.scheduleAutosave());
+    });
+    // On a phone "Entwurf verwerfen" is an action of the bar at the top
+    // (spec github.com/STUPA-MAKERS/ui-kit:003801).
+    effect((onCleanup) => {
+      const nav = this.barNav();
+      if (!nav || !this.effForm()) return;
+      const client = { actions: this.discardButton() };
+      nav.register(client);
+      onCleanup(() => nav.unregister(client));
     });
     this.destroyRef.onDestroy(() => {
       if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
