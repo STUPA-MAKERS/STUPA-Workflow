@@ -171,11 +171,11 @@ specs/
 | [000377](requirements/functional/applications/applications/000377_state-since.md) | The time in a state is shown | approved |
 | [000441](requirements/functional/applications/applications/000441_capture-mail.md) | The applicant gets a mail about a captured Antrag | approved |
 | [000442](requirements/functional/applications/applications/000442_capture-detail.md) | The detail names who captured the Antrag | approved |
-| [000542](requirements/functional/applications/applications/000542_one-predecessor.md) | An Antrag can have one Vorgänger | approved |
-| [000543](requirements/functional/applications/applications/000543_predecessor-picker-scope.md) | The Vorgänger picker lists only readable Anträge | approved |
-| [000544](requirements/functional/applications/applications/000544_predecessor-prefill.md) | A Vorgänger chosen at creation prefills the form | approved |
-| [000545](requirements/functional/applications/applications/000545_link-later.md) | A Vorgänger linked later adds only the link | approved |
-| [000546](requirements/functional/applications/applications/000546_detail-links.md) | The detail shows Vorgänger and Folgeanträge | approved |
+| [000542](requirements/functional/applications/applications/000542_one-predecessor.md) | An Antrag can have one Vorgänger | removed |
+| [000543](requirements/functional/applications/applications/000543_predecessor-picker-scope.md) | The Vorgänger picker lists only readable Anträge | removed |
+| [000544](requirements/functional/applications/applications/000544_predecessor-prefill.md) | A Vorgänger chosen at creation prefills the form | removed |
+| [000545](requirements/functional/applications/applications/000545_link-later.md) | A Vorgänger linked later adds only the link | removed |
+| [000546](requirements/functional/applications/applications/000546_detail-links.md) | The detail shows Vorgänger and Folgeanträge | removed |
 | [000588](requirements/functional/applications/applications/000588_my-applications.md) | Meine Anträge lists the Anträge of the address | approved |
 | [000751](requirements/functional/applications/applications/000751_observers.md) | An Antrag can have observers | approved |
 | [000752](requirements/functional/applications/applications/000752_observer-reads.md) | An observer reads the Antrag and does not change it | approved |
@@ -217,7 +217,7 @@ specs/
 | [001710](requirements/functional/applications/applications/001710_draft-not-submitted.md) | A draft says that it is not submitted | approved |
 | [001711](requirements/functional/applications/applications/001711_draft-reminder-mail.md) | A draft without a change for 7 days gets one reminder mail | approved |
 | [001712](requirements/functional/applications/applications/001712_withdraw-confirm.md) | A withdrawal asks first and does not show in a draft | approved |
-| [001720](requirements/functional/applications/applications/001720_new-version-button.md) | A closed Antrag offers "Erneut beantragen" | approved |
+| [001720](requirements/functional/applications/applications/001720_new-version-button.md) | A closed Antrag offers "Erneut beantragen" | draft |
 | [001721](requirements/functional/applications/applications/001721_new-version-link.md) | A new version links to the old Antrag | approved |
 | [001722](requirements/functional/applications/applications/001722_new-version-closes-old.md) | Submitting the new version closes the old Antrag | removed |
 | [001982](requirements/functional/applications/applications/001982_applications-list-capture-fab.md) | The Anträge list has only the FAB Antrag erfassen | approved |
@@ -360,7 +360,7 @@ specs/
 | [001421](requirements/functional/collaboration/graph/001421_graph-permission.md) | The graph needs its own permission | approved |
 | [001422](requirements/functional/collaboration/graph/001422_graph-read-rules.md) | The graph shows only what the person reads | approved |
 | [001423](requirements/functional/collaboration/graph/001423_graph-nodes.md) | The graph shows the elements that have a relation | approved |
-| [001424](requirements/functional/collaboration/graph/001424_graph-relations.md) | The graph shows links and the built-in relations | approved |
+| [001424](requirements/functional/collaboration/graph/001424_graph-relations.md) | The graph shows links and the built-in relations | draft |
 | [001431](requirements/functional/collaboration/graph/001431_graph-api.md) | The graph has its own API | approved |
 | [001432](requirements/functional/collaboration/graph/001432_graph-features.md) | A kind of a feature that is off does not show in the graph | approved |
 | [001434](requirements/functional/collaboration/graph/001434_graph-neighbour-steps.md) | The graph shows the neighbours of the hits up to a count of steps | approved |
@@ -372,7 +372,7 @@ specs/
 | [001403](requirements/functional/collaboration/links/001403_card-links-move.md) | The card links move to the new table | approved |
 | [001404](requirements/functional/collaboration/links/001404_link-rights.md) | A person links what the person reads and writes on one end | approved |
 | [001405](requirements/functional/collaboration/links/001405_only-card-grants.md) | Only a card gives read access to its links | approved |
-| [001406](requirements/functional/collaboration/links/001406_predecessor-stays.md) | The Vorgänger stays its own relation | approved |
+| [001406](requirements/functional/collaboration/links/001406_predecessor-stays.md) | The Vorgänger stays its own relation | removed |
 | [001407](requirements/functional/collaboration/links/001407_one-linked-section.md) | Each element shows all its links in Verknüpft | approved |
 | [001408](requirements/functional/collaboration/links/001408_one-picker.md) | Verknüpfen searches every kind | approved |
 | [001409](requirements/functional/collaboration/links/001409_links-api.md) | The links have their own API | approved |
@@ -1375,7 +1375,7 @@ specs/
 | [000526](style/frontend/angular/000526_use-shared-parts.md) | A view uses the shared components | approved |
 | [000639](style/frontend/angular/000639_admin-folder-is-route.md) | The folder of an admin page has the name of its route | approved |
 | [003279](style/frontend/angular/003279_admin-load-state.md) | An admin page shows its load states through app-load-state | approved |
-| [003429](style/frontend/angular/003429_lookup-everywhere.md) | Each search for a record in a form uses the lookup field of the kit | approved |
+| [003429](style/frontend/angular/003429_lookup-everywhere.md) | Each search for a record in a form uses the lookup field of the kit | draft |
 | [000091](style/frontend/functional/000091_signal-update.md) | A signal update returns a new value | approved |
 | [000438](style/frontend/functional/000438_eslint-functional.md) | eslint-plugin-functional warns on mutation | approved |
 | [000039](style/shared/api/000039_same-names.md) | Field names are the same in frontend and backend | approved |

@@ -2,9 +2,9 @@
 id: "001424"
 title: The graph shows links and the built-in relations
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-11-19
+updated: 2026-12-16
 implementation:
   - backend/app/modules/graph/relations.py
   - frontend/src/app/pages/graph
@@ -18,7 +18,6 @@ The graph must show each link of (spec 001400) as a solid line. It must also sho
 
 | Relation | Source |
 | --- | --- |
-| Antrag and its Vorgänger | `application_link` |
 | Antrag and its TOP | the Antrag of an agenda item |
 | Antrag and its vote | the Antrag of a vote |
 | Antrag and its cost centre | the cost centre of an Antrag |
