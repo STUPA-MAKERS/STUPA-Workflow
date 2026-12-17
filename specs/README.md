@@ -130,8 +130,9 @@ specs/
 | [003591](requirements/functional/administration/admin/003591_team-permission-names.md) | Every team permission has a German and an English name | approved |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
-| [000293](requirements/functional/administration/audit/000293_three-permissions.md) | Read, check and revert are separate permissions | approved |
+| [000293](requirements/functional/administration/audit/000293_three-permissions.md) | Read, check and revert are separate permissions | replaced |
 | [000294](requirements/functional/administration/audit/000294_resolved-names.md) | The audit log shows names | approved |
+| [003594](requirements/functional/administration/audit/003594_audit-view.md) | org.audit.view reads the audit log and starts a chain check | approved |
 | [000300](requirements/functional/administration/backups/000300_web-ui.md) | Backups run from the web UI | approved |
 | [000301](requirements/functional/administration/backups/000301_archive-content.md) | A backup holds the database and the attachments, encrypted | approved |
 | [000302](requirements/functional/administration/backups/000302_pre-restore.md) | A restore first saves the current state | approved |
@@ -855,6 +856,7 @@ specs/
 | [003263](requirements/functional/integrations/mcp/003263_nextcloud-scope.md) | The scope nextcloud:use reaches Nextcloud links | approved |
 | [003431](requirements/functional/integrations/mcp/003431_admin-scope-features.md) | The scope admin:write holds admin.features | approved |
 | [003590](requirements/functional/integrations/mcp/003590_oauth-scopes-new-keys.md) | The OAuth scopes carry the keys of the new catalogue | approved |
+| [003595](requirements/functional/integrations/mcp/003595_scope-teams-write.md) | The OAuth scope of the team rights has the name teams:write | draft |
 | [003092](requirements/functional/integrations/mollie/003092_connection-page.md) | An admin connects one Mollie account | approved |
 | [003093](requirements/functional/integrations/mollie/003093_feature-switch.md) | Mollie has a feature switch | approved |
 | [003094](requirements/functional/integrations/mollie/003094_read-payments.md) | The worker reads the Mollie payments | approved |
@@ -1254,6 +1256,8 @@ specs/
 | [003577](requirements/functional/organisation/model/003577_write-includes-read.md) | A permission that writes includes the permission that reads | approved |
 | [003578](requirements/functional/organisation/model/003578_root-role-no-vote.md) | A role of the root team holds neither vote.cast nor delegation.substitute | approved |
 | [003583](requirements/functional/organisation/model/003583_team-manage-and-roles.md) | The permission team.manage does not exist and team.roles changes the roles of a team | approved |
+| [003593](requirements/functional/organisation/model/003593_permission-key-form.md) | A permission key names its scope, its object and its action | approved |
+| [003596](requirements/functional/organisation/model/003596_migration-key-names.md) | The migration gives each stored permission key its new name | draft |
 | [003597](requirements/functional/organisation/model/003597_admin-teams-page.md) | The Verwaltung has the page Teams | approved |
 | [003598](requirements/functional/organisation/model/003598_admin-teams-settings.md) | The own page of a team in the Verwaltung changes each setting of the team | approved |
 | [003599](requirements/functional/organisation/model/003599_admin-teams-make-archive-delete.md) | The page Teams of the Verwaltung makes, archives and deletes a team | approved |
