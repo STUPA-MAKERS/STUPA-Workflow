@@ -76,17 +76,17 @@ def build_year_workbook(sheets: Sequence[MonthSheet], texts: Mapping[str, str]) 
     """Build the file: one sheet per month, then the sums and the balances."""
     from openpyxl import Workbook
 
-    from app.shared.xlsx import _append, _autosize, _header_row
+    from app.shared.xlsx import _append, _autosize, _first_sheet, _header_row
 
     def label(key: str) -> str:
         return texts.get(f"staff.export.{key}", key)
 
     headers = [label(key) for key in COLUMNS]
     book = Workbook()
-    book.remove(book.worksheets[0])
 
-    def fill(sheet: MonthSheet) -> None:
-        page = book.create_sheet(title=f"{sheet.year}-{sheet.month:02d}")
+    def fill(place: int, sheet: MonthSheet) -> None:
+        title = f"{sheet.year}-{sheet.month:02d}"
+        page = _first_sheet(book.active, title) if place == 0 else book.create_sheet(title=title)
         _header_row(page, headers)
         _ = [
             _append(
@@ -111,7 +111,7 @@ def build_year_workbook(sheets: Sequence[MonthSheet], texts: Mapping[str, str]) 
         _append(page, [label("vacationLeft"), "", "", "", float(sheet.vacation_left)])
         _autosize(page, headers)
 
-    _ = [fill(sheet) for sheet in sheets]
+    _ = [fill(place, sheet) for place, sheet in enumerate(sheets)]
     buffer = BytesIO()
     book.save(buffer)
     return buffer.getvalue()
