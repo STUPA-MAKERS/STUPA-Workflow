@@ -47,6 +47,7 @@ from worker.push import send_push
 from worker.retention import process_retention
 from worker.scan import on_startup as scan_on_startup
 from worker.scan import scan_attachment
+from worker.staff import end_open_staff_entries, fill_staff_free_days, purge_staff_data
 from worker.task_reminders import process_task_reminders
 from worker.todos import archive_done_todos
 from worker.watchdog import watchdog_on_shutdown, watchdog_on_startup
@@ -145,6 +146,10 @@ async def _shutdown(ctx: dict[str, Any]) -> None:  # pragma: no cover
 class WorkerSettings:
     """arq settings of the worker: the jobs, the crons and the lifecycle hooks.
 
+    The staff jobs: the retention of the staff data at 03:40, the preset of the free days
+    at 03:45 and the end of open entries at minute 5 of each hour (spec 003606, 003608,
+    003628).
+
     The crons: the budget stats at 03:00. GDPR retention at 03:30 anonymizes
     terminal applications and purges expired sessions and magic links; it does not touch
     budget data. The to-do archive at
@@ -194,11 +199,17 @@ class WorkerSettings:
         import_paperless_scans,
         read_pretix_sales,
         read_mollie_money,
+        end_open_staff_entries,
+        fill_staff_free_days,
+        purge_staff_data,
     ]
     cron_jobs = [
         cron(refresh_budget_stats, hour=3, minute=0),
         cron(process_retention, hour=3, minute=30),
         cron(archive_done_todos, hour=3, minute=50),
+        cron(purge_staff_data, hour=3, minute=40),
+        cron(fill_staff_free_days, hour=3, minute=45),
+        cron(end_open_staff_entries, minute=5),
         cron(process_deadlines, second=0),
         cron(enqueue_pending_webhooks, second={0, 10, 20, 30, 40, 50}),
         cron(fetch_external_calendars, second=30),

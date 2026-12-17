@@ -576,3 +576,91 @@ async def test_each_step_puts_its_mail_into_the_outbox_without_the_kind(
         for text in (*subject.values(), *body.values())
     )
     assert not {"Urlaub", "Krankheit", "Zeitausgleich", "kind", "remark"} & set(texts.split())
+
+
+def _worker_ctx(migrated: tuple[str, str]) -> tuple[dict[str, object], object]:
+    eng = create_async_engine(migrated[1])
+    return {"staff_sessionmaker": async_sessionmaker(eng, expire_on_commit=False)}, eng
+
+
+async def test_the_worker_ends_an_open_entry_at_2359(
+    session: AsyncSession, world: World, migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """(spec 003606) The entry of the day before ends at 23:59 and the day has the mark."""
+    from worker import staff as jobs
+
+    async def on(*_: object) -> bool:
+        return True
+
+    monkeypatch.setattr(jobs, "job_feature_on", on)
+    await _staff(session, world.employee).clock_in()
+    await session.commit()
+    ctx, eng = _worker_ctx(migrated)
+    assert await jobs.end_open_staff_entries(ctx, NOW) == 0
+    next_day = datetime(2026, 6, 11, 3, 5, tzinfo=UTC)
+    assert await jobs.end_open_staff_entries(ctx, next_day) == 1
+    await eng.dispose()  # type: ignore[attr-defined]
+    session.expire_all()
+    month = await _staff(session, world.employee, next_day).month(world.employment, 2026, 6)
+    day = next(d for d in month.days if d.day == date(2026, 6, 10))
+    assert "auto_end" in day.marks
+    assert day.entries[0].ends_at == datetime(2026, 6, 10, 21, 59, tzinfo=UTC)
+
+
+async def test_the_worker_fills_the_next_year_once(
+    session: AsyncSession, migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from worker import staff as jobs
+
+    async def on(*_: object) -> bool:
+        return True
+
+    monkeypatch.setattr(jobs, "job_feature_on", on)
+    admin = await _account(session, "admin", SETTINGS)
+    await StaffSetup(session, admin, today=NOW.date()).put(_settings(region="DE-BW"))
+    await session.commit()
+    ctx, eng = _worker_ctx(migrated)
+    assert await jobs.fill_staff_free_days(ctx, datetime(2027, 10, 1, tzinfo=UTC)) == 0
+    assert await jobs.fill_staff_free_days(ctx, datetime(2027, 11, 5, tzinfo=UTC)) == 12
+    assert await jobs.fill_staff_free_days(ctx, datetime(2027, 11, 6, tzinfo=UTC)) == 0
+    await eng.dispose()  # type: ignore[attr-defined]
+
+
+async def test_the_worker_deletes_old_data_and_keeps_the_balances(
+    session: AsyncSession, world: World, migrated: tuple[str, str]
+) -> None:
+    """(spec 003628) At the start of 2029 with the limit 2, the data of 2026 goes."""
+    from worker import staff as jobs
+
+    staff = _staff(session, world.employee)
+    await staff.settings()
+    await staff.add_entry(
+        world.employment,
+        EntryIn(
+            beginsAt=datetime(2026, 6, 8, 6, 0, tzinfo=UTC),
+            endsAt=datetime(2026, 6, 8, 16, 0, tzinfo=UTC),
+        ),
+    )
+    request = await _absences(session, world.employee).create(
+        world.employment,
+        _span(await _kind(session, "vacation"), date(2026, 7, 6), date(2026, 7, 7)),
+    )
+    await _absences(session, world.approver).approve(request.id)
+    before = await staff.ledger(await staff._get(world.employment))
+    credit = before.credit(date(2026, 12, 31))
+    await session.commit()
+    ctx, eng = _worker_ctx(migrated)
+    assert await jobs.purge_staff_data(ctx, datetime(2028, 12, 31, 12, tzinfo=UTC)) == 0
+    assert await jobs.purge_staff_data(ctx, datetime(2029, 1, 2, tzinfo=UTC)) == 1
+    assert await jobs.purge_staff_data(ctx, datetime(2029, 1, 3, tzinfo=UTC)) == 0
+    await eng.dispose()  # type: ignore[attr-defined]
+    session.expire_all()
+    later = _staff(session, world.employee, datetime(2029, 1, 2, tzinfo=UTC))
+    after = await later.ledger(await later._get(world.employment))
+    assert not after.entries
+    assert not after.absences
+    (start,) = after.starts
+    assert (start.on_date, start.credit_minutes) == (date(2027, 1, 1), credit)
+    # 30 days of 2026 less 2 used, plus the 30 days of 2027.
+    assert start.vacation_days == Decimal(58)
+    assert after.vacation(2027).remaining == Decimal(58)

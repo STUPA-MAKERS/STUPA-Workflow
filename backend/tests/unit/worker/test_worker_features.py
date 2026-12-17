@@ -85,3 +85,20 @@ async def test_a_job_of_a_feature_that_is_off_does_nothing(
     }
     assert await job(ctx) == result
     assert maker.opened == 1
+
+
+@pytest.mark.asyncio
+async def test_the_staff_jobs_do_nothing_while_the_feature_is_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """(spec 000757) No staff job changes a record while the feature Personal is off."""
+    from worker import staff as jobs
+
+    async def off(*_: object) -> bool:
+        return False
+
+    monkeypatch.setattr(jobs, "job_feature_on", off)
+    ctx: dict[str, object] = {"staff_sessionmaker": object()}
+    assert await jobs.end_open_staff_entries(ctx) == 0
+    assert await jobs.fill_staff_free_days(ctx) == 0
+    assert jobs.last_purged_year(jobs.date(2029, 1, 2), 2) == 2026
