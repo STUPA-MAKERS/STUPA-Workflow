@@ -4,7 +4,7 @@ title: A permission key names its scope, its object and its action
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-17
 structures:
   - "003513"
 implementation: null
@@ -26,7 +26,7 @@ Each key of the permission catalogue (spec 003537) must have one of these forms:
 
 The first segment must be `team` for a key of the scope `team` and `org` for a key of the scope `organisation`. Each segment must match `[a-z]+(_[a-z]+)*`. An object must be a noun in the singular.
 
-The area must be one of `application`, `finance`, `calendar`, `document`, `graph`, `integration`, `admin`, `audit`, `privacy` and `backup`. The area `admin` must hold each key that sets up the platform.
+The area must be one of `application`, `finance`, `calendar`, `document`, `graph`, `integration`, `admin`, `audit`, `privacy`, `backup` and `staff`. The area `admin` must hold each key that sets up the platform.
 
 The action must be a verb of this table. A qualifier can follow the verb after `_`, for example `view_all`.
 
@@ -37,7 +37,7 @@ The action must be a verb of this table. A qualifier can follow the verb after `
 | `configure` | Change the setup and not the content. |
 | `manage` | Make, change and delete. |
 | `create`, `delete`, `export`, `use` | Do this one action. |
-| `amend`, `archive`, `assign`, `cast`, `change`, `erase`, `finalize`, `force`, `merge`, `notify`, `publish`, `record`, `revert`, `revoke`, `run`, `substitute` | Do this one action of one feature. No verb of the rows above fits it. |
+| `amend`, `approve`, `archive`, `assign`, `cast`, `change`, `erase`, `finalize`, `force`, `merge`, `notify`, `publish`, `record`, `revert`, `revoke`, `run`, `substitute` | Do this one action of one feature. No verb of the rows above fits it. |
 
 The code mark `nextcloud.use` is no key of the catalogue. It holds no right of a role and only marks a token with the scope `nextcloud:use` (spec 003263). It must have the name `org.integration.nextcloud.use`.
 

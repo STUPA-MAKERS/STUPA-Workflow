@@ -4,7 +4,7 @@ title: Every organisation permission has a German and an English name
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 tests:
   - "backend/tests/unit/test_permission_names.py:test_every_permission_has_a_name"
 implementation:
@@ -79,6 +79,10 @@ The names of the keys of the scope `team` are in spec 003591. The names are:
 | `graph.view` | Graph öffnen | Open the graph |
 | `pretix.use` | Pretix nutzen | Use pretix |
 | `paperless.use` | Paperless nutzen | Use Paperless |
+| `org.staff.absence.view` | Abwesenheiten der Beschäftigten sehen | View staff absences |
+| `org.staff.approve` | Abwesenheiten genehmigen und Monate abzeichnen | Approve absences and sign off months |
+| `org.staff.manage` | Personal verwalten | Manage staff |
+| `org.admin.staff.manage` | Personal einstellen | Set up staff |
 
 Reason: A key such as `budget.plan.set_state` does not tell an admin what the right allows. The names come from the UI catalogue, so the admin can adapt them without a code change.
 
