@@ -1,6 +1,6 @@
 """The roles that an account holds in the teams, read by the subject of the account.
 
-The holder query of the module ``teams`` answers (spec 003522). These helpers serve
+The holder query of the module ``teams`` answers (spec 003706). These helpers serve
 the paths without a request principal: the quorum count, the delegation rules and the
 mail recipients. A request path uses ``app.modules.auth.policy``.
 """
@@ -28,7 +28,7 @@ class HeldRole:
 
 
 async def active_team_roles(session: AsyncSession, sub: str) -> list[tuple[UUID, HeldRole]]:
-    """Return the (team, role) pairs that the account holds today (spec 003522).
+    """Return the (team, role) pairs that the account holds today (spec 003706).
 
     The roles of the root team stay out: they give no membership (spec 003575).
     """

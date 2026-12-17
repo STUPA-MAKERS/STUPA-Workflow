@@ -33,7 +33,7 @@ from app.modules.teams import holders
 
 
 def principals_with_permission_stmt(perm: str) -> Select[str | None]:
-    """Select the mails of the active accounts that hold ``perm`` (spec 003522).
+    """Select the mails of the active accounts that hold ``perm`` (spec 003706).
 
     A permission of the scope ``organisation`` comes from the roles of the root team;
     the role ``admin`` holds each of them by its rows (spec 003539).

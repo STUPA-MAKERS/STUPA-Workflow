@@ -73,7 +73,7 @@ def _pure_helpers(monkeypatch: pytest.MonkeyPatch) -> None:
         return False
 
     async def _refs(_session: object, sub: str | None) -> frozenset[str]:
-        """The held role references (spec 003523): the actor chairs, the creator is a member."""
+        """The held role references (spec 003707): the actor chairs, the creator is a member."""
         return {"actor-1": frozenset({"chair"}), "creator": frozenset({"member"})}.get(
             sub or "", frozenset()
         )

@@ -1,4 +1,4 @@
-"""The holder query: who holds a role or a permission in a team on a date (spec 003522).
+"""The holder query: who holds a role or a permission in a team on a date (spec 003706).
 
 Only this module reads the memberships. A membership counts on a date when the date is
 in its term. For today or a later date an account that is not active or that is merged
@@ -450,7 +450,7 @@ async def role_ref_holder_ids(
 async def role_refs_by_account(
     session: AsyncSession, account_ids: Collection[uuid.UUID], *, on: date | None = None
 ) -> dict[uuid.UUID, frozenset[str]]:
-    """Return per account the references of its roles on ``on`` (spec 003523).
+    """Return per account the references of its roles on ``on`` (spec 003707).
 
     A reference is the id of a held role, and the key of a held role of the root team,
     so a guard ``roleIs`` with a key of the root team works as before.

@@ -51,7 +51,7 @@ async def testteam_ids_for_sub_empty_sub_short_circuits() -> None:
 
 
 async def testteam_ids_for_sub_maps_rows_to_str() -> None:
-    """The teams are the teams of the account, as text (spec 003522)."""
+    """The teams are the teams of the account, as text (spec 003706)."""
     g1, g2 = uuid4(), uuid4()
     session = fake_session(result(g1, g2))
     session.scalar_results.append(uuid4())
@@ -158,7 +158,7 @@ def _ctx_extras_stub(monkeypatch: pytest.MonkeyPatch) -> None:
         return False
 
     async def _refs(_session: object, sub: str | None) -> frozenset[str]:
-        """The held role references (spec 003523): the actor chairs."""
+        """The held role references (spec 003707): the actor chairs."""
         return frozenset({"chair"}) if sub == "actor-1" else frozenset()
 
     monkeypatch.setattr(flow_context, "_application_type_key", _atk)
@@ -200,7 +200,7 @@ def _budget_no_fit(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.usefixtures("_no_teams", "_no_field_types", "_budget_no_fit")
 async def test_build_context_manual_actor_is_creator() -> None:
-    """Mark the creator as applicant on a manual fire; the roles are the held ones (003523)."""
+    """Mark the creator as applicant on a manual fire; the roles are the held ones (003707)."""
     app = _ctx_app(
         data={"feld": 1},
         created_by="actor-1",

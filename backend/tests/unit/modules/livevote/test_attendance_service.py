@@ -320,7 +320,7 @@ async def test_roster_note_only_for_self_and_lead() -> None:
 
 
 async def test_roster_marks_the_vote_and_the_keeper_right() -> None:
-    """The flags come from the union of the own roles of the team (spec 003522).
+    """The flags come from the union of the own roles of the team (spec 003706).
 
     The member holds two memberships: one role gives the vote, the other the minutes.
     """

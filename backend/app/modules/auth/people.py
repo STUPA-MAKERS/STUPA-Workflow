@@ -67,7 +67,7 @@ async def permission_holders(
 ) -> list[tuple[UUID, str | None, str | None]]:
     """Return ``(id, display_name, email)`` of the active holders of a permission.
 
-    The holder query of the module ``teams`` answers (spec 003522): the roles of the
+    The holder query of the module ``teams`` answers (spec 003706): the roles of the
     root team, the role ``admin`` included by its rows. A merged or inactive account
     never counts. ``principal_id`` narrows the result to one account.
     """

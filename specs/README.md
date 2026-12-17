@@ -1210,8 +1210,8 @@ specs/
 | [003518](requirements/functional/organisation/model/003518_membership.md) | A person holds a role through a membership | approved |
 | [003519](requirements/functional/organisation/model/003519_team-member.md) | A member of a team holds a valid role of it | approved |
 | [003520](requirements/functional/organisation/model/003520_role-acts-by-permissions.md) | A role acts only through its permissions | approved |
-| [003522](requirements/functional/organisation/model/003522_holder-query.md) | One query answers who holds a role or a permission on a date | approved |
-| [003523](requirements/functional/organisation/model/003523_roleis-any-role.md) | The guards roleIs and applicantRoleIs check a role of any team | approved |
+| [003706](requirements/functional/organisation/model/003706_holder-query.md) | One query answers who holds a role or a permission on a date | approved |
+| [003707](requirements/functional/organisation/model/003707_roleis-any-role.md) | The guards roleIs and applicantRoleIs check a role of any team | approved |
 | [003524](requirements/functional/organisation/model/003524_substitute-role.md) | A substitute holds a role with delegation.substitute | approved |
 | [003525](requirements/functional/organisation/model/003525_migration-keeps-ids.md) | The migration to teams keeps the ids | approved |
 | [003526](requirements/functional/organisation/model/003526_admin-teams.md) | admin.teams manages the teams | approved |

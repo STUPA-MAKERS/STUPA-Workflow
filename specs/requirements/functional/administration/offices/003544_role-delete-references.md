@@ -21,7 +21,7 @@ scope:
 The delete of a role must get 409 `role_in_use` while one of these names the role:
 
 - A signature field of a document form (spec 003341).
-- A guard `roleIs` or `applicantRoleIs` of the active flow or of a draft of the flow (spec 003523).
+- A guard `roleIs` or `applicantRoleIs` of the active flow or of a draft of the flow (spec 003707).
 - The Vorsitz role of a team (spec 003381).
 - A signature field of the assignment of the protocol (spec 003350).
 

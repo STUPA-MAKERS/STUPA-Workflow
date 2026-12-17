@@ -22,7 +22,7 @@ scope:
 
 # The to-do permissions of a team give the rights on its board
 
-The rights on the board of a team must come only from the permissions of the person in the team (spec 003522):
+The rights on the board of a team must come only from the permissions of the person in the team (spec 003706):
 
 | Permission | The holder can |
 | --- | --- |

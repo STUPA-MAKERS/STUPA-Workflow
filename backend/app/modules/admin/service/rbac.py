@@ -39,7 +39,7 @@ def _assignment_out(row: Membership) -> RoleAssignmentOut:
 
 
 async def _assignments(session: AsyncSession, ids: list[UUID]) -> list[Membership]:
-    """Return the memberships of the accounts that are valid today (spec 003522)."""
+    """Return the memberships of the accounts that are valid today (spec 003706)."""
     if not ids:
         return []
     today = holders.local_today()

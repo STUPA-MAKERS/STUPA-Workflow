@@ -41,7 +41,7 @@ class Principal:
     grant: dict[str, str] | None = None
     #: The id of the account, ``None`` for a principal without a row (tests, system).
     account_id: UUID | None = None
-    #: The permissions in each team other than the root team (spec 003522).
+    #: The permissions in each team other than the root team (spec 003706).
     team_permissions: Mapping[UUID, frozenset[str]] = field(default=_NO_TEAMS)
 
     def has(self, perm: str) -> bool:

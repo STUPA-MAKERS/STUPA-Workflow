@@ -1,5 +1,5 @@
 ---
-id: "003523"
+id: "003707"
 title: The guards roleIs and applicantRoleIs check a role of any team
 kind: functional
 status: approved
@@ -15,7 +15,7 @@ scope:
 
 # The guards roleIs and applicantRoleIs check a role of any team
 
-The flow guard `roleIs` must take the id of a role of any team. It must be true when the actor holds the role on the day of the transition (spec 003522), in the time zone of the setting `local_timezone`. The guard `applicantRoleIs` must follow the same rule for the applicant. A key without a team must stay valid and must mean the role with this key of the root team. The save of a flow with a role id or a key that names no role must get 422. At run time, a guard whose role does not exist must be false. The guards stay gates of manual transitions (spec 000230).
+The flow guard `roleIs` must take the id of a role of any team. It must be true when the actor holds the role on the day of the transition (spec 003706), in the time zone of the setting `local_timezone`. The guard `applicantRoleIs` must follow the same rule for the applicant. A key without a team must stay valid and must mean the role with this key of the root team. The save of a flow with a role id or a key that names no role must get 422. At run time, a guard whose role does not exist must be false. The guards stay gates of manual transitions (spec 000230).
 
 Reason: A flow can then say "only the Vorsitz of this team approves" without a new guard. The flows that exist name roles of the organisation by their key and must work as before.
 

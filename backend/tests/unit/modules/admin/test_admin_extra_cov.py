@@ -50,7 +50,7 @@ def _id_on_flush(db) -> None:
 async def test_active_team_roles_and_permission_helpers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Read the held team roles and the permission helpers on top of them (spec 003522).
+    """Read the held team roles and the permission helpers on top of them (spec 003706).
 
     A role of the root team stays out, and a permission holds its implied ones.
     """

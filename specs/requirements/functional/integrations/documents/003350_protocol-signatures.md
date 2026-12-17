@@ -18,8 +18,8 @@ The assignment of the protocol (spec 003348) must hold a list of at most 6 signa
 | Signer | `name` |
 | --- | --- |
 | `keepers` | The names of the minute takers of the Sitzung, with a comma between them. |
-| `chair` | The name of the person who holds the Vorsitz role of the team of the Sitzung (spec 003381) on the day of the Sitzung (spec 003522, 003557), when exactly one person holds it. Else `null`. |
-| `role` | The name of the person who holds the named role on the day of the Sitzung (spec 003522, 003557), when exactly one person holds it. Else `null`. |
+| `chair` | The name of the person who holds the Vorsitz role of the team of the Sitzung (spec 003381) on the day of the Sitzung (spec 003706, 003557), when exactly one person holds it. Else `null`. |
+| `role` | The name of the person who holds the named role on the day of the Sitzung (spec 003706, 003557), when exactly one person holds it. Else `null`. |
 | `none` | `null`. |
 
 When a protocol becomes final, the platform must store the name of each field with the signer `chair` or `role`. A render of a final protocol must use the stored names. A protocol that becomes final again stores the names again. The platform must write the list into `data.signatures` (spec 003351). Without a configured list, `data` must have no key `signatures`. The code must hold no role text. In the editor, the signers must have the labels "Schriftführung", "Vorsitz", "Amt" and "Leer". For the signer `role`, the editor must show a picker of the roles of all teams, grouped by team. A role that a field names cannot be deleted (spec 003544).

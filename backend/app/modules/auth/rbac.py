@@ -1,4 +1,4 @@
-"""RBAC resolution through the holder query of the module ``teams`` (spec 003522).
+"""RBAC resolution through the holder query of the module ``teams`` (spec 003706).
 
 The roles of the root team give the roles and the permissions of a principal; the
 roles of each other team give its permissions in that team. The OIDC groups no longer

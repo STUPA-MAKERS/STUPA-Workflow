@@ -6,7 +6,7 @@ status: replaced
 owner: frederikbeimgraben
 updated: 2026-12-15
 replaced_by:
-  - "003522"
+  - "003706"
 scope:
   - backend/app/modules/auth
   - backend/app/modules/flow

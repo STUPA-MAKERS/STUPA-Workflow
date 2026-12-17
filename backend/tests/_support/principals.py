@@ -36,7 +36,7 @@ def patch_holdings(
     roles: Iterable[Any] = (),
     by_team: dict[UUID, frozenset[str]] | None = None,
 ) -> None:
-    """Feed the holder query that ``resolve_principal`` reads (spec 003522).
+    """Feed the holder query that ``resolve_principal`` reads (spec 003706).
 
     ``roles`` are the held roles (each with ``key`` and ``team_id``), ``by_team`` the
     permissions per team.

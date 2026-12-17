@@ -44,7 +44,7 @@ async def _candidates_with_transition_permission(
 ) -> list[ActionableCandidate]:
     """Collect the candidates that may fire transitions, with resolved actor facts.
 
-    The roles are the references of the held roles of the holder query (spec 003523),
+    The roles are the references of the held roles of the holder query (spec 003707),
     the teams the teams of which the candidate is a member.
     """
     rows = (

@@ -15,7 +15,7 @@ scope:
 
 # The holder query answers today without inactive accounts and the past with them
 
-For today or a later date, the holder query (spec 003522) must leave out each account that is not active or that is merged. Each decision of today must use this answer: a right, a recipient of a mail, a candidate, the quorum. For a date before today, the holder query must answer each person who held the role on that date, also an account that is not active or that is merged today. The history and the signatures of documents and protocols must use this answer. "Today" is the day in the time zone of the setting `local_timezone`.
+For today or a later date, the holder query (spec 003706) must leave out each account that is not active or that is merged. Each decision of today must use this answer: a right, a recipient of a mail, a candidate, the quorum. For a date before today, the holder query must answer each person who held the role on that date, also an account that is not active or that is merged today. The history and the signatures of documents and protocols must use this answer. "Today" is the day in the time zone of the setting `local_timezone`.
 
 Reason: A mail must not go to a deactivated account, and such an account must not count for a quorum. A former Vorsitz who left the organisation still signed the protocol of last year.
 

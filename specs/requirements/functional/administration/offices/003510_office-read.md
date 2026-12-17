@@ -13,7 +13,7 @@ scope:
 
 # The API answers the memberships and the holders of a role
 
-The API must answer the holders of a role on a date with `GET /api/roles/{id}/holders?date=`, through the holder query (spec 003522). Without a date, it must answer the holders of today. The API must answer the memberships of a role with the history with `GET /api/roles/{id}/memberships`. A person who may read the team of the role (spec 003574) must be able to read the holders of today. Only a person with `team.roles` in the team of the role, `admin.roles` or `admin.offices` must be able to read the memberships and the holders of a date before today (403).
+The API must answer the holders of a role on a date with `GET /api/roles/{id}/holders?date=`, through the holder query (spec 003706). Without a date, it must answer the holders of today. The API must answer the memberships of a role with the history with `GET /api/roles/{id}/memberships`. A person who may read the team of the role (spec 003574) must be able to read the holders of today. Only a person with `team.roles` in the team of the role, `admin.roles` or `admin.offices` must be able to read the memberships and the holders of a date before today (403).
 
 Reason: The members of a team know who holds its roles today. The history of a person in a role is personal data, so only the persons who manage the roles read it.
 

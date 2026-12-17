@@ -126,7 +126,7 @@ layers = [
     "document_store",
     "forms : application_types : notifications : webhooks : files : media : translations : avatars : paperless : statuses : pretix : mollie : nextcloud : web_links",
     "site_config : audit : auth : antiabuse",
-    # The holder query (spec 003522) answers each decision of a right, so it is the
+    # The holder query (spec 003706) answers each decision of a right, so it is the
     # lowest module.
     "teams",
 ]

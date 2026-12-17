@@ -244,7 +244,7 @@ def resolved(
 async def ensure_root_holder(session: AsyncSession, sub: str, key: str) -> uuid.UUID:
     """Give the account ``sub`` the role ``key`` of the root team, once; return its id.
 
-    A flow guard ``roleIs`` reads the held roles from the memberships (spec 003523), so
+    A flow guard ``roleIs`` reads the held roles from the memberships (spec 003707), so
     an actor of a manual transition needs a row and a membership.
     """
     row = (

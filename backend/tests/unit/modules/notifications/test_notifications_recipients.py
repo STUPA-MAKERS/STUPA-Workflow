@@ -57,7 +57,7 @@ def _holders(monkeypatch: pytest.MonkeyPatch, ids: set[uuid.UUID]) -> None:
 
 
 async def test_resolve_role(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A role reference mails the holders of the role (spec 003523)."""
+    """A role reference mails the holders of the role (spec 003707)."""
     _holders(monkeypatch, {uuid.uuid4()})
     session = FakeSession(scalars=[["c@x.de"]])
     out = await _resolver(session).resolve([{"kind": "role", "ref": "manager"}])
@@ -233,7 +233,7 @@ def _held(
 async def test_candidates_batch_resolution_roles_and_teams(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The roles are the held role references, the teams the teams (spec 003523)."""
+    """The roles are the held role references, the teams the teams (spec 003707)."""
     pid1, pid2 = uuid.uuid4(), uuid.uuid4()
     g_member = uuid.uuid4()
     _held(
