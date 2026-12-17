@@ -1,0 +1,518 @@
+"""The feature Personal on a real Postgres.
+
+(spec 003601, 003602) who reads what and the 404 for each other person. (spec 003603)
+nobody decides on the own data. (spec 003605, 003606, 003607) time entries, the clock
+and the sums. (spec 003608) the list of free days and the preset of a region.
+(spec 003610) the kinds. (spec 003611 to 003615) the absences and the requests.
+(spec 003619, 003620, 003621) the months. (spec 003636) the settings.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import AsyncIterator
+from datetime import UTC, date, datetime
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import Engine, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from app.modules.auth.models import Principal as PrincipalRow
+from app.modules.auth.principal import Principal
+from app.modules.staff.absences import AbsenceService
+from app.modules.staff.access import APPROVE, MANAGE, OWN_MARK, SETTINGS, VIEW
+from app.modules.staff.models import StaffAbsenceKind
+from app.modules.staff.schemas import (
+    AbsenceIn,
+    EmploymentCreate,
+    EntryIn,
+    FreeDayIn,
+    KindIn,
+    SettingsIn,
+    ValueSetIn,
+)
+from app.modules.staff.service import StaffService
+from app.modules.staff.setup import StaffSetup
+from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
+from tests._support import teams_db
+
+pytestmark = pytest.mark.integration
+
+#: A Wednesday. The employment starts on 1 January 2026 with 8 hours from Monday to Friday.
+NOW = datetime(2026, 6, 10, 10, 0, tzinfo=UTC)
+ZONE = "Europe/Berlin"
+WEEK = [480, 480, 480, 480, 480, 0, 0]
+
+
+@pytest.fixture
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
+    eng = create_async_engine(migrated[1])
+    async with async_sessionmaker(eng, expire_on_commit=False)() as db:
+        yield db
+    await eng.dispose()
+
+
+async def _account(db: AsyncSession, name: str, *permissions: str) -> Principal:
+    """Make an account; ``permissions`` come from a role of the root team."""
+    row = PrincipalRow(sub=f"{name}-{uuid.uuid4().hex[:8]}", display_name=name)
+    db.add(row)
+    await db.flush()
+    if permissions:
+        await teams_db.give_root_role(db, row.id, f"role-{name}", permissions)
+    return Principal(sub=row.sub, permissions=set(permissions), account_id=row.id)
+
+
+def _staff(db: AsyncSession, who: Principal, now: datetime = NOW) -> StaffService:
+    return StaffService(db, who, now=now, timezone=ZONE)
+
+
+def _absences(db: AsyncSession, who: Principal, now: datetime = NOW) -> AbsenceService:
+    return AbsenceService(_staff(db, who, now))
+
+
+async def _employ(db: AsyncSession, manager: Principal, who: Principal) -> uuid.UUID:
+    assert who.account_id is not None
+    body = EmploymentCreate(
+        principalId=who.account_id,
+        startsOn=date(2026, 1, 1),
+        values=ValueSetIn(validFrom=date(2026, 1, 1), sollMinutes=WEEK, vacationDays=Decimal(30)),
+    )
+    return (await _staff(db, manager).create_employment(body)).id
+
+
+async def _kind(db: AsyncSession, effect: str) -> uuid.UUID:
+    kind = await db.scalar(select(StaffAbsenceKind).where(StaffAbsenceKind.effect == effect))
+    assert kind is not None
+    return kind.id
+
+
+class World:
+    """A manager, an approver, an employee and the employment of the employee."""
+
+    manager: Principal
+    approver: Principal
+    employee: Principal
+    employment: uuid.UUID
+
+
+@pytest.fixture
+async def world(session: AsyncSession) -> World:
+    w = World()
+    w.manager = await _account(session, "manager", MANAGE)
+    w.approver = await _account(session, "approver", APPROVE)
+    w.employee = await _account(session, "employee")
+    w.employment = await _employ(session, w.manager, w.employee)
+    return w
+
+
+def _span(kind: uuid.UUID, first: date, last: date, **more: object) -> AbsenceIn:
+    return AbsenceIn.model_validate({"kindId": kind, "firstDay": first, "lastDay": last, **more})
+
+
+async def test_a_person_outside_gets_404_and_the_employee_reads_only_the_own(
+    session: AsyncSession, world: World
+) -> None:
+    stranger = await _account(session, "stranger")
+    with pytest.raises(NotFoundError):
+        await _staff(session, stranger).me()
+    other = await _account(session, "other")
+    other_id = await _employ(session, world.manager, other)
+    with pytest.raises(NotFoundError):
+        await _staff(session, world.employee).detail(other_id)
+    assert (await _staff(session, world.employee).detail(world.employment)).id == world.employment
+    with pytest.raises(NotFoundError):
+        await _staff(session, world.employee).employments()
+    assert len(await _staff(session, world.manager).employments()) == 2
+
+
+async def test_a_second_employment_of_an_account_gets_409(
+    session: AsyncSession, world: World
+) -> None:
+    with pytest.raises(ConflictError) as raised:
+        await _employ(session, world.manager, world.employee)
+    assert raised.value.code == "staff_employment_exists"
+
+
+async def test_time_entries_give_the_sums_and_the_mark_of_a_missing_break(
+    session: AsyncSession, world: World
+) -> None:
+    staff = _staff(session, world.employee)
+    await staff.add_entry(
+        world.employment,
+        EntryIn(
+            beginsAt=datetime(2026, 6, 8, 6, 0, tzinfo=UTC),
+            endsAt=datetime(2026, 6, 8, 13, 20, tzinfo=UTC),
+            breakMinutes=20,
+        ),
+    )
+    month = await staff.month(world.employment, 2026, 6)
+    day = next(d for d in month.days if d.day == date(2026, 6, 8))
+    assert (day.soll, day.ist) == (480, 420)
+    assert "missing_break" in day.marks
+    # The approver reads the sums of the month, but no single entry (spec 003602).
+    seen = await _staff(session, world.approver).month(world.employment, 2026, 6)
+    assert all(not d.entries for d in seen.days)
+    assert next(d for d in seen.days if d.day == date(2026, 6, 8)).ist == 420
+
+
+async def test_an_overlapping_entry_is_refused(session: AsyncSession, world: World) -> None:
+    staff = _staff(session, world.employee)
+    body = EntryIn(
+        beginsAt=datetime(2026, 6, 8, 6, 0, tzinfo=UTC),
+        endsAt=datetime(2026, 6, 8, 10, 0, tzinfo=UTC),
+    )
+    await staff.add_entry(world.employment, body)
+    with pytest.raises((ConflictError, ValidationProblem)):
+        await staff.add_entry(world.employment, body)
+
+
+async def test_the_clock_starts_and_ends_an_entry(session: AsyncSession, world: World) -> None:
+    opened = await _staff(session, world.employee).clock_in()
+    assert opened.ends_at is None
+    with pytest.raises(ConflictError):
+        await _staff(session, world.employee).clock_in()
+    later = datetime(2026, 6, 10, 14, 0, tzinfo=UTC)
+    closed = await _staff(session, world.employee, later).clock_out()
+    assert closed.ends_at == later
+
+
+async def test_a_request_books_only_after_its_approval(session: AsyncSession, world: World) -> None:
+    await _staff(session, world.employee).settings()
+    vacation = await _kind(session, "vacation")
+    own = _absences(session, world.employee)
+    body = _span(vacation, date(2026, 7, 6), date(2026, 7, 7))
+    preview = await own.preview(world.employment, body)
+    assert (preview.work_days, preview.vacation_after) == (Decimal(2), Decimal(28))
+    request = await own.create(world.employment, body)
+    assert request.state == "requested"
+    assert request.sender is None
+    left = (await _staff(session, world.employee).detail(world.employment)).balances
+    assert left.vacation.remaining == Decimal(30)
+
+    with pytest.raises(ForbiddenError):
+        await own.approve(request.id)
+    with pytest.raises(ValidationProblem):
+        await _absences(session, world.approver).reject(request.id, "")
+    approved = await _absences(session, world.approver).approve(request.id)
+    assert approved.state == "approved"
+    assert approved.kind is not None
+    left = (await _staff(session, world.employee).detail(world.employment)).balances
+    assert left.vacation.remaining == Decimal(28)
+    with pytest.raises(ConflictError) as raised:
+        await _absences(session, world.approver).approve(request.id)
+    assert raised.value.code == "staff_request_closed"
+
+
+async def test_an_absence_with_half_a_day_counts_the_work_days(
+    session: AsyncSession, world: World
+) -> None:
+    await _staff(session, world.employee).settings()
+    vacation = await _kind(session, "vacation")
+    body = _span(vacation, date(2026, 7, 9), date(2026, 7, 14), firstHalf=True)
+    preview = await _absences(session, world.employee).preview(world.employment, body)
+    assert preview.work_days == Decimal("3.5")
+
+
+async def test_nobody_decides_on_the_own_request(session: AsyncSession, world: World) -> None:
+    both = await _account(session, "both", APPROVE)
+    employment = await _employ(session, world.manager, both)
+    await _staff(session, both).settings()
+    vacation = await _kind(session, "vacation")
+    request = await _absences(session, both).create(
+        employment, _span(vacation, date(2026, 7, 6), date(2026, 7, 6))
+    )
+    with pytest.raises(ForbiddenError) as raised:
+        await _absences(session, both).approve(request.id)
+    assert raised.value.code == "own_staff_decision"
+
+
+async def test_without_another_approver_the_request_stays_open_with_a_mark(
+    session: AsyncSession,
+) -> None:
+    manager = await _account(session, "manager", MANAGE)
+    only = await _account(session, "only", APPROVE)
+    employment = await _employ(session, manager, only)
+    await _staff(session, only).settings()
+    request = await _absences(session, only).create(
+        employment, _span(await _kind(session, "vacation"), date(2026, 7, 6), date(2026, 7, 6))
+    )
+    assert request.no_approver is True
+    assert request.state == "requested"
+
+
+async def test_a_manager_sends_a_request_for_a_different_employee(
+    session: AsyncSession, world: World
+) -> None:
+    """(spec 003612) The request is open, shows the sender and books nothing."""
+    sender = await _account(session, "sender", MANAGE, APPROVE)
+    await _staff(session, sender).settings()
+    vacation = await _kind(session, "vacation")
+    request = await _absences(session, sender).create(
+        world.employment, _span(vacation, date(2026, 7, 6), date(2026, 7, 7))
+    )
+    assert request.state == "requested"
+    assert request.sender == "sender"
+    left = (await _staff(session, world.employee).detail(world.employment)).balances
+    assert left.vacation.remaining == Decimal(30)
+    with pytest.raises(ForbiddenError) as raised:
+        await _absences(session, sender).approve(request.id)
+    assert raised.value.code == "own_staff_decision"
+    approvals = await _absences(session, sender).approvals()
+    assert request.id not in {r.id for r in approvals.requests}
+    withdrawn = await _absences(session, sender).withdraw(request.id)
+    assert withdrawn.state == "withdrawn"
+
+
+async def test_a_request_beyond_the_balance_gets_the_mark(
+    session: AsyncSession, world: World
+) -> None:
+    await _staff(session, world.employee).settings()
+    time_off = await _kind(session, "time_off")
+    request = await _absences(session, world.employee).create(
+        world.employment, _span(time_off, date(2026, 7, 6), date(2026, 7, 6))
+    )
+    assert request.over_balance is True
+    listed = await _absences(session, world.approver).approvals()
+    assert [r.over_balance for r in listed.requests] == [True]
+
+
+async def test_only_a_manager_enters_a_kind_without_a_decision(
+    session: AsyncSession, world: World
+) -> None:
+    await _staff(session, world.employee).settings()
+    sickness = await _kind(session, "ist_equals_soll")
+    body = _span(sickness, date(2026, 6, 1), date(2026, 6, 2), remark="note", certificate=True)
+    with pytest.raises(ForbiddenError):
+        await _absences(session, world.employee).create(world.employment, body)
+    entered = await _absences(session, world.manager).create(world.employment, body)
+    assert (entered.state, entered.remark, entered.certificate) == ("approved", "note", True)
+    # The employee reads the own absence, but not the remark (spec 003615).
+    own = await _absences(session, world.employee).get(entered.id)
+    assert own.kind is not None
+    assert own.remark is None
+    # The approver reads the span without the kind (spec 003602).
+    seen = await _absences(session, world.approver).get(entered.id)
+    assert (seen.kind, seen.kind_id, seen.remark, seen.certificate) == (None, None, None, None)
+    month = await _staff(session, world.employee).month(world.employment, 2026, 6)
+    assert next(d for d in month.days if d.day == date(2026, 6, 1)).ist == 480
+
+
+async def test_a_certificate_gives_the_vacation_days_back(
+    session: AsyncSession, world: World
+) -> None:
+    await _staff(session, world.employee).settings()
+    vacation = await _kind(session, "vacation")
+    sickness = await _kind(session, "ist_equals_soll")
+    request = await _absences(session, world.employee).create(
+        world.employment, _span(vacation, date(2026, 7, 6), date(2026, 7, 10))
+    )
+    await _absences(session, world.approver).approve(request.id)
+    manager = _absences(session, world.manager)
+    with pytest.raises(ConflictError) as raised:
+        await manager.create(world.employment, _span(sickness, date(2026, 7, 7), date(2026, 7, 8)))
+    assert raised.value.code == "staff_absence_overlap"
+    await manager.create(
+        world.employment, _span(sickness, date(2026, 7, 7), date(2026, 7, 8), certificate=True)
+    )
+    left = (await _staff(session, world.employee).detail(world.employment)).balances
+    assert left.vacation.remaining == Decimal(27)
+    assert (await manager.get(request.id)).returned_days == Decimal(2)
+
+
+async def test_the_employee_cancels_only_before_the_first_day(
+    session: AsyncSession, world: World
+) -> None:
+    await _staff(session, world.employee).settings()
+    vacation = await _kind(session, "vacation")
+    request = await _absences(session, world.employee).create(
+        world.employment, _span(vacation, date(2026, 6, 10), date(2026, 6, 11))
+    )
+    await _absences(session, world.approver).approve(request.id)
+    with pytest.raises(ForbiddenError):
+        await _absences(session, world.employee).cancel(request.id, None)
+    before = datetime(2026, 6, 9, 10, 0, tzinfo=UTC)
+    cancelled = await _absences(session, world.employee, before).cancel(request.id, None)
+    assert cancelled.state == "cancelled"
+    left = (await _staff(session, world.employee).detail(world.employment)).balances
+    assert left.vacation.remaining == Decimal(30)
+
+
+async def test_a_holder_of_the_view_key_reads_only_name_and_span(
+    session: AsyncSession, world: World
+) -> None:
+    await _staff(session, world.employee).settings()
+    sickness = await _kind(session, "ist_equals_soll")
+    await _absences(session, world.manager).create(
+        world.employment, _span(sickness, date(2026, 6, 1), date(2026, 6, 2))
+    )
+    viewer = await _account(session, "viewer", VIEW)
+    rows = await _absences(session, viewer).absent(date(2026, 6, 1), date(2026, 6, 30))
+    assert [(r.name, r.first_day, r.last_day) for r in rows] == [
+        ("employee", date(2026, 6, 1), date(2026, 6, 2))
+    ]
+    assert not {"kind", "kindId", "remark"} & set(rows[0].model_dump(by_alias=True))
+    with pytest.raises(NotFoundError):
+        await _absences(session, viewer).of_year(world.employment, 2026)
+    with pytest.raises(NotFoundError):
+        await _absences(session, world.employee).absent(date(2026, 6, 1), date(2026, 6, 30))
+
+
+async def test_a_month_is_closed_signed_off_and_locked(session: AsyncSession, world: World) -> None:
+    staff = _staff(session, world.employee)
+    assert (await staff.close_month(world.employment, 2026, 5)).state == "closed"
+    late = EntryIn(
+        beginsAt=datetime(2026, 5, 4, 6, 0, tzinfo=UTC),
+        endsAt=datetime(2026, 5, 4, 10, 0, tzinfo=UTC),
+    )
+    with pytest.raises(ConflictError) as raised:
+        await staff.add_entry(world.employment, late)
+    assert raised.value.code == "staff_month_locked"
+    with pytest.raises((ForbiddenError, NotFoundError)):
+        await _staff(session, world.manager).sign_off_month(world.employment, 2026, 5)
+    returned = await _staff(session, world.approver).return_month(
+        world.employment, 2026, 5, "check 4 May"
+    )
+    assert returned.state == "open"
+    await staff.add_entry(world.employment, late)
+    await staff.close_month(world.employment, 2026, 5)
+    signed = await _staff(session, world.approver).sign_off_month(world.employment, 2026, 5)
+    assert signed.state == "signed_off"
+    # A correction of a signed-off month needs a manager and a reason (spec 003621).
+    fix = EntryIn(
+        beginsAt=datetime(2026, 5, 5, 6, 0, tzinfo=UTC),
+        endsAt=datetime(2026, 5, 5, 10, 0, tzinfo=UTC),
+    )
+    with pytest.raises(ValidationProblem):
+        await _staff(session, world.manager).add_entry(world.employment, fix)
+    with_reason = fix.model_copy(update={"reason": "forgotten"})
+    await _staff(session, world.manager).add_entry(world.employment, with_reason)
+
+
+async def test_a_token_without_the_mark_has_no_own_data(
+    session: AsyncSession, world: World
+) -> None:
+    """(spec 003631) A token acts on the own data only with the scope of the feature."""
+    capped = Principal(
+        sub=world.employee.sub,
+        account_id=world.employee.account_id,
+        scope_permissions=frozenset({"application.read"}),
+    )
+    with pytest.raises(NotFoundError):
+        await _staff(session, capped).me()
+    marked = Principal(
+        sub=world.employee.sub,
+        account_id=world.employee.account_id,
+        scope_permissions=frozenset({OWN_MARK}),
+    )
+    assert (await _staff(session, marked).me()).employment is not None
+
+
+async def test_the_settings_open_only_with_the_settings_key(
+    session: AsyncSession, world: World
+) -> None:
+    with pytest.raises(NotFoundError):
+        StaffSetup(session, world.manager, today=NOW.date())
+    admin = await _account(session, "admin", SETTINGS)
+    with pytest.raises(NotFoundError):
+        await _staff(session, admin).me()
+    setup = StaffSetup(session, admin, today=NOW.date())
+    got = await setup.get()
+    assert (got.first_work, got.first_break, got.second_work, got.second_break) == (
+        360,
+        30,
+        540,
+        45,
+    )
+    assert (got.day_work, got.retention_years, got.region) == (600, 2, None)
+    kinds = await setup.kinds()
+    assert [(k.name, k.effect, k.needs_decision) for k in kinds] == [
+        ("Urlaub", "vacation", True),
+        ("Zeitausgleich", "time_off", True),
+        ("Krankheit", "ist_equals_soll", False),
+    ]
+
+
+def _settings(**changes: object) -> SettingsIn:
+    base: dict[str, object] = {
+        "firstWork": 360,
+        "firstBreak": 30,
+        "secondWork": 540,
+        "secondBreak": 45,
+        "dayWork": 600,
+        "retentionYears": 2,
+    }
+    return SettingsIn.model_validate({**base, **changes})
+
+
+async def test_a_region_fills_the_list_and_a_deleted_date_stays_away(
+    session: AsyncSession, world: World
+) -> None:
+    admin = await _account(session, "admin", SETTINGS)
+    setup = StaffSetup(session, admin, today=NOW.date())
+    await setup.put(_settings(region="DE-BW"))
+    days = {d.on_date: d for d in await setup.free_days(2026)}
+    assert date(2026, 1, 6) in days
+    assert days[date(2026, 6, 4)].name == "Fronleichnam"
+    assert date(2027, 1, 6) in {d.on_date for d in await setup.free_days(2027)}
+    await setup.delete_free_day(days[date(2026, 1, 6)].id)
+    await setup.put(_settings(region="DE-BY"))
+    await setup.put(_settings(region="DE-BW"))
+    assert date(2026, 1, 6) not in {d.on_date for d in await setup.free_days(2026)}
+    month = await _staff(session, world.employee).month(world.employment, 2026, 1)
+    assert next(d for d in month.days if d.day == date(2026, 1, 6)).soll == 480
+    assert next(d for d in month.days if d.day == date(2026, 1, 1)).soll == 0
+    await setup.add_free_day(FreeDayIn.model_validate({"date": date(2026, 12, 24), "half": True}))
+    december = await _staff(session, world.employee).month(world.employment, 2026, 12)
+    assert next(d for d in december.days if d.day == date(2026, 12, 24)).soll == 240
+    with pytest.raises(ValidationProblem):
+        await setup.put(_settings(region="XX"))
+
+
+async def test_a_changed_limit_changes_the_mark(session: AsyncSession, world: World) -> None:
+    admin = await _account(session, "admin", SETTINGS)
+    await StaffSetup(session, admin, today=NOW.date()).put(
+        _settings(firstWork=480, hints={"missing_break": "Pause fehlt"})
+    )
+    staff = _staff(session, world.employee)
+    await staff.add_entry(
+        world.employment,
+        EntryIn(
+            beginsAt=datetime(2026, 6, 8, 6, 0, tzinfo=UTC),
+            endsAt=datetime(2026, 6, 8, 13, 20, tzinfo=UTC),
+            breakMinutes=20,
+        ),
+    )
+    month = await staff.month(world.employment, 2026, 6)
+    assert not next(d for d in month.days if d.day == date(2026, 6, 8)).marks
+    assert (await staff.settings()).hints == {"missing_break": "Pause fehlt"}
+
+
+async def test_a_kind_in_use_is_not_deleted_and_a_none_kind_changes_no_balance(
+    session: AsyncSession, world: World
+) -> None:
+    admin = await _account(session, "admin", SETTINGS)
+    setup = StaffSetup(session, admin, today=NOW.date())
+    kind = await setup.add_kind(
+        KindIn.model_validate({"name": "Fortbildung", "effect": "none", "needsDecision": False})
+    )
+    before = (await _staff(session, world.manager).detail(world.employment)).balances
+    await _absences(session, world.manager).create(
+        world.employment, _span(kind.id, date(2026, 6, 1), date(2026, 6, 2))
+    )
+    after = (await _staff(session, world.manager).detail(world.employment)).balances
+    assert after.vacation.remaining == before.vacation.remaining
+    with pytest.raises(ConflictError) as raised:
+        await setup.delete_kind(kind.id)
+    assert raised.value.code == "staff_kind_in_use"
+    unused = await setup.add_kind(
+        KindIn.model_validate({"name": "Frei", "effect": "none", "needsDecision": True})
+    )
+    await setup.delete_kind(unused.id)
+    off = await setup.update_kind(
+        kind.id,
+        KindIn.model_validate(
+            {"name": "Schulung", "effect": "none", "needsDecision": False, "active": False}
+        ),
+    )
+    assert (off.name, off.active) == ("Schulung", False)

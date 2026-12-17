@@ -252,3 +252,153 @@ class OptionalReasonIn(FrozenStrictCamelModel, frozen=True):
     """A body with an optional reason."""
 
     reason: Reason | None = None
+
+
+class KindOut(FrozenCamelModel, frozen=True):
+    """An absence kind (spec 003610)."""
+
+    id: UUID
+    name: str
+    effect: EffectName
+    needs_decision: bool = Field(serialization_alias="needsDecision")
+    active: bool
+
+
+class AbsenceIn(FrozenStrictCamelModel, frozen=True):
+    """An absence or a request (spec 003611). ``reason`` is for a closed month."""
+
+    kind_id: UUID = Field(alias="kindId")
+    first_day: date = Field(alias="firstDay")
+    last_day: date = Field(alias="lastDay")
+    first_half: bool = Field(default=False, alias="firstHalf")
+    last_half: bool = Field(default=False, alias="lastHalf")
+    remark: Remark | None = None
+    certificate: bool = False
+    reason: Reason | None = None
+
+    @model_validator(mode="after")
+    def _span(self) -> AbsenceIn:
+        if self.last_day < self.first_day:
+            raise ValueError("the last day is before the first day")
+        if (self.last_day - self.first_day).days > 366:
+            raise ValueError("the span is longer than a year")
+        return self
+
+
+class PreviewOut(FrozenCamelModel, frozen=True):
+    """What a request does before its send (spec 003612, 003614)."""
+
+    work_days: Decimal = Field(serialization_alias="workDays")
+    effect: EffectName
+    vacation_after: Decimal | None = Field(serialization_alias="vacationAfter")
+    credit_after: int | None = Field(serialization_alias="creditAfter")
+    over_balance: bool = Field(serialization_alias="overBalance")
+
+
+class AbsenceOut(FrozenCamelModel, frozen=True):
+    """An absence or a request. A field the reader must not see is None."""
+
+    id: UUID
+    employment_id: UUID = Field(serialization_alias="employmentId")
+    name: str
+    kind_id: UUID | None = Field(serialization_alias="kindId")
+    kind: str | None
+    first_day: date = Field(serialization_alias="firstDay")
+    last_day: date = Field(serialization_alias="lastDay")
+    first_half: bool = Field(serialization_alias="firstHalf")
+    last_half: bool = Field(serialization_alias="lastHalf")
+    remark: str | None
+    certificate: bool | None
+    state: Literal["requested", "approved", "rejected", "withdrawn", "cancelled"]
+    work_days: Decimal = Field(serialization_alias="workDays")
+    returned_days: Decimal = Field(serialization_alias="returnedDays")
+    over_balance: bool = Field(serialization_alias="overBalance")
+    no_approver: bool = Field(serialization_alias="noApprover")
+    decided_by: str | None = Field(serialization_alias="decidedBy")
+    decided_at: datetime | None = Field(serialization_alias="decidedAt")
+    reason: str | None
+    sender: str | None
+    document_id: UUID | None = Field(serialization_alias="documentId")
+
+
+class ApprovalsOut(FrozenCamelModel, frozen=True):
+    """What waits for an approver (spec 003632)."""
+
+    requests: list[AbsenceOut]
+    months: list[MonthRowOut]
+
+
+class AbsentOut(FrozenCamelModel, frozen=True):
+    """Who is absent when: the name and the span, never the kind (spec 003602)."""
+
+    employment_id: UUID = Field(serialization_alias="employmentId")
+    name: str
+    first_day: date = Field(serialization_alias="firstDay")
+    last_day: date = Field(serialization_alias="lastDay")
+    first_half: bool = Field(serialization_alias="firstHalf")
+    last_half: bool = Field(serialization_alias="lastHalf")
+
+
+HintCase = Literal[
+    "missing_break", "long_day", "auto_end", "no_approver", "over_balance", "proposal"
+]
+LimitMinutes = Annotated[int, Field(ge=0, le=1440)]
+
+
+class SettingsIn(FrozenStrictCamelModel, frozen=True):
+    """The settings of the feature (spec 003636)."""
+
+    region: Annotated[str, Field(max_length=10)] | None = None
+    first_work: LimitMinutes = Field(alias="firstWork")
+    first_break: LimitMinutes = Field(alias="firstBreak")
+    second_work: LimitMinutes = Field(alias="secondWork")
+    second_break: LimitMinutes = Field(alias="secondBreak")
+    day_work: LimitMinutes = Field(alias="dayWork")
+    retention_years: Annotated[int, Field(ge=1, le=99)] = Field(alias="retentionYears")
+    hints: dict[HintCase, Annotated[str, Field(max_length=500)]] = Field(default_factory=dict)
+
+
+class SettingsOut(FrozenCamelModel, frozen=True):
+    """The stored settings and the regions of the preset."""
+
+    region: str | None
+    regions: list[str]
+    first_work: int = Field(serialization_alias="firstWork")
+    first_break: int = Field(serialization_alias="firstBreak")
+    second_work: int = Field(serialization_alias="secondWork")
+    second_break: int = Field(serialization_alias="secondBreak")
+    day_work: int = Field(serialization_alias="dayWork")
+    retention_years: int = Field(serialization_alias="retentionYears")
+    hints: dict[str, str]
+
+
+class HintsOut(FrozenCamelModel, frozen=True):
+    """The optional text of each mark, for the page of the feature (spec 003609)."""
+
+    hints: dict[str, str]
+
+
+class KindIn(FrozenStrictCamelModel, frozen=True):
+    """An absence kind (spec 003610)."""
+
+    name: Annotated[str, Field(min_length=1, max_length=100)]
+    effect: EffectName
+    needs_decision: bool = Field(alias="needsDecision")
+    active: bool = True
+
+
+class FreeDayIn(FrozenStrictCamelModel, frozen=True):
+    """An entry of the list of free days (spec 003608)."""
+
+    on_date: date = Field(alias="date")
+    name: Annotated[str, Field(max_length=100)] = ""
+    half: bool = False
+
+
+class FreeDayOut(FrozenCamelModel, frozen=True):
+    """A stored free day."""
+
+    id: UUID
+    on_date: date = Field(serialization_alias="date")
+    name: str
+    half: bool

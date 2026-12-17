@@ -166,6 +166,10 @@ _DATA_TABLES = (
     "pdf_asset",
     "paperless_settings",
     "paperless_document",
+    "staff_employment",
+    "staff_absence_kind",
+    "staff_free_day",
+    "staff_settings",
 )
 
 

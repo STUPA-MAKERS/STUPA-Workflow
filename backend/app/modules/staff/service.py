@@ -57,6 +57,7 @@ from app.modules.staff.schemas import (
     ValueSetIn,
     ValueSetOut,
 )
+from app.modules.staff.setup import stored_settings
 from app.modules.teams.holders import permission_holder_ids
 from app.shared.errors import ConflictError, FieldError, ForbiddenError, ValidationProblem
 
@@ -131,21 +132,17 @@ class StaffService:
     async def settings(self) -> StaffSettings:
         """Return the one row of the settings; the first read makes it."""
         if self._settings is None:
-            row = await self.session.get(StaffSettings, 1)
-            if row is None:
-                row = StaffSettings(id=1, hints={}, preset_years=[])
-                self.session.add(row)
-                await self.session.flush()
-            self._settings = row
+            self._settings = await stored_settings(self.session)
         return self._settings
 
     async def ledger(self, employment: StaffEmployment) -> Ledger:
         """Return the sums of an employment."""
         return await load(self.session, employment, limits_of(await self.settings()))
 
-    async def _audit(
+    async def audit(
         self, action: AuditAction, employment: StaffEmployment, op: str, **data: object
     ) -> None:
+        """Record a step on an employment in the audit log (spec 003629)."""
         await audit_record(
             self.session,
             actor=self.principal.sub,
@@ -239,8 +236,12 @@ class StaffService:
         return sorted((self._out(r, names) for r in rows), key=lambda e: e.name.casefold())
 
     async def balances(self, ledger: Ledger, day: date) -> BalancesOut:
-        """Return the balances of an employment at the end of ``day``."""
-        vacation = ledger.vacation(day.year, day)
+        """Return the time credit at the end of ``day`` and the vacation of its year.
+
+        The remaining vacation counts each approved absence of the year, also a later
+        one, so it is what the employee can still plan (spec 003616).
+        """
+        vacation = ledger.vacation(day.year)
         return BalancesOut(
             on_date=day,
             credit_minutes=ledger.credit(day),
@@ -331,7 +332,7 @@ class StaffService:
         self.session.add(row)
         await self.session.flush()
         self.session.add(self._value_set(row, body.values))
-        await self._audit(AuditAction.STAFF_EMPLOYMENT, row, "create")
+        await self.audit(AuditAction.STAFF_EMPLOYMENT, row, "create")
         return await self._detail(row)
 
     @staticmethod
@@ -349,7 +350,7 @@ class StaffService:
         """Change the start and the end of an employment."""
         _, row = await self.managed(employment_id)
         row.starts_on, row.ends_on = body.starts_on, body.ends_on
-        await self._audit(AuditAction.STAFF_EMPLOYMENT, row, "update")
+        await self.audit(AuditAction.STAFF_EMPLOYMENT, row, "update")
         return await self._detail(row)
 
     async def delete_employment(self, employment_id: UUID) -> None:
@@ -365,7 +366,7 @@ class StaffService:
                 raise ConflictError(
                     "The employment has data. End it instead.", code="staff_employment_in_use"
                 )
-        await self._audit(AuditAction.STAFF_EMPLOYMENT, row, "delete")
+        await self.audit(AuditAction.STAFF_EMPLOYMENT, row, "delete")
         await self.session.delete(row)
 
     async def put_value_set(self, employment_id: UUID, body: ValueSetIn) -> EmploymentDetailOut:
@@ -380,7 +381,7 @@ class StaffService:
             self.session.add(self._value_set(row, body))
         else:
             old.soll_minutes, old.vacation_days = list(body.soll_minutes), body.vacation_days
-        await self._audit(
+        await self.audit(
             AuditAction.STAFF_EMPLOYMENT, row, "value_set", validFrom=body.valid_from.isoformat()
         )
         return await self._detail(row)
@@ -401,7 +402,7 @@ class StaffService:
         if len(sets) == 1:
             raise ConflictError("An employment keeps one value set.", code="staff_last_value_set")
         await self.session.delete(found)
-        await self._audit(AuditAction.STAFF_EMPLOYMENT, row, "value_set_delete")
+        await self.audit(AuditAction.STAFF_EMPLOYMENT, row, "value_set_delete")
         return await self._detail(row)
 
     async def put_start_value(self, employment_id: UUID, body: StartValueIn) -> EmploymentDetailOut:
@@ -429,7 +430,7 @@ class StaffService:
             )
         else:
             old.credit_minutes, old.vacation_days = body.credit_minutes, body.vacation_days
-        await self._audit(
+        await self.audit(
             AuditAction.STAFF_BALANCE, row, "start_value", onDate=body.on_date.isoformat()
         )
         return await self._detail(row)
@@ -441,7 +442,7 @@ class StaffService:
         if found is None or found.employment_id != row.id:
             raise not_found()
         await self.session.delete(found)
-        await self._audit(AuditAction.STAFF_BALANCE, row, "start_value_delete")
+        await self.audit(AuditAction.STAFF_BALANCE, row, "start_value_delete")
         return await self._detail(row)
 
     async def add_correction(self, employment_id: UUID, body: CorrectionIn) -> EmploymentDetailOut:
@@ -459,7 +460,7 @@ class StaffService:
                 created_by=actor.account,
             )
         )
-        await self._audit(
+        await self.audit(
             AuditAction.STAFF_BALANCE, row, "correction", onDate=body.on_date.isoformat()
         )
         return await self._detail(row)
@@ -478,7 +479,7 @@ class StaffService:
             self.session.add(StaffEntitlement(employment_id=row.id, year=year, days=days))
         else:
             old.days = days
-        await self._audit(AuditAction.STAFF_EMPLOYMENT, row, "entitlement", year=year)
+        await self.audit(AuditAction.STAFF_EMPLOYMENT, row, "entitlement", year=year)
         return await self._detail(row)
 
     # --------------------------------------------------------------- months
@@ -607,7 +608,7 @@ class StaffService:
         if fix:
             data["correction"] = True
             data["reason"] = reason
-        await self._audit(AuditAction.STAFF_ENTRY, row, op, **data)
+        await self.audit(AuditAction.STAFF_ENTRY, row, op, **data)
         if fix:
             await self.after_correction(row, day)
 
@@ -652,13 +653,13 @@ class StaffService:
         if await self.month_state(row, self.today.year, self.today.month) != OPEN:
             raise self._locked()
         entry = StaffTimeEntry(employment_id=row.id, day=self.today, begins_at=self.now)
-        self.session.add(entry)
         try:
             async with self.session.begin_nested():
+                self.session.add(entry)
                 await self.session.flush()
         except IntegrityError as exc:
             raise ConflictError("An entry is already open.", code="staff_clocked_in") from exc
-        await self._audit(AuditAction.STAFF_ENTRY, row, "clock_in", day=self.today.isoformat())
+        await self.audit(AuditAction.STAFF_ENTRY, row, "clock_in", day=self.today.isoformat())
         return self.entry_out(entry)
 
     async def clock_out(self) -> EntryOut:
@@ -680,7 +681,7 @@ class StaffService:
             raise ConflictError("No entry is open.", code="staff_not_clocked_in")
         entry.ends_at = max(self.now, entry.begins_at + timedelta(minutes=1))
         await self.session.flush()
-        await self._audit(AuditAction.STAFF_ENTRY, row, "clock_out", day=entry.day.isoformat())
+        await self.audit(AuditAction.STAFF_ENTRY, row, "clock_out", day=entry.day.isoformat())
         return self.entry_out(entry)
 
     # ----------------------------------------------------------- month view
@@ -806,7 +807,7 @@ class StaffService:
         stored.state, stored.closed_by, stored.closed_at = CLOSED, actor.account, self.now
         stored.signed_by = stored.signed_at = stored.reason = None
         await self.session.flush()
-        await self._audit(AuditAction.STAFF_MONTH, row, "close", year=year, month=month)
+        await self.audit(AuditAction.STAFF_MONTH, row, "close", year=year, month=month)
         return await self.month_out(actor, row, year, month)
 
     async def _decide_month(
@@ -833,7 +834,7 @@ class StaffService:
         stored.state, stored.reason = OPEN, reason.strip()
         stored.closed_by = stored.closed_at = None
         await self.session.flush()
-        await self._audit(AuditAction.STAFF_MONTH, row, "return", year=year, month=month)
+        await self.audit(AuditAction.STAFF_MONTH, row, "return", year=year, month=month)
         return await self.month_out(actor, row, year, month)
 
     async def sign_off_month(self, employment_id: UUID, year: int, month: int) -> MonthOut:
@@ -842,7 +843,7 @@ class StaffService:
         stored.state, stored.signed_by, stored.signed_at = SIGNED_OFF, actor.account, self.now
         stored.reason = None
         await self.session.flush()
-        await self._audit(AuditAction.STAFF_MONTH, row, "sign_off", year=year, month=month)
+        await self.audit(AuditAction.STAFF_MONTH, row, "sign_off", year=year, month=month)
         return await self.month_out(actor, row, year, month)
 
     async def months(self, employment_id: UUID, year: int) -> list[MonthRowOut]:
