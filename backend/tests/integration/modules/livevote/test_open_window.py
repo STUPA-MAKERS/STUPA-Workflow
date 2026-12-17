@@ -83,16 +83,9 @@ async def test_team_defaults_leave_an_old_team(
             "delegationMaxPerDelegate": 2,
         }
         tag = uuid.uuid4().hex[:8]
-        old = client.post(
-            "/api/admin/teams",
-            json={
-                "name": f"Alt {tag}",
-                "slug": f"alt-{tag}",
-                "quorumPercent": 40,
-                "repeatQuorumPercent": 25,
-            },
-        )
-        assert old.status_code in (200, 201), old.text
+        old = client.post("/api/teams", json={"name": f"Alt {tag}", "features": ["meetings"]})
+        assert old.status_code == 201, old.text
+        old_id = old.json()["team"]["id"]
         changed = {
             "quorumPercent": 50,
             "repeatQuorumPercent": 30,
@@ -107,8 +100,7 @@ async def test_team_defaults_leave_an_old_team(
         assert client.get("/api/admin/meeting-defaults").json() == changed
         bad = client.put("/api/admin/meeting-defaults", json={**changed, "quorumPercent": 101})
         assert bad.status_code == 422, bad.text
-        rows = client.get("/api/admin/teams").json()
-        [row] = [g for g in rows if g["id"] == old.json()["id"]]
+        row = client.get(f"/api/teams/{old_id}/meeting-settings").json()
         assert (row["quorumPercent"], row["repeatQuorumPercent"]) == (40, 25)
         assert row["guestsMayVote"] is False and row["allowVoteDelegation"] is False
         settings = client.get("/api/admin/meeting-settings").json()
@@ -197,9 +189,9 @@ async def test_the_guest_switch_follows_the_quorum_rule(
     team_id, meeting_id = await _guest_vote_meeting(maker, quorum=50, watch=False)
     other_id, other_meeting = await _guest_vote_meeting(maker, quorum=None, watch=False)
     with TestClient(api) as client:
-        quorum = client.patch(f"/api/admin/teams/{other_id}", json={"quorumPercent": 50})
+        quorum = client.patch(f"/api/teams/{other_id}/meeting-settings", json={"quorumPercent": 50})
         assert quorum.status_code == 200, quorum.text
         assert await _mode(maker, other_meeting) == "vote"
-        off = client.patch(f"/api/admin/teams/{team_id}", json={"guestsMayVote": False})
+        off = client.patch(f"/api/teams/{team_id}/meeting-settings", json={"guestsMayVote": False})
         assert off.status_code == 200, off.text
     assert await _mode(maker, meeting_id) == "watch"

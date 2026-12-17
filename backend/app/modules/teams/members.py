@@ -100,14 +100,17 @@ async def ensure_meeting_team(
     return team_id
 
 
-async def ensure_meeting_settings(session: AsyncSession, team_id: uuid.UUID) -> None:
+async def ensure_meeting_settings(
+    session: AsyncSession, team_id: uuid.UUID, start: Mapping[str, object] | None = None
+) -> None:
     """Give a team its row of meeting settings when it has none (spec 003516).
 
-    The row keeps the defaults. The caller commits.
+    A new row takes the values of ``start`` (the meeting defaults, spec 000906) and the
+    column defaults for the rest. A row that exists stays. The caller commits.
     """
     await session.execute(
         insert(TeamMeetingSettings)
-        .values(team_id=team_id)
+        .values(team_id=team_id, **(start or {}))
         .on_conflict_do_nothing(index_elements=["team_id"])
     )
 

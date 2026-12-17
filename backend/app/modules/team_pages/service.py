@@ -33,7 +33,14 @@ from app.modules.budget.tree.service_base import lock_tree
 from app.modules.budget.tree_models import Budget
 from app.modules.calendar.models import Invitation
 from app.modules.events.models import Event
-from app.modules.meetings.models import Meeting
+from app.modules.meetings.models import (
+    DEFAULT_TEAM_DELEGATION_LEAD_MINUTES,
+    DEFAULT_TEAM_DELEGATION_MAX_PER_DELEGATE,
+    DEFAULT_TEAM_QUORUM_PERCENT,
+    DEFAULT_TEAM_REPEAT_QUORUM_PERCENT,
+    Meeting,
+    MeetingSettings,
+)
 from app.modules.site_config.features import Feature, feature_on
 from app.modules.site_config.models import CdVariant
 from app.modules.site_config.square_logos import team_logo_url
@@ -109,6 +116,25 @@ class TeamService:
         if row is None:
             raise NotFoundError(f"team {team_id} not found", code="team_not_found")
         return row
+
+    async def _meeting_defaults(self) -> dict[str, object]:
+        """The values that a team starts its meetings with (spec 000906)."""
+        row = await self.session.get(MeetingSettings, 1)
+        if row is None:
+            return {
+                "quorum_percent": DEFAULT_TEAM_QUORUM_PERCENT,
+                "repeat_quorum_percent": DEFAULT_TEAM_REPEAT_QUORUM_PERCENT,
+                "delegation_lead_minutes": DEFAULT_TEAM_DELEGATION_LEAD_MINUTES,
+                "delegation_max_per_delegate": DEFAULT_TEAM_DELEGATION_MAX_PER_DELEGATE,
+            }
+        return {
+            "quorum_percent": row.default_quorum_percent,
+            "repeat_quorum_percent": row.default_repeat_quorum_percent,
+            "guests_may_vote": row.default_guests_may_vote,
+            "allow_vote_delegation": row.default_allow_vote_delegation,
+            "delegation_lead_minutes": row.default_delegation_lead_minutes,
+            "delegation_max_per_delegate": row.default_delegation_max_per_delegate,
+        }
 
     # ----- reads -----
 
@@ -266,7 +292,7 @@ class TeamService:
         self.session.add(team)
         await self.session.flush()
         if features.MEETINGS in wanted:
-            await ensure_meeting_settings(self.session, team.id)
+            await ensure_meeting_settings(self.session, team.id, await self._meeting_defaults())
         await holders.make_new_team_roles(self.session, team.id)
         await ensure_team_board(self.session, team.id, name)
         await self._audit(principal, team.id, {"op": "create"})
@@ -348,7 +374,7 @@ class TeamService:
                 )
         team.features = [f for f in TEAM_FEATURES if f in wanted]
         if features.MEETINGS in wanted - before:
-            await ensure_meeting_settings(self.session, team.id)
+            await ensure_meeting_settings(self.session, team.id, await self._meeting_defaults())
         await self._audit(
             principal,
             team.id,
