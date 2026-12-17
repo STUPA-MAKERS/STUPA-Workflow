@@ -30,7 +30,7 @@ def _employment(start: date = date(2026, 1, 1), end: date | None = None) -> Empl
 
 
 def test_a_new_value_set_does_not_change_earlier_days() -> None:
-    lower = ValueSet(date(2026, 3, 1), (240,) * 5 + (0, 0), Decimal(30))
+    lower = ValueSet(date(2026, 3, 1), (240, 240, 240, 240, 240, 0, 0), Decimal(30))
     employment = Employment(date(2026, 1, 1), None, [*_employment().value_sets, lower])
     assert soll_of(employment, date(2026, 2, 27), {}) == 480
     assert soll_of(employment, date(2026, 3, 2), {}) == 240

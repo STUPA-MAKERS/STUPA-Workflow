@@ -1,4 +1,4 @@
-"""The absences and the requests (spec 003610 to 003615).
+"""The absences and the requests (spec 003610, 003611, 003612, 003613, 003614, 003615).
 
 An absence of a kind with a decision starts as a request and books only after its
 approval. An absence of a kind without a decision is entered by a holder of the staff
@@ -8,27 +8,29 @@ the caller is.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.actions import AuditAction
 from app.modules.staff import rules
 from app.modules.staff.access import Actor, not_found, own_decision
 from app.modules.staff.ledger import APPROVED, REQUESTED, Ledger
 from app.modules.staff.models import StaffAbsence, StaffAbsenceKind, StaffEmployment, StaffMonth
+from app.modules.staff.rows import put
 from app.modules.staff.schemas import (
     AbsenceIn,
     AbsenceOut,
     AbsentOut,
     ApprovalsOut,
     KindOut,
-    MonthRowOut,
     PreviewOut,
 )
-from app.modules.staff.service import CLOSED, OPEN, StaffService, month_span
+from app.modules.staff.service import CLOSED, OPEN, StaffService, month_row_out
 from app.modules.staff.setup import kind_order
 from app.shared.errors import ConflictError, FieldError, ForbiddenError, ValidationProblem
 
@@ -49,13 +51,20 @@ def _forbidden() -> ForbiddenError:
     return ForbiddenError("The action needs a permission of the feature.")
 
 
+@dataclass(frozen=True, slots=True)
 class AbsenceService:
-    """The absences of the caller and, with a key, of the other employees."""
+    """The absences of the caller and, with a key, of the other employees.
 
-    def __init__(self, staff: StaffService) -> None:
-        """Bind the staff service, which holds the session and the caller."""
-        self.staff = staff
-        self.session = staff.session
+    Attributes:
+        staff: The staff service, which holds the session and the caller.
+    """
+
+    staff: StaffService
+
+    @property
+    def session(self) -> AsyncSession:
+        """Return the database session of the staff service."""
+        return self.staff.session
 
     # ---------------------------------------------------------------- kinds
 
@@ -131,19 +140,23 @@ class AbsenceService:
 
         The other open requests of the employee count as booked.
         """
-        others = [ledger.span(a) for a in ledger.open_days(span.effect, skip)]
+        spans = (*(ledger.span(a) for a in ledger.open_days(span.effect, skip)), span)
         if span.effect is rules.Effect.VACATION:
             year = span.last_day.year
-            left = ledger.vacation(year).remaining
-            for one in (*others, span):
-                if one.first_day.year <= year:
-                    left -= rules.work_days(one, ledger.employment, ledger.free)
-            return left, None
+            asked = sum(
+                (
+                    rules.work_days(one, ledger.employment, ledger.free)
+                    for one in spans
+                    if one.first_day.year <= year
+                ),
+                Decimal(0),
+            )
+            return ledger.vacation(year).remaining - asked, None
         if span.effect is rules.Effect.TIME_OFF:
-            credit = ledger.credit(today)
-            for one in (*others, span):
-                credit -= rules.time_off_minutes(one, ledger.employment, ledger.free)
-            return None, credit
+            asked_minutes = sum(
+                rules.time_off_minutes(one, ledger.employment, ledger.free) for one in spans
+            )
+            return None, ledger.credit(today) - asked_minutes
         return None, None
 
     async def preview(self, employment_id: UUID, body: AbsenceIn) -> PreviewOut:
@@ -185,22 +198,24 @@ class AbsenceService:
         # The remark of a kind without a decision shows only to a manager (spec 003615).
         sees_text = actor.manages or (decision and (actor.owns(row) or actor.approves))
         span = ledger.span(absence)
-        over = False
-        if absence.state == REQUESTED:
-            vacation, credit = self._after(ledger, span, self.staff.today, absence.id)
-            over = (vacation is not None and vacation < 0) or (credit is not None and credit < 0)
-        returned = Decimal(0)
-        if absence.state == APPROVED and span.effect is rules.Effect.VACATION:
-            booked = [ledger.span(a) for a in ledger.absences if a.state == APPROVED]
-            returned = sum(
-                (
-                    span.part(day)
-                    for day in rules.days_of(span.first_day, span.last_day)
-                    if rules.soll_of(ledger.employment, day, ledger.free) > 0
-                    and rules.vacation_returned(day, booked)
-                ),
-                Decimal(0),
-            )
+        vacation, credit = (
+            self._after(ledger, span, self.staff.today, absence.id)
+            if absence.state == REQUESTED
+            else (None, None)
+        )
+        over = (vacation is not None and vacation < 0) or (credit is not None and credit < 0)
+        booked = [ledger.span(a) for a in ledger.absences if a.state == APPROVED]
+        returned = sum(
+            (
+                span.part(day)
+                for day in rules.days_of(span.first_day, span.last_day)
+                if absence.state == APPROVED
+                and span.effect is rules.Effect.VACATION
+                and rules.soll_of(ledger.employment, day, ledger.free) > 0
+                and rules.vacation_returned(day, booked)
+            ),
+            Decimal(0),
+        )
         return AbsenceOut(
             id=absence.id,
             employment_id=row.id,
@@ -247,13 +262,15 @@ class AbsenceService:
             raise not_found()
         ledger = await self.staff.ledger(row)
         whole = actor.owns(row) or actor.manages
-        found = [
-            a
-            for a in ledger.absences
-            if a.first_day.year <= year <= a.last_day.year
-            and (whole or a.state in (REQUESTED, APPROVED))
-        ]
-        found.sort(key=lambda a: (a.first_day, a.created_at))
+        found = sorted(
+            (
+                a
+                for a in ledger.absences
+                if a.first_day.year <= year <= a.last_day.year
+                and (whole or a.state in (REQUESTED, APPROVED))
+            ),
+            key=lambda a: (a.first_day, a.created_at),
+        )
         return [await self._out(actor, row, a, ledger) for a in found]
 
     async def absent(self, first: date, last: date) -> list[AbsentOut]:
@@ -290,50 +307,47 @@ class AbsenceService:
         actor = await self.staff.actor()
         if not actor.approves:
             raise not_found()
-        requests: list[AbsenceOut] = []
-        open_rows = (
-            await self.session.execute(
-                select(StaffAbsence, StaffEmployment)
-                .join(StaffEmployment, StaffEmployment.id == StaffAbsence.employment_id)
-                .where(StaffAbsence.state == REQUESTED)
-                .order_by(StaffAbsence.created_at)
-            )
-        ).all()
-        ledgers: dict[UUID, Ledger] = {}
-        for absence, row in open_rows:
-            if actor.is_person_of(row) or absence.requested_by == actor.account:
-                continue
-            if row.id not in ledgers:
-                ledgers[row.id] = await self.staff.ledger(row)
-            requests.append(await self._out(actor, row, absence, ledgers[row.id]))
-        months: list[MonthRowOut] = []
-        closed = (
-            await self.session.execute(
-                select(StaffMonth, StaffEmployment)
-                .join(StaffEmployment, StaffEmployment.id == StaffMonth.employment_id)
-                .where(StaffMonth.state == CLOSED)
-                .order_by(StaffMonth.year, StaffMonth.month)
-            )
-        ).all()
-        for month, row in closed:
-            if actor.is_person_of(row):
-                continue
-            if row.id not in ledgers:
-                ledgers[row.id] = await self.staff.ledger(row)
-            sums = ledgers[row.id].days(*month_span(month.year, month.month))
-            months.append(
-                MonthRowOut(
-                    employment_id=row.id,
-                    name=await self.staff.name_of(row.principal_id) or "",
-                    year=month.year,
-                    month=month.month,
-                    state=CLOSED,
-                    soll=sum(d.soll for d in sums),
-                    ist=sum(d.ist for d in sums),
-                    difference=sum(d.difference for d in sums),
+        asked = [
+            (absence, row)
+            for absence, row in (
+                await self.session.execute(
+                    select(StaffAbsence, StaffEmployment)
+                    .join(StaffEmployment, StaffEmployment.id == StaffAbsence.employment_id)
+                    .where(StaffAbsence.state == REQUESTED)
+                    .order_by(StaffAbsence.created_at)
                 )
-            )
-        return ApprovalsOut(requests=requests, months=months)
+            ).all()
+            if not (actor.is_person_of(row) or absence.requested_by == actor.account)
+        ]
+        closed = [
+            (month, row)
+            for month, row in (
+                await self.session.execute(
+                    select(StaffMonth, StaffEmployment)
+                    .join(StaffEmployment, StaffEmployment.id == StaffMonth.employment_id)
+                    .where(StaffMonth.state == CLOSED)
+                    .order_by(StaffMonth.year, StaffMonth.month)
+                )
+            ).all()
+            if not actor.is_person_of(row)
+        ]
+        employments = {row.id: row for _, row in (*asked, *closed)}
+        ledgers = {key: await self.staff.ledger(row) for key, row in employments.items()}
+        return ApprovalsOut(
+            requests=[
+                await self._out(actor, row, absence, ledgers[row.id]) for absence, row in asked
+            ],
+            months=[
+                month_row_out(
+                    ledgers[row.id],
+                    await self.staff.name_of(row.principal_id) or "",
+                    month.year,
+                    month.month,
+                    CLOSED,
+                )
+                for month, row in closed
+            ],
+        )
 
     # ----------------------------------------------------------------- write
 
@@ -423,15 +437,17 @@ class AbsenceService:
         fix = await self.staff.writable(actor, row, days, body.reason)
         span = self._span(body, kind, certificate=body.certificate)
         self._check_overlap(await self.staff.ledger(row), span, absence.id)
-        absence.kind_id = kind.id
-        absence.first_day = body.first_day
-        absence.last_day = body.last_day
-        absence.first_half = body.first_half
-        absence.last_half = body.last_half
-        absence.remark = body.remark or None
-        absence.certificate = body.certificate
-        if fix:
-            absence.reason = body.reason
+        put(
+            absence,
+            kind_id=kind.id,
+            first_day=body.first_day,
+            last_day=body.last_day,
+            first_half=body.first_half,
+            last_half=body.last_half,
+            remark=body.remark or None,
+            certificate=body.certificate,
+            reason=body.reason if fix else absence.reason,
+        )
         await self._audit(row, "update", absence)
         if fix:
             await self.staff.after_correction(row, body.first_day)
@@ -464,10 +480,13 @@ class AbsenceService:
             raise own_decision()
         if absence.state != REQUESTED:
             raise _closed()
-        absence.state = state
-        absence.decided_by = actor.account
-        absence.decided_at = self.staff.now
-        absence.reason = reason
+        put(
+            absence,
+            state=state,
+            decided_by=actor.account,
+            decided_at=self.staff.now,
+            reason=reason,
+        )
         return actor, row, absence
 
     async def approve(self, absence_id: UUID) -> AbsenceOut:
@@ -498,7 +517,7 @@ class AbsenceService:
         sender = actor.manages and absence.requested_by == actor.account
         if not (actor.owns(row) or sender):
             raise _forbidden()
-        absence.state = WITHDRAWN
+        put(absence, state=WITHDRAWN)
         await self._audit(row, "withdraw", absence)
         return await self._one(actor, row, absence)
 
@@ -525,8 +544,7 @@ class AbsenceService:
             raise _forbidden()
         days = rules.days_of(absence.first_day, absence.last_day)
         fix = await self.staff.writable(actor, row, days, reason)
-        absence.state = CANCELLED
-        absence.reason = reason
+        put(absence, state=CANCELLED, reason=reason)
         await self._audit(row, "cancel", absence, **({"reason": reason} if fix else {}))
         if fix:
             await self.staff.after_correction(row, absence.first_day)

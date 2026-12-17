@@ -6,11 +6,11 @@ answers the days, the time credit and the remaining vacation without a second re
 
 from __future__ import annotations
 
-from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
+from itertools import groupby
 from uuid import UUID
 
 from sqlalchemy import select
@@ -69,7 +69,7 @@ class Vacation:
         return max(min(self.carry_over - self.used, self.remaining), Decimal(0))
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class Ledger:
     """Every row of one employment that the sums need."""
 
@@ -88,14 +88,25 @@ class Ledger:
 
     def __post_init__(self) -> None:
         """Index the ended entries by day and turn the approved absences into spans."""
-        works: dict[date, list[rules.Work]] = defaultdict(list)
-        for entry in self.entries:
-            if entry.ends_at is None:
-                continue
-            minutes = int((entry.ends_at - entry.begins_at).total_seconds() // 60)
-            works[entry.day].append(rules.Work(minutes, entry.break_minutes, entry.auto_end))
-        self._works = dict(works)
-        self._spans = [self.span(a) for a in self.absences if a.state == APPROVED]
+        ended = sorted((e for e in self.entries if e.ends_at is not None), key=lambda e: e.day)
+        object.__setattr__(
+            self,
+            "_works",
+            {
+                day: [
+                    rules.Work(
+                        int(((e.ends_at or e.begins_at) - e.begins_at).total_seconds() // 60),
+                        e.break_minutes,
+                        e.auto_end,
+                    )
+                    for e in group
+                ]
+                for day, group in groupby(ended, key=lambda e: e.day)
+            },
+        )
+        object.__setattr__(
+            self, "_spans", [self.span(a) for a in self.absences if a.state == APPROVED]
+        )
 
     def span(self, absence: StaffAbsence) -> rules.Span:
         """Return the span of an absence with the effect of its kind."""
@@ -132,10 +143,11 @@ class Ledger:
         """Return the time credit at the end of ``day`` in minutes (spec 003607)."""
         start = self._start(day)
         first = start.on_date if start else self.row.starts_on
-        total = start.credit_minutes if start else 0
-        total += sum(d.difference for d in self.days(first, day))
-        total += sum(c.credit_minutes for c in self.corrections if first <= c.on_date <= day)
-        return total
+        return (
+            (start.credit_minutes if start else 0)
+            + sum(d.difference for d in self.days(first, day))
+            + sum(c.credit_minutes for c in self.corrections if first <= c.on_date <= day)
+        )
 
     def entitlement(self, year: int) -> tuple[Decimal, bool]:
         """Return the entitlement of a year and whether it is still a proposal."""
@@ -154,13 +166,15 @@ class Ledger:
         first_year = start.on_date.year if start else self.row.starts_on.year
         if year < first_year:
             return Vacation(Decimal(0), Decimal(0), Decimal(0), Decimal(0), proposal=False)
-        if year == first_year and start is not None:
-            carry, entitlement, proposal = start.vacation_days, Decimal(0), False
-            first = start.on_date
-        else:
-            carry = self.vacation(year - 1).remaining if year > first_year else Decimal(0)
-            entitlement, proposal = self.entitlement(year)
-            first = date(year, 1, 1)
+        carry, entitlement, proposal, first = (
+            (start.vacation_days, Decimal(0), False, start.on_date)
+            if year == first_year and start is not None
+            else (
+                self.vacation(year - 1).remaining if year > first_year else Decimal(0),
+                *self.entitlement(year),
+                date(year, 1, 1),
+            )
+        )
         used = sum(
             (self._used(span, first, end) for span in self._spans),
             Decimal(0),
@@ -174,13 +188,15 @@ class Ledger:
     def _used(self, span: rules.Span, first: date, last: date) -> Decimal:
         if span.effect is not rules.Effect.VACATION:
             return Decimal(0)
-        used = Decimal(0)
-        for day in rules.days_of(max(span.first_day, first), min(span.last_day, last)):
-            if rules.soll_of(self.employment, day, self.free) > 0 and not rules.vacation_returned(
-                day, self._spans
-            ):
-                used += span.part(day)
-        return used
+        return sum(
+            (
+                span.part(day)
+                for day in rules.days_of(max(span.first_day, first), min(span.last_day, last))
+                if rules.soll_of(self.employment, day, self.free) > 0
+                and not rules.vacation_returned(day, self._spans)
+            ),
+            Decimal(0),
+        )
 
     def open_days(self, effect: rules.Effect, skip: UUID | None = None) -> list[StaffAbsence]:
         """Return the open requests of an effect, without the request ``skip``."""

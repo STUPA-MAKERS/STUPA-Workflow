@@ -1,4 +1,4 @@
-"""The tables of the feature Personal (spec 003604 to 003621, 003628).
+"""The tables of the feature Personal (spec 003604, 003605, 003610, 003611, 003619, 003628).
 
 One employment belongs to one account. Its value sets, start values, time entries,
 absences, months and corrections hang on it and go with it. The absence kinds, the free
@@ -157,7 +157,7 @@ class StaffAbsenceKind(UUIDPkMixin, TimestampMixin, Base):
 
 
 class StaffAbsence(UUIDPkMixin, TimestampMixin, Base):
-    """One absence or request (spec 003611 to 003615).
+    """One absence or request (spec 003611, 003612, 003615).
 
     Attributes:
         state: ``requested``, ``approved``, ``rejected``, ``withdrawn`` or ``cancelled``.

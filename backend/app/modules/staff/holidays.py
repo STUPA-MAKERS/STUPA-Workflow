@@ -92,12 +92,14 @@ def repentance_day(year: int) -> date:
 def holidays_of(region: str, year: int) -> list[tuple[date, str]]:
     """Return the public holidays of a region in ``year`` as date and key, by date."""
     sunday = easter(year)
-    found = [(date(year, m, d), key) for key, m, d, regions in _FIXED if region in regions]
-    found += [
-        (sunday + timedelta(days=offset), key)
-        for key, offset, regions in _EASTER
-        if region in regions
-    ]
-    if region == "DE-SN":
-        found.append((repentance_day(year), "repentance_day"))
-    return sorted(found)
+    return sorted(
+        (
+            *((date(year, m, d), key) for key, m, d, regions in _FIXED if region in regions),
+            *(
+                (sunday + timedelta(days=offset), key)
+                for key, offset, regions in _EASTER
+                if region in regions
+            ),
+            *([(repentance_day(year), "repentance_day")] if region == "DE-SN" else []),
+        )
+    )

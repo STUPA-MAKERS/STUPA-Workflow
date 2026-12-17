@@ -127,10 +127,10 @@ def vacation_returned(day: date, spans: Iterable[Span]) -> bool:
 def ist_of(soll: int, day: date, works: Iterable[Work], spans: Sequence[Span]) -> int:
     """Return the IST of a day in minutes (spec 003607, 003610, 003611)."""
     worked = sum(max(w.minutes - w.break_minutes, 0) for w in works)
-    credit = Decimal(0)
-    for span in spans:
-        if span.effect in (Effect.VACATION, Effect.IST_EQUALS_SOLL):
-            credit = max(credit, span.part(day))
+    credit = max(
+        (s.part(day) for s in spans if s.effect in (Effect.VACATION, Effect.IST_EQUALS_SOLL)),
+        default=Decimal(0),
+    )
     if credit == 0:
         return worked
     if credit == 1:
@@ -142,16 +142,16 @@ def marks_of(works: Sequence[Work], limits: Limits) -> frozenset[Mark]:
     """Return the marks of the time entries of one day (spec 003609)."""
     worked = sum(max(w.minutes - w.break_minutes, 0) for w in works)
     breaks = sum(w.break_minutes for w in works)
-    found: set[Mark] = set()
-    if (worked > limits.second_work and breaks < limits.second_break) or (
-        worked > limits.first_work and breaks < limits.first_break
-    ):
-        found.add(Mark.MISSING_BREAK)
-    if worked > limits.day_work:
-        found.add(Mark.LONG_DAY)
-    if any(w.auto_end for w in works):
-        found.add(Mark.AUTO_END)
-    return frozenset(found)
+    cases = (
+        (
+            Mark.MISSING_BREAK,
+            (worked > limits.second_work and breaks < limits.second_break)
+            or (worked > limits.first_work and breaks < limits.first_break),
+        ),
+        (Mark.LONG_DAY, worked > limits.day_work),
+        (Mark.AUTO_END, any(w.auto_end for w in works)),
+    )
+    return frozenset(mark for mark, holds in cases if holds)
 
 
 def days_of(first: date, last: date) -> list[date]:
@@ -175,38 +175,45 @@ def vacation_days_used(
     spans: Sequence[Span], employment: Employment, free: Mapping[date, bool], year: int
 ) -> Decimal:
     """Count the vacation days of a calendar year, less the days a certificate gives back."""
-    used = Decimal(0)
-    for span in spans:
-        if span.effect is not Effect.VACATION:
-            continue
-        for day in days_of(span.first_day, span.last_day):
-            if day.year != year or soll_of(employment, day, free) <= 0:
-                continue
-            if vacation_returned(day, spans):
-                continue
-            used += span.part(day)
-    return used
+    return sum(
+        (
+            span.part(day)
+            for span in spans
+            if span.effect is Effect.VACATION
+            for day in days_of(span.first_day, span.last_day)
+            if day.year == year
+            and soll_of(employment, day, free) > 0
+            and not vacation_returned(day, spans)
+        ),
+        Decimal(0),
+    )
 
 
 def time_off_minutes(span: Span, employment: Employment, free: Mapping[date, bool]) -> int:
     """Return the SOLL minutes that a span of time off covers, for the preview (spec 003612)."""
-    total = Decimal(0)
-    for day in days_of(span.first_day, span.last_day):
-        total += span.part(day) * soll_of(employment, day, free)
-    return int(total)
+    return int(
+        sum(
+            (
+                span.part(day) * soll_of(employment, day, free)
+                for day in days_of(span.first_day, span.last_day)
+            ),
+            Decimal(0),
+        )
+    )
 
 
 def full_months(employment: Employment, year: int) -> int:
     """Count the full calendar months of the employment in ``year`` (spec 003617)."""
-    count = 0
-    for month in range(1, 13):
-        first = date(year, month, 1)
-        last = date(year + (month == 12), month % 12 + 1, 1) - timedelta(days=1)
-        if employment.starts_on <= first and (
-            employment.ends_on is None or employment.ends_on >= last
-        ):
-            count += 1
-    return count
+    return sum(
+        1
+        for month in range(1, 13)
+        if employment.starts_on <= date(year, month, 1)
+        and (
+            employment.ends_on is None
+            or employment.ends_on
+            >= date(year + (month == 12), month % 12 + 1, 1) - timedelta(days=1)
+        )
+    )
 
 
 def entitlement_proposal(employment: Employment, year: int) -> Decimal | None:

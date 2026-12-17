@@ -1,4 +1,4 @@
-"""Routes of the feature Personal (spec 003600 to 003621, 003632).
+"""Routes of the feature Personal (spec 003600, 003601, 003632).
 
 Every route needs a session. A person without an employment and without a key of the
 feature gets 404 from every route, as for an element that does not exist (spec 003601).

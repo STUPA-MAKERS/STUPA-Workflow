@@ -6,6 +6,7 @@ an employee. Every other person gets 404.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
@@ -19,6 +20,7 @@ from app.modules.staff import rules
 from app.modules.staff.access import SETTINGS, not_found
 from app.modules.staff.holidays import REGIONS, holidays_of
 from app.modules.staff.models import StaffAbsence, StaffAbsenceKind, StaffFreeDay, StaffSettings
+from app.modules.staff.rows import put
 from app.modules.staff.schemas import (
     FreeDayIn,
     FreeDayOut,
@@ -46,9 +48,9 @@ def kind_order(kind: StaffAbsenceKind) -> tuple[object, ...]:
 
 async def stored_settings(session: AsyncSession) -> StaffSettings:
     """Return the one row of the settings; the first read makes it with the preset kinds."""
-    row = await session.get(StaffSettings, 1)
-    if row is None:
-        row = StaffSettings(id=1, hints={}, preset_years=[])
+    found = await session.get(StaffSettings, 1)
+    row = found or StaffSettings(id=1, hints={}, preset_years=[])
+    if found is None:
         session.add(row)
         texts = await TranslationService(session).default_texts("staff.kind.")
         session.add_all(
@@ -85,26 +87,33 @@ async def fill_preset(session: AsyncSession, settings: StaffSettings, year: int)
         if day not in known
     ]
     session.add_all(new)
-    if year not in settings.preset_years:
-        settings.preset_years = sorted({*settings.preset_years, year})
+    put(settings, preset_years=sorted({*settings.preset_years, year}))
     await session.flush()
     return len(new)
 
 
+@dataclass(frozen=True, slots=True)
 class StaffSetup:
-    """The settings of the feature for a holder of ``org.admin.staff.manage``."""
+    """The settings of the feature for a holder of ``org.admin.staff.manage``.
 
-    def __init__(self, session: AsyncSession, principal: Principal, *, today: date) -> None:
-        """Bind the session and the caller.
+    Attributes:
+        session: The database session.
+        principal: The caller.
+        today: The current day in the local time zone.
+    """
+
+    session: AsyncSession
+    principal: Principal
+    today: date
+
+    def __post_init__(self) -> None:
+        """Refuse a caller without ``org.admin.staff.manage``.
 
         Raises:
-            NotFoundError: The caller does not hold ``org.admin.staff.manage``.
+            NotFoundError: The caller does not hold the key.
         """
-        if not principal.has(SETTINGS):
+        if not self.principal.has(SETTINGS):
             raise not_found()
-        self.session = session
-        self.principal = principal
-        self.today = today
 
     async def _audit(self, op: str, **data: object) -> None:
         await audit_record(
@@ -144,14 +153,19 @@ class StaffSetup:
             )
         row = await stored_settings(self.session)
         region_changed = body.region != row.region
-        row.region = body.region
-        row.first_work, row.first_break = body.first_work, body.first_break
-        row.second_work, row.second_break = body.second_work, body.second_break
-        row.day_work = body.day_work
-        row.retention_years = body.retention_years
-        row.hints = {case: text.strip() for case, text in body.hints.items() if text.strip()}
+        put(
+            row,
+            region=body.region,
+            first_work=body.first_work,
+            first_break=body.first_break,
+            second_work=body.second_work,
+            second_break=body.second_break,
+            day_work=body.day_work,
+            retention_years=body.retention_years,
+            hints={case: text.strip() for case, text in body.hints.items() if text.strip()},
+            preset_years=[] if region_changed else row.preset_years,
+        )
         if region_changed:
-            row.preset_years = []
             for year in (self.today.year, self.today.year + 1):
                 await fill_preset(self.session, row, year)
         await self.session.flush()
@@ -202,10 +216,13 @@ class StaffSetup:
         changes = body.effect != kind.effect or body.needs_decision != kind.needs_decision
         if changes and await self._used(kind.id):
             raise ConflictError("An absence uses the kind.", code="staff_kind_in_use")
-        kind.name = body.name.strip()
-        kind.effect = body.effect
-        kind.needs_decision = body.needs_decision
-        kind.active = body.active
+        put(
+            kind,
+            name=body.name.strip(),
+            effect=body.effect,
+            needs_decision=body.needs_decision,
+            active=body.active,
+        )
         await self.session.flush()
         await self._audit("kind_update", kind=str(kind.id))
         return KindOut.model_validate(kind, from_attributes=True)
@@ -253,13 +270,11 @@ class StaffSetup:
         Raises:
             ConflictError: The list has the date (``staff_free_day_exists``).
         """
-        row = await self._on(body.on_date)
-        if row is not None and not row.removed:
+        found = await self._on(body.on_date)
+        if found is not None and not found.removed:
             raise self._twice()
-        if row is None:
-            row = StaffFreeDay(on_date=body.on_date)
-            self.session.add(row)
-        row.name, row.half, row.removed = body.name.strip(), body.half, False
+        row = found or StaffFreeDay(on_date=body.on_date)
+        self.session.add(put(row, name=body.name.strip(), half=body.half, removed=False))
         await self.session.flush()
         await self._audit("free_day_create", day=body.on_date.isoformat())
         return FreeDayOut.model_validate(row, from_attributes=True)
@@ -280,7 +295,7 @@ class StaffSetup:
             if other is not None:
                 await self.session.delete(other)
                 await self.session.flush()
-        row.on_date, row.name, row.half = body.on_date, body.name.strip(), body.half
+        put(row, on_date=body.on_date, name=body.name.strip(), half=body.half)
         await self.session.flush()
         await self._audit("free_day_update", day=row.on_date.isoformat())
         return FreeDayOut.model_validate(row, from_attributes=True)
@@ -288,6 +303,6 @@ class StaffSetup:
     async def delete_free_day(self, day_id: UUID) -> None:
         """Delete a free day. The row stays as removed, so the preset does not add it again."""
         row = await self._free_day(day_id)
-        row.removed = True
+        put(row, removed=True)
         await self.session.flush()
         await self._audit("free_day_delete", day=row.on_date.isoformat())

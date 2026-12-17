@@ -1,4 +1,6 @@
-"""The employments, the time entries, the clock and the months (spec 003604 to 003621).
+"""The employments, the time entries, the clock and the months.
+
+The rules are (spec 003604, 003605, 003606, 003619, 003620, 003621).
 
 Every method first settles who the caller is (:meth:`StaffService.actor`). A caller
 without an employment and without a key of the feature gets 404, as does a read of a row
@@ -9,8 +11,10 @@ that the caller must not see (spec 003601, 003602). The absences and the request
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -36,6 +40,7 @@ from app.modules.staff.models import (
     StaffTimeEntry,
     StaffValueSet,
 )
+from app.modules.staff.rows import put
 from app.modules.staff.schemas import (
     BalancesOut,
     CorrectionIn,
@@ -86,27 +91,47 @@ def limits_of(settings: StaffSettings) -> rules.Limits:
     )
 
 
+def month_row_out(ledger: Ledger, name: str, year: int, month: int, state: str) -> MonthRowOut:
+    """Return one month of an employment with its state and sums, for a list."""
+    sums = ledger.days(*month_span(year, month))
+    return MonthRowOut(
+        employment_id=ledger.row.id,
+        name=name,
+        year=year,
+        month=month,
+        state=state,  # type: ignore[arg-type]
+        soll=sum(d.soll for d in sums),
+        ist=sum(d.ist for d in sums),
+        difference=sum(d.difference for d in sums),
+    )
+
+
+@dataclass(frozen=True, slots=True)
 class StaffService:
-    """The staff data of the caller and, with a key, of the other employees."""
+    """The staff data of the caller and, with a key, of the other employees.
 
-    def __init__(
-        self, session: AsyncSession, principal: Principal, *, now: datetime, timezone: str
-    ) -> None:
-        """Bind the session, the caller and the current time.
+    Attributes:
+        session: The database session. The service flushes; the router commits.
+        principal: The caller.
+        now: The current time, aware.
+        timezone: The setting ``local_timezone``; it decides the day (spec 003605).
+    """
 
-        Args:
-            session: The database session. The service flushes; the router commits.
-            principal: The caller.
-            now: The current time, aware.
-            timezone: The setting ``local_timezone``; it decides the day (spec 003605).
-        """
-        self.session = session
-        self.principal = principal
-        self.now = now
-        self.zone = ZoneInfo(timezone)
-        self.today = now.astimezone(self.zone).date()
-        self._actor: Actor | None = None
-        self._settings: StaffSettings | None = None
+    session: AsyncSession
+    principal: Principal
+    now: datetime
+    timezone: str
+    _cache: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def zone(self) -> ZoneInfo:
+        """Return the local time zone."""
+        return ZoneInfo(self.timezone)
+
+    @property
+    def today(self) -> date:
+        """Return the current day in the local time zone."""
+        return self.now.astimezone(self.zone).date()
 
     # ------------------------------------------------------------------ who
 
@@ -116,24 +141,28 @@ class StaffService:
         Raises:
             NotFoundError: The caller has no employment and no key of the feature.
         """
-        if self._actor is None:
-            own: StaffEmployment | None = None
-            if self.principal.account_id is not None and uses_own(self.principal):
-                own = await self.session.scalar(
+        if "actor" not in self._cache:
+            own = (
+                await self.session.scalar(
                     select(StaffEmployment).where(
                         StaffEmployment.principal_id == self.principal.account_id
                     )
                 )
-            self._actor = Actor(self.principal, own)
-        if not self._actor.inside():
+                if self.principal.account_id is not None and uses_own(self.principal)
+                else None
+            )
+            self._cache["actor"] = Actor(self.principal, own)
+        actor: Actor = self._cache["actor"]
+        if not actor.inside():
             raise not_found()
-        return self._actor
+        return actor
 
     async def settings(self) -> StaffSettings:
         """Return the one row of the settings; the first read makes it."""
-        if self._settings is None:
-            self._settings = await stored_settings(self.session)
-        return self._settings
+        if "settings" not in self._cache:
+            self._cache["settings"] = await stored_settings(self.session)
+        row: StaffSettings = self._cache["settings"]
+        return row
 
     async def ledger(self, employment: StaffEmployment) -> Ledger:
         """Return the sums of an employment."""
@@ -209,15 +238,16 @@ class StaffService:
         """Say what the caller can use."""
         actor = await self.actor()
         own = actor.employment
-        since: datetime | None = None
-        out: EmploymentOut | None = None
-        if own is not None:
-            out = self._out(own, await self._names([own.principal_id]))
-            since = await self.session.scalar(
+        out = self._out(own, await self._names([own.principal_id])) if own else None
+        since = (
+            await self.session.scalar(
                 select(StaffTimeEntry.begins_at).where(
                     StaffTimeEntry.employment_id == own.id, StaffTimeEntry.ends_at.is_(None)
                 )
             )
+            if own
+            else None
+        )
         return MeOut(
             employment=out,
             approves=actor.approves,
@@ -349,7 +379,7 @@ class StaffService:
     ) -> EmploymentDetailOut:
         """Change the start and the end of an employment."""
         _, row = await self.managed(employment_id)
-        row.starts_on, row.ends_on = body.starts_on, body.ends_on
+        put(row, starts_on=body.starts_on, ends_on=body.ends_on)
         await self.audit(AuditAction.STAFF_EMPLOYMENT, row, "update")
         return await self._detail(row)
 
@@ -380,7 +410,7 @@ class StaffService:
         if old is None:
             self.session.add(self._value_set(row, body))
         else:
-            old.soll_minutes, old.vacation_days = list(body.soll_minutes), body.vacation_days
+            put(old, soll_minutes=list(body.soll_minutes), vacation_days=body.vacation_days)
         await self.audit(
             AuditAction.STAFF_EMPLOYMENT, row, "value_set", validFrom=body.valid_from.isoformat()
         )
@@ -429,7 +459,7 @@ class StaffService:
                 )
             )
         else:
-            old.credit_minutes, old.vacation_days = body.credit_minutes, body.vacation_days
+            put(old, credit_minutes=body.credit_minutes, vacation_days=body.vacation_days)
         await self.audit(
             AuditAction.STAFF_BALANCE, row, "start_value", onDate=body.on_date.isoformat()
         )
@@ -478,7 +508,7 @@ class StaffService:
         if old is None:
             self.session.add(StaffEntitlement(employment_id=row.id, year=year, days=days))
         else:
-            old.days = days
+            put(old, days=days)
         await self.audit(AuditAction.STAFF_EMPLOYMENT, row, "entitlement", year=year)
         return await self._detail(row)
 
@@ -604,11 +634,8 @@ class StaffService:
     async def _entry_audit(
         self, row: StaffEmployment, op: str, day: date, fix: bool, reason: str | None
     ) -> None:
-        data: dict[str, object] = {"day": day.isoformat()}
-        if fix:
-            data["correction"] = True
-            data["reason"] = reason
-        await self.audit(AuditAction.STAFF_ENTRY, row, op, **data)
+        data: dict[str, object] = {"correction": True, "reason": reason} if fix else {}
+        await self.audit(AuditAction.STAFF_ENTRY, row, op, day=day.isoformat(), **data)
         if fix:
             await self.after_correction(row, day)
 
@@ -624,8 +651,14 @@ class StaffService:
             raise _invalid("endsAt", "an ended entry keeps an end")
         if await self._overlaps(row, body, entry.id):
             raise _invalid("beginsAt", "the entry overlaps a different entry")
-        entry.day, entry.begins_at, entry.ends_at = day, body.begins_at, body.ends_at
-        entry.break_minutes, entry.remark = body.break_minutes, body.remark or None
+        put(
+            entry,
+            day=day,
+            begins_at=body.begins_at,
+            ends_at=body.ends_at,
+            break_minutes=body.break_minutes,
+            remark=body.remark or None,
+        )
         await self.session.flush()
         await self._entry_audit(row, "update", day, fix, body.reason)
         return self.entry_out(entry)
@@ -679,7 +712,7 @@ class StaffService:
         )
         if entry is None:
             raise ConflictError("No entry is open.", code="staff_not_clocked_in")
-        entry.ends_at = max(self.now, entry.begins_at + timedelta(minutes=1))
+        put(entry, ends_at=max(self.now, entry.begins_at + timedelta(minutes=1)))
         await self.session.flush()
         await self.audit(AuditAction.STAFF_ENTRY, row, "clock_out", day=entry.day.isoformat())
         return self.entry_out(entry)
@@ -719,39 +752,37 @@ class StaffService:
         state = stored.state if stored else OPEN
         with_entries = self.sees_entries(actor, row)
         sums = ledger.days(first, last)
-        days: list[DayOut] = []
-        for item in sums:
-            absences = [
-                DayAbsenceOut(
-                    id=a.id,
-                    kind=ledger.kinds[a.kind_id].name
-                    if self.sees_kind(
-                        actor, row, needs_decision=ledger.kinds[a.kind_id].needs_decision
+        days = [
+            DayOut(
+                day=item.day,
+                soll=item.soll,
+                ist=item.ist,
+                difference=item.difference,
+                free=item.day in ledger.free,
+                marks=sorted(item.marks),
+                entries=[
+                    self.entry_out(e)
+                    for e in sorted(ledger.entries, key=lambda e: e.begins_at)
+                    if e.day == item.day
+                ]
+                if with_entries
+                else [],
+                absences=[
+                    DayAbsenceOut(
+                        id=a.id,
+                        kind=ledger.kinds[a.kind_id].name
+                        if self.sees_kind(
+                            actor, row, needs_decision=ledger.kinds[a.kind_id].needs_decision
+                        )
+                        else None,
+                        part=ledger.span(a).part(item.day),
                     )
-                    else None,
-                    part=ledger.span(a).part(item.day),
-                )
-                for a in ledger.absences
-                if a.state == APPROVED and a.first_day <= item.day <= a.last_day
-            ]
-            days.append(
-                DayOut(
-                    day=item.day,
-                    soll=item.soll,
-                    ist=item.ist,
-                    difference=item.difference,
-                    free=item.day in ledger.free,
-                    marks=sorted(item.marks),
-                    entries=[
-                        self.entry_out(e)
-                        for e in sorted(ledger.entries, key=lambda e: e.begins_at)
-                        if e.day == item.day
-                    ]
-                    if with_entries
-                    else [],
-                    absences=absences,
-                )
+                    for a in ledger.absences
+                    if a.state == APPROVED and a.first_day <= item.day <= a.last_day
+                ],
             )
+            for item in sums
+        ]
         waiting = state == CLOSED or any(
             a.state == REQUESTED and a.first_day <= last and a.last_day >= first
             for a in ledger.absences
@@ -786,8 +817,8 @@ class StaffService:
         first, last = month_span(year, month)
         if last >= self.today:
             raise ConflictError("The month is not over.", code="staff_month_not_over")
-        stored = await self.month_row(row, year, month)
-        if stored is not None and stored.state != OPEN:
+        found = await self.month_row(row, year, month)
+        if found is not None and found.state != OPEN:
             raise ConflictError("The month is not open.", code="staff_month_state")
         asked = await self.session.scalar(
             select(
@@ -801,11 +832,18 @@ class StaffService:
         )
         if asked:
             raise ConflictError("The month has an open request.", code="staff_month_open_request")
-        if stored is None:
-            stored = StaffMonth(employment_id=row.id, year=year, month=month, state=CLOSED)
-            self.session.add(stored)
-        stored.state, stored.closed_by, stored.closed_at = CLOSED, actor.account, self.now
-        stored.signed_by = stored.signed_at = stored.reason = None
+        stored = found or StaffMonth(employment_id=row.id, year=year, month=month, state=CLOSED)
+        self.session.add(
+            put(
+                stored,
+                state=CLOSED,
+                closed_by=actor.account,
+                closed_at=self.now,
+                signed_by=None,
+                signed_at=None,
+                reason=None,
+            )
+        )
         await self.session.flush()
         await self.audit(AuditAction.STAFF_MONTH, row, "close", year=year, month=month)
         return await self.month_out(actor, row, year, month)
@@ -831,8 +869,7 @@ class StaffService:
     ) -> MonthOut:
         """Give a closed month back to the employee with a reason (spec 003620)."""
         actor, row, stored = await self._decide_month(employment_id, year, month)
-        stored.state, stored.reason = OPEN, reason.strip()
-        stored.closed_by = stored.closed_at = None
+        put(stored, state=OPEN, reason=reason.strip(), closed_by=None, closed_at=None)
         await self.session.flush()
         await self.audit(AuditAction.STAFF_MONTH, row, "return", year=year, month=month)
         return await self.month_out(actor, row, year, month)
@@ -840,8 +877,7 @@ class StaffService:
     async def sign_off_month(self, employment_id: UUID, year: int, month: int) -> MonthOut:
         """Sign off a closed month and lock it (spec 003620)."""
         actor, row, stored = await self._decide_month(employment_id, year, month)
-        stored.state, stored.signed_by, stored.signed_at = SIGNED_OFF, actor.account, self.now
-        stored.reason = None
+        put(stored, state=SIGNED_OFF, signed_by=actor.account, signed_at=self.now, reason=None)
         await self.session.flush()
         await self.audit(AuditAction.STAFF_MONTH, row, "sign_off", year=year, month=month)
         return await self.month_out(actor, row, year, month)
@@ -861,24 +897,11 @@ class StaffService:
                 )
             ).all()
         }
-        out: list[MonthRowOut] = []
-        for month in range(1, 13):
-            first, last = month_span(year, month)
-            if last < row.starts_on or (row.ends_on is not None and first > row.ends_on):
-                continue
-            if first > self.today:
-                continue
-            sums = ledger.days(first, last)
-            out.append(
-                MonthRowOut(
-                    employment_id=row.id,
-                    name=name,
-                    year=year,
-                    month=month,
-                    state=stored.get(month, OPEN),  # type: ignore[arg-type]
-                    soll=sum(d.soll for d in sums),
-                    ist=sum(d.ist for d in sums),
-                    difference=sum(d.difference for d in sums),
-                )
-            )
-        return out
+        spans = ((month, *month_span(year, month)) for month in range(1, 13))
+        return [
+            month_row_out(ledger, name, year, month, stored.get(month, OPEN))
+            for month, first, last in spans
+            if last >= row.starts_on
+            and (row.ends_on is None or first <= row.ends_on)
+            and first <= self.today
+        ]

@@ -1,4 +1,4 @@
-"""The tables of the feature Personal (spec 003604 to 003621, 003628).
+"""The tables of the feature Personal (spec 003604, 003605, 003610, 003611, 003619, 003628).
 
 Revision ID: 619034225463
 Revises: 2aeaa5a457ec

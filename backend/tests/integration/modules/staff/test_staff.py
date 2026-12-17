@@ -3,7 +3,8 @@
 (spec 003601, 003602) who reads what and the 404 for each other person. (spec 003603)
 nobody decides on the own data. (spec 003605, 003606, 003607) time entries, the clock
 and the sums. (spec 003608) the list of free days and the preset of a region.
-(spec 003610) the kinds. (spec 003611 to 003615) the absences and the requests.
+(spec 003610) the kinds. (spec 003611, 003612, 003613, 003614, 003615) the absences
+and the requests.
 (spec 003619, 003620, 003621) the months. (spec 003636) the settings.
 """
 
