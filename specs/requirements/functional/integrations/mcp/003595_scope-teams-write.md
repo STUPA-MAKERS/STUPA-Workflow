@@ -2,7 +2,7 @@
 id: "003595"
 title: The OAuth scope of the team rights has the name teams:write
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

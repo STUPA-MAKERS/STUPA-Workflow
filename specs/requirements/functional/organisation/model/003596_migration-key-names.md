@@ -2,7 +2,7 @@
 id: "003596"
 title: The migration gives each stored permission key its new name
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 structures:
