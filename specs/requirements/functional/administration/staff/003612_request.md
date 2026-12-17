@@ -2,7 +2,7 @@
 id: "003612"
 title: "An absence of a kind with a decision starts as a request"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null
