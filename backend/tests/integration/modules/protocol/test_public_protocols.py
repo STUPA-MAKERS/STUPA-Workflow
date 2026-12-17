@@ -403,25 +403,29 @@ async def test_switch_on_backfills_and_audits(
 
     with TestClient(api) as client:
         _enter(client, api, storage)
-        preview = client.get(f"/api/admin/teams/{team_id}/public-preview").json()
+        preview = client.get(f"/api/teams/{team_id}/public-preview").json()
         assert preview == {"finalCount": 1, "missingCount": 0}
-        assert client.get(f"/api/admin/teams/{uuid.uuid4()}/public-preview").status_code == 404
+        assert client.get(f"/api/teams/{uuid.uuid4()}/public-preview").status_code == 404
 
-        res = client.patch(f"/api/admin/teams/{team_id}", json={"protocolsPublic": True})
+        res = client.patch(f"/api/teams/{team_id}/meeting-settings", json={"protocolsPublic": True})
         assert res.status_code == 200
         assert res.json()["protocolsPublic"] is True
         detail = client.get(f"/api/public/protocols/{protocol_id}")
         assert detail.status_code == 200
         assert detail.json()["tops"][0]["markdown"] == PUBLIC_BODY
         _assert_no_names(detail.json())
-        preview = client.get(f"/api/admin/teams/{team_id}/public-preview").json()
+        preview = client.get(f"/api/teams/{team_id}/public-preview").json()
         assert preview == {"finalCount": 1, "missingCount": 0}
 
-        client.patch(f"/api/admin/teams/{team_id}", json={"protocolsPublic": False})
+        client.patch(f"/api/teams/{team_id}/meeting-settings", json={"protocolsPublic": False})
         assert client.get(f"/api/public/protocols/{protocol_id}").status_code == 404
 
     entries = [e for e in await _audit(maker, team_id) if e.action == "config_change"]
-    flags = [e.data for e in entries if e.data.get("field") == "protocolsPublic"]
+    flags = [
+        {k: e.data[k] for k in ("field", "old", "new")}
+        for e in entries
+        if e.data.get("field") == "protocolsPublic"
+    ]
     assert flags == [
         {"field": "protocolsPublic", "old": False, "new": True},
         {"field": "protocolsPublic", "old": True, "new": False},
