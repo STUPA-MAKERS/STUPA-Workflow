@@ -27,7 +27,7 @@ from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.settings import get_settings, load_settings
-from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from app.shared.permissions import ORGANISATION_PERMISSIONS
 from tests._support.teams_db import add_meeting_team, add_membership, logged_in, meeting_team_role
 
 pytestmark = pytest.mark.integration
@@ -218,7 +218,13 @@ async def test_only_info_write_saves(
     Specs: (spec 001011).
     """
     w = await _world(maker)
-    admin = Principal(sub="admin-info", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    # The role admin of the root team: the keys of the organisation and team.view, no
+    # info.write (spec 001011).
+    admin = Principal(
+        sub="admin-info",
+        roles=["admin"],
+        permissions=set(ORGANISATION_PERMISSIONS) | {"team.view"},
+    )
     capped = Principal(
         sub=w.manager.sub, scope_permissions=frozenset({"team.view", "application.read"})
     )

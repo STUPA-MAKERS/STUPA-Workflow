@@ -263,22 +263,24 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
 async def test_overview_member_and_view_all(
     maker: async_sessionmaker[AsyncSession], app_for: FastAPI
 ) -> None:
-    """List the members for a member and for view-all: me and alice, not bob, who is inactive."""
+    """List the team for a member and for view-all; it counts the voting members (003543).
+
+    Alice votes; me (Vorstand, no vote.cast) and the inactive Bob do not count.
+    """
     w = await _world(maker)
-    rows = _client(app_for, w.me).get("/api/teams/overview").json()
+    rows = [r for r in _client(app_for, w.me).get("/api/teams").json() if not r["isRoot"]]
     assert [r["id"] for r in rows] == [str(w.team_id)]
     row = rows[0]
     assert row["isMember"] is True
     assert row["roleKey"] == "vorstand"
     assert row["roleName"] == {"de": "Vorstand", "en": "Vorstand"}
-    assert row["memberCount"] == 2
+    assert row["memberCount"] == 1
     assert row["nextMeeting"]["id"] == str(w.ids["m4"])
     assert row["live"] is False
-    assert row["quorumPercent"] == 50
     assert row["logoUrl"] is None
 
     viewer = Principal(sub="viewer-x", permissions={"team.view"})
-    ids = {r["id"] for r in _client(app_for, viewer).get("/api/teams/overview").json()}
+    ids = {r["id"] for r in _client(app_for, viewer).get("/api/teams").json()}
     assert {str(w.team_id), str(w.other_id)} <= ids
 
 
@@ -292,12 +294,12 @@ async def test_overview_board_id_only_for_readers(
         s.add(board)
         await s.commit()
         board_id = board.id
-    rows = _client(app_for, w.me).get("/api/teams/overview").json()
+    rows = [r for r in _client(app_for, w.me).get("/api/teams").json() if not r["isRoot"]]
     assert rows[0]["boardId"] == str(board_id)
     viewer = Principal(sub="viewer-b", permissions={"team.view"})
     row = next(
         r
-        for r in _client(app_for, viewer).get("/api/teams/overview").json()
+        for r in _client(app_for, viewer).get("/api/teams").json()
         if r["id"] == str(w.team_id)
     )
     assert row["boardId"] is None
@@ -330,7 +332,9 @@ async def test_overview_logo_url_follows_the_square_logo(
         team.cd_variant_id = variant.id
         await s.commit()
     try:
-        row = _client(app_for, w.me).get("/api/teams/overview").json()[0]
+        row = next(
+            r for r in _client(app_for, w.me).get("/api/teams").json() if r["id"] == str(w.team_id)
+        )
         assert row["logoUrl"] == f"/api/teams/{w.team_id}/logo"
     finally:
         async with maker() as s:
