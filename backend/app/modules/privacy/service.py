@@ -712,7 +712,7 @@ def build_auskunft_workbook(
     `Nextcloud-Konten` lists the linked Nextcloud accounts, without a token
     (spec 003262). The sheets of the feature Personal hold the employment with its
     value sets and start values, the time entries, the absences with their kind and
-    remark, the months and the corrections (spec 003634).
+    remark, the months, the corrections and the list of the documents (spec 003634).
     """
     from io import BytesIO
 
@@ -973,6 +973,14 @@ def build_auskunft_workbook(
                 _fmt_dt(c.get("createdAt")),
             ]
             for c in part.get("corrections", ())
+        ],
+    )
+    _add_sheet(
+        "Personal-Dokumente",
+        ["Nummer", "Titel", "Versionen"],
+        [
+            [str(d.get("number") or ""), str(d.get("title") or ""), d.get("versions")]
+            for d in part.get("documents", ())
         ],
     )
     _add_sheet(

@@ -41,7 +41,7 @@ def test_worker_settings_registers_tasks() -> None:
     assert process_retention in WorkerSettings.functions
     assert purge_draft_attachments in WorkerSettings.functions
     assert WorkerSettings.redis_settings is not None
-    assert len(WorkerSettings.cron_jobs) == 20
+    assert len(WorkerSettings.cron_jobs) == 21
     from worker.documents import examine_scans
 
     assert examine_scans in WorkerSettings.functions

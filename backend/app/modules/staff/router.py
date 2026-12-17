@@ -19,8 +19,11 @@ from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
 from app.db import get_sessionmaker
 from app.deps import DbSession, SettingsDep, require_principal
 from app.modules.auth.principal import Principal
+from app.modules.document_store.service import DocumentStore, build_printer
+from app.modules.files.storage import ObjectStorage
 from app.modules.notifications.provider import mail_queue_from_pool
 from app.modules.staff.absences import AbsenceService
+from app.modules.staff.documents import StaffDocuments, make_pending
 from app.modules.staff.export import year_export
 from app.modules.staff.mails import StaffMail, send_staff_mail
 from app.modules.staff.schemas import (
@@ -98,6 +101,29 @@ async def _deliver_staff_mails(
     _ = [await send_one(mail) for mail in mails]
 
 
+#: Renders the marked documents of the feature after the commit of a write.
+StaffDocumentMaker = Callable[[Request, Settings], Awaitable[None]]
+
+
+async def _make_staff_documents(request: Request, settings: Settings) -> None:
+    """Render the marked documents with a session of its own (best effort)."""
+    storage: ObjectStorage | None = getattr(request.app.state, "object_storage", None)
+    try:
+        async with get_sessionmaker()() as session:
+            store = DocumentStore(
+                session, storage=storage, printer=build_printer(settings), settings=settings
+            )
+            await make_pending(StaffDocuments(store, settings.local_timezone))
+            await session.commit()
+    except Exception:
+        logger.exception("staff documents failed")
+
+
+def get_staff_document_maker() -> StaffDocumentMaker:
+    """Return the injectable document maker that a test can override."""
+    return _make_staff_documents
+
+
 def get_staff_mail_sender() -> StaffMailSender:
     """Return the injectable mail sender that a test can override."""
     return _deliver_staff_mails
@@ -109,8 +135,12 @@ async def get_staff_service(
     settings: SettingsDep,
     principal: Member,
     send: Annotated[StaffMailSender, Depends(get_staff_mail_sender)],
+    make: Annotated[StaffDocumentMaker, Depends(get_staff_document_maker)],
 ) -> AsyncIterator[StaffService]:
     """Build the service for the caller; after the route and its commit the mails go out.
+
+    Then the marked documents render (spec 003612, 003624). A failure of the document
+    service fails no write: the worker renders the document later.
 
     A route that raises sends none (spec 003622).
     """
@@ -118,6 +148,7 @@ async def get_staff_service(
     yield service
     if service.outbox:
         await send(settings, list(service.outbox), getattr(request.app.state, "arq_pool", None))
+        await make(request, settings)
 
 
 ServiceDep = Annotated[StaffService, Depends(get_staff_service)]

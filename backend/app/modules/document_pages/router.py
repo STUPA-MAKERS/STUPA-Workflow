@@ -77,10 +77,12 @@ from app.modules.files.body import read_capped
 from app.modules.files.storage import ObjectStorage
 from app.modules.paperless.client import document_url, link_address
 from app.modules.paperless.models import PaperlessSettings
+from app.modules.staff.documents import is_staff_document
 from app.modules.todos.links import DOCUMENT_MANAGE
 from app.modules.todos.service import TodoService
 from app.shared.errors import (
     ConflictError,
+    ForbiddenError,
     NotFoundError,
     PayloadTooLargeError,
     ProblemDetail,
@@ -155,7 +157,7 @@ async def _out(
     source_title = hit.title if hit is not None and hit.accessible else None
     created: datetime = document.created_at
     zone = ZoneInfo(store.settings.local_timezone)
-    manager = principal.has(DOCUMENT_MANAGE)
+    manager = await reader.manages(document, principal)
     return DocumentOut.model_validate(
         {
             "id": document.id,
@@ -177,7 +179,7 @@ async def _out(
             "createdAt": document.created_at,
             "updatedAt": document.updated_at,
             "canManage": manager,
-            "canDelete": manager and document.from_kind is None,
+            "canDelete": manager and (document.from_kind is None or is_staff_document(document)),
         }
     )
 
@@ -297,6 +299,25 @@ async def _readable(
     document = await store.session.get(Document, document_id)
     if document is None or not await reader.readable(document, principal):
         raise not_found()
+    return document
+
+
+async def _managed(
+    store: DocumentStore, reader: DocumentReader, document_id: uuid.UUID, principal: Principal
+) -> Document:
+    """The document that the caller changes (spec 003309, 003625).
+
+    A document of the feature Personal follows the rule of the feature: 404 without its
+    read and 403 without ``org.staff.manage`` for a different person. Each other
+    document needs ``document.manage`` (403), then the read (404).
+    """
+    found = await store.session.get(Document, document_id)
+    staff = found is not None and is_staff_document(found)
+    if not staff and not principal.has(DOCUMENT_MANAGE):
+        raise ForbiddenError("Missing permission.")
+    document = await _readable(store, reader, document_id, principal)
+    if staff and not await reader.manages(document, principal):
+        raise ForbiddenError("Missing permission.")
     return document
 
 
@@ -598,10 +619,10 @@ async def field_image(
     responses=_errors(401, 403, 404),
 )
 async def restore_version(
-    document_id: uuid.UUID, number: int, store: StoreDep, reader: ReaderDep, principal: Manager
+    document_id: uuid.UUID, number: int, store: StoreDep, reader: ReaderDep, principal: Member
 ) -> DocumentOut:
-    """Make an earlier version the current one again (spec 003309)."""
-    document = await _readable(store, reader, document_id, principal)
+    """Make an earlier version the current one again (spec 003309, 003625)."""
+    document = await _managed(store, reader, document_id, principal)
     await store.restore(document, number, await reader.actor(principal))
     await store.session.commit()
     return await _fresh(store, reader, document, principal)
@@ -613,10 +634,10 @@ async def update_document(
     payload: DocumentUpdate,
     store: StoreDep,
     reader: ReaderDep,
-    principal: Manager,
+    principal: Member,
 ) -> DocumentOut:
     """Change the title of a document; ``from`` and the correspondent stay (spec 003303)."""
-    document = await _readable(store, reader, document_id, principal)
+    document = await _managed(store, reader, document_id, principal)
     await store.rename(document, payload.title, await reader.actor(principal))
     await store.session.commit()
     return await _fresh(store, reader, document, principal)
@@ -626,11 +647,19 @@ async def update_document(
     "/{document_id}", status_code=status.HTTP_204_NO_CONTENT, responses=_errors(401, 403, 404, 409)
 )
 async def delete_document(
-    document_id: uuid.UUID, store: StoreDep, reader: ReaderDep, principal: Manager
+    document_id: uuid.UUID, store: StoreDep, reader: ReaderDep, principal: Member
 ) -> Response:
-    """Delete a document without an element (spec 003359)."""
-    document = await _readable(store, reader, document_id, principal)
-    keys = await store.delete(document, await reader.actor(principal))
+    """Delete a document without an element, or a document of the feature Personal.
+
+    The rules: (spec 003359, 003625).
+    """
+    document = await _managed(store, reader, document_id, principal)
+    actor = await reader.actor(principal)
+    keys = await (
+        store.remove(document, actor)
+        if is_staff_document(document)
+        else store.delete(document, actor)
+    )
     await store.session.commit()
     await store.drop_files(keys)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

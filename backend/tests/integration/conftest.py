@@ -197,13 +197,19 @@ def _truncate(eng: Engine) -> None:
     A trigger keeps ``audit_entry`` append-only, also against TRUNCATE. This maintenance
     transaction is the only place that bypasses it, because ``session_replication_role =
     replica`` turns off the user triggers; the trigger itself stays. A separate test proves
-    that normal operation rejects the write.
+    that normal operation rejects the write. A migration test can end below the head, so
+    only the tables that exist are truncated.
     """
     with eng.begin() as conn:
         conn.execute(text("SET LOCAL session_replication_role = replica"))
         conn.execute(text("TRUNCATE audit_entry RESTART IDENTITY"))
         conn.execute(text("SET LOCAL session_replication_role = origin"))
-        conn.execute(text("TRUNCATE " + ", ".join(_DATA_TABLES) + " RESTART IDENTITY CASCADE"))
+        present = [
+            table
+            for table in _DATA_TABLES
+            if conn.execute(text("SELECT to_regclass(:t)"), {"t": table}).scalar() is not None
+        ]
+        conn.execute(text("TRUNCATE " + ", ".join(present) + " RESTART IDENTITY CASCADE"))
         seed_document_types(conn)
 
 
@@ -215,8 +221,12 @@ def seed_document_types(conn: Connection) -> None:
     """
     conn.execute(
         text(
-            "INSERT INTO document_type (kind) SELECT k FROM (VALUES ('protocol'), ('plan')) v(k) "
-            "WHERE NOT EXISTS (SELECT 1 FROM document_type t WHERE t.kind = v.k)"
+            "INSERT INTO document_type (kind) SELECT k FROM (VALUES ('protocol'), ('plan'), "
+            "('staff_request'), ('staff_month')) v(k) "
+            "WHERE NOT EXISTS (SELECT 1 FROM document_type t WHERE t.kind = v.k) "
+            "AND (v.k NOT LIKE 'staff_%' OR EXISTS (SELECT 1 FROM pg_constraint c "
+            "WHERE c.conname = 'ck_document_type_kind' "
+            "AND pg_get_constraintdef(c.oid) LIKE '%staff_request%'))"
         )
     )
     conn.execute(

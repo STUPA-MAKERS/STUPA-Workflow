@@ -36,6 +36,8 @@ classDiagram
     +decided_by: CHAR NULL
     +decided_at: DATETIME NULL
     +reason: TEXT NULL
+    +document_id: CHAR NULL
+    +document_pending: BOOLEAN
     +id: CHAR PK
     +updated_at: DATETIME
     +created_at: DATETIME
@@ -96,6 +98,8 @@ classDiagram
     +signed_at: DATETIME NULL
     +reason: TEXT NULL
     +document_id: CHAR NULL
+    +document_pending: BOOLEAN
+    +fixes: JSONB
     +id: CHAR PK
     +updated_at: DATETIME
     +created_at: DATETIME
@@ -144,6 +148,7 @@ classDiagram
   }
   class Document
   class Principal
+  StaffAbsence "*" --> "1" Document : document_id, SET NULL
   StaffAbsence "*" --> "1" Principal : decided_by, SET NULL
   StaffAbsence "*" --> "1" Principal : requested_by, SET NULL
   StaffAbsence "*" --> "1" StaffAbsenceKind : kind_id, RESTRICT

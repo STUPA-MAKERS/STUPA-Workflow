@@ -33,6 +33,7 @@ from app.modules.privacy.schemas import (
     EmailErasureOut,
     ErasureRejectBody,
     ErasureRequestOut,
+    KeptDocumentOut,
     PrincipalErasureOut,
     PrivacySettingsOut,
     PrivacySettingsUpdate,
@@ -215,6 +216,7 @@ async def erase_principal(
             employment_id=kept.employment_id,
             last_year=kept.last_year,
             deleted_on=kept.deleted_on,
+            documents=tuple(KeptDocumentOut.model_validate(d) for d in kept.documents),
         )
     )
 

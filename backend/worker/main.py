@@ -47,7 +47,12 @@ from worker.push import send_push
 from worker.retention import process_retention
 from worker.scan import on_startup as scan_on_startup
 from worker.scan import scan_attachment
-from worker.staff import end_open_staff_entries, fill_staff_free_days, purge_staff_data
+from worker.staff import (
+    end_open_staff_entries,
+    fill_staff_free_days,
+    make_staff_documents,
+    purge_staff_data,
+)
 from worker.task_reminders import process_task_reminders
 from worker.todos import archive_done_todos
 from worker.watchdog import watchdog_on_shutdown, watchdog_on_startup
@@ -202,6 +207,7 @@ class WorkerSettings:
         end_open_staff_entries,
         fill_staff_free_days,
         purge_staff_data,
+        make_staff_documents,
     ]
     cron_jobs = [
         cron(refresh_budget_stats, hour=3, minute=0),
@@ -210,6 +216,7 @@ class WorkerSettings:
         cron(purge_staff_data, hour=3, minute=40),
         cron(fill_staff_free_days, hour=3, minute=45),
         cron(end_open_staff_entries, minute=5),
+        cron(make_staff_documents, minute={2, 12, 22, 32, 42, 52}),
         cron(process_deadlines, second=0),
         cron(enqueue_pending_webhooks, second={0, 10, 20, 30, 40, 50}),
         cron(fetch_external_calendars, second=30),

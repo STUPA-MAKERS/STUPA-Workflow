@@ -24,7 +24,13 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db import get_sessionmaker
+from app.modules.document_store.service import (
+    DocumentStore,
+    drop_keys,
+    remove_element_documents,
+)
 from app.modules.site_config.features import Feature
+from app.modules.staff.documents import MONTH_FROM, REQUEST_FROM, StaffDocuments, make_pending
 from app.modules.staff.ledger import load
 from app.modules.staff.models import (
     StaffAbsence,
@@ -39,7 +45,7 @@ from app.modules.staff.models import (
 from app.modules.staff.rows import put
 from app.modules.staff.service import limits_of
 from app.modules.staff.setup import fill_preset, stored_settings
-from app.settings import load_settings
+from app.settings import Settings, load_settings
 from worker.features import job_feature_on
 
 logger = logging.getLogger("worker.staff")
@@ -113,13 +119,44 @@ def last_purged_year(today: date, retention_years: int) -> int:
     return today.year - retention_years - 1
 
 
+async def _document_keys(
+    session: AsyncSession, row: StaffEmployment, year: int | None
+) -> list[str]:
+    """Delete the documents of an employment up to the end of ``year``, or all of them.
+
+    Returns:
+        The storage keys of the deleted PDFs; the caller drops them after the commit.
+    """
+    absences = (
+        await session.scalars(
+            select(StaffAbsence.id).where(
+                StaffAbsence.employment_id == row.id,
+                *(() if year is None else (StaffAbsence.last_day <= date(year, 12, 31),)),
+            )
+        )
+    ).all()
+    months = (
+        await session.scalars(
+            select(StaffMonth.id).where(
+                StaffMonth.employment_id == row.id,
+                *(() if year is None else (StaffMonth.year <= year,)),
+            )
+        )
+    ).all()
+    return [
+        *(await remove_element_documents(session, REQUEST_FROM, list(absences), None)),
+        *(await remove_element_documents(session, MONTH_FROM, list(months), None)),
+    ]
+
+
 async def _purge_employment(
     session: AsyncSession, row: StaffEmployment, settings: StaffSettings, year: int
-) -> bool:
+) -> tuple[bool, list[str]]:
     """Delete the data of one employment up to the end of ``year``.
 
     Returns:
-        True when the employment had data to delete.
+        Whether the employment had data to delete, and the storage keys of its deleted
+        documents.
     """
     end = date(year, 12, 31)
     first = date(year + 1, 1, 1)
@@ -136,10 +173,12 @@ async def _purge_employment(
         )
     ).all()
     if row.ends_on is not None and row.ends_on <= end:
+        gone = await _document_keys(session, row, None)
         await session.delete(row)
-        return True
+        return True, gone
     if not old and not months:
-        return False
+        return False, []
+    keys = await _document_keys(session, row, year)
     if row.starts_on <= end and not any(s.on_date == first for s in ledger.starts):
         session.add(
             StaffStartValue(
@@ -160,11 +199,13 @@ async def _purge_employment(
         await session.execute(
             delete(model).where(model.employment_id == row.id, model.year <= year)
         )
-    return True
+    return True, keys
 
 
 async def purge_staff_data(ctx: dict[str, Any], now: datetime | None = None) -> int:
     """Delete the staff data of each year whose time limit is over (spec 003628).
+
+    The documents of the feature of these years go with their data.
 
     Returns:
         The number of employments with deleted data.
@@ -182,8 +223,32 @@ async def purge_staff_data(ctx: dict[str, Any], now: datetime | None = None) -> 
                 select(StaffEmployment).order_by(StaffEmployment.id).with_for_update()
             )
         ).all()
-        purged = [await _purge_employment(session, row, settings, year) for row in rows]
+        results = [await _purge_employment(session, row, settings, year) for row in rows]
         await session.commit()
+    purged = [done for done, _keys in results]
+    await drop_keys(ctx.get("object_storage"), [key for _done, keys in results for key in keys])
     if any(purged):
         logger.info("purged the staff data of %d employments up to %d", sum(purged), year)
     return sum(purged)
+
+
+async def make_staff_documents(ctx: dict[str, Any]) -> int:
+    """Render the marked documents of the feature (spec 003612, 003624).
+
+    An approval and a sign-off stand when the document service does not answer; this
+    job makes their documents later. Without a configured service it does nothing.
+
+    Returns:
+        The number of the rows that lost their mark.
+    """
+    printer = ctx.get("document_printer")
+    if printer is None:
+        return 0
+    settings: Settings = ctx["settings"]
+    async with _sessionmaker(ctx)() as session:
+        store = DocumentStore(
+            session, storage=ctx.get("object_storage"), printer=printer, settings=settings
+        )
+        done = await make_pending(StaffDocuments(store, settings.local_timezone))
+        await session.commit()
+        return done

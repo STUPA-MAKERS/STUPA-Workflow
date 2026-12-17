@@ -246,7 +246,7 @@ class AbsenceService:
             sender=await self.staff.name_of(absence.requested_by)
             if absence.requested_by != row.principal_id
             else None,
-            document_id=None,
+            document_id=absence.document_id,
         )
 
     async def _one(self, actor: Actor, row: StaffEmployment, absence: StaffAbsence) -> AbsenceOut:
@@ -434,7 +434,7 @@ class AbsenceService:
             approvers=kind.needs_decision,
         )
         if fix:
-            await self.staff.after_correction(row, body.first_day)
+            await self.staff.after_correction(row, body.first_day, body.reason)
         return await self._one(actor, row, absence)
 
     async def _entered(self, absence_id: UUID) -> tuple[Actor, StaffEmployment, StaffAbsence]:
@@ -477,7 +477,7 @@ class AbsenceService:
         await self._audit(row, "update", absence)
         self._mail(ABSENCE_CHANGED_KEY, row, absence, approvers=False)
         if fix:
-            await self.staff.after_correction(row, body.first_day)
+            await self.staff.after_correction(row, body.first_day, body.reason)
         return await self._one(actor, row, absence)
 
     async def delete(self, absence_id: UUID, reason: str | None) -> None:
@@ -490,7 +490,7 @@ class AbsenceService:
         await self.session.delete(absence)
         await self.session.flush()
         if fix:
-            await self.staff.after_correction(row, absence.first_day)
+            await self.staff.after_correction(row, absence.first_day, reason)
 
     async def _open(self, absence_id: UUID) -> tuple[Actor, StaffEmployment, StaffAbsence]:
         actor, row, absence = await self._load(absence_id)
@@ -528,6 +528,7 @@ class AbsenceService:
         actor, row, absence = await self._decide(absence_id, APPROVED, None)
         if not await self._all_open(row, absence):
             raise ConflictError("The month is closed.", code="staff_month_locked")
+        put(absence, document_pending=True)
         await self._audit(row, "approve", absence)
         self._mail(REQUEST_APPROVED_KEY, row, absence, approvers=False)
         return await self._one(actor, row, absence)
@@ -579,5 +580,5 @@ class AbsenceService:
         await self._audit(row, "cancel", absence, **({"reason": reason} if fix else {}))
         self._mail(ABSENCE_CHANGED_KEY, row, absence, approvers=False)
         if fix:
-            await self.staff.after_correction(row, absence.first_day)
+            await self.staff.after_correction(row, absence.first_day, reason)
         return await self._one(actor, row, absence)

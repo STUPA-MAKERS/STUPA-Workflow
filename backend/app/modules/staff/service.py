@@ -645,7 +645,7 @@ class StaffService:
         data: dict[str, object] = {"correction": True, "reason": reason} if fix else {}
         await self.audit(AuditAction.STAFF_ENTRY, row, op, day=day.isoformat(), **data)
         if fix:
-            await self.after_correction(row, day)
+            await self.after_correction(row, day, reason)
 
     def mail(
         self,
@@ -681,8 +681,21 @@ class StaffService:
         """Put the mail of a step on a month into the outbox."""
         self.mail(key, row, approvers=approvers, employee=employee, month=f"{month:02d}/{year}")
 
-    async def after_correction(self, row: StaffEmployment, day: date) -> None:
-        """Tell the employee about a correction of a closed month (spec 003621, 003622)."""
+    async def after_correction(self, row: StaffEmployment, day: date, reason: str | None) -> None:
+        """Note a correction of a closed month and tell the employee (spec 003621, 003622).
+
+        A signed-off month keeps the correction with its reason, and its record gets a
+        new version (spec 003624).
+        """
+        stored = await self.month_row(row, day.year, day.month)
+        if stored is not None and stored.state == SIGNED_OFF:
+            fix = {
+                "at": self.now.isoformat(),
+                "by": await self.name_of(self.principal.account_id) or "",
+                "reason": reason or "",
+            }
+            put(stored, fixes=[*stored.fixes, fix], document_pending=True)
+            await self.session.flush()
         self.mail_month(MONTH_CORRECTED_KEY, row, day.year, day.month, employee=True)
 
     async def update_entry(self, entry_id: UUID, body: EntryIn) -> EntryOut:
@@ -922,7 +935,14 @@ class StaffService:
     async def sign_off_month(self, employment_id: UUID, year: int, month: int) -> MonthOut:
         """Sign off a closed month and lock it (spec 003620)."""
         actor, row, stored = await self._decide_month(employment_id, year, month)
-        put(stored, state=SIGNED_OFF, signed_by=actor.account, signed_at=self.now, reason=None)
+        put(
+            stored,
+            state=SIGNED_OFF,
+            signed_by=actor.account,
+            signed_at=self.now,
+            reason=None,
+            document_pending=True,
+        )
         await self.session.flush()
         await self.audit(AuditAction.STAFF_MONTH, row, "sign_off", year=year, month=month)
         self.mail_month(MONTH_SIGNED_OFF_KEY, row, year, month, employee=True)

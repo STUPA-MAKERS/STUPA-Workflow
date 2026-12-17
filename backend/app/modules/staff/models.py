@@ -187,6 +187,12 @@ class StaffAbsence(UUIDPkMixin, TimestampMixin, Base):
     )
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("document.id", ondelete="SET NULL"), nullable=True
+    )
+    document_pending: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
 
     __table_args__ = (
         CheckConstraint("last_day >= first_day", name="span"),
@@ -204,7 +210,8 @@ class StaffAbsence(UUIDPkMixin, TimestampMixin, Base):
 class StaffMonth(UUIDPkMixin, TimestampMixin, Base):
     """The state of one month of an employment (spec 003619, 003620).
 
-    A month without a row is ``open``.
+    A month without a row is ``open``. ``fixes`` lists the corrections of the signed-off
+    month, each with its time, the name of its person and its reason (spec 003621).
     """
 
     __tablename__ = "staff_month"
@@ -224,6 +231,12 @@ class StaffMonth(UUIDPkMixin, TimestampMixin, Base):
     reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     document_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("document.id", ondelete="SET NULL"), nullable=True
+    )
+    document_pending: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
+    fixes: Mapped[list[dict[str, str]]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb")
     )
 
     __table_args__ = (
