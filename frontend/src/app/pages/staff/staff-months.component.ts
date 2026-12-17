@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { StaffApiService } from '@core/api/staff.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { openHref, toLoadState, type Action, type ListRow } from '@stupa-makers/ui-kit';
 import { FormComponent, RecordSectionComponent, type FormValue } from '@stupa-makers/ui-kit/screens';
 import { staffNow } from './staff-month.component';
-import { kept } from './staff-resource';
+import { reads } from './staff-resource';
 import { StaffUiService } from './staff-ui.service';
 import { monthRows, parseMonthRowId, yearForm, type YearMonth } from './staff.util';
 
@@ -44,11 +43,11 @@ export class StaffMonthsComponent {
 
   protected readonly year = signal(staffNow.now().getFullYear());
 
-  private readonly monthsSource = rxResource({
+  private readonly monthsSource = reads({
     params: () => ({ id: this.employmentId(), year: this.year(), version: this.ui.version() }),
     stream: ({ params }) => this.api.months(params.id, params.year),
   });
-  private readonly months = kept(this.monthsSource);
+  private readonly months = this.monthsSource.value;
 
   protected readonly heading = computed(() => this.t('staff.months.heading', { year: this.year() }));
 

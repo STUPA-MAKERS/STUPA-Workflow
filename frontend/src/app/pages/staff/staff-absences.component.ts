@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import {
   StaffApiService,
   type StaffAbsence,
@@ -9,7 +8,7 @@ import {
 import { I18nService } from '@core/i18n/i18n.service';
 import { FactsComponent, quietly, toLoadState, type Action, type FormDef, type ListRow } from '@stupa-makers/ui-kit';
 import { FormComponent, RecordSectionComponent, type FormValue } from '@stupa-makers/ui-kit/screens';
-import { kept } from './staff-resource';
+import { reads } from './staff-resource';
 import { StaffUiService } from './staff-ui.service';
 import { staffNow } from './staff-month.component';
 import {
@@ -65,16 +64,16 @@ export class StaffAbsencesComponent {
 
   protected readonly year = signal(staffNow.now().getFullYear());
 
-  private readonly absencesSource = rxResource({
+  private readonly absencesSource = reads({
     params: () => ({ id: this.employmentId(), year: this.year(), version: this.ui.version() }),
     stream: ({ params }) => this.api.absences(params.id, params.year),
   });
-  private readonly absences = kept(this.absencesSource);
-  private readonly detailSource = rxResource({
+  private readonly absences = this.absencesSource.value;
+  private readonly detailSource = reads({
     params: () => ({ id: this.employmentId(), version: this.ui.version() }),
     stream: ({ params }) => this.api.employment(params.id),
   });
-  private readonly detail = kept(this.detailSource);
+  private readonly detail = this.detailSource.value;
 
   private readonly rights = computed<AbsenceRights>(() => ({
     own: this.own(),

@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import {
   StaffApiService,
   type StaffEmploymentDetail,
@@ -26,7 +25,7 @@ import { map, of } from 'rxjs';
 import { StaffAbsencesComponent } from './staff-absences.component';
 import { StaffMonthComponent } from './staff-month.component';
 import { StaffMonthsComponent } from './staff-months.component';
-import { kept } from './staff-resource';
+import { reads } from './staff-resource';
 import { StaffUiService } from './staff-ui.service';
 import {
   SOLL_KEYS,
@@ -92,22 +91,22 @@ export class StaffEmployeesComponent {
   private readonly ui = inject(StaffUiService);
   private readonly t = this.i18n.translate.bind(this.i18n);
 
-  private readonly employmentsSource = rxResource({
+  private readonly employmentsSource = reads({
     params: () => ({ version: this.ui.version() }),
     stream: () => this.api.employments(),
   });
-  private readonly employments = kept(this.employmentsSource);
+  private readonly employments = this.employmentsSource.value;
 
   /** The employment that is open. */
   protected readonly openId = signal<string | null>(null);
   /** The month of the open employment that shows. */
   protected readonly month = signal<YearMonth | null>(null);
 
-  private readonly detailSource = rxResource({
+  private readonly detailSource = reads({
     params: () => ({ id: this.openId(), version: this.ui.version() }),
     stream: ({ params }) => (params.id ? this.api.employment(params.id) : of(null)),
   });
-  private readonly detail = kept(this.detailSource);
+  private readonly detail = this.detailSource.value;
   protected readonly open = computed<StaffEmploymentDetail | null>(() => {
     const detail = this.detail() ?? null;
     return detail && detail.id === this.openId() ? detail : null;

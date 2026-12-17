@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { StaffApiService } from '@core/api/staff.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { toLoadState, type ListRow } from '@stupa-makers/ui-kit';
 import { RecordSectionComponent } from '@stupa-makers/ui-kit/screens';
 import { StaffMonthComponent } from './staff-month.component';
-import { kept } from './staff-resource';
+import { reads } from './staff-resource';
 import { StaffUiService } from './staff-ui.service';
 import { absenceRows, monthRows, parseMonthRowId, type YearMonth } from './staff.util';
 
@@ -27,11 +26,11 @@ export class StaffApproveComponent {
   private readonly ui = inject(StaffUiService);
   private readonly t = this.i18n.translate.bind(this.i18n);
 
-  private readonly approvalsSource = rxResource({
+  private readonly approvalsSource = reads({
     params: () => ({ version: this.ui.version() }),
     stream: () => this.api.approvals(),
   });
-  private readonly approvals = kept(this.approvalsSource);
+  private readonly approvals = this.approvalsSource.value;
 
   /** The month that the approver looks at before the sign-off. */
   protected readonly shown = signal<(YearMonth & { employmentId: string; name: string }) | null>(null);

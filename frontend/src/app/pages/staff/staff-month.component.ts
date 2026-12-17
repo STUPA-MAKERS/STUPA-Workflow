@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { StaffApiService, type StaffEntry, type StaffEntryIn } from '@core/api/staff.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { clock, isoDay } from '@shared/date-format';
@@ -20,7 +19,7 @@ import {
   ScreenRecordDirective,
   type FormValue,
 } from '@stupa-makers/ui-kit/screens';
-import { kept } from './staff-resource';
+import { reads } from './staff-resource';
 import { StaffUiService } from './staff-ui.service';
 import {
   dayRows,
@@ -73,11 +72,11 @@ export class StaffMonthComponent {
 
   protected readonly at = linkedSignal<YearMonth>(() => this.start() ?? monthOf(staffNow.now()));
 
-  private readonly monthSource = rxResource({
+  private readonly monthSource = reads({
     params: () => ({ id: this.employmentId(), at: this.at(), version: this.ui.version() }),
     stream: ({ params }) => this.api.month(params.id, params.at.year, params.at.month),
   });
-  private readonly month = kept(this.monthSource);
+  private readonly month = this.monthSource.value;
 
   protected readonly heading = computed(() => {
     const title = monthTitle(this.at(), this.i18n.formatLocale());

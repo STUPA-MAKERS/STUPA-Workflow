@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import {
   StaffApiService,
   type StaffEffect,
@@ -27,7 +26,7 @@ import {
 } from '@stupa-makers/ui-kit/screens';
 import { StaffFormDialogComponent } from '../../staff/staff-form-dialog.component';
 import { staffNow } from '../../staff/staff-month.component';
-import { kept } from '../../staff/staff-resource';
+import { reads } from '../../staff/staff-resource';
 import { StaffUiService } from '../../staff/staff-ui.service';
 import { MARK_NAME, hoursText, parseHours, yearForm } from '../../staff/staff.util';
 
@@ -139,16 +138,16 @@ export class StaffSettingsComponent {
 
   protected readonly year = signal(staffNow.now().getFullYear());
 
-  private readonly freeDaysSource = rxResource({
+  private readonly freeDaysSource = reads({
     params: () => ({ year: this.year(), version: this.ui.version(), allowed: this.allowed() }),
     stream: ({ params }) => this.api.freeDays(params.year),
   });
-  private readonly freeDays = kept(this.freeDaysSource);
-  private readonly kindsSource = rxResource({
+  private readonly freeDays = this.freeDaysSource.value;
+  private readonly kindsSource = reads({
     params: () => ({ version: this.ui.version(), allowed: this.allowed() }),
     stream: () => this.api.adminKinds(),
   });
-  private readonly kinds = kept(this.kindsSource);
+  private readonly kinds = this.kindsSource.value;
 
   protected readonly groups = computed<SettingsGroup[]>(() => [
     { key: 'limits', label: this.t('admin.staff.group.limits'), rows: [] },
