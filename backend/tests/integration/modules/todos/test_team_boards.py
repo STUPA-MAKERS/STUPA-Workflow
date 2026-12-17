@@ -43,7 +43,7 @@ def _creator(principal: Principal, *perms: str) -> Principal:
         sub=principal.sub,
         email=principal.email,
         display_name=principal.display_name,
-        permissions=set(perms or ("team.create",)),
+        permissions=set(perms or ("admin.teams",)),
     )
 
 
@@ -83,27 +83,35 @@ async def _give(
 async def test_a_new_board_is_a_team_with_only_the_feature_board(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """``Neues Board`` makes a team; the maker manages its board (spec 003585, 003586)."""
+    """A new team with only ``board`` has its board; its lead configures it (003585, 003586)."""
     plain, _ = await add_person(maker, "Paul")
     maker_p, _ = await add_person(maker, "Mara")
+    lead, lead_id = await add_person(maker, "Lea")
     with TestClient(api.app) as client:
         api.login(plain)
         _problem(
             client.post("/api/teams", json={"name": "X", "features": ["board"]}),
             403,
-            "team_create_required",
-        )
-        api.login(_creator(maker_p))
-        assert client.post("/api/todos/boards", json={"name": "X"}).status_code == 405
-        _problem(
-            client.post("/api/teams", json={"name": "X", "features": ["board", "meetings"]}),
-            403,
             "admin_teams_required",
         )
+        api.login(_creator(maker_p, "admin.teams"))
+        assert client.post("/api/todos/boards", json={"name": "X"}).status_code == 405
         team = _ok(client.post("/api/teams", json={"name": "Ersti", "features": ["board"]}), 201)
         team = team["team"]
         assert team["features"] == ["board"]
-        board = _ok(client.get(f"/api/todos/boards/{team['boardId']}"))
+    async with maker() as session:
+        role = (
+            await session.execute(
+                text("SELECT id FROM team_role WHERE team_id = :t AND key = 'leitung'"),
+                {"t": team["id"]},
+            )
+        ).scalar_one()
+        await teams_db.add_membership(session, lead_id, role)
+        await session.commit()
+    with TestClient(api.app) as client:
+        api.login(lead)
+        board_id = _ok(client.get(f"/api/teams/{team['id']}"))["team"]["boardId"]
+        board = _ok(client.get(f"/api/todos/boards/{board_id}"))
         assert (board["kind"], board["name"], board["teamId"]) == ("team", "Ersti", team["id"])
         assert board["canConfigure"] is True and board["agendaTeamIds"] == []
         assert [c["isDone"] for c in board["columns"]] == [False, False, False, True]

@@ -75,27 +75,28 @@ async def _grant(
 
 
 async def test_features_switch_and_404(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
-    """A new team has board and info; meetings needs admin.teams; off is 404 for all."""
+    """A new team has board and info; only admin.teams switches; off is 404 for all."""
     lead, _ = await _person(maker, "Lea")
-    api.login(Principal(sub=lead.sub, permissions={"team.create"}))
+    api.login(Principal(sub=lead.sub, permissions={"team.roles"}))
     with TestClient(api.app) as client:
+        _problem(client.post("/api/teams", json={"name": "AG"}), 403, "admin_teams_required")
+        api.login(ADMIN)
         team = _ok(client.post("/api/teams", json={"name": "AG"}), 201)["team"]
         assert team["features"] == ["board", "info"]
         tid = team["id"]
-        api.login(lead)
         on = _ok(
             client.patch(f"/api/teams/{tid}", json={"features": ["board", "info", "calendar"]})
         )
         assert on["team"]["features"] == ["board", "info", "calendar"]
+        api.login(lead)
         _problem(
             client.patch(f"/api/teams/{tid}", json={"features": ["meetings", "board"]}),
             403,
             "admin_teams_required",
         )
+        api.login(ADMIN)
         off = _ok(client.patch(f"/api/teams/{tid}", json={"features": ["board"]}))
         assert off["team"]["features"] == ["board"]
-        _problem(client.get(f"/api/teams/{tid}/info"), 404)
-        api.login(ADMIN)
         _problem(client.get(f"/api/teams/{tid}/info"), 404)
         _problem(
             client.patch(f"/api/teams/{tid}", json={"features": ["substitutes"]}),
@@ -171,7 +172,7 @@ async def test_archive_ends_memberships_and_reads_for_old_members(
     manager, manager_id = await _person(maker, "Max")
     running = await _grant(maker, gid, member_id, "team.view")
     await _grant(maker, gid, later_id, "team.view", start_in=1)
-    await _grant(maker, gid, manager_id, "team.manage", "team.view")
+    await _grant(maker, gid, manager_id, "team.roles", "team.view")
     async with maker() as session:
         await session.execute(
             update(Membership)
@@ -209,7 +210,7 @@ async def test_archive_ends_memberships_and_reads_for_old_members(
         _problem(client.get(f"/api/teams/{gid}"), 404)
         api.login(ADMIN)
         back = _ok(client.delete(f"/api/teams/{gid}/archive"))
-        assert back["team"]["archived"] is False and back["members"] == []
+        assert back["team"]["archived"] is False and back["team"]["memberCount"] == 0
 
 
 async def test_archive_is_blocked_and_the_root_stays(
@@ -245,26 +246,16 @@ async def test_archive_is_blocked_and_the_root_stays(
 async def test_only_an_unused_team_is_deleted(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """A maker who leaves the same day frees the team; history, a child or a card block it."""
-    maker_p, _ = await _person(maker, "Mona")
-    api.login(Principal(sub=maker_p.sub, permissions={"team.create", "admin.teams"}))
+    """A new team has no member and goes; a team with a past membership stays."""
+    _, mona_id = await _person(maker, "Mona")
+    api.login(ADMIN)
     with TestClient(api.app) as client:
         team = _ok(client.post("/api/teams", json={"name": "Fehler"}), 201)["team"]
-        memberships = _ok(
-            client.get(
-                f"/api/roles/{_lead(client, team['id'])}/memberships",
-            )
-        )
-        _ok(client.delete(f"/api/memberships/{memberships[0]['id']}"), 204)
         _ok(client.delete(f"/api/teams/{team['id']}"), 204)
-
         used = _ok(client.post("/api/teams", json={"name": "Benutzt"}), 201)["team"]
+    await _grant(maker, uuid.UUID(used["id"]), mona_id, "team.view", start_in=-5)
+    with TestClient(api.app) as client:
         _problem(client.delete(f"/api/teams/{used['id']}"), 409, "team_has_history")
-
-
-def _lead(client: TestClient, team_id: str) -> str:
-    roles = _ok(client.get("/api/roles", params={"teamId": team_id}))
-    return next(r["id"] for r in roles if r["key"] == "leitung")
 
 
 async def test_old_team_id(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:

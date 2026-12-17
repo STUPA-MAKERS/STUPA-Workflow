@@ -51,13 +51,16 @@ def _with(principal: Principal, *permissions: str) -> Principal:
 
 
 async def _join(
-    maker: async_sessionmaker[AsyncSession], team_id: str, person_id: uuid.UUID
+    maker: async_sessionmaker[AsyncSession],
+    team_id: str,
+    person_id: uuid.UUID,
+    key: str = "mitglied",
 ) -> None:
-    """Give a person the role "Mitglied" of a new team."""
+    """Give a person a role of a new team: "Mitglied", or the role ``key``."""
     async with maker() as session:
         role = (
             await session.scalars(
-                select(Role.id).where(Role.team_id == uuid.UUID(team_id), Role.key == "mitglied")
+                select(Role.id).where(Role.team_id == uuid.UUID(team_id), Role.key == key)
             )
         ).one()
         await add_membership(session, person_id, role)
@@ -65,59 +68,50 @@ async def _join(
 
 
 async def test_the_team_of_a_team(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
-    """A Team is its team: members by role, managers by team.manage, a used team stays."""
+    """A Team is its team: members by role, only admin.teams renames, a used team stays."""
     boss, boss_id = await add_person(maker, "Berta")
     member, member_id = await add_person(maker, "Moritz")
     outsider, _ = await add_person(maker, "Olga")
     gid, board_id = await add_team(maker, "AStA")
     tid = await team_of(maker, gid)
     assert tid == gid
-    await add_member(maker, gid, boss_id, "team.manage", "team.view")
-    await add_member(maker, gid, member_id, "team.view")
+    await add_member(maker, gid, boss_id, "team.roles", "team.view")
+    await add_member(maker, gid, member_id, "team.view", "todo.read")
     with TestClient(api.app) as client:
         api.login(None)
         _problem(client.get("/api/teams"), 401)
         api.login(member)
         rows = {t["id"]: t for t in _ok(client.get("/api/teams"))}
         team = rows[str(tid)]
-        assert team["name"] == "AStA" and team["teamId"] == str(gid)
-        assert team["boardId"] == str(board_id)
-        assert team["isMember"] is True and team["canManage"] is False
-        detail = _ok(client.get(f"/api/teams/{tid}"))
-        assert {m["displayName"]: m["role"] for m in detail["members"]} == {
-            "Berta": "manager",
-            "Moritz": "member",
-        }
-        _problem(client.patch(f"/api/teams/{tid}", json={"name": "X"}), 403, "team_manage_required")
+        assert team["name"] == "AStA" and team["boardId"] == str(board_id)
+        assert team["isMember"] is True
+        members = _ok(client.get(f"/api/teams/{tid}/members"))
+        assert {m["displayName"] for m in members} == {"Berta", "Moritz"}
+        _problem(client.patch(f"/api/teams/{tid}", json={"name": "X"}), 403, "admin_teams_required")
         api.login(outsider)
         _problem(client.get(f"/api/teams/{tid}"), 404)
         api.login(boss)
-        assert _ok(client.get(f"/api/teams/{tid}"))["team"]["canManage"] is True
-        assert _ok(client.patch(f"/api/teams/{tid}", json={"name": "X"}))["team"]["name"] == "X"
+        _problem(client.patch(f"/api/teams/{tid}", json={"name": "X"}), 403, "admin_teams_required")
         _problem(client.delete(f"/api/teams/{tid}"), 403, "admin_teams_required")
         api.login(_with(boss, "admin.teams"))
+        assert _ok(client.patch(f"/api/teams/{tid}", json={"name": "X"}))["team"]["name"] == "X"
         _problem(client.delete(f"/api/teams/{tid}"), 409, "team_has_history")
 
 
 async def test_a_free_team_with_sub_teams(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Create, rename and move a free team; the creator leads it, a used team stays."""
-    creator, creator_id = await add_person(maker, "Clara")
+    """admin.teams makes, renames and moves a free team; it starts without members."""
+    creator, _ = await add_person(maker, "Clara")
     plain, plain_id = await add_person(maker, "Paul")
+    admin = _with(creator, "admin.teams")
     with TestClient(api.app) as client:
         api.login(plain)
-        _problem(client.post("/api/teams", json={"name": "Ersti"}), 403, "team_create_required")
-        api.login(_with(creator, "team.create"))
+        _problem(client.post("/api/teams", json={"name": "Ersti"}), 403, "admin_teams_required")
+        api.login(admin)
         top = _ok(client.post("/api/teams", json={"name": " Ersti "}), 201)
         top_id = top["team"]["id"]
-        assert top["team"]["name"] == "Ersti" and top["team"]["canManage"] is True
-        assert top["team"]["boardId"] is not None
-        assert top["team"]["memberCount"] == 1
-        assert top["members"] == [
-            {"principalId": str(creator_id), "displayName": "Clara", "role": "manager"}
-        ]
-        api.login(creator)
+        assert top["team"]["name"] == "Ersti" and top["team"]["memberCount"] == 0
         sub = _ok(client.post("/api/teams", json={"name": "Party", "parentId": top_id}), 201)
         sub_id = sub["team"]["id"]
         assert sub["team"]["parentName"] == "Ersti"
@@ -125,30 +119,21 @@ async def test_a_free_team_with_sub_teams(
         assert [t["id"] for t in detail["subTeams"]] == [sub_id]
         renamed = _ok(client.patch(f"/api/teams/{sub_id}", json={"name": "Feier"}))
         assert renamed["team"]["name"] == "Feier"
-        _problem(
-            client.patch(f"/api/teams/{sub_id}", json={"parentId": None}),
-            403,
-            "admin_teams_required",
-        )
-        api.login(_with(creator, "admin.teams"))
         _problem(client.patch(f"/api/teams/{top_id}", json={"parentId": sub_id}), 422, "team_cycle")
         moved = _ok(client.patch(f"/api/teams/{sub_id}", json={"parentId": None}))
         assert moved["team"]["parentId"] is None
-        api.login(creator)
-        _problem(client.post("/api/teams", json={"name": "X", "parentId": str(creator_id)}), 404)
-        _problem(client.delete(f"/api/teams/{sub_id}"), 403, "admin_teams_required")
-        api.login(_with(creator, "admin.teams"))
-        _problem(client.delete(f"/api/teams/{sub_id}"), 409, "team_has_history")
+        _problem(client.post("/api/teams", json={"name": "X", "parentId": str(plain_id)}), 404)
 
     await _join(maker, top_id, plain_id)
     with TestClient(api.app) as client:
         api.login(plain)
         detail = _ok(client.get(f"/api/teams/{top_id}"))
-        assert detail["team"]["isMember"] is True and detail["team"]["canManage"] is False
-        assert {m["displayName"]: m["role"] for m in detail["members"]} == {
-            "Clara": "manager",
-            "Paul": "member",
-        }
+        assert detail["team"]["isMember"] is True and detail["team"]["roleKey"] == "mitglied"
+        _problem(
+            client.patch(f"/api/teams/{top_id}", json={"name": "Y"}), 403, "admin_teams_required"
+        )
+        api.login(admin)
+        _problem(client.delete(f"/api/teams/{top_id}"), 409, "team_has_history")
 
 
 async def test_only_an_unused_team_goes(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
@@ -180,15 +165,16 @@ async def test_only_an_unused_team_goes(api: Api, maker: async_sessionmaker[Asyn
 
 
 async def test_the_info_of_a_free_team(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
-    """A member reads the Info, only a manager saves it, an old version gives 409 (spec 003077)."""
-    creator, _ = await add_person(maker, "Clara")
+    """A member reads the Info, only info.write saves it, an old version gives 409 (003077)."""
+    creator, creator_id = await add_person(maker, "Clara")
     plain, plain_id = await add_person(maker, "Paul")
     outsider, _ = await add_person(maker, "Olga")
     gid, _ = await add_team(maker, "AStA")
     inherent = await team_of(maker, gid)
     with TestClient(api.app) as client:
-        api.login(_with(creator, "team.create"))
+        api.login(_with(creator, "admin.teams"))
         tid = _ok(client.post("/api/teams", json={"name": "Ersti"}), 201)["team"]["id"]
+    await _join(maker, tid, creator_id, "leitung")
     await _join(maker, tid, plain_id)
     with TestClient(api.app) as client:
         api.login(creator)
@@ -198,7 +184,7 @@ async def test_the_info_of_a_free_team(api: Api, maker: async_sessionmaker[Async
         saved = _ok(client.put(f"/api/teams/{tid}/info", json=body))
         assert saved["version"] == 1 and saved["updatedByName"] == "Clara"
         _problem(client.put(f"/api/teams/{tid}/info", json=body), 409, "team_info_version_conflict")
-        _problem(client.get(f"/api/teams/{inherent}/info"), 403, "team_member_required")
+        _problem(client.get(f"/api/teams/{inherent}/info"), 404, "team_not_found")
 
         api.login(plain)
         read = _ok(client.get(f"/api/teams/{tid}/info"))
@@ -208,5 +194,5 @@ async def test_the_info_of_a_free_team(api: Api, maker: async_sessionmaker[Async
         assert _ok(client.get("/api/auth/me"))["in_any_team"] is True
 
         api.login(outsider)
-        _problem(client.get(f"/api/teams/{tid}/info"), 403, "team_member_required")
+        _problem(client.get(f"/api/teams/{tid}/info"), 404, "team_not_found")
         assert _ok(client.get("/api/auth/me"))["in_any_team"] is False
