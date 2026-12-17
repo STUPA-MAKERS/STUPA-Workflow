@@ -26,11 +26,17 @@ class FakeResult:
     def scalar_one(self) -> Any:
         return self._items[0]
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> FakeResult:
         return self
 
     def all(self) -> list[Any]:
         return list(self._items)
+
+    def __iter__(self) -> Any:
+        return iter(self._items)
 
     def first(self) -> Any:
         return self._items[0] if self._items else None
@@ -107,6 +113,10 @@ class FakeSession:
 
     def add(self, obj: Any) -> None:
         self.added.append(obj)
+
+    def add_all(self, objs: Any) -> None:
+        for obj in objs:
+            self.add(obj)
 
     async def delete(self, obj: Any) -> None:
         self.deleted.append(obj)

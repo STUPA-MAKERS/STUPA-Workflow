@@ -57,9 +57,7 @@ async def test_create_template_race_maps_to_conflict() -> None:
     session = RaceSession(scalars=[[]])
     with pytest.raises(ConflictError):
         await _service(session).create_template(
-            MailTemplateCreate(
-                key="welcome", subjectI18n={"de": "x"}, bodyI18n={"de": "y"}
-            )
+            MailTemplateCreate(key="welcome", subjectI18n={"de": "x"}, bodyI18n={"de": "y"})
         )
     assert session.rolled_back == 1
 

@@ -14,7 +14,7 @@ import { RowChevronComponent } from '../row-chevron/row-chevron.component';
 let nextId = 0;
 
 /**
- * A list row that opens its content below itself: the row of a role, a gremium, a user, an
+ * A list row that opens its content below itself: the row of a role, a team, a user, an
  * audit entry or a webhook.
  *
  * The head is an `app-list-item` (title, `[status]`, `sub` / `[sub]`, `[lead]`, controls in

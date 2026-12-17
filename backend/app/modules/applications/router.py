@@ -198,9 +198,6 @@ async def create_application(
     only. An explicit identity value wins over the logged-in account. The route answers 400
     for malformed JSON or an invalid ALTCHA, 413 for a body that is too large, 422 for a
     failed form or schema validation and 429 at the rate limit.
-
-    ``predecessorId`` links a Vorgänger. Only a logged-in caller who reads it may name it
-    (403 otherwise), and it must have the same type (422).
     """
     if len(json.dumps(payload.data)) > settings.max_application_payload_bytes:
         raise PayloadTooLargeError(
@@ -222,10 +219,6 @@ async def create_application(
         else payload.applicant_name
     )
     await gate(session, principal, payload.type_id)
-    if payload.predecessor_id is not None:
-        if principal is None:
-            raise ForbiddenError("A Vorgänger needs a login.")
-        await resolve_app_read(service.session, payload.predecessor_id, principal, None)
     filled = payload.model_copy(update={"applicant_email": email, "applicant_name": name})
     actor = principal.sub if principal else "applicant"
     email_confirmed = (
@@ -311,14 +304,12 @@ async def create_application_on_behalf(
     The body cap applies. The rate limit and ALTCHA do not, because the route needs a
     session with ``application.create_on_behalf``. When a guest e-mail turned the
     application into an account application, the owner decides the link of the mail, not the
-    request. ``predecessorId`` links a Vorgänger that the capturing person reads.
+    request.
     """
     if len(json.dumps(payload.data)) > settings.max_application_payload_bytes:
         raise PayloadTooLargeError(
             f"Application data exceeds {settings.max_application_payload_bytes} bytes."
         )
-    if payload.predecessor_id is not None:
-        await resolve_app_read(service.session, payload.predecessor_id, principal, None)
     today = datetime.now(ZoneInfo(settings.local_timezone)).date()
     app, email = await service.create_on_behalf(
         payload,
@@ -384,7 +375,7 @@ async def list_applications(
     principal: Annotated[Principal, Depends(require_principal())],
     page: Annotated[PageParams, Depends()],
     state_ids: Annotated[list[UUID] | None, Query(alias="state")] = None,
-    gremium_id: Annotated[UUID | None, Query(alias="gremium")] = None,
+    team_id: Annotated[UUID | None, Query(alias="teamId")] = None,
     type_id: Annotated[UUID | None, Query(alias="type")] = None,
     budget_id: Annotated[UUID | None, Query(alias="budget")] = None,
     q: Annotated[str | None, Query()] = None,
@@ -400,7 +391,7 @@ async def list_applications(
     """List applications with filters, sorting and paging.
 
     A principal without ``application.read`` and without the admin role sees the
-    own applications (``created_by``) plus the committee read scope.
+    own applications (``created_by``) plus the team read scope.
     ``mine=true`` forces the pure owner filter, also for an authorized reader.
 
     ``archived`` hides archived applications by default. A tri-state string rather than a
@@ -416,7 +407,7 @@ async def list_applications(
     application. The read check goes through ``Principal.has``, the single RBAC chokepoint:
     it grants every right to the admin role AND applies the OAuth scope cap. A direct read
     of ``principal.roles`` skips the cap, so a narrowly scoped agent token would read as a
-    full admin. The committee read scope applies to a restricted principal only, and
+    full admin. The team read scope applies to a restricted principal only, and
     ``mine`` stays owner-only. A reader without the PII right must not find an application
     by the value of an ``isPII`` field. The own applications stay searchable in full.
     """
@@ -424,7 +415,7 @@ async def list_applications(
     restricted = not can_read and not mine
     return await service.list_applications(
         state_ids=state_ids,
-        gremium_id=gremium_id,
+        team_id=team_id,
         type_id=type_id,
         budget_id=budget_id,
         q=q,
@@ -436,7 +427,7 @@ async def list_applications(
         sort=sort,
         order=order,
         owner_sub=principal.sub if (mine or not can_read) else None,
-        committee_sub=principal.sub if restricted else None,
+        team_sub=principal.sub if restricted else None,
         observer_email=principal.email,
         hide_pii_in_search=not can_read,
         limit=page.limit,
@@ -452,7 +443,7 @@ async def export_applications_xlsx(
     service: ServiceDep,
     principal: Annotated[Principal, Depends(require_principal("application.export"))],
     state_ids: Annotated[list[UUID] | None, Query(alias="state")] = None,
-    gremium_id: Annotated[UUID | None, Query(alias="gremium")] = None,
+    team_id: Annotated[UUID | None, Query(alias="teamId")] = None,
     type_id: Annotated[UUID | None, Query(alias="type")] = None,
     budget_id: Annotated[UUID | None, Query(alias="budget")] = None,
     q: Annotated[str | None, Query()] = None,
@@ -479,7 +470,7 @@ async def export_applications_xlsx(
 
     page = await service.list_applications(
         state_ids=state_ids,
-        gremium_id=gremium_id,
+        team_id=team_id,
         type_id=type_id,
         budget_id=budget_id,
         q=q,
@@ -498,10 +489,8 @@ async def export_applications_xlsx(
         raise PayloadTooLargeError(
             f"Export exceeds {EXPORT_MAX_ROWS} rows; please narrow the filter."
         )
-    type_names, gremium_names = await service.name_maps()
-    data = build_applications_workbook(
-        page.items, type_names=type_names, gremium_names=gremium_names
-    )
+    type_names, team_names = await service.name_maps()
+    data = build_applications_workbook(page.items, type_names=type_names, team_names=team_names)
     await audit_record(
         service.session,
         actor=principal.sub,
@@ -763,7 +752,7 @@ async def get_timeline(
     """Status timeline of the application.
 
     Each event carries ``transitionLabel``. The applicant view (magic link or
-    creator without read permission) shows the Gremium as the actor of every event
+    creator without read permission) shows the Team as the actor of every event
     that the applicant did not do.
     """
     return await service.timeline(
@@ -789,9 +778,9 @@ async def get_versions(
 
     * The applicant view (magic link, or creator without read permission) gets
       the metadata only: number, time, changed keys and the editor.
-      The editor is the Gremium for every edit that the applicant did not do.
+      The editor is the Team for every edit that the applicant did not do.
     * A principal with the PII right gets ``data``, ``diff`` and ``changedKeys``.
-    * Any other reader (Gremium read scope) gets them without the ``isPII``
+    * Any other reader (Team read scope) gets them without the ``isPII``
       fields.
 
     An unconfirmed guest submission stays invisible to a principal and answers 404, like the
@@ -900,8 +889,8 @@ async def list_mentionable(
 
     These are the principals who read the internal comments of the application: the
     holders of ``application.read`` or ``application.read_all``, the active members
-    of the committee Gremien of the application (budget view Gremien, vote Gremium,
-    the Gremien of the meetings that voted on it) and the creator while the creator
+    of the team Teams of the application (budget view Teams, vote Team,
+    the Teams of the meetings that voted on it) and the creator while the creator
     holds a member right. Sorted by display name, then id. A caller who does not read
     the internal comments (the applicant view) gets 403.
     """
@@ -948,7 +937,7 @@ async def add_comment(
     The route depends on ``require_app_read``, because the view scope is enough: a comment
     is communication, not a data change. An applicant still posts a public question while
     the state is locked to view-only. The team mail names the author; the applicant mail
-    names the Gremium.
+    names the Team.
     """
     if payload.visibility == "internal" and not access.can_see_internal:
         raise ForbiddenError("Applicants may only post public comments.")
@@ -1002,7 +991,7 @@ async def list_comments(
     """List the comments.
 
     An applicant sees the ``public`` comments only. So does the logged-in creator
-    without a read permission. The applicant view names the Gremium as the author
+    without a read permission. The applicant view names the Team as the author
     of a member comment.
     """
     return await service.list_comments(

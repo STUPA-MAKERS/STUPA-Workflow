@@ -35,7 +35,7 @@ from app.modules.privacy.service import PrincipalService
 from app.settings import Settings
 from tests._support.guest_apps import guest_settings
 from tests._support.nextcloud_fakes import CLOUD, CLOUDS_JSON, URL, FakeFile, FakeNextcloud
-from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
+from tests.integration.modules.todos.conftest import Api, add_member, add_person, add_team
 
 pytestmark = pytest.mark.integration
 
@@ -92,7 +92,7 @@ def _connect(client: TestClient, user: str) -> Any:
 
 async def _people(maker: Maker) -> tuple[uuid.UUID, Principal, Principal, Principal]:
     """A board with three writers: Ada, Bea and Cid, who has no Nextcloud account."""
-    gid, board = await add_gremium(maker, "Kultur")
+    gid, board = await add_team(maker, "Kultur")
     people = [await add_person(maker, name) for name in ("Ada", "Bea", "Cid")]
     for _principal, pid in people:
         await add_member(maker, gid, pid, "todo.write")

@@ -169,8 +169,8 @@ def test_every_route_needs_a_session() -> None:
 
 def test_board_routes(env: _Env) -> None:
     c = env.client
-    assert c.get(f"/api/todos/boards?gremiumId={BID}").json()[0]["name"] == "B"
-    assert env.last()[2] == {"gremium_id": BID}
+    assert c.get(f"/api/todos/boards?teamId={BID}").json()[0]["name"] == "B"
+    assert env.last()[2] == {"team_id": BID}
     assert c.patch(f"/api/todos/boards/{BID}", json={"archiveAfterDays": None}).status_code == 200
     assert c.patch(f"/api/todos/boards/{BID}", json={"archiveAfterDays": 0}).status_code == 422
     assert c.get(f"/api/todos/boards/{BID}/members").json()[0]["displayName"] == "Ada"

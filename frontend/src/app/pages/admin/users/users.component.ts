@@ -83,8 +83,8 @@ function lastLoginFilters(lastLogin: LastLoginFilter, now: number): PrincipalFil
  * A row shows the person, the global roles, the OIDC groups and the last login, and
  * "Deaktivieren" or "Aktivieren". The roles are read-only. They come from the OIDC
  * groups through the group mappings (`/admin/group-mappings`), plus the bootstrap
- * assignments (`admin` from the settings and the implicit `member`). Gremium membership
- * and gremium roles have their own mappings on the same page. The frontend only gates
+ * assignments (`admin` from the settings and the implicit `member`). Team membership
+ * and team roles have their own mappings on the same page. The frontend only gates
  * the UX. The server stays authoritative.
  */
 @Component({
@@ -150,17 +150,17 @@ export class UsersComponent {
   });
   protected readonly principals = signal<AdminPrincipal[]>([]);
   protected readonly roles = signal<Role[]>([]);
-  /** The global group mappings. Empty without `admin.group_mappings`. */
+  /** The global group mappings. Empty without `admin.roles`. */
   private readonly groupMappings = signal<GroupMapping[]>([]);
 
   /** Reading the group mappings needs its own permission. Without it the roles column shows
    * the bootstrap roles only. */
-  protected readonly canReadMappings = computed(() => this.auth.can('admin.group_mappings'));
+  protected readonly canReadMappings = computed(() => this.auth.can('admin.roles'));
 
   /** "Mit anderem Konto zusammenführen" needs its own permission (admin only by default). */
   protected readonly canMerge = computed(() => this.auth.can('admin.users.merge'));
   /** "Konto löschen (DSGVO)" leads to the privacy page and needs its permission. */
-  protected readonly canErase = computed(() => this.auth.can('privacy.manage'));
+  protected readonly canErase = computed(() => this.auth.can('privacy.erase'));
   /** "Rechte entziehen …" needs its own permission (admin only by default). */
   protected readonly canRevoke = computed(() => this.auth.can('admin.users.revoke_groups'));
   /** A row has a ⋮ menu when at least one of its actions is allowed. */

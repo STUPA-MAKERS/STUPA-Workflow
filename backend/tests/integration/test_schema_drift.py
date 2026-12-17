@@ -32,17 +32,17 @@ def test_hand_made_check_constraint_is_logged_as_error(
     """
     monkeypatch.setattr(logging.getLogger("app.schema_drift"), "disabled", False)
     with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE gremium ADD CONSTRAINT hand_made CHECK (name <> '')"))
+        conn.execute(text("ALTER TABLE team ADD CONSTRAINT hand_made CHECK (name <> '')"))
     caplog.set_level(logging.ERROR, logger="app.schema_drift")
     try:
         differences = asyncio.run(report(migrated[1]))
     finally:
         with engine.begin() as conn:
-            conn.execute(text("ALTER TABLE gremium DROP CONSTRAINT hand_made"))
-    assert differences == ("database has check constraint gremium.hand_made",)
+            conn.execute(text("ALTER TABLE team DROP CONSTRAINT hand_made"))
+    assert differences == ("database has check constraint team.hand_made",)
     assert [(r.levelno, r.getMessage()) for r in caplog.records] == [
         (
             logging.ERROR,
-            "schema differs from the models: database has check constraint gremium.hand_made",
+            "schema differs from the models: database has check constraint team.hand_made",
         )
     ]

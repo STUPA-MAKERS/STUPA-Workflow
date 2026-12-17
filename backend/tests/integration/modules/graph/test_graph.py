@@ -3,7 +3,7 @@
 Specs: (spec 001420, 001421, 001422, 001423, 001424, 001431, 001432).
 
 The world of each test is the one of ``_money``: an Antrag with a vote, a meeting of a
-Gremium with a TOP and its vote, and three Buchungen on one cost centre. The read rules
+Team with a TOP and its vote, and three Buchungen on one cost centre. The read rules
 are the real ones of the modules.
 """
 
@@ -27,11 +27,13 @@ from app.modules.graph.service import GraphService
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.site_config.features import Feature
 from app.modules.todos.models import Link, TodoCard, TodoColumn
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import (
     Api,
-    add_gremium,
     add_member,
     add_person,
+    add_team,
+    resolve,
     team_of,
 )
 from tests.integration.modules.todos.test_todos_events import _money
@@ -43,11 +45,13 @@ Ref = tuple[str, uuid.UUID]
 
 async def _admin(maker: async_sessionmaker[AsyncSession]) -> tuple[Principal, uuid.UUID]:
     person, person_id = await add_person(maker, "Admin")
-    return Principal(sub=person.sub, roles=["admin"], permissions=set()), person_id
+    return Principal(
+        sub=person.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)
+    ), person_id
 
 
 async def _world(maker: async_sessionmaker[AsyncSession]) -> dict[str, uuid.UUID]:
-    """The ids of ``_money`` with the meeting, its Gremium and the cost centre."""
+    """The ids of ``_money`` with the meeting, its Team and the cost centre."""
     ids = await _money(maker)
     async with maker() as session:
         item = await session.get(MeetingAgendaItem, ids["item"])
@@ -59,7 +63,7 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> dict[str, uuid.UUID
         return {
             **ids,
             "meeting": meeting.id,
-            "gremium": meeting.gremium_id,
+            "team": meeting.team_id,
             "budget": income.budget_id,
         }
 
@@ -139,7 +143,7 @@ async def test_the_graph_shows_links_and_builtin_relations(
         ("vote", ids["top_vote"]),
         ("meeting", ids["meeting"]),
         ("agenda_item", ids["item"]),
-        ("gremium", ids["gremium"]),
+        ("team", ids["team"]),
         ("expense", ids["parent"]),
         ("expense", ids["child"]),
         ("expense", ids["income"]),
@@ -153,7 +157,7 @@ async def test_the_graph_shows_links_and_builtin_relations(
         (frozenset((app, ("vote", ids["vote"]))), "link"),
         (frozenset((meeting, ("vote", ids["vote"]))), "builtin"),
         (frozenset((meeting, item)), "builtin"),
-        (frozenset((meeting, ("gremium", ids["gremium"]))), "builtin"),
+        (frozenset((meeting, ("team", ids["team"]))), "builtin"),
         (frozenset((item, ("vote", ids["top_vote"]))), "builtin"),
         (frozenset((budget, ("expense", ids["parent"]))), "builtin"),
         (frozenset((budget, ("expense", ids["child"]))), "builtin"),
@@ -178,7 +182,7 @@ async def test_the_graph_shows_links_and_builtin_relations(
     spring = await _page(
         maker, admin, Filters(start=date(2020, 2, 1), end=date(2020, 3, 31), single=True)
     )
-    assert {n.kind for n in spring.nodes} <= {"invoice", "gremium", "budget"}
+    assert {n.kind for n in spring.nodes} <= {"invoice", "team", "budget"}
     assert ("invoice", invoice) in _refs(spring)
 
     assert (await _page(maker, admin, cursor="60")).nodes == ()
@@ -190,10 +194,10 @@ async def test_a_reader_sees_only_what_the_kind_or_a_card_opens(
     """Spec 001422: the read rule of each kind, the card grant and the grey nodes."""
     ids = await _world(maker)
     _admin_principal, admin_id = await _admin(maker)
-    gremium_id, board_id = await add_gremium(maker, "Kultur")
+    team_id, board_id = await add_team(maker, "Kultur")
     person, person_id = await add_person(maker, "Ada")
-    await add_member(maker, gremium_id, person_id, "todo.write")
-    ada = Principal(sub=person.sub, permissions={"graph.view"})
+    await add_member(maker, team_id, person_id, "todo.write")
+    ada = await resolve(maker, Principal(sub=person.sub, permissions={"graph.view"}))
     card: Ref = ("todo", await _card(maker, board_id, admin_id, "Abrechnung"))
     income: Ref = ("expense", ids["income"])
     budget: Ref = ("budget", ids["budget"])
@@ -235,8 +239,8 @@ async def test_a_termin_an_invoice_and_a_card_take_their_dates(
 ) -> None:
     """Spec 001425: the start of a Termin, the due date of a card, the date of an invoice."""
     admin, admin_id = await _admin(maker)
-    gremium_id, board_id = await add_gremium(maker, "Kultur")
-    other_id, _other_board = await add_gremium(maker, "Sport")
+    team_id, board_id = await add_team(maker, "Kultur")
+    other_id, _other_board = await add_team(maker, "Sport")
     card: Ref = ("todo", await _card(maker, board_id, admin_id, "Raum buchen"))
     async with maker() as session:
         termin = Appointment(
@@ -250,7 +254,7 @@ async def test_a_termin_an_invoice_and_a_card_take_their_dates(
         await session.flush()
         session.add_all(
             [
-                Invitation(appointment_id=termin.id, team_id=await team_of(maker, gremium_id)),
+                Invitation(appointment_id=termin.id, team_id=await team_of(maker, team_id)),
                 Invitation(appointment_id=termin.id, team_id=await team_of(maker, other_id)),
                 Invitation(appointment_id=termin.id, principal_id=admin_id),
             ]
@@ -271,19 +275,19 @@ async def test_a_termin_an_invoice_and_a_card_take_their_dates(
         card,
         termin_ref,
         invoice_ref,
-        ("gremium", gremium_id),
-        ("gremium", other_id),
+        ("team", team_id),
+        ("team", other_id),
     }
     assert by_ref[termin_ref].date == date(2020, 7, 1)
     assert by_ref[card].date == date(2020, 7, 3)
     assert by_ref[invoice_ref].date is not None
-    assert (frozenset((termin_ref, ("gremium", other_id))), "builtin") in _lines(page)
+    assert (frozenset((termin_ref, ("team", other_id))), "builtin") in _lines(page)
 
     july = await _page(maker, admin, Filters(start=date(2020, 7, 2), end=date(2020, 7, 31)))
     assert _refs(july) == set()
 
     found = await _page(maker, admin, Filters(q="sommer", depth=1))
-    assert _refs(found) == {termin_ref, card, ("gremium", gremium_id), ("gremium", other_id)}
+    assert _refs(found) == {termin_ref, card, ("team", team_id), ("team", other_id)}
 
     # Spec 001434: a neighbour shows also when it does not pass the filters.
     assert _refs(await _page(maker, admin, Filters(q="sommer"))) == {termin_ref}

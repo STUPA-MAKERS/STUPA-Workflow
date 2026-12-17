@@ -51,7 +51,7 @@ function closedMeeting(
   days: number,
   title: string,
   final: boolean,
-  gremium: { readonly id: string; readonly name: string },
+  team: { readonly id: string; readonly name: string },
 ): ClosedMeeting {
   const prefix = id.slice(-2);
   const top = (n: number) => `ag-c${prefix}-${n}`;
@@ -60,7 +60,7 @@ function closedMeeting(
     'Die Sitzungsleitung stellt die Beschlussfrage zur Abstimmung.\n\n' +
     `> [!abstimmung] **${QUESTION}**\n> yes: 15, no: 3, abstain: 2`;
   const agenda = [
-    { id: top(1), applicationId: null, title: 'Begrüßung und Beschlussfähigkeit', body: 'Die Sitzungsleitung eröffnet die Sitzung. Das Gremium ist beschlussfähig.', position: 0 },
+    { id: top(1), applicationId: null, title: 'Begrüßung und Beschlussfähigkeit', body: 'Die Sitzungsleitung eröffnet die Sitzung. Das Team ist beschlussfähig.', position: 0 },
     { id: top(2), applicationId: null, title: 'Protokoll der letzten Sitzung', body: 'Das Protokoll wird ohne Änderungen genehmigt.', position: 1 },
     { id: top(3), applicationId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', title: 'Beispielantrag Sommerfest', body: voteBody, position: 2 },
     { id: top(4), applicationId: null, title: 'Personalangelegenheit', body: '', position: 3, nonPublic: true },
@@ -79,8 +79,8 @@ function closedMeeting(
     agendaItemCount: agenda.length,
     startedAt: at(days, 18, 4),
     closedAt: at(days, 21, 12),
-    gremiumId: gremium.id,
-    gremiumName: gremium.name,
+    teamId: team.id,
+    teamName: team.name,
     protocolId: `e0000000-0000-0000-0000-0000000001${prefix}`,
     protokollantId: DEMO_SUB,
     protokollantName: 'Demo Mitglied',

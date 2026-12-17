@@ -27,10 +27,15 @@ from app.modules.protocol.public import (
     PublicSnapshot,
     PublicTop,
 )
-from app.modules.protocol.public_decisions import last_results, list_public_decisions
+from app.modules.protocol.public_decisions import (
+    get_public_decision,
+    last_results,
+    list_public_decisions,
+)
 from app.modules.protocol.public_router import get_public_protocol_service
 from app.settings import get_settings
 from app.shared import antiabuse
+from app.shared.errors import NotFoundError
 from app.shared.ratelimit import InMemoryRateLimiter
 
 PID = uuid.uuid4()
@@ -73,8 +78,8 @@ def _row() -> tuple[Any, Any, Any]:
     meeting = SimpleNamespace(
         title="6. Sitzung", date=_date(2026, 11, 3), created_at=datetime(2026, 10, 1, tzinfo=UTC)
     )
-    gremium = SimpleNamespace(id=GID, name="StuPa", slug="stupa")
-    return protocol, meeting, gremium
+    team = SimpleNamespace(id=GID, name="StuPa")
+    return protocol, meeting, team
 
 
 class _Rows:
@@ -98,18 +103,28 @@ class _Rows:
         self.filters.append(flt)
         return list(self.rows)
 
+    async def visible(self, protocol_id: uuid.UUID) -> Any:
+        for row in self.rows:
+            if row[0].id == protocol_id:
+                return row
+        raise NotFoundError("protocol not found")
+
+    async def circular_row(self, vote_id: uuid.UUID) -> Any:
+        return next((row for row, _view in self.circular if row.vote_id == vote_id), None)
+
 
 def _service(rows: list[Any], circular: list[Any] | None = None) -> Any:
     return _Rows(rows, circular)
 
 
 def _circular(question: str, closed_at: datetime | None, **over: Any) -> tuple[Any, Any]:
-    """A closed circular vote of the public Gremium: its row and its counted view."""
-    gremium: Any = SimpleNamespace(id=GID, name="StuPa", slug="stupa")
-    row = CircularRow(uuid.uuid4(), question, closed_at, gremium)
+    """A closed circular vote of the public Team: its row and its counted view."""
+    team: Any = SimpleNamespace(id=GID, name="StuPa")
+    row = CircularRow(uuid.uuid4(), question, closed_at, team)
     view = SimpleNamespace(
         result=over.get("result", "passed"),
         tally=SimpleNamespace(counts=over.get("counts", {"yes": 5, "no": 1})),
+        majority_rule="simple",
     )
     return row, view
 
@@ -126,18 +141,22 @@ async def test_list_holds_the_public_decisions_only() -> None:
     assert motion.result == "passed"
     assert motion.counts == {"ja": 5, "nein": 1}
     assert motion.protocol_id == PID
+    assert motion.id == f"{PID}-1"
+    assert motion.majority_rule == "simple"
+    assert election.id == f"{PID}-2"
     assert election.kind == "election"
     assert election.question == "Wahl Vorsitz"
     assert election.date == _date(2026, 11, 3)
     assert election.meeting_title is None
     assert election.result is None
     assert election.counts == {}
+    assert election.elected == ["Erika Musterfrau"]
+    assert election.majority_rule is None
     dumped = page.model_dump_json(by_alias=True)
-    assert "Musterfrau" not in dumped
     assert "Intern" not in dumped
 
 
-async def test_list_holds_the_circular_votes_of_a_public_gremium() -> None:
+async def test_list_holds_the_circular_votes_of_a_public_team() -> None:
     """(spec 000949): a circular decision shows from its close, by its day.
 
     The vote of 20.11. stands in front of the decisions of the meeting of 03.11., the
@@ -158,6 +177,7 @@ async def test_list_holds_the_circular_votes_of_a_public_gremium() -> None:
         "Beamer ersetzen",
     ]
     first = page.items[0]
+    assert first.id == str(circular[0][0].vote_id)
     assert first.kind == "circular"
     assert first.date == _date(2026, 11, 21)
     assert first.protocol_id is None
@@ -238,14 +258,15 @@ def client() -> Iterator[TestClient]:
 
 
 def test_route_needs_no_session(client: TestClient) -> None:
-    res = client.get("/api/public/decisions", params={"gremium": [str(GID)], "q": " wahl "})
+    res = client.get("/api/public/decisions", params={"teamId": [str(GID)], "q": " wahl "})
     assert res.status_code == 200
     assert res.headers["X-Robots-Tag"] == "noindex"
     body = res.json()
     assert body["total"] == 1
     assert body["items"][0] == {
+        "id": f"{PID}-2",
         "protocolId": str(PID),
-        "gremium": {"id": str(GID), "name": "StuPa", "slug": "stupa"},
+        "team": {"id": str(GID), "name": "StuPa"},
         "date": "2026-11-03",
         "semester": "ws-2026",
         "kind": "election",
@@ -253,7 +274,41 @@ def test_route_needs_no_session(client: TestClient) -> None:
         "meetingTitle": None,
         "result": None,
         "counts": {},
+        "majorityRule": None,
+        "elected": ["Erika Musterfrau"],
     }
     assert client.get("/api/public/decisions", params={"semester": "x"}).status_code == 422
     assert client.get("/api/public/decisions", params={"limit": 51}).status_code == 422
     assert client.get("/api/public/decisions?q=%00").status_code == 422
+
+
+async def test_one_decision_of_a_protocol_by_its_id() -> None:
+    """(spec 003503): `<protocol id>-<position>` reads one public decision."""
+    svc = _service([_row()])
+    motion = await get_public_decision(svc, f"{PID}-1")
+    assert motion.question == "Zuschuss Sommerfest"
+    election = await get_public_decision(svc, f"{PID}-2")
+    assert election.elected == ["Erika Musterfrau"]
+    for missing in (f"{PID}-3", f"{uuid.uuid4()}-1", "x-1", "nope"):
+        with pytest.raises(NotFoundError):
+            await get_public_decision(svc, missing)
+
+
+async def test_one_circular_decision_by_its_vote_id() -> None:
+    """(spec 003503): the ID of a circular decision is the ID of its vote."""
+    circular = [_circular("Beamer ersetzen", datetime(2026, 10, 20, 9, 0, tzinfo=UTC))]
+    svc = _service([], circular)
+    vote_id = circular[0][0].vote_id
+    found = await get_public_decision(svc, str(vote_id))
+    assert (found.id, found.question, found.result) == (str(vote_id), "Beamer ersetzen", "passed")
+    assert found.majority_rule == "simple"
+    with pytest.raises(NotFoundError):
+        await get_public_decision(svc, str(uuid.uuid4()))
+
+
+def test_route_reads_one_decision(client: TestClient) -> None:
+    res = client.get(f"/api/public/decisions/{PID}-1")
+    assert res.status_code == 200
+    assert res.json()["question"] == "Zuschuss Sommerfest"
+    assert client.get(f"/api/public/decisions/{PID}-9").status_code == 404
+    assert client.get("/api/public/decisions/NOT-AN-ID").status_code == 422

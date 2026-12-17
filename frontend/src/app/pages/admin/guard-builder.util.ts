@@ -45,8 +45,8 @@ const COMPARE_OP_SET = new Set<string>(COMPARE_OPS);
 const RECIPIENT_SET = new Set<string>(NOTIFY_RECIPIENT_KINDS);
 const BOOL_SET = new Set<string>(GUARD_BOOL_OPERATORS);
 /** Recipient kinds that need a `ref`, and the kinds that must not have one. */
-const REF_KINDS = new Set<string>(['gremium', 'role', 'email']);
-const NO_REF_KINDS = new Set<string>(['applicant', 'voteGremium', 'budgetGremium']);
+const REF_KINDS = new Set<string>(['team', 'role', 'email']);
+const NO_REF_KINDS = new Set<string>(['applicant', 'voteTeam', 'budgetTeam']);
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -66,7 +66,7 @@ function children(op: string, value: unknown): readonly Guard[] {
  * A guard must hold exactly one operator. The operator must come from the
  * whitelist. A combinator must have the correct structure. A `compare` must have
  * the correct shape. Automatic transitions pass `allowActorOps=false`. That
- * forbids `roleIs` and `isInCommittee`. An empty or `null` guard sets no gate and
+ * forbids `roleIs` and `isInTeam`. An empty or `null` guard sets no gate and
  * passes.
  *
  * These operators need a non-empty value, because the server rejects an empty one.
@@ -110,9 +110,9 @@ export function validateGuard(guard: Guard | null | undefined, allowActorOps = t
   }
   if (
     op === 'roleIs' ||
-    op === 'isInCommittee' ||
+    op === 'isInTeam' ||
     op === 'applicantRoleIs' ||
-    op === 'applicantCommitteeIs' ||
+    op === 'applicantTeamIs' ||
     op === 'applicationTypeIs' ||
     op === 'budgetIs' ||
     op === 'hasField'
@@ -152,10 +152,10 @@ export function validateAction(action: ActionDef | null | undefined): void {
   if (type === 'notify') {
     validateRecipients(action['recipients']);
   } else if (type === 'addToNextSession') {
-    if ('gremiumId' in action && !isNonEmptyString(action['gremiumId'])) {
-      throw new GuardError('admin.flow.err.actionGremium');
+    if ('teamId' in action && !isNonEmptyString(action['teamId'])) {
+      throw new GuardError('admin.flow.err.actionTeam');
     }
-  } else if (type === 'assignBudgetFromApplicantGremium') {
+  } else if (type === 'assignBudgetFromApplicantTeam') {
     if ('parentId' in action && !isNonEmptyString(action['parentId'])) {
       throw new GuardError('admin.flow.err.actionParent');
     }

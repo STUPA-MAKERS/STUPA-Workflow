@@ -4,9 +4,9 @@ title: A state is normal or a vote state
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-16
 implementation:
-  - backend/app/modules/flow/vote_gremium.py
+  - backend/app/modules/flow/vote_team.py
   - backend/app/shared/config_schemas.py
 scope:
   - backend/app/modules/flow
@@ -16,6 +16,6 @@ scope:
 
 # A state is normal or a vote state
 
-A state has the kind `normal` or `vote`. A vote state names its Gremium in one of two ways:
-a fixed `gremiumId`, or `gremiumSource: "budget"` for the deciding Gremium of the cost centre.
-The initial state must not use `gremiumSource: "budget"`.
+A state has the kind `normal` or `vote`. A vote state names its team in one of two ways:
+a fixed `teamId`, or `teamSource: "budget"` for the deciding team of the cost centre.
+The initial state must not use `teamSource: "budget"`.

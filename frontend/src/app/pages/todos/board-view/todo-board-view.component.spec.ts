@@ -174,7 +174,7 @@ describe('TodoBoardViewComponent', () => {
     expect(ro.every((l) => (l.connectedTo as string[]).length === 0)).toBe(true);
   });
 
-  /** A gremium board lets a card of the personal board in. */
+  /** A team board lets a card of the personal board in. */
   it('lets no card of a shared board into a column of the personal board', async () => {
     const lists = async (b: TodoBoard) => {
       const { fixture } = await setup(b, { connectTo: ['br-list-x-1'] });
@@ -185,13 +185,13 @@ describe('TodoBoardViewComponent', () => {
       el.dataset['boardKind'] = kind;
       return { dropContainer: { element: { nativeElement: el } } } as unknown as CdkDrag;
     };
-    const personal = await lists(board({ kind: 'personal', gremiumId: null }));
+    const personal = await lists(board({ kind: 'personal', teamId: null }));
     expect(personal.every((l) => l.element.nativeElement.dataset['boardKind'] === 'personal')).toBe(true);
     expect(personal[0].enterPredicate(from('team'), personal[0])).toBe(false);
     expect(personal[0].enterPredicate(from('permission'), personal[0])).toBe(false);
     expect(personal[0].enterPredicate(from('personal'), personal[0])).toBe(true);
-    const gremium = DROP_ENTER.team;
-    expect(gremium(from('personal'))).toBe(true);
+    const team = DROP_ENTER.team;
+    expect(team(from('personal'))).toBe(true);
   });
 
   /** Another card ignores the keys while one is held. */

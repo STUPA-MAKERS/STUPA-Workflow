@@ -147,7 +147,7 @@ class PlanStepIn(FrozenStrictCamelModel, frozen=True):
     """One step of the list a budget gets."""
 
     name: StepName
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
+    team_id: UUID | None = Field(default=None, alias="teamId")
 
 
 class PlanStepsSet(FrozenStrictCamelModel, frozen=True):
@@ -163,18 +163,18 @@ class PlanStepPass(FrozenStrictCamelModel, frozen=True):
 
 
 class PlanStepOut(FrozenCamelModel, frozen=True):
-    """One step with its Gremium, its vote, and the time it was passed in a version."""
+    """One step with its Team, its vote, and the time it was passed in a version."""
 
     name: str
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
-    gremium_name: str | None = Field(default=None, alias="gremiumName")
+    team_id: UUID | None = Field(default=None, alias="teamId")
+    team_name: str | None = Field(default=None, alias="teamName")
     passed_at: datetime | None = Field(default=None, alias="passedAt")
-    #: The time a person asked for the decision of the Gremium. The step then waits
-    #: for a meeting of that Gremium.
+    #: The time a person asked for the decision of the Team. The step then waits
+    #: for a meeting of that Team.
     requested_at: datetime | None = Field(default=None, alias="requestedAt")
     #: A person with `budget.plan.set_state` recorded the step, without a decision.
     by_hand: bool = Field(default=False, alias="byHand")
-    #: The vote of the Gremium on this step, and its status and result. A deleted
+    #: The vote of the Team on this step, and its status and result. A deleted
     #: vote leaves the id without a status.
     vote_id: UUID | None = Field(default=None, alias="voteId")
     vote_status: VoteStatus | None = Field(default=None, alias="voteStatus")
@@ -253,7 +253,7 @@ class WaitingPlanOut(FrozenCamelModel, frozen=True):
 class AssignablePlansOut(FrozenCamelModel, frozen=True):
     """The plan versions that the agenda of a meeting can take (spec 000876)."""
 
-    #: The Gremium of the meeting decides the plan of a budget in a step.
+    #: The Team of the meeting decides the plan of a budget in a step.
     decides: bool
     plans: tuple[WaitingPlanOut, ...]
 

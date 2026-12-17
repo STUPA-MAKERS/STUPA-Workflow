@@ -124,9 +124,7 @@ def remove_state(graph: Graph, key: str) -> Graph:
     return {
         **g,
         "states": [s for s in _states(g) if s.get("key") != key],
-        "transitions": [
-            t for t in _transitions(g) if t.get("from") != key and t.get("to") != key
-        ],
+        "transitions": [t for t in _transitions(g) if t.get("from") != key and t.get("to") != key],
         "layout": {**placed, "groups": groups} if groups else _without(placed, "groups"),
     }
 
@@ -137,8 +135,7 @@ def add_transition(graph: Graph, transition: dict[str, Any]) -> Graph:
     unknown_end = next((end for end in ("from", "to") if transition.get(end) not in keys), None)
     if unknown_end is not None:
         raise ValueError(
-            f"transition references unknown {unknown_end}-state: "
-            f"{transition.get(unknown_end)!r}"
+            f"transition references unknown {unknown_end}-state: {transition.get(unknown_end)!r}"
         )
     return {**g, "transitions": [*_transitions(g), transition]}
 
@@ -146,9 +143,7 @@ def add_transition(graph: Graph, transition: dict[str, Any]) -> Graph:
 def _transition_at(graph: Graph, index: int) -> dict[str, Any]:
     transitions = _transitions(graph)
     if not 0 <= index < len(transitions):
-        raise ValueError(
-            f"transition index {index} out of range (0..{len(transitions) - 1})"
-        )
+        raise ValueError(f"transition index {index} out of range (0..{len(transitions) - 1})")
     return transitions[index]
 
 
@@ -219,17 +214,13 @@ def _assert_acyclic(groups: list[dict[str, Any]]) -> None:
     )
 
 
-def _left_out(
-    grp: dict[str, Any], member: set[str], children: set[str]
-) -> dict[str, Any]:
+def _left_out(grp: dict[str, Any], member: set[str], children: set[str]) -> dict[str, Any]:
     """Return a group without the states and sub-groups that join another group."""
     return {
         **grp,
         "stateKeys": [k for k in grp.get("stateKeys", []) if k not in member],
         **(
-            {"groupIds": [c for c in _group_children(grp) if c not in children]}
-            if children
-            else {}
+            {"groupIds": [c for c in _group_children(grp) if c not in children]} if children else {}
         ),
     }
 
@@ -254,8 +245,7 @@ def upsert_group(graph: Graph, group: dict[str, Any]) -> Graph:
     # A state or a group lives in at most one parent. A join removes it everywhere else.
     member = set(group["stateKeys"])
     stripped = (
-        grp if grp.get("id") == group["id"] else _left_out(grp, member, children)
-        for grp in groups
+        grp if grp.get("id") == group["id"] else _left_out(grp, member, children) for grp in groups
     )
     kept = [
         grp

@@ -41,7 +41,7 @@ def _payload(**kw: Any) -> AmendIn:
             "approvedAmount": "122.00",
             "reason": "  Mehrkosten Druck  ",
             "decisionDate": "2026-11-18",
-            "gremiumId": str(uuid.uuid4()),
+            "teamId": str(uuid.uuid4()),
             **kw,
         }
     )
@@ -135,14 +135,14 @@ class _Service:
         return True
 
 
-def _facts(found: bool = True, currency: str | None = "EUR", gremium: str | None = "StuPa") -> Any:
+def _facts(found: bool = True, currency: str | None = "EUR", team: str | None = "StuPa") -> Any:
     """Stub `mail_facts`; the integration suite runs the query on Postgres."""
 
     async def _read(*_a: object) -> mail_mod.MailFacts | None:
         if not found:
             return None
         return mail_mod.MailFacts(
-            data={"title": "Exkursion"}, currency=currency, created_by=None, gremium=gremium
+            data={"title": "Exkursion"}, currency=currency, created_by=None, team=team
         )
 
     return _read
@@ -178,7 +178,7 @@ async def _send(
         application_id=uuid.uuid4(),
         previous=previous,
         approved=Decimal("1222.50"),
-        gremium_id=uuid.uuid4(),
+        team_id=uuid.uuid4(),
         decision_date=TODAY,
         previous_conditions=previous_conditions,
         conditions=conditions,
@@ -213,13 +213,13 @@ async def test_mail_uses_a_stored_template(
     service: type[_Service], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     service.template = object()
-    monkeypatch.setattr(mail_mod, "mail_facts", _facts(currency=None, gremium=None))
+    monkeypatch.setattr(mail_mod, "mail_facts", _facts(currency=None, team=None))
     assert await _send(previous=None) == 1
     assert service.last is not None
     kind, context = service.last.sent[0]
     assert kind == "template"
     assert context["previousAmount"] == ""
-    assert context["gremium"] == ""
+    assert context["team"] == ""
 
 
 async def test_mail_skips_a_missing_application_and_no_recipient(
@@ -290,7 +290,7 @@ def test_route_needs_its_permission_and_mails(
         "approvedAmount": "2.00",
         "reason": "Mehrkosten Druck",
         "decisionDate": "2026-11-18",
-        "gremiumId": str(uuid.uuid4()),
+        "teamId": str(uuid.uuid4()),
     }
     app.dependency_overrides[get_current_principal] = lambda: Principal(
         sub="x", permissions={"application.transition"}
@@ -324,5 +324,5 @@ async def test_deliver_opens_its_own_session(monkeypatch: pytest.MonkeyPatch) ->
     payload = _payload()
     out = AmendOut(previousAmount=None, approvedAmount=Decimal("2"), decidedAt=datetime.now(UTC))
     await router_mod._deliver(SETTINGS, uuid.uuid4(), out, payload, None)
-    assert calls[0]["gremium_id"] == payload.gremium_id
+    assert calls[0]["team_id"] == payload.team_id
     assert calls[0]["queue"] is None

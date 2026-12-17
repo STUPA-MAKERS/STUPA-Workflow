@@ -69,7 +69,10 @@ async def test_request_magic_link_filters_by_application_id() -> None:
     db = fake_session(result(_app()))
     sent: list[tuple[str, str]] = []
     await magic_link.request_magic_link(
-        db, _settings(), email="x@y.de", application_id="aid-1",
+        db,
+        _settings(),
+        email="x@y.de",
+        application_id="aid-1",
         deliver=lambda e, link: sent.append((e, link)),
     )
     assert len(sent) == 1
@@ -117,8 +120,9 @@ async def test_verify_magic_link_not_found() -> None:
 
 async def test_verify_magic_link_hash_mismatch() -> None:
     settings = _settings()
-    bad = MagicLink(application_id="aid-1", token_hash=b"\x00" * 32,
-                    expires_at=NOW + timedelta(days=1))
+    bad = MagicLink(
+        application_id="aid-1", token_hash=b"\x00" * 32, expires_at=NOW + timedelta(days=1)
+    )
     db = fake_session(result(bad))
     with pytest.raises(GoneError):
         await magic_link.verify_magic_link(db, settings, token="tok")
@@ -236,7 +240,10 @@ async def test_verify_magic_link_survives_a_failed_flow_start(
         result("event-1"),
     )
     app_id, token = await magic_link.verify_magic_link(
-        db, settings, token="tok", dispatcher=_FailingDispatcher()  # pyright: ignore[reportArgumentType]
+        db,
+        settings,
+        token="tok",
+        dispatcher=_FailingDispatcher(),  # pyright: ignore[reportArgumentType]
     )
     assert app_id == "aid-1"
     assert token
@@ -298,9 +305,7 @@ async def test_oidc_callback_happy(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(service.oidc, "exchange_code", fake_exchange)
     monkeypatch.setattr(service.oidc, "verify_id_token", fake_verify)
     db = fake_session(result())
-    cookie, row = await service.oidc_callback(
-        db, settings, code="c", verifier="v", nonce="n"
-    )
+    cookie, row = await service.oidc_callback(db, settings, code="c", verifier="v", nonce="n")
     assert cookie
     assert row.sub == "s1"
     assert len(db.added) == 3

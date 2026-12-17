@@ -16,7 +16,7 @@ import { JoinLinkComponent } from './join-link.component';
  * "Gäste dürfen abstimmen" / "Gäste schauen nur zu" (two equal segments with one line
  * each), then the join link with its QR code, or, before the create, where it will be.
  *
- * A Gremium that gives guests no ballot (its switch is off, or it has a quorum) shows
+ * A Team that gives guests no ballot (its switch is off, or it has a quorum) shows
  * no choice: the guests only watch, and a lock line says so (spec 000904, 000905).
  */
 @Component({
@@ -33,7 +33,7 @@ export class PublicJoinSettingsComponent {
   readonly publicJoin = model(false);
   readonly guestsMode = model<GuestsMode>('vote');
   readonly disabled = input(false);
-  /** Guests can get a ballot in this Gremium; else the mode is "nur zuschauen". */
+  /** Guests can get a ballot in this Team; else the mode is "nur zuschauen". */
   readonly voteAllowed = input(true);
   /** The join link of an existing meeting, or `null` (create dialog, not loaded yet). */
   readonly link = input<JoinLink | null>(null);

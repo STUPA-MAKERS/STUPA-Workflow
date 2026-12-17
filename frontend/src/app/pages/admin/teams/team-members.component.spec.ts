@@ -1,0 +1,215 @@
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { render, screen, within } from '@testing-library/angular';
+import userEvent from '@testing-library/user-event';
+import { DelegationsApiService } from '@core/api/delegations.service';
+import { AuthService } from '@core/auth/auth.service';
+import { ToastService } from '@stupa-makers/ui-kit';
+import { of, throwError } from 'rxjs';
+import { AdminApiService } from '../admin-api.service';
+import type { TeamMembership, TeamRole } from '../admin.models';
+import { PageFrameService } from '../../../layout/page-frame.service';
+import { TeamMembersComponent } from './team-members.component';
+import { loadErrorToast, retryLoadError, toastWith } from '../../../../testing/load-error';
+
+const ROLES: TeamRole[] = [
+  { id: 'r-v', teamId: 'g-1', key: 'vorstand', name: { de: 'Vorstand' }, forced: true },
+  { id: 'r-m', teamId: 'g-1', key: 'manager', name: { de: 'Manager' }, forced: true },
+  { id: 'r-p', teamId: 'g-1', key: 'protokoll', name: { en: 'Minutes' } },
+  { id: 'r-x', teamId: 'g-1', key: 'member', name: { de: 'Mitglied' }, forced: true },
+];
+
+function member(
+  id: string,
+  name: string | null,
+  role: string,
+  email: string | null = `${id}@x.de`,
+): TeamMembership {
+  return {
+    id: `m-${id}`,
+    principalId: id,
+    teamId: 'g-1',
+    teamRoleId: role,
+    displayName: name,
+    email,
+  };
+}
+
+const MEMBERS: TeamMembership[] = [
+  member('p-1', 'Zoe', 'r-x'),
+  member('p-2', 'Anna', 'r-x'),
+  member('p-3', 'Mara', 'r-v'),
+  member('p-4', null, 'r-p'),
+  member('p-5', 'Jonas', 'r-m'),
+  member('p-6', null, 'r-gone', null),
+];
+
+function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    listTeamsOptions: jest.fn(() => of([{ id: 'g-1', name: 'Studierendenparlament' }])),
+    listTeamRoles: jest.fn(() => of([...ROLES])),
+    listTeamMemberships: jest.fn(() => of([...MEMBERS])),
+    listPrincipals: jest.fn(() => of([])),
+    ...over,
+  };
+}
+
+/** NgModel writes its value after a microtask. */
+async function setup(
+  opts: { api?: ReturnType<typeof makeApi>; perms?: string[]; pools?: string[] } = {},
+) {
+  const api = opts.api ?? makeApi();
+  const perms = opts.perms ?? ['admin.teams', 'admin.roles'];
+  const pools = opts.pools ?? [];
+  const delegations = {
+    substitutes: jest.fn(() => of([])),
+    addSubstitute: jest.fn(),
+    removeSubstitute: jest.fn(),
+  };
+  const view = await render(TeamMembersComponent, {
+    providers: [
+      provideRouter([]),
+      { provide: AdminApiService, useValue: api },
+      { provide: DelegationsApiService, useValue: delegations },
+      { provide: ToastService, useFactory: () => toastWith({ success: jest.fn(), error: jest.fn() }) },
+      {
+        provide: AuthService,
+        useValue: {
+          can: (p: string) => perms.includes(p),
+          canInTeam: (_g: string, p: string) => pools.includes(p),
+        },
+      },
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          snapshot: {
+            paramMap: convertToParamMap({ id: 'g-1' }),
+            pathFromRoot: [
+              { url: [] },
+              { url: [{ path: 'admin' }] },
+              { url: [{ path: 'teams' }, { path: 'g-1' }, { path: 'members' }] },
+            ],
+          },
+        },
+      },
+    ],
+  });
+  await view.fixture.whenStable();
+  view.fixture.detectChanges();
+  return { ...view, api, delegations };
+}
+
+const names = () =>
+  within(screen.getByRole('list', { name: 'Mitglieder' }))
+    .getAllByRole('listitem')
+    .map((li) => li.querySelector('.gmm__name')?.textContent?.trim());
+
+describe('TeamMembersComponent', () => {
+  beforeEach(() => localStorage.setItem('ap.locale', 'de'));
+
+  it('names the team without a count (spec github.com/STUPA-MAKERS/ui-kit:000560)', async () => {
+    await setup();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Mitglieder: Studierendenparlament',
+    );
+    expect(screen.queryByText('6 Mitglieder')).toBeNull();
+  });
+
+  /**
+   * The order is board, manager, own roles, member; a member without a name or e-mail says so. A
+   * role without a German name falls back to its key, and an unknown role is a dash. A member row
+   * has no control.
+   */
+  it('lists the members read-only, sorted by role and then by name', async () => {
+    await setup();
+    expect(names()).toEqual(['Mara', 'Jonas', 'p-4@x.de', 'Anna', 'Zoe', '(ohne Namen)']);
+    const list = screen.getByRole('list', { name: 'Mitglieder' });
+    expect(within(list).getAllByText('Mitglied')).toHaveLength(2);
+    expect(within(list).getByText('Protokoll')).toBeInTheDocument();
+    expect(within(list).getAllByText('—')).toHaveLength(2);
+    expect(within(list).queryAllByRole('button')).toHaveLength(0);
+  });
+
+  /** (spec 002690), (spec 002691): the search of Benutzer filters by name, e-mail and role. */
+  it('searches the members by name, e-mail and role', async () => {
+    const { fixture } = await setup();
+    const pill = screen.getByRole('searchbox', { name: 'Mitglieder durchsuchen' });
+    await userEvent.type(pill, 'mitglied zoe');
+    fixture.detectChanges();
+    expect(names()).toEqual(['Zoe']);
+    await userEvent.clear(pill);
+    await userEvent.type(pill, 'p-4@x');
+    fixture.detectChanges();
+    expect(names()).toEqual(['p-4@x.de']);
+    await userEvent.clear(pill);
+    await userEvent.type(pill, 'nobody');
+    fixture.detectChanges();
+    expect(screen.getByText('Keine Treffer.')).toBeInTheDocument();
+  });
+
+  /** (spec 003528): the pool has its own page; the members page loads none. */
+  it('shows no mappings link and no pool', async () => {
+    const { delegations } = await setup({ perms: ['admin.teams', 'admin.offices'] });
+    expect(screen.queryByRole('link', { name: 'Gruppen-Zuordnung' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Stellvertretungen' })).toBeNull();
+    expect(delegations.substitutes).not.toHaveBeenCalled();
+  });
+
+  /** (spec github.com/STUPA-MAKERS/ui-kit:000576): the toast names the error, the list shows its empty placeholder. */
+  it('names a failed load in a toast and in the face', async () => {
+    const { api, fixture } = await setup({
+      api: makeApi({ listTeamMemberships: jest.fn(() => throwError(() => ({ status: 403 }))) }),
+    });
+    expect(loadErrorToast()).toContain('Die Mitglieder konnten nicht geladen werden.');
+    expect(document.querySelector('app-empty-state')?.textContent).toContain('Die Mitglieder konnten nicht geladen werden.');
+    expect(screen.queryByText('Noch keine Mitglieder in diesem Team.')).toBeNull();
+    expect(screen.queryByText(/\d Mitglieder$/)).toBeNull();
+    retryLoadError();
+    fixture.detectChanges();
+    expect(api.listTeamMemberships).toHaveBeenCalledTimes(2);
+  });
+
+  it('says so for a team without members and survives failed side reads', async () => {
+    await setup({
+      api: makeApi({
+        listTeamMemberships: jest.fn(() => of([])),
+        listTeamsOptions: jest.fn(() => throwError(() => ({ status: 500 }))),
+        listTeamRoles: jest.fn(() => throwError(() => ({ status: 500 }))),
+      }),
+    });
+    expect(screen.getByText('Noch keine Mitglieder in diesem Team.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mitglieder: …');
+  });
+
+  it('hides the inactive memberships', async () => {
+    await setup({
+      api: makeApi({
+        listTeamMemberships: jest.fn(() =>
+          of([MEMBERS[0], { ...member('p-9', 'Ehemalig', 'r-x'), active: false }]),
+        ),
+      }),
+    });
+    expect(names()).toEqual(['Zoe']);
+  });
+
+  it('names the team in the last crumb and clears it on leave', async () => {
+    const { fixture } = await setup();
+    const frame = fixture.debugElement.injector.get(PageFrameService);
+    expect(frame.crumbLabel()).toEqual({
+      url: '/admin/teams/g-1/members',
+      label: 'Studierendenparlament',
+    });
+    fixture.destroy();
+    expect(frame.crumbLabel()).toBeNull();
+  });
+
+  it('shows each person once and an unknown team as an ellipsis', async () => {
+    await setup({
+      api: makeApi({
+        listTeamsOptions: jest.fn(() => of([{ id: 'g-other', name: 'Other' }])),
+        listTeamMemberships: jest.fn(() => of([MEMBERS[0], { ...MEMBERS[0], id: 'm-dup' }])),
+      }),
+    });
+    expect(names()).toEqual(['Zoe']);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mitglieder: …');
+  });
+});

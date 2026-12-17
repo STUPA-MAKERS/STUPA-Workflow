@@ -25,10 +25,10 @@ import {
 } from '@stupa-makers/ui-kit';
 import { FormScreenComponent, type FormValue } from '@stupa-makers/ui-kit/screens';
 import {
-  GremiumPersonPickerComponent,
+  TeamPersonPickerComponent,
   type PickerHit,
   type PickerPerson,
-} from '../../features/gremien/gremium-person-picker/gremium-person-picker.component';
+} from '../../features/teams/team-person-picker/team-person-picker.component';
 import { applicationTitle } from '../applications/applications.util';
 import { OrdersRefresh } from './orders-refresh';
 import {
@@ -107,7 +107,7 @@ const sameIds = (a: unknown, b: unknown): boolean =>
     ChipComponent,
     ErrorTextComponent,
     FormScreenComponent,
-    GremiumPersonPickerComponent,
+    TeamPersonPickerComponent,
     SectionComponent,
   ],
   templateUrl: './order-form.component.html',
@@ -198,7 +198,7 @@ export class OrderFormComponent {
                 { value: NO_APPLICATION, label: t('orders.field.noApplication') },
                 ...this.applications().map((a) => ({
                   value: a.id,
-                  label: [a.title || t('applications.list.untitled'), a.gremiumName].filter(Boolean).join(' · '),
+                  label: [a.title || t('applications.list.untitled'), a.teamName].filter(Boolean).join(' · '),
                 })),
               ],
             },

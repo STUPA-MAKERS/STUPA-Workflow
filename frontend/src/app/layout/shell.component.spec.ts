@@ -10,7 +10,6 @@ import { USE_MOCK_API } from '@core/api/api.config';
 import { BrandingService } from '@core/branding/branding.service';
 import type { Principal } from '@core/api/models';
 import { provideAppUiKit } from '@core/i18n/ui-kit-intl';
-import { PageFrame } from '@stupa-makers/ui-kit';
 import { CommandPalette } from '@stupa-makers/ui-kit/shell';
 import userEvent from '@testing-library/user-event';
 import { RailStatusService } from './rail-status.service';
@@ -134,17 +133,15 @@ describe('ShellComponent', () => {
       const { container } = await setup('pending');
       expect(mainNav()).not.toBeInTheDocument();
       expect(container.querySelector('app-public-header')).toBeNull();
-      expect(container.querySelector('app-site-footer')).toBeNull();
       expect(container.querySelector('main#main')).not.toBeNull();
     });
 
     /** With nobody signed in there is no search palette either. */
-    it('frames a signed-out visitor with the public bar and the footer, and only the home link as navigation', async () => {
+    it('frames a signed-out visitor with the public bar, and only the home link as navigation', async () => {
       const { container } = await setup(null);
       expect(screen.getByRole('link', { name: 'Anmelden' })).toHaveAttribute('href', '/login');
       expect(container.querySelector('app-nav-rail, app-bottom-bar')).toBeNull();
       expect(within(mainNav() as HTMLElement).getAllByRole('link')).toHaveLength(1);
-      expect(container.querySelector('app-site-footer')).not.toBeNull();
       expect(container.querySelector('app-command-palette')).toBeNull();
     });
 
@@ -155,7 +152,6 @@ describe('ShellComponent', () => {
       expect(container.querySelector('app-nav-rail')).not.toBeNull();
       expect(container.querySelector('app-bottom-bar')).toBeNull();
       expect(container.querySelector('app-public-header')).toBeNull();
-      expect(container.querySelector('app-site-footer')).toBeNull();
       // The search palette loads after the start, so it stays out of the start bundle (spec 002003).
       expect(container.querySelector('app-command-palette')).toBeNull();
       const [block] = await fixture.getDeferBlocks();
@@ -169,7 +165,6 @@ describe('ShellComponent', () => {
       await router.navigateByUrl('/projector');
       fixture.detectChanges();
       expect(mainNav()).not.toBeInTheDocument();
-      expect(container.querySelector('app-site-footer')).toBeNull();
       expect(container.querySelector('main')).not.toHaveClass('page-shell');
       expect(screen.getByRole('heading', { name: 'Seite' })).toBeInTheDocument();
 
@@ -254,20 +249,20 @@ describe('ShellComponent', () => {
       }
     });
 
-    it('shows Sitzungen and Abstimmungen for session.manage in a gremium', async () => {
-      await setup({ ...MEMBER, gremium_permissions: { g1: ['session.manage'] } });
+    it('shows Sitzungen and Abstimmungen for session.manage in a team', async () => {
+      await setup({ ...MEMBER, team_permissions: { g1: ['session.manage'] } });
       const nav = within(mainNav() as HTMLElement);
       expect(nav.getByRole('link', { name: /^Sitzungen/ })).toHaveAttribute('href', '/meetings');
       expect(nav.getByRole('link', { name: /^Wahlen/ })).toHaveAttribute('href', '/voting');
     });
 
-    it('shows Abstimmungen for vote.cast in a gremium', async () => {
-      await setup({ ...MEMBER, gremium_permissions: { g1: ['vote.cast'] } });
+    it('shows Abstimmungen for vote.cast in a team', async () => {
+      await setup({ ...MEMBER, team_permissions: { g1: ['vote.cast'] } });
       expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Wahlen/ })).toBeInTheDocument();
     });
 
-    it('shows Sitzungen for a gremium member and for meeting.view_all', async () => {
-      await setup({ ...MEMBER, gremien: [{ id: 'g1', name: 'StuPa' }] } as Principal);
+    it('shows Sitzungen for a team member and for meeting.view_all', async () => {
+      await setup({ ...MEMBER, teams: [{ id: 'g1', name: 'StuPa' }] } as Principal);
       expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Sitzungen/ })).toBeInTheDocument();
     });
 
@@ -299,15 +294,9 @@ describe('ShellComponent', () => {
         'Events',
         'Graph',
         'Dokumente',
-        'Protokolle',
-        'Beschlüsse',
-        'Kalender',
         'Verwaltung',
       ]);
-      expect(within(mainNav() as HTMLElement).getByRole('button', { name: 'Öffentlich' })).toHaveAttribute(
-        'aria-expanded',
-        'false',
-      );
+      expect(within(mainNav() as HTMLElement).queryByRole('button', { name: 'Öffentlich' })).toBeNull();
     });
 
     it('leads the rail with the mark, which links to the start page', async () => {
@@ -340,67 +329,15 @@ describe('ShellComponent', () => {
     });
   });
 
-  describe('footer', () => {
-    const branding = brandingStub({
-      copyright: { de: '© Verfasste Studierendenschaft' },
-      legalLinks: [{ label: { de: 'Impressum' }, url: 'https://example.org/impressum' }],
-    });
-
-    it('shows the branded footer on a public page', async () => {
-      await setup(null, { branding });
-      const footer = screen.getByRole('contentinfo');
-      expect(within(footer).getByText('© Verfasste Studierendenschaft')).toBeInTheDocument();
-      expect(within(footer).getByRole('link', { name: 'Impressum' })).toHaveAttribute(
-        'href',
-        'https://example.org/impressum',
-      );
-    });
-
-    it('shows the footer on every public page, also without route data `footer`', async () => {
-      const { router, fixture } = await setup(null, { branding });
-      await router.navigateByUrl('/tasks');
-      fixture.detectChanges();
-      expect(screen.getByRole('contentinfo')).toBeInTheDocument();
-    });
-
-    it('shows the same footer at the end of a signed-in page with route data `footer` (a public page)', async () => {
-      const { router, fixture } = await setup(MEMBER, { branding });
-      await router.navigateByUrl('/protocols');
-      fixture.detectChanges();
-      const footer = screen.getByRole('contentinfo');
-      expect(within(footer).getByRole('link', { name: 'Impressum' })).toBeInTheDocument();
-      expect(within(footer).getByText('© Verfasste Studierendenschaft')).toBeInTheDocument();
-    });
-
-    /** The start page is a work page too, because whoever sees it is signed in. */
-    it('leaves the footer out on a signed-in work page, and brings it back on a public page', async () => {
-      const { router, fixture } = await setup(MEMBER, { branding });
-      await router.navigateByUrl('/tasks');
-      fixture.detectChanges();
+  describe('no footer (spec 003496)', () => {
+    it('shows no footer in the public frame', async () => {
+      await setup(null);
       expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
-      await router.navigateByUrl('/dashboard');
-      fixture.detectChanges();
-      expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
-      await router.navigateByUrl('/budget/wide');
-      fixture.detectChanges();
-      expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
-      await router.navigateByUrl('/protocols');
-      fixture.detectChanges();
-      expect(screen.getByRole('contentinfo')).toBeInTheDocument();
     });
 
-    it('leaves the footer out while the page fills the viewport', async () => {
-      const view = await setup(MEMBER, { branding });
-      await view.router.navigateByUrl('/protocols');
-      view.fixture.detectChanges();
-      const frame = view.fixture.debugElement.injector.get(PageFrame);
-      frame.fill.set(true);
-      view.fixture.detectChanges();
+    it('shows no footer in the rail frame', async () => {
+      await setup(MEMBER);
       expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
-      expect(view.container.querySelector('main')).toHaveClass('main--fill');
-      frame.fill.set(false);
-      view.fixture.detectChanges();
-      expect(screen.getByRole('contentinfo')).toBeInTheDocument();
     });
   });
 
@@ -514,14 +451,15 @@ describe('ShellComponent', () => {
   });
 
   describe('rail foot', () => {
-    /** (spec github.com/STUPA-MAKERS/ui-kit:000647) "Barrierefreiheit" sits directly above "Hilfe". */
-    it('puts the accessibility menu, the help menu and the account menu at the foot of the rail', async () => {
+    /** (spec github.com/STUPA-MAKERS/ui-kit:000647, github.com/STUPA-MAKERS/ui-kit:003491) "Barrierefreiheit", then "Hilfe"; no "Info". */
+    it('puts the accessibility menu, the help menu and the account menu at the foot of the rail, without Info', async () => {
       const { container } = await setup(MEMBER);
       const tools = Array.from(container.querySelectorAll('.rail__tools app-help-menu'));
       expect(tools.map((t) => t.querySelector('button')?.textContent?.trim())).toEqual([
         'Barrierefreiheit',
         'Hilfe',
       ]);
+      expect(screen.queryByRole('button', { name: 'Info' })).toBeNull();
       expect(
         screen.getByRole('button', { name: 'Konto: Mia Member' }).closest('.rail__account'),
       ).not.toBeNull();

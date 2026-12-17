@@ -15,7 +15,7 @@ const ITEM: ApplicationListItem = {
   typeId: 't1',
   title: 'Flyer für die Hochschulgruppen-Messe',
   state: { id: 's1', key: 'submitted', label: 'Eingereicht', color: null, editAllowed: true, kind: 'normal' },
-  gremiumId: null,
+  teamId: null,
   amount: '480.00',
   currency: 'EUR',
   createdAt: '2026-09-24T09:30:00Z',

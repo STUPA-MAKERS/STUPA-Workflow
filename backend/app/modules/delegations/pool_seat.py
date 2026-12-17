@@ -1,6 +1,6 @@
 """Pool seats: a pool substitute votes for a missing member without a delegation.
 
-A substitute in the pool of a gremium may take the seat of a member that the pool
+A substitute in the pool of a team may take the seat of a member that the pool
 entries let it represent. Nobody announces or enters this beforehand. The first
 represented ballot of the substitute in a meeting claims the seat: it stores a
 meeting delegation from the member to the substitute with `via_pool`,
@@ -17,9 +17,9 @@ blocks the member. A check-in of the member or an own ballot of the member frees
 seat (`release_pool_seat`). A ballot that the substitute already cast for the member
 stays, so the member gets 409 in that vote.
 
-The only gate is a live meeting of the gremium of the vote. The pool entries are the
-rule that the gremium keeps for its substitutes, so the delegation switch of the
-gremium (`allow_vote_delegation`) does not apply: it governs the free transfers
+The only gate is a live meeting of the team of the vote. The pool entries are the
+rule that the team keeps for its substitutes, so the delegation switch of the
+team (`allow_vote_delegation`) does not apply: it governs the free transfers
 between members. No chains: a substitute who
 delegated the own vote, or who already holds a voting delegation in the meeting,
 claims no further seat. A member who holds or gives a delegation in the meeting has
@@ -44,9 +44,9 @@ from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import GremiumMembership, GremiumRole
-from app.modules.gremien.pool import members_for_substitute
 from app.modules.meetings.models import Meeting, MeetingAttendance
+from app.modules.teams import holders
+from app.modules.teams.substitutes import members_for_substitute
 
 #: Advisory-lock base key. It serializes the delegation writes per meeting, so a
 #: concurrent insert cannot race the read-then-insert check of the no-chains rule
@@ -100,32 +100,23 @@ def pool_seat_clause(delegate: type[PrincipalRow]) -> ColumnElement[bool]:
     )
 
 
-def _gremium_of(eligible_group: str) -> UUID | None:
-    """Return the gremium id of a vote, or None for an old free group key."""
+def _team_of(eligible_group: str) -> UUID | None:
+    """Return the team id of a vote, or None for an old free group key."""
     try:
         return UUID(eligible_group)
     except (ValueError, TypeError):
         return None
 
 
-async def _meeting_live(session: AsyncSession, meeting_id: UUID, gremium_id: UUID) -> bool:
-    """Tell whether the meeting is live and belongs to the gremium of the vote."""
+async def _meeting_live(session: AsyncSession, meeting_id: UUID, team_id: UUID) -> bool:
+    """Tell whether the meeting is live and belongs to the team of the vote."""
     meeting = await session.get(Meeting, meeting_id)
-    return meeting is not None and meeting.status == "live" and meeting.gremium_id == gremium_id
+    return meeting is not None and meeting.status == "live" and meeting.team_id == team_id
 
 
-async def _voting_member_ids(session: AsyncSession, gremium_id: UUID) -> set[UUID]:
-    """Return the members whose gremium role holds `vote.cast`."""
-    rows = (
-        await session.execute(
-            select(GremiumMembership.principal_id, GremiumRole.permissions)
-            .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
-            .where(
-                GremiumMembership.gremium_id == gremium_id,
-            )
-        )
-    ).all()
-    return {pid for pid, perms in rows if "vote.cast" in (perms or [])}
+async def _voting_member_ids(session: AsyncSession, team_id: UUID) -> set[UUID]:
+    """Return the members whose team role holds `vote.cast`."""
+    return set((await session.execute(holders.voting_member_ids_stmt(team_id))).scalars().all())
 
 
 async def _find_seat(
@@ -136,19 +127,19 @@ async def _find_seat(
 ) -> tuple[PrincipalRow, PrincipalRow] | None:
     """Return the substitute and the first free seat it may take, or None.
 
-    The personal entries come before the gremium-wide entry, then the name orders
+    The personal entries come before the team-wide entry, then the name orders
     the members, so the pick is stable.
     """
     if meeting_id is None:
         return None
-    gremium_id = _gremium_of(eligible_group)
-    if gremium_id is None or not await _meeting_live(session, meeting_id, gremium_id):
+    team_id = _team_of(eligible_group)
+    if team_id is None or not await _meeting_live(session, meeting_id, team_id):
         return None
     deputy = await session.scalar(select(PrincipalRow).where(PrincipalRow.sub == sub))
     if deputy is None:
         return None
-    personal, gremium_wide = await members_for_substitute(session, gremium_id, deputy.id)
-    if not personal and not gremium_wide:
+    personal, team_wide = await members_for_substitute(session, team_id, deputy.id)
+    if not personal and not team_wide:
         return None
     rows = (
         await session.execute(
@@ -165,8 +156,8 @@ async def _find_seat(
     ):
         return None
     taken = {pid for delegator_id, delegate_id, _ in rows for pid in (delegator_id, delegate_id)}
-    voters = await _voting_member_ids(session, gremium_id)
-    pool = voters if gremium_wide else personal & voters
+    voters = await _voting_member_ids(session, team_id)
+    pool = voters if team_wide else personal & voters
     present = set(
         (
             await session.execute(
@@ -232,7 +223,7 @@ async def claim_pool_seat(
     deputy, member = found
     row = MeetingDelegation(
         meeting_id=meeting_id,
-        gremium_id=UUID(eligible_group),
+        team_id=UUID(eligible_group),
         delegator_principal_id=member.id,
         delegate_principal_id=deputy.id,
         delegate_voting=True,
@@ -249,7 +240,7 @@ async def claim_pool_seat(
         target_id=str(row.id),
         data={
             "meetingId": str(meeting_id),
-            "gremiumId": eligible_group,
+            "teamId": eligible_group,
             "delegatorId": str(member.id),
             "delegateId": str(deputy.id),
             "delegateVoting": True,

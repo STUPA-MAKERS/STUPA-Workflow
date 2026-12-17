@@ -71,9 +71,9 @@ class ProtocolOut(FrozenCamelModel, frozen=True):
     is_sent: bool = Field(default=False, alias="isSent")
     #: The protocol is held back from the public protocols page.
     public_withheld: bool = Field(default=False, alias="publicWithheld")
-    #: The gremium publishes its final protocols. The editor then shows the notice
+    #: The team publishes its final protocols. The editor then shows the notice
     #: that the public TOPs become public.
-    gremium_protocols_public: bool = Field(default=False, alias="gremiumProtocolsPublic")
+    team_protocols_public: bool = Field(default=False, alias="teamProtocolsPublic")
     #: The approval of the final protocol (spec 000924): the moment of
     #: the mark and the meeting that approved it. All null without a mark. The title
     #: and the date are null when that meeting was deleted.

@@ -267,21 +267,21 @@ def fiscal_year_display(year: int, start_month: int, start_day: int) -> str:
     return str(year) if start_month == 1 and start_day == 1 else f"{year}/{(year + 1) % 100:02d}"
 
 
-def resolve_decision_gremium[K, G](
+def resolve_decision_team[K, G](
     node_id: K,
     parent_of: Mapping[K, K | None],
     own_of: Mapping[K, G | None],
 ) -> tuple[G | None, K | None]:
-    """Resolve the effective deciding Gremium of a cost center.
+    """Resolve the effective deciding Team of a cost center.
 
-    The effective value is the own `decision_gremium_id` of the node, else the value
+    The effective value is the own `decision_team_id` of the node, else the value
     of the nearest ancestor, else none. `parent_of` maps a node id to its parent id,
-    and `own_of` maps a node id to its own deciding Gremium. A node that is missing
+    and `own_of` maps a node id to its own deciding Team. A node that is missing
     from `parent_of` ends the walk. A cycle in the parent chain also ends it, so bad
     data cannot loop.
 
     Returns:
-        `(gremium_id, source_node_id)`. `source_node_id` is the node that holds the
+        `(team_id, source_node_id)`. `source_node_id` is the node that holds the
         value: the node itself or an ancestor. Both are `None` when no node on the
         path holds a value.
     """
@@ -294,7 +294,7 @@ def _decision_from[K, G](
     own_of: Mapping[K, G | None],
     seen: frozenset[K],
 ) -> tuple[G | None, K | None]:
-    """Walk up from `node_id` to the first node with an own deciding Gremium.
+    """Walk up from `node_id` to the first node with an own deciding Team.
 
     `seen` holds the nodes already visited, so a cycle in bad data ends the walk.
     """
@@ -308,9 +308,9 @@ def _decision_from[K, G](
     )
 
 
-#: Field order of a node tuple: id, parent_id, gremium_id, key, tree_path, name,
-#: currency, active, color, fiscal_start_month, fiscal_start_day, view_gremium_id,
-#: decision_gremium_id.
+#: Field order of a node tuple: id, parent_id, team_id, key, tree_path, name,
+#: currency, active, color, fiscal_start_month, fiscal_start_day, view_team_id,
+#: decision_team_id.
 NodeTuple = tuple[
     object,
     object | None,
@@ -331,7 +331,7 @@ NodeTuple = tuple[
 def scope_forest(forest: list[dict[str, Any]], root_ids: set[object]) -> list[dict[str, Any]]:
     """Scope the forest to the subtrees that a reader may see.
 
-    `root_ids` are the nodes that one of the Gremien of the reader reads. The function
+    `root_ids` are the nodes that one of the Teams of the reader reads. The function
     returns the subtree of every such node. Each such subtree becomes a new tab root.
     The walk goes depth first. A hit takes its WHOLE subtree, so a nested match is not
     duplicated. The outer match wins.
@@ -427,7 +427,7 @@ def build_forest(
     expended_rows: Sequence[tuple[object, str, Decimal | None]] = (),
     income_rows: Sequence[tuple[object, str, Decimal | None]] = (),
     *,
-    gremium_id: object | None = None,
+    team_id: object | None = None,
     income_actual_rows: Sequence[tuple[object, str, Decimal | None]] = (),
     planned: Mapping[tuple[object, object], Decimal] | None = None,
 ) -> list[dict[str, Any]]:
@@ -447,7 +447,7 @@ def build_forest(
     `bound_rows` holds `(fiscal_year_id, leaf_tree_path, amount)` per bound
     application. `requested_rows`, `expended_rows` and `income_rows` use the same
     shape, one per in-flight application, per actual expense and per income.
-    `gremium_id` filters the roots. `None` keeps every root.
+    `team_id` filters the roots. `None` keeps every root.
     """
     node_paths = [(nid, path) for nid, _, _, _, path, *_ in nodes]
     bound_by_node = _rollup_by_fy(node_paths, bound_rows)
@@ -469,7 +469,7 @@ def build_forest(
         (
             nid,
             parent_id,
-            n_gremium,
+            n_team,
             key,
             path,
             name,
@@ -478,24 +478,24 @@ def build_forest(
             color,
             fy_month,
             fy_day,
-            view_gremium_id,
-            decision_gremium_id,
+            view_team_id,
+            decision_team_id,
         ) = n
-        effective, source = resolve_decision_gremium(nid, parent_of, decision_of)
+        effective, source = resolve_decision_team(nid, parent_of, decision_of)
         return {
             "id": nid,
             "parent_id": parent_id,
-            "gremium_id": n_gremium,
+            "team_id": n_team,
             "key": key,
             "path_key": path_key_of(path),
             "name": name,
             "currency": currency,
             "active": active,
             "color": color,
-            "view_gremium_id": view_gremium_id,
-            "decision_gremium_id": decision_gremium_id,
-            "effective_decision_gremium_id": effective,
-            "decision_gremium_source_id": source,
+            "view_team_id": view_team_id,
+            "decision_team_id": decision_team_id,
+            "effective_decision_team_id": effective,
+            "decision_team_source_id": source,
             "fiscal_start_month": fy_month,
             "fiscal_start_day": fy_day,
             "by_fiscal_year": _views_for_node(
@@ -512,7 +512,7 @@ def build_forest(
         }
 
     roots = children_of.get(None, [])
-    return [to_dict(r) for r in roots if gremium_id is None or r[2] == gremium_id]
+    return [to_dict(r) for r in roots if team_id is None or r[2] == team_id]
 
 
 def with_internal(

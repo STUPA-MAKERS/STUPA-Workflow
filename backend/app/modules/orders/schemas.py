@@ -198,11 +198,11 @@ class OrderApplicationOut(FrozenCamelModel, frozen=True):
 
     Attributes:
         approved_amount: The approved amount of the Antrag, else null.
-        gremium_name: The name of the Gremium of the Antrag, else null.
+        team_name: The name of the Team of the Antrag, else null.
     """
 
     id: UUID
     title: str | None = None
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
-    gremium_name: str | None = Field(default=None, alias="gremiumName")
+    team_id: UUID | None = Field(default=None, alias="teamId")
+    team_name: str | None = Field(default=None, alias="teamName")
     approved_amount: Decimal | None = Field(default=None, alias="approvedAmount")

@@ -7,7 +7,7 @@
   while the own ballot is open.
 * The turnout of a running vote counts the persons who cast, not the ballots
   (spec 000933).
-* An election takes no delegation ballot without the gremium switch
+* An election takes no delegation ballot without the team switch
   (spec 000910).
 """
 
@@ -20,23 +20,24 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
-from sqlalchemy import delete, select, update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.deps import get_current_principal
 from app.modules.auth.principal import Principal
 from app.modules.auth.rbac import vote_group_key
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import Gremium, GremiumMembership
+from app.modules.teams.models import TeamMeetingSettings
 from app.modules.voting.models import Vote, VotedMarker
 from app.shared.config_schemas import VoteConfig
+from tests._support.teams_db import drop_memberships
 from tests.integration.modules.delegations.conftest import (
     act,
-    gremium,
     meeting,
     member,
     person,
     set_status,
+    team,
 )
 
 pytestmark = pytest.mark.integration
@@ -53,7 +54,7 @@ ELECTION = {
 
 class _World:
     def __init__(self) -> None:
-        self.gremium_id = uuid.uuid4()
+        self.team_id = uuid.uuid4()
         self.meeting_id = uuid.uuid4()
         self.subs: dict[str, str] = {}
         self.ids: dict[str, uuid.UUID] = {}
@@ -61,10 +62,10 @@ class _World:
 
 async def _world(maker: async_sessionmaker[AsyncSession]) -> _World:
     w = _World()
-    w.gremium_id = await gremium(maker)
+    w.team_id = await team(maker)
     for name in ("Anna", "Ben", "Cem", "Dora"):
-        w.subs[name], w.ids[name] = await member(maker, w.gremium_id, name)
-    w.meeting_id = await meeting(maker, w.gremium_id)
+        w.subs[name], w.ids[name] = await member(maker, w.team_id, name)
+    w.meeting_id = await meeting(maker, w.team_id)
     return w
 
 
@@ -81,7 +82,7 @@ async def _vote(
         vote = Vote(
             application_id=None,
             meeting_id=w.meeting_id,
-            eligible_group=str(w.gremium_id),
+            eligible_group=str(w.team_id),
             config=ELECTION if election else MOTION,
             kind="election" if election else "motion",
             status="open",
@@ -103,7 +104,7 @@ async def _voters(maker: async_sessionmaker[AsyncSession], vote_id: uuid.UUID) -
 
 
 def _as_member(api: FastAPI, w: _World, name: str) -> None:
-    principal = Principal(sub=w.subs[name], groups={vote_group_key(str(w.gremium_id))})
+    principal = Principal(sub=w.subs[name], groups={vote_group_key(str(w.team_id))})
     api.dependency_overrides[get_current_principal] = lambda: principal
 
 
@@ -116,7 +117,7 @@ def _cast(client: TestClient, vote_id: uuid.UUID, choice: Any, *, proxy: bool = 
 async def test_one_delegation_more_than_the_limit_conflicts(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """(spec 000909): the limit of a new Gremium is 2."""
+    """(spec 000909): the limit of a new Team is 2."""
     w = await _world(maker)
     with TestClient(api) as client:
         first = _delegate(client, api, w, "Anna", "Dora")
@@ -124,8 +125,8 @@ async def test_one_delegation_more_than_the_limit_conflicts(
         third = _delegate(client, api, w, "Cem", "Dora")
         async with maker() as session:
             await session.execute(
-                update(Gremium)
-                .where(Gremium.id == w.gremium_id)
+                update(TeamMeetingSettings)
+                .where(TeamMeetingSettings.team_id == w.team_id)
                 .values(delegation_max_per_delegate=3)
             )
             await session.commit()
@@ -193,7 +194,7 @@ async def test_one_cast_writes_the_own_and_each_represented_ballot(
 async def test_a_delegation_ends_with_the_membership(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """Anna leaves the Gremium after her delegation: Dora casts the own ballot only.
+    """Anna leaves the Team after her delegation: Dora casts the own ballot only.
 
     Rule: (spec 000932).
     """
@@ -201,9 +202,7 @@ async def test_a_delegation_ends_with_the_membership(
     with TestClient(api) as client:
         assert _delegate(client, api, w, "Anna", "Dora").status_code == 201
         async with maker() as session:
-            await session.execute(
-                delete(GremiumMembership).where(GremiumMembership.principal_id == w.ids["Anna"])
-            )
+            await drop_memberships(session, w.ids["Anna"])
             await session.commit()
         await set_status(maker, w.meeting_id, "live")
         vote_id = await _vote(maker, w)
@@ -223,7 +222,9 @@ async def test_an_external_delegate_casts_for_every_represented_member(
     w.subs["Extern"], w.ids["Extern"] = sub, pid
     async with maker() as session:
         await session.execute(
-            update(Gremium).where(Gremium.id == w.gremium_id).values(delegation_allow_external=True)
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id == w.team_id)
+            .values(delegation_allow_external=True)
         )
         await session.commit()
     with TestClient(api) as client:
@@ -248,7 +249,7 @@ async def test_an_external_delegate_casts_for_every_represented_member(
 async def test_an_election_takes_no_delegation_ballot(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """(spec 000910): the switch of the Gremium allows the ballot."""
+    """(spec 000910): the switch of the Team allows the ballot."""
     w = await _world(maker)
     with TestClient(api) as client:
         assert _delegate(client, api, w, "Anna", "Dora").status_code == 201
@@ -260,8 +261,8 @@ async def test_an_election_takes_no_delegation_ballot(
         proxy = _cast(client, closed, ["c1"], proxy=True)
         async with maker() as session:
             await session.execute(
-                update(Gremium)
-                .where(Gremium.id == w.gremium_id)
+                update(TeamMeetingSettings)
+                .where(TeamMeetingSettings.team_id == w.team_id)
                 .values(delegation_in_elections=True)
             )
             await session.commit()

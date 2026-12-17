@@ -40,7 +40,7 @@ class CommentOps(DetailOps):
 
         The method locks the board and then the card before the insert, because the
         insert takes a key-share lock on the card and the commit updates the board. In
-        the other order it deadlocks with the Gremium delete and the erasure, which
+        the other order it deadlocks with the Team delete and the erasure, which
         lock the board and then the cards ``FOR UPDATE``.
 
         Raises:

@@ -68,7 +68,7 @@ def test_auskunft_escapes_applicant_name_and_json_data() -> None:
     apps = [
         {
             "id": uuid4(),
-            "typeName": "=WEBSERVICE(\"http://evil\")",
+            "typeName": '=WEBSERVICE("http://evil")',
             "status": "submitted",
             "createdAt": None,
             "applicantName": payload_name,
@@ -116,16 +116,14 @@ def test_applications_escapes_title() -> None:
             "typeId": uuid4(),
             "title": "=2+5",
             "state": None,
-            "gremiumId": None,
+            "teamId": None,
             "amount": None,
             "currency": "EUR",
             "createdAt": datetime(2026, 6, 1, 9, 30),
             "updatedAt": datetime(2026, 6, 2, 10, 0),
         }
     )
-    data = xlsx.build_applications_workbook(
-        [item], type_names={}, gremium_names={}
-    )
+    data = xlsx.build_applications_workbook([item], type_names={}, team_names={})
     ws = _load(data)["Anträge"]
     assert ws.cell(row=2, column=1).value == "'=2+5"
 
@@ -161,7 +159,7 @@ def test_budget_escapes_node_name() -> None:
         {
             "id": uuid4(),
             "parentId": None,
-            "gremiumId": None,
+            "teamId": None,
             "key": "x",
             "pathKey": "VS",
             "name": "=1+1",

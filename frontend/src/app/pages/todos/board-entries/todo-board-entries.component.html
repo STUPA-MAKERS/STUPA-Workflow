@@ -2,7 +2,7 @@
   @for (entry of entries(); track key(entry)) {
     <li class="be__row">
       @if (entry.kind === 'team') {
-        <app-gremium-logo size="sm" [name]="entry.name" [logoUrl]="entry.logoUrl ?? null" />
+        <app-team-logo size="sm" [name]="entry.name" [logoUrl]="entry.logoUrl ?? null" />
       } @else {
         <app-avatar size="sm" [name]="entry.name" [principalId]="entry.targetId" [decorative]="true" />
       }
@@ -32,7 +32,7 @@
   }
 </ul>
 @if (editable()) {
-  <app-gremium-person-picker
+  <app-team-person-picker
     class="be__picker"
     [placeholder]="addLabel() | t"
     [teams]="pickerTeams()"

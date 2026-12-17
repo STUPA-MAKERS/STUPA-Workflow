@@ -1,3 +1,4 @@
+import type { Meeting as KitMeeting } from '@stupa-makers/ui-kit/views/meeting';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,9 +18,12 @@ import type { LiveViewer } from '@core/ws/ws-messages';
 import {
   type AttendanceChange,
   AttendanceSheetViewComponent,
+  type Delegation as KitDelegation,
   MEETING_API,
   type MeetingApi,
 } from '@stupa-makers/ui-kit/views/meeting';
+import { map } from 'rxjs';
+import { kitView, toKit } from '@core/kit/kit-names';
 import {
   type DelegationCardChange,
   MeetingDelegationCardComponent,
@@ -35,7 +39,7 @@ export type { AttendanceChange } from '@stupa-makers/ui-kit/views/meeting';
 /** The meeting port of the kit views over the delegation routes of the app. */
 function meetingApi(delegations: DelegationsApiService): MeetingApi {
   return {
-    listDelegations: (meetingId) => delegations.list(meetingId),
+    listDelegations: (meetingId) => delegations.list(meetingId).pipe(map((rows) => toKit<readonly KitDelegation[]>(rows))),
     revokeDelegation: (id) => delegations.revoke(id),
   };
 }
@@ -69,6 +73,8 @@ export class AttendanceSheetComponent {
   /** The protocol of the meeting is final or in its render. */
   readonly protocolLocked = input(false);
   readonly meeting = input.required<Meeting>();
+  /** The meeting with the field names of the kit view (spec 003702). */
+  protected readonly kitMeeting = computed(() => kitView<KitMeeting>(this.meeting()));
   readonly attendance = input.required<Attendance[]>();
   readonly saving = input(false);
   /** Names of the people who have the meeting open (WS presence). */

@@ -63,7 +63,7 @@ function emptyHook(): WebhookConfig {
     url: '',
     active: true,
     subscriptions: [],
-    gremiumIds: [],
+    teamIds: [],
     typeIds: [],
     stateKeys: [],
   };
@@ -172,7 +172,7 @@ function withMember(set: ReadonlySet<string>, id: string, on: boolean): Readonly
  * URL. The dialog lists the events of the catalog by group ((spec 002410),
  * 002411). A checked event shows its fields as checkboxes; a personal field carries the mark
  * "personenbezogen" and a new subscription starts with it off (spec 002412, 002413). The filters
- * Gremien, Antragsarten and (with a subscribed status change) Ziel-Status narrow the events
+ * Teams, Antragsarten and (with a subscribed status change) Ziel-Status narrow the events
  * (spec 002414). The preview shows the body of each subscribed event with example values (spec 002415).
  * The ⋮ menu sends a test delivery (spec 002416) and deletes through a confirm dialog. Every
  * change needs P(`webhook.manage`), which the backend enforces.
@@ -283,15 +283,15 @@ export class WebhooksComponent {
       events: this.catalog().filter((e) => e.group === group),
     })).filter((g) => g.events.length > 0),
   );
-  /** The choices of the Gremium filter. */
-  protected readonly gremiumOptions = signal<readonly FilterSelectOption[]>([]);
+  /** The choices of the Team filter. */
+  protected readonly teamOptions = signal<readonly FilterSelectOption[]>([]);
   /** The choices of the Antragsart filter. */
   protected readonly typeOptions = signal<readonly FilterSelectOption[]>([]);
   /** The choices of the target status filter: the states of the global flow. */
   protected readonly stateOptions = signal<readonly FilterSelectOption[]>([]);
   /**
    * The text of a filter select in the dialog: its name alone while no value is chosen, else
-   * the name and the chosen values ("Gremien: AStA, StuPa"), so the dialog shows what the
+   * the name and the chosen values ("Teams: AStA, StuPa"), so the dialog shows what the
    * webhook filters (spec 002581).
    */
   protected filterText(
@@ -394,9 +394,9 @@ export class WebhooksComponent {
       next: (c) => this.catalog.set(c),
       error: () => this.catalog.set([]),
     });
-    this.api.listGremienOptions().subscribe({
-      next: (list) => this.gremiumOptions.set(list.map((g) => ({ value: g.id, label: g.name }))),
-      error: () => this.gremiumOptions.set([]),
+    this.api.listTeamsOptions().subscribe({
+      next: (list) => this.teamOptions.set(list.map((g) => ({ value: g.id, label: g.name }))),
+      error: () => this.teamOptions.set([]),
     });
     this.api.listApplicationTypes().subscribe({
       next: (list) => this.typeOptions.set(list.map((t) => ({ value: t.id, label: t.name }))),

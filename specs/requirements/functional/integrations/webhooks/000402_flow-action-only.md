@@ -8,7 +8,7 @@ updated: 2026-11-23
 replaced_by:
   - "002410"
 protocols:
-  - "000963"
+  - "003701"
 scope:
   - backend/app/modules/webhooks
   - backend/app/modules/admin

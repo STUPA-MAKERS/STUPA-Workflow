@@ -4,7 +4,7 @@ title: A Kostenstelle of a Haushalt with a plan gets a new key or name in a draf
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-13
+updated: 2026-12-16
 tests:
   - "backend/tests/integration/modules/budget/test_budget_plan.py:test_a_draft_gives_a_cost_centre_its_new_name_and_key"
   - "backend/tests/integration/modules/budget/test_budget_plan.py:test_a_version_in_progress_keeps_the_new_name_on_its_way_back"
@@ -30,6 +30,6 @@ The draft must show the new key and the new name, and the path key of each Koste
 
 A new key must be refused when a sibling has it or takes it in the same draft.
 
-Reason: The key and the name of a Kostenstelle are part of the Haushaltsplan that the Gremium decides. A change beside the plan would change a decided plan without a decision.
+Reason: The key and the name of a Kostenstelle are part of the Haushaltsplan that the team decides. A change beside the plan would change a decided plan without a decision.
 
 Test: Integration test: a direct rename is refused; a draft sets a name and a key; the plan read and the export show them and the path keys below; the Kostenstelle keeps its values until the version is in force and has the new ones after.

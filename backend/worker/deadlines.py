@@ -16,7 +16,7 @@ idempotent steps:
    open cards due tomorrow. A failure of this step is logged and does not stop the
    cycle.
 5. Poll reminders. `process_poll_reminders` (`worker/polls.py`) sends `poll_reminder`
-   24 h before the end of a poll of a Gremium. A failure of this step is logged and
+   24 h before the end of a poll of a Team. A failure of this step is logged and
    does not stop the cycle.
 
 An unconfirmed guest application (`email_confirmed_at IS NULL`) rests in the flow. The
@@ -178,7 +178,7 @@ async def _discard_unconfirmed(
         cutoff = now - timedelta(hours=ttl_hours)
         due = (
             await session.execute(
-                select(Application.id, Application.type_id, Application.gremium_id)
+                select(Application.id, Application.type_id, Application.team_id)
                 .where(
                     Application.email_confirmed_at.is_(None),
                     Application.created_at < cutoff,
@@ -209,7 +209,7 @@ async def _discard_unconfirmed(
                 target_id=str(row.id),
                 data={
                     "typeId": str(row.type_id),
-                    "gremiumId": str(row.gremium_id) if row.gremium_id else None,
+                    "teamId": str(row.team_id) if row.team_id else None,
                     "attachments": sum(1 for a in attachments if a.application_id == row.id),
                     "confirmTtlHours": ttl_hours,
                 },

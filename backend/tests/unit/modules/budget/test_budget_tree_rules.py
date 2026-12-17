@@ -105,14 +105,34 @@ def test_rollup_committed() -> None:
 
 
 def _node(
-    nid, parent, gremium, key, path, name="N", currency="EUR", active=True,
-    color=None, fiscal_start_month=1, fiscal_start_day=1,
-    view_gremium_id=None, decision_gremium_id=None,
+    nid,
+    parent,
+    team,
+    key,
+    path,
+    name="N",
+    currency="EUR",
+    active=True,
+    color=None,
+    fiscal_start_month=1,
+    fiscal_start_day=1,
+    view_team_id=None,
+    decision_team_id=None,
 ):
     return (
-        nid, parent, gremium, key, path, name, currency, active,
-        color, fiscal_start_month, fiscal_start_day,
-        view_gremium_id, decision_gremium_id,
+        nid,
+        parent,
+        team,
+        key,
+        path,
+        name,
+        currency,
+        active,
+        color,
+        fiscal_start_month,
+        fiscal_start_day,
+        view_team_id,
+        decision_team_id,
     )
 
 
@@ -149,14 +169,14 @@ def test_build_forest_tree_and_rollup() -> None:
     assert leaf["by_fiscal_year"][0]["committed"] == Decimal("250")
 
 
-def test_build_forest_gremium_filter() -> None:
+def test_build_forest_team_filter() -> None:
     g1, g2 = uuid.uuid4(), uuid.uuid4()
     nodes = [
         _node("a", None, g1, "A", "A"),
         _node("b", None, g2, "B", "B"),
     ]
     assert {n["id"] for n in r.build_forest(nodes, [], [])} == {"a", "b"}
-    only = r.build_forest(nodes, [], [], gremium_id=g1)
+    only = r.build_forest(nodes, [], [], team_id=g1)
     assert {n["id"] for n in only} == {"a"}
 
 
@@ -218,7 +238,7 @@ def test_scope_forest_picks_assigned_subtrees_as_roots() -> None:
     g = uuid.uuid4()
     nodes = [
         _node("top", None, None, "VS", "VS"),
-        _node("mid", "top", None, "800", "VS-800", view_gremium_id=g),
+        _node("mid", "top", None, "800", "VS-800", view_team_id=g),
         _node("leaf", "mid", None, "04", "VS-800-04"),
         _node("other", "top", None, "900", "VS-900"),
     ]
@@ -232,8 +252,8 @@ def test_scope_forest_outer_assignment_wins_and_empty_scope() -> None:
     """The outer assigned subtree wins without a duplicate, and an empty scope gives no root."""
     g = uuid.uuid4()
     nodes = [
-        _node("top", None, None, "VS", "VS", view_gremium_id=g),
-        _node("mid", "top", None, "800", "VS-800", view_gremium_id=g),
+        _node("top", None, None, "VS", "VS", view_team_id=g),
+        _node("mid", "top", None, "800", "VS-800", view_team_id=g),
     ]
     forest = r.build_forest(nodes, [], [])
     scoped = r.scope_forest(forest, {"top", "mid"})
@@ -308,9 +328,13 @@ def test_build_forest_income_actual_and_planned() -> None:
     )
     top = forest[0]["by_fiscal_year"][0]
     assert (top["income_actual"], top["available"], top["planned"]) == (
-        Decimal("26"), Decimal("50"), None,
+        Decimal("26"),
+        Decimal("50"),
+        None,
     )
     inc = forest[0]["children"][0]["by_fiscal_year"][0]
     assert (inc["income_actual"], inc["planned"], inc["available"]) == (
-        Decimal("26"), Decimal("40"), Decimal("0"),
+        Decimal("26"),
+        Decimal("40"),
+        Decimal("0"),
     )

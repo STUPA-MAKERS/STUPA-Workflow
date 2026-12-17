@@ -11,12 +11,16 @@ def test_principal_has_permission() -> None:
     assert not p.has("vote.cast")
 
 
-def test_admin_role_has_all_permissions() -> None:
-    """The admin role grants every permission, even without an explicit grant."""
+def test_admin_role_has_the_organisation_permissions() -> None:
+    """The admin role holds each permission of the scope organisation (spec 003539).
+
+    A permission of the scope team and an unknown key need a role that holds them.
+    """
     p = Principal(sub="root", roles=["admin"], permissions=set())
-    assert p.has("admin.config")
-    assert p.has("vote.cast")
-    assert p.has("anything.at.all")
+    assert p.has("admin.teams")
+    assert p.has("budget.book")
+    assert not p.has("vote.cast")
+    assert not p.has("anything.at.all")
 
 
 def test_non_admin_role_does_not_grant_extra() -> None:

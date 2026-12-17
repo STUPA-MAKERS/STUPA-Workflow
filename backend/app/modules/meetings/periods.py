@@ -2,7 +2,7 @@
 
 The one row of ``meeting_settings`` holds them. An admin with ``admin.deadlines``
 changes them (``GET/PUT /admin/meeting-periods``). The meeting form reads the two
-invitation periods with ``GET /committees/{id}/meeting-defaults``.
+invitation periods with ``GET /teams/{id}/meeting-defaults``.
 
 - ``inviteDaysOrdinary`` and ``inviteDaysExtraordinary``: the invitation period of a
   meeting, in days. Only an ``ordinary`` meeting has the first one.
@@ -117,9 +117,9 @@ async def statute_rules(session: AsyncSession) -> StatuteRules:
 
 
 def guests_may_vote(switch: bool, quorum_percent: int | None, watch_with_quorum: bool) -> bool:
-    """Tell if the guests of a Gremium may vote (spec 000904, 000905).
+    """Tell if the guests of a Team may vote (spec 000904, 000905).
 
-    The switch ``guests_may_vote`` of the Gremium must be on. A Gremium with a quorum
+    The switch ``guests_may_vote`` of the Team must be on. A Team with a quorum
     gives guests a ballot only while ``guestsWatchWithQuorum`` is off.
     """
     return switch and (quorum_percent is None or not watch_with_quorum)

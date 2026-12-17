@@ -1,0 +1,37 @@
+<section class="pdd">
+  @switch (view()) {
+    @case ('loading') {
+      <app-skeleton variant="rows" [count]="3" [label]="'publicDecisions.loading' | t" />
+    }
+    @case ('notFound') {
+      <app-empty-state plain icon="vote" fill
+        [heading]="'publicDecisions.detail.notFound' | t"
+        [body]="'publicDecisions.detail.notFoundBody' | t"
+      />
+    }
+    @case ('error') {
+      <app-note kind="error" icon="alert" role="alert">{{ 'publicDecisions.error' | t }}</app-note>
+    }
+    @case ('ready') {
+      @if (decision(); as d) {
+        <app-page-header [flush]="true" [hidden]="phone()" [title]="question(d)" [subtitle]="phone() ? null : meta(d).join(' · ')" [titleTag]="phone() ? 'p' : 'h1'">
+          @if (d.protocolId) {
+            <a actions appButton="fill" [routerLink]="['/protocols', d.protocolId]" [queryParams]="{ team: d.team.id }">
+              <app-icon name="file" />
+              {{ 'publicDecisions.protocol' | t }}
+            </a>
+          }
+        </app-page-header>
+        @if (phone()) {
+          <header class="pdd__head">
+            <h1 class="pdd__title">{{ question(d) }}</h1>
+            <p class="pdd__meta">{{ meta(d).join(' · ') }}</p>
+          </header>
+        }
+        @if (box(); as b) {
+          <app-public-decision-box [decision]="b" [hideQuestion]="true" />
+        }
+      }
+    }
+  }
+</section>

@@ -4,13 +4,13 @@ title: A webhook subscribes to events
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-16
 replaces:
   - "000402"
 tests:
   - "backend/tests/unit/modules/webhooks/test_webhook_events.py:test_emit_one_delivery_per_subscriber"
 protocols:
-  - "000963"
+  - "003701"
 implementation:
   - backend/app/modules/webhooks/events.py
   - backend/app/modules/webhooks/models.py

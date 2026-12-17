@@ -19,6 +19,6 @@ scope:
 
 # Shared data has one source
 
-Data that two parts of the system read must exist in one file only. Both parts read that file. Do not commit a generated copy. Example: the UI texts live only in `frontend/src/app/core/i18n/catalog/{de,en}.json`, and the backend reads the same files through a read-only mount.
+Data that two parts of the system read must exist in one file only. Both parts read that file. Do not commit a generated copy. Example: the UI texts live only in `backend/app/modules/translations/catalog/{de,en}.json`. The backend reads them as package data, and the frontend takes the type of the keys from the same file and the texts from the backend.
 
 Reason: A copy drifts from its source.

@@ -74,7 +74,7 @@ def test_each_plan_tool_calls_its_route(fake_api: _FakeApi) -> None:
     calls = (
         budget_plan.set_plan_switch("b1", True),
         budget_plan.get_plan_steps("b1"),
-        budget_plan.set_plan_steps("b1", [S.PlanStep(name="Beschluss", gremiumId="g1")]),
+        budget_plan.set_plan_steps("b1", [S.PlanStep(name="Beschluss", teamId="g1")]),
         budget_plan.list_budget_years(),
         budget_plan.get_budget_plan("b1", "fy1"),
         budget_plan.create_budget_plan("b1", "fy1"),
@@ -98,7 +98,7 @@ def test_each_plan_tool_calls_its_route(fake_api: _FakeApi) -> None:
     assert fake_api.calls == [
         ("PUT", "/budgets/b1/plan-switch", {"enabled": True}),
         ("GET", "/budgets/b1/plan-steps", None),
-        ("PUT", "/budgets/b1/plan-steps", {"steps": [{"name": "Beschluss", "gremiumId": "g1"}]}),
+        ("PUT", "/budgets/b1/plan-steps", {"steps": [{"name": "Beschluss", "teamId": "g1"}]}),
         ("GET", "/budget-years", None),
         ("GET", "/budgets/b1/fiscal-years/fy1/plan", None),
         ("POST", "/budgets/b1/fiscal-years/fy1/plan", {}),

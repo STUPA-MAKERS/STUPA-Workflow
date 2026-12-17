@@ -481,9 +481,9 @@ describe('TopSheetComponent', () => {
   });
 
   /** A non-public item never goes public, and a reader writes nothing. */
-  it('reminds the minute-taker of a public gremium that the text goes public', async () => {
+  it('reminds the minute-taker of a public team that the text goes public', async () => {
     const notice = 'Dieses Protokoll wird öffentlich. Keine Namen Dritter im Freitext.';
-    const view = await setup({ protocol: protocol({ gremiumProtocolsPublic: true }) });
+    const view = await setup({ protocol: protocol({ teamProtocolsPublic: true }) });
     expect(screen.getByText(notice)).toBeInTheDocument();
     view.fixture.componentRef.setInput('top', { ...AGENDA[0], nonPublic: true });
     view.fixture.detectChanges();
@@ -494,7 +494,7 @@ describe('TopSheetComponent', () => {
     expect(screen.queryByText(notice)).toBeNull();
   });
 
-  it('shows no public notice for a gremium without the public page', async () => {
+  it('shows no public notice for a team without the public page', async () => {
     await setup();
     expect(screen.queryByText(/Dieses Protokoll wird öffentlich/)).toBeNull();
   });

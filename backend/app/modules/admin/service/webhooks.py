@@ -45,7 +45,7 @@ def _webhook_out(row: Webhook) -> WebhookOut:
             for sub in row.subscriptions or []
             if sub.get("event") in EVENTS
         ],
-        gremiumIds=[UUID(x) for x in row.gremium_ids or []],
+        teamIds=[UUID(x) for x in row.team_ids or []],
         typeIds=[UUID(x) for x in row.type_ids or []],
         stateKeys=list(row.state_keys or []),
     )
@@ -196,7 +196,7 @@ class WebhookOps(ConfigServiceBase):
             active=payload.active,
             secret=secrets.token_bytes(32),
             subscriptions=_subs_json(payload.subscriptions),
-            gremium_ids=_ids_json(payload.gremium_ids),
+            team_ids=_ids_json(payload.team_ids),
             type_ids=_ids_json(payload.type_ids),
             state_keys=sorted(set(payload.state_keys)),
         )
@@ -226,7 +226,7 @@ class WebhookOps(ConfigServiceBase):
             "subscriptions": None
             if payload.subscriptions is None
             else _subs_json(payload.subscriptions),
-            "gremium_ids": None if payload.gremium_ids is None else _ids_json(payload.gremium_ids),
+            "team_ids": None if payload.team_ids is None else _ids_json(payload.team_ids),
             "type_ids": None if payload.type_ids is None else _ids_json(payload.type_ids),
             "state_keys": None if payload.state_keys is None else sorted(set(payload.state_keys)),
         }

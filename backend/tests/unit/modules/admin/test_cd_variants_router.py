@@ -4,8 +4,8 @@ The tests prove four things.
 
 1. Every `/admin/cd-variants*` route gates on `admin.cd_variants`. Without the
    key the answer is 403 problem+json, without a session it is 401.
-2. The slim option list `/api/cd-variants` also opens to `admin.gremien`, so the
-   Gremien page can fill its dropdown without the write permission.
+2. The slim option list `/api/cd-variants` also opens to `admin.teams`, so the
+   Teams page can fill its dropdown without the write permission.
 3. The DTOs serialize to camelCase.
 4. The logo download never echoes the stored type. A stored SVG comes back as an
    attachment with `application/octet-stream`, so it cannot render in the app
@@ -45,17 +45,17 @@ class _FakeCdVariants:
             id=VARIANT_ID,
             key="stupa",
             name="StuPa",
-            logos=[
-                CdVariantLogoOut(
-                    id=LOGO_ID, slot="title", position=0, vendored_name="STUPA"
-                )
-            ],
+            logos=[CdVariantLogoOut(id=LOGO_ID, slot="title", position=0, vendored_name="STUPA")],
         )
 
     def _logo(self) -> CdVariantLogoOut:
         return CdVariantLogoOut(
-            id=LOGO_ID, slot="title", position=0, file_name="x.svg",
-            mime="image/svg+xml", size=len(SVG),
+            id=LOGO_ID,
+            slot="title",
+            position=0,
+            file_name="x.svg",
+            mime="image/svg+xml",
+            size=len(SVG),
         )
 
     async def list_variants(self) -> list[CdVariantOut]:
@@ -74,7 +74,7 @@ class _FakeCdVariants:
         return self._out()
 
     async def delete_variant(self, variant_id: UUID, actor: str) -> None:
-        raise ConflictError("cd variant is still referenced by a gremium")
+        raise ConflictError("cd variant is still referenced by a team")
 
     async def add_vendored_logo(
         self, variant_id: UUID, payload: Any, actor: str
@@ -157,7 +157,7 @@ def test_forbidden_without_the_permission(
     app: FastAPI, client: TestClient, method: str, path: str, kwargs: dict[str, Any]
 ) -> None:
     """Another admin key is not enough. The routes gate on `admin.cd_variants`."""
-    _as(app, "admin.gremien", "admin.site", "admin.roles")
+    _as(app, "admin.teams", "admin.site", "admin.roles")
     response = getattr(client, method)(path, **kwargs)
     assert response.status_code == 403
     assert response.json()["code"] == "forbidden"
@@ -165,7 +165,7 @@ def test_forbidden_without_the_permission(
 
 
 def test_upload_logo_requires_the_permission(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.gremien")
+    _as(app, "admin.teams")
     response = client.post(
         f"/api/admin/cd-variants/{VARIANT_ID}/logos",
         data={"slot": "title"},
@@ -189,9 +189,7 @@ def test_create_variant_201(app: FastAPI, client: TestClient, service: _FakeCdVa
 
 
 @pytest.mark.parametrize("key", ["Senat", "mit leerzeichen", "-lead", "trail-", ""])
-def test_create_variant_rejects_a_non_slug_key(
-    app: FastAPI, client: TestClient, key: str
-) -> None:
+def test_create_variant_rejects_a_non_slug_key(app: FastAPI, client: TestClient, key: str) -> None:
     _as(app, "admin.cd_variants")
     response = client.post("/api/admin/cd-variants", json={"key": key, "name": "X"})
     assert response.status_code == 422
@@ -282,8 +280,8 @@ def test_logo_download_is_always_an_attachment(app: FastAPI, client: TestClient)
     )
 
 
-def test_options_list_open_to_the_gremien_page(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.gremien")
+def test_options_list_open_to_the_teams_page(app: FastAPI, client: TestClient) -> None:
+    _as(app, "admin.teams")
     response = client.get("/api/cd-variants")
     assert response.status_code == 200
     assert response.json() == [{"id": str(VARIANT_ID), "key": "stupa", "name": "StuPa"}]

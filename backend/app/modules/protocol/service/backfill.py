@@ -7,7 +7,6 @@ from uuid import UUID
 
 from sqlalchemy import ColumnElement, and_, or_, select
 
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.public import PublicSnapshot, apply_public_snapshot
 from app.modules.protocol.service.common import (
@@ -17,6 +16,7 @@ from app.modules.protocol.service.common import (
     logger,
 )
 from app.modules.protocol.service.render import RenderOps
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.errors import ServiceUnavailableError
 
 
@@ -32,12 +32,10 @@ class BackfillOps(RenderOps):
             or_(missing, Protocol.public_pdf_storage_key.is_(None)) if renders else missing,
         )
 
-    async def backfill_public(
-        self, gremium_id: UUID, *, retry_failed: bool = True
-    ) -> BackfillResult:
-        """Build the missing public versions of the final protocols of a gremium.
+    async def backfill_public(self, team_id: UUID, *, retry_failed: bool = True) -> BackfillResult:
+        """Build the missing public versions of the final protocols of a team.
 
-        The job runs after a gremium switched `protocols_public` on. A final
+        The job runs after a team switched `protocols_public` on. A final
         protocol without a public snapshot, or without a public PDF while storage is
         on, gets both, with the same renderer and variant as the finalization. Each
         protocol commits on its own. A failure of one protocol does not stop the
@@ -46,14 +44,12 @@ class BackfillOps(RenderOps):
         A permanent failure (for example a render error in the text) counts up
         `public_render_failures`. With `retry_failed=False` (the hourly heal job),
         a protocol at `PUBLIC_RENDER_MAX_FAILURES` is skipped, so the same error does
-        not run every hour. A switch of the gremium flag retries it.
+        not run every hour. A switch of the team flag retries it.
 
         Any exception of one protocol is caught and logged, because one bad protocol
         must not stop the job.
         """
-        base = select(Protocol.id).where(
-            Protocol.gremium_id == gremium_id, self._missing_public_clause()
-        )
+        base = select(Protocol.id).where(Protocol.team_id == team_id, self._missing_public_clause())
         stmt = (
             base
             if retry_failed
@@ -83,20 +79,21 @@ class BackfillOps(RenderOps):
             return "failed"
         return "done"
 
-    async def gremien_missing_public(self) -> list[UUID]:
-        """List the public gremien with a final protocol that lacks its public version.
+    async def teams_missing_public(self) -> list[UUID]:
+        """List the public teams with a final protocol that lacks its public version.
 
         A protocol counts when it is not held back and has no snapshot, or no public PDF
         while storage is on.
 
         The hourly heal job runs the backfill for them, so a protocol whose build
-        failed or raced appears without a new switch of the gremium flag.
+        failed or raced appears without a new switch of the team flag.
         """
         rows = await self.session.scalars(
-            select(Protocol.gremium_id)
-            .join(Gremium, Gremium.id == Protocol.gremium_id)
+            select(Protocol.team_id)
+            .join(Team, Team.id == Protocol.team_id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(
-                Gremium.protocols_public.is_(True),
+                TeamMeetingSettings.protocols_public.is_(True),
                 Protocol.public_withheld.is_(False),
                 Protocol.public_render_failures < PUBLIC_RENDER_MAX_FAILURES,
                 self._missing_public_clause(),
@@ -118,7 +115,7 @@ class BackfillOps(RenderOps):
         if protocol.public_render_failures == PUBLIC_RENDER_MAX_FAILURES:
             logger.warning(
                 "public version of protocol %s failed %s times; the heal job skips it "
-                "until the gremium flag is switched again",
+                "until the team flag is switched again",
                 protocol_id,
                 PUBLIC_RENDER_MAX_FAILURES,
             )

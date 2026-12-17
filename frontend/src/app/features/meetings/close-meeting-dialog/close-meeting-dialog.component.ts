@@ -36,7 +36,7 @@ import { problemCode, problemDetail } from '@core/api/problem';
  *   409 `lot_pending` otherwise, and the dialog shows that reason in the list.
  * - The close cancels the planned (draft) votes of the meeting.
  * - The close does NOT finalize the protocol. Finalizing is a step of its own, for a
- *   holder of the Gremium right `protocol.finalize`.
+ *   holder of the Team right `protocol.finalize`.
  */
 @Component({
   selector: 'app-close-meeting-dialog',

@@ -53,6 +53,7 @@ import {
 import { LINK_ICON, LINK_KIND_LABEL, linkSub, type StatusName } from '../../features/todos/todos.util';
 import { LinkToDirective, isExternalUrl } from '../../shared/link-to.directive';
 import { type CanvasNode, GraphCanvasViewComponent } from '@stupa-makers/ui-kit/views/graph';
+import { kitValue } from '@core/kit/kit-names';
 import {
   AUTO_NODES,
   EMPTY_GRAPH,
@@ -218,7 +219,7 @@ export class GraphComponent {
     const near = this.near();
     return Array.from(rows.values()).map((r) => ({
       key: r.key,
-      kind: r.node.kind,
+      kind: kitValue(r.node.kind) as CanvasNode['kind'],
       icon: r.icon,
       title: r.title,
       name: r.node.accessible ? `${r.kind}: ${r.title}` : r.title,

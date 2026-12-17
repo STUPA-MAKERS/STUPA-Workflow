@@ -4,7 +4,7 @@ title: The form does not offer an internal Kostenstelle
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-25
+updated: 2026-12-16
 tests:
   - "backend/tests/integration/modules/budget/test_budget_internal.py:test_the_form_field_does_not_offer_an_internal_cost_centre"
   - "backend/tests/integration/modules/budget/test_budget_internal.py:test_an_antrag_with_an_internal_cost_centre_is_refused"
@@ -31,7 +31,7 @@ This applies to the public form, to the form of an Antrag on behalf of an applic
 
 Every other place must still offer an Intern Kostenstelle: the dialog that assigns a Kostenstelle to an Antrag, the bookings and transfers, the filters, the plan, and the pickers of the flow editor.
 
-Reason: An Intern Kostenstelle is for the internal work of the Gremien. An applicant must not choose it, but a member who works on an Antrag must still be able to assign it.
+Reason: An Intern Kostenstelle is for the internal work of the teams. An applicant must not choose it, but a member who works on an Antrag must still be able to assign it.
 
 Test: Integration tests: the options of the field leave out an Intern Kostenstelle and every node below it, a create with one is refused with 422 `cost_centre_internal`, an edit of another field of an Antrag with an older Intern answer is taken. Unit test: `assignBudgetFromField`
 skips an Intern Kostenstelle.

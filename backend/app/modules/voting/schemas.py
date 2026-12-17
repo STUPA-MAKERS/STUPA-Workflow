@@ -29,7 +29,7 @@ from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 #: ``tie`` (the lot decides), ``rejected`` (quorum missed, or nobody elected) or
 #: ``no_majority`` (nobody reached the majority of the members).
 VoteResultValue = Literal["passed", "rejected", "tie", "elected", "runoff", "no_majority"]
-#: ``circular`` is an Umlaufverfahren: a motion of a Gremium without a meeting.
+#: ``circular`` is an Umlaufverfahren: a motion of a Team without a meeting.
 VoteKind = Literal["motion", "election", "poll", "circular"]
 #: The reason of a cancel that the row keeps. An objection ends a circular vote.
 CancelReason = Literal["objection"]
@@ -162,9 +162,9 @@ class PollIn(FrozenStrictCamelModel, frozen=True):
 
 
 class PollCreate(PollIn, frozen=True):
-    """``POST /votes`` - create a poll of a Gremium, without a meeting.
+    """``POST /votes`` - create a poll of a Team, without a meeting.
 
-    ``eligibleGroup`` is the Gremium. ``closesAt`` is the planned end (at least one
+    ``eligibleGroup`` is the Team. ``closesAt`` is the planned end (at least one
     hour ahead). ``draft`` keeps the poll a draft; otherwise it opens at once.
     """
 
@@ -187,9 +187,9 @@ class PollCreate(PollIn, frozen=True):
 
 
 class CircularCreate(FrozenStrictCamelModel, frozen=True):
-    """``POST /votes`` - start an Umlaufverfahren of a Gremium, without a meeting.
+    """``POST /votes`` - start an Umlaufverfahren of a Team, without a meeting.
 
-    ``eligibleGroup`` is the Gremium. ``closesAt`` is the end of the cast window, at
+    ``eligibleGroup`` is the Team. ``closesAt`` is the end of the cast window, at
     least ``circularMinDays`` days ahead. ``draft`` keeps the vote a draft; otherwise
     it opens at once. The rules are fixed: Ja / Nein / Enthaltung and the majority of
     the members.
@@ -224,7 +224,7 @@ def _create_kind(value: object) -> str:
 
 
 #: The body of ``POST /votes``: a poll or an Umlaufverfahren, told apart by ``kind``.
-GremiumVoteCreate = Annotated[
+TeamVoteCreate = Annotated[
     Annotated[PollCreate, Tag("poll")] | Annotated[CircularCreate, Tag("circular")],
     Discriminator(_create_kind),
 ]
@@ -248,9 +248,9 @@ class PollPatch(FrozenStrictCamelModel, frozen=True):
 class VoteCreate(FrozenStrictCamelModel, frozen=True):
     """``POST /applications/{id}/votes`` - create a vote (status ``draft``).
 
-    ``eligibleGroup`` is the UUID of the gremium that votes. A free group key is not
+    ``eligibleGroup`` is the UUID of the team that votes. A free group key is not
     valid (422). The server sets the eligible-voter count from the roster of that
-    gremium, so the body has no ``eligibleCount``. An unknown field gives 422.
+    team, so the body has no ``eligibleCount``. An unknown field gives 422.
     """
 
     config: VoteConfig
@@ -269,7 +269,7 @@ class VoteCreateInternal(FrozenCamelModel, frozen=True):
     """The server-side create payload with the eligible-voter count.
 
     ``VotingService.create`` builds it from ``VoteCreate`` and the roster of the
-    gremium. The live-vote route builds it from the meeting. No client sends it.
+    team. The live-vote route builds it from the meeting. No client sends it.
     """
 
     #: A motion carries a VoteConfig, an election an ElectionConfig, a poll a
@@ -438,7 +438,7 @@ class VoteOut(FrozenCamelModel, frozen=True):
     #: What the calling principal may do with this vote. Only ``GET /votes/{id}`` sets
     #: them. Every other response and the live-vote events leave them False.
     #: ``canManage``: open, close, cancel and delete (``assert_can_manage``).
-    #: ``canCast``: cast an OWN ballot (roster of the gremium, human session). A
+    #: ``canCast``: cast an OWN ballot (roster of the team, human session). A
     #: delegated ballot has its own check.
     can_manage: bool = Field(default=False, alias="canManage")
     can_cast: bool = Field(default=False, alias="canCast")
@@ -458,7 +458,7 @@ class VoteListItem(FrozenCamelModel, frozen=True):
     ``myBallot`` and ``canCast`` give the own ballot state of the caller: a secret vote
     gives only ``cast``, never the choice. ``meetingTitle`` and ``agendaPosition``
     (the 1-based number of the agenda item, "TOP 3") are None for a vote without a
-    meeting. ``gremiumName`` is None when the vote names no gremium (an old row with a
+    meeting. ``teamName`` is None when the vote names no team (an old row with a
     free group key).
     """
 
@@ -473,8 +473,8 @@ class VoteListItem(FrozenCamelModel, frozen=True):
     meeting_title: str | None = Field(default=None, alias="meetingTitle")
     agenda_item_id: UUID | None = Field(default=None, alias="agendaItemId")
     agenda_position: int | None = Field(default=None, alias="agendaPosition")
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
-    gremium_name: str | None = Field(default=None, alias="gremiumName")
+    team_id: UUID | None = Field(default=None, alias="teamId")
+    team_name: str | None = Field(default=None, alias="teamName")
     created_at: datetime = Field(alias="createdAt")
     opened_at: datetime | None = Field(default=None, alias="openedAt")
     closed_at: datetime | None = Field(default=None, alias="closedAt")

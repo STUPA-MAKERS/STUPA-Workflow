@@ -168,7 +168,7 @@ classDiagram
 | `TicketMailbox` | backend/migrations/versions/fb614779595e_drop_tickets.py | The Postfach of a Bereich: one address with an IMAP and an SMTP account. |
 | `TicketNote` | backend/migrations/versions/fb614779595e_drop_tickets.py | A note on a ticket. |
 | `TicketSenderBlock` | backend/migrations/versions/fb614779595e_drop_tickets.py | A blocked sender of reports: an account or an e-mail address. |
-| `Gremium` | backend/app/modules/gremien/models.py | The model of the table gremium of the module gremien. |
+| `Gremium` | backend/migrations/versions/7b2b903d54bd_team_model.py | The model of the table gremium of the module gremien. |
 | `Principal` | backend/app/modules/auth/models.py | The model of the table principal of the module auth. |
 
 Reason: The diagram shows the tables of the module and how they hang together with the tables of other modules.

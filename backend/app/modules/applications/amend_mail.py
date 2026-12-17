@@ -1,7 +1,7 @@
 """The mail to the applicant about a changed approval (spec 001621).
 
 The mail names the old and the new amount, the old and the new conditions, and the
-Gremium and the date of the decision that allows the change. It never names the
+Team and the date of the decision that allows the change. It never names the
 person who changed the approval and never the reason, because the reason is an
 internal note. The applicant gets the mail in the language of the application. The
 opt-out of the kind `status_update` applies, because the mail reports on the own
@@ -23,7 +23,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.applications.mail_data import application_specs, resolve_application_lang
 from app.modules.applications.models import Application
-from app.modules.gremien.models import Gremium
 from app.modules.notifications.links import application_link
 from app.modules.notifications.queue import MailQueue
 from app.modules.notifications.service import NotificationService, filter_recipients_by_preference
@@ -34,6 +33,7 @@ from app.modules.notifications.texts.decisions import (
     AMOUNT_CHANGED_KIND,
     AMOUNT_CHANGED_SUBJECT,
 )
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.settings import Settings
 from app.shared.money import format_money
 
@@ -47,16 +47,16 @@ def _date_text(value: date, lang: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class MailFacts:
-    """The rows that the mail reads: the answers, the currency, the creator, the Gremium."""
+    """The rows that the mail reads: the answers, the currency, the creator, the Team."""
 
     data: dict[str, Any] | None
     currency: str | None
     created_by: str | None
-    gremium: str | None
+    team: str | None
 
 
 async def mail_facts(
-    session: AsyncSession, application_id: uuid.UUID, gremium_id: uuid.UUID
+    session: AsyncSession, application_id: uuid.UUID, team_id: uuid.UUID
 ) -> MailFacts | None:
     """Read the facts of the mail, or None for an application that does not exist."""
     row = (
@@ -68,8 +68,12 @@ async def mail_facts(
     ).first()
     if row is None:
         return None
-    gremium = await session.scalar(select(Gremium.name).where(Gremium.id == gremium_id))
-    return MailFacts(data=row[0], currency=row[1], created_by=row[2], gremium=gremium)
+    team = await session.scalar(
+        select(Team.name)
+        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+        .where(Team.id == team_id)
+    )
+    return MailFacts(data=row[0], currency=row[1], created_by=row[2], team=team)
 
 
 async def send_amount_changed_mail(
@@ -80,7 +84,7 @@ async def send_amount_changed_mail(
     application_id: uuid.UUID,
     previous: Decimal | None,
     approved: Decimal,
-    gremium_id: uuid.UUID,
+    team_id: uuid.UUID,
     decision_date: date,
     previous_conditions: list[str] | None = None,
     conditions: list[str] | None = None,
@@ -90,7 +94,7 @@ async def send_amount_changed_mail(
     Returns:
         The number of mail jobs that went to the queue.
     """
-    facts = await mail_facts(session, application_id, gremium_id)
+    facts = await mail_facts(session, application_id, team_id)
     if facts is None:
         return 0
     service = NotificationService(
@@ -110,7 +114,7 @@ async def send_amount_changed_mail(
         "previousConditions": list(previous_conditions or []),
         "conditions": list(conditions or []),
         "conditionsChanged": list(previous_conditions or []) != list(conditions or []),
-        "gremium": facts.gremium or "",
+        "team": facts.team or "",
         "decisionDate": _date_text(decision_date, lang),
     }
     resolved = await service.resolver.resolve(

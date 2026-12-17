@@ -27,8 +27,8 @@ from app.main import app
 _ALLOWED: frozenset[str] = frozenset(
     {
         "display_name",
-        "session_manage_gremien",
-        "gremium_permissions",
+        "session_manage_teams",
+        "team_permissions",
         "has_scoped_budget_view",
         "in_substitute_pool",
         "has_reported_tickets",
@@ -56,6 +56,4 @@ def test_the_openapi_contract_holds_no_snake_case_property() -> None:
         if "_" in prop and prop not in _ALLOWED
     )
 
-    assert not offenders, "snake_case leaks into the JSON contract:\n" + "\n".join(
-        offenders
-    )
+    assert not offenders, "snake_case leaks into the JSON contract:\n" + "\n".join(offenders)

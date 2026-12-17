@@ -39,7 +39,7 @@ class _AttendanceSession(FakeSession):
 def _meeting(**over: Any) -> Any:
     base: dict[str, Any] = {
         "id": MID,
-        "gremium_id": GID,
+        "team_id": GID,
         "title": "GV",
         "date": date(2026, 6, 20),
         "start_time": time(18, 0),
@@ -86,11 +86,11 @@ async def test_the_header_of_a_closed_meeting_shows_the_fixed_present_count() ->
 
 async def test_the_quorum_of_a_closed_meeting_uses_the_fixed_member_count() -> None:
     """(spec 000357): a new render reads the member count of the close."""
-    service = _service(_AttendanceSession([]))
-    gremium = SimpleNamespace(id=GID, quorum_percent=75)
+    team = SimpleNamespace(id=GID, quorum_percent=75)
+    service = _service(_AttendanceSession([], store={GID: team}))
     closed = _meeting(status="closed", eligible_count=4)
-    assert await service._quorate(gremium, closed, 3) is True
-    assert await service._quorate(gremium, closed, 2) is False
+    assert await service._quorate(team, closed, 3) is True
+    assert await service._quorate(team, closed, 2) is False
 
 
 async def test_public_header_counts_only() -> None:
@@ -172,7 +172,7 @@ def test_frontmatter_carries_keepers_excused_and_started_at() -> None:
     text = build_protocol_document(
         ProtocolDoc(
             title="GV",
-            gremium_name=None,
+            team_name=None,
             cd_variant=None,
             date=date(2026, 6, 20),
             start_time=time(18, 4),
@@ -205,9 +205,7 @@ def test_frontmatter_carries_keepers_excused_and_started_at() -> None:
 
 def test_frontmatter_without_keepers_keeps_the_legacy_shape() -> None:
     text = build_protocol_document(
-        ProtocolDoc(
-            title="GV", gremium_name=None, cd_variant=None, date=None, markdown="x"
-        )
+        ProtocolDoc(title="GV", team_name=None, cd_variant=None, date=None, markdown="x")
     )
     assert "keepers" not in text
     assert "started_at" not in text

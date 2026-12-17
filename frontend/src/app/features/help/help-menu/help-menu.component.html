@@ -35,6 +35,14 @@
       <app-icon name="file" [size]="19" />
       <span class="hm__text">{{ 'a11yStatement.title' | t }}</span>
     </a>
+  } @else if (menu() === 'info') {
+    <p class="hm__note">{{ copyright() || ('footer.coBranding' | t) }}</p>
+    @for (link of legalLinks(); track link.url) {
+      <a class="hm__item" [href]="link.url" (click)="onLink()">
+        <app-icon name="link" [size]="19" />
+        <span class="hm__text">{{ link.label }}</span>
+      </a>
+    }
   } @else {
     <a
       class="hm__item"

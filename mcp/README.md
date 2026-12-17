@@ -37,7 +37,7 @@ Configure it in your MCP client. Set the platform URL with `ANTRAGSPLATTFORM_URL
 - `ANTRAGSPLATTFORM_URL` (required) — the platform base URL.
 - `ANTRAGSPLATTFORM_SCOPE` (optional) — space-separated OAuth scopes. The default is the
   full curated set (`read applications:write votes:write budget:write meetings:write
-  todos:write committees:write paperless:use forms:write flows:write
+  todos:write teams:write paperless:use forms:write flows:write
   admin:write`). Narrow it to limit what the agent can do.
   The scope `paperless:use` (links with Paperless documents) is an opt-in scope: the
   consent page offers it only to a person with the permission `paperless.use`, and it
@@ -52,25 +52,25 @@ clients.
 
 | Scope | Grants (capped by the user's own rights) |
 |-------|------------------------------------------|
-| `read` | read applications, budgets, votes, meetings (incl. `meeting.view_all`), gremien (incl. `gremium.view_all`), every gremium and team to-do board (`todo.read_all`, read only), audit, exports |
+| `read` | read applications, budgets, votes, meetings (incl. `meeting.view_all`), teams (incl. `team.view_all`), every team and team to-do board (`todo.read_all`, read only), audit, exports |
 | `applications:write` | comment / transition / manage applications, capture an application on behalf of an applicant (`application.create_on_behalf`) |
-| `votes:write` | create / open / close / cancel / manage votes through the gremium right `vote.manage` (NEVER cast a ballot — only a human may do that. `vote.cast` is in `FORBIDDEN_PERMISSIONS` and is never grantable) |
+| `votes:write` | create / open / close / cancel / manage votes through the team right `vote.manage` (NEVER cast a ballot — only a human may do that. `vote.cast` is in `FORBIDDEN_PERMISSIONS` and is never grantable) |
 | `budget:write` | book expenses, manage cost centers, invoices (`invoice.manage`) & Bestellungen |
-| `todos:write` | read and write the to-do boards through the gremium rights `todo.write` and `todo.configure` (or the personal board), and every gremium and team board through the global `todo.all` (cards only, never the configuration) |
-| `meetings:write` | the gremium rights `session.manage` (meetings & agendas, and every vote of the gremium: the votes of its meetings and the application votes that no meeting holds), `protocol.write` (minutes) and `protocol.finalize` (finalize & send the minutes) |
+| `todos:write` | read and write the to-do boards through the team rights `todo.write` and `todo.configure` (or the personal board), and every team and team board through the global `todo.all` (cards only, never the configuration) |
+| `meetings:write` | the team rights `session.manage` (meetings & agendas, and every vote of the team: the votes of its meetings and the application votes that no meeting holds), `protocol.write` (minutes) and `protocol.finalize` (finalize & send the minutes) |
 
-The meeting and vote rights are gremium rights. No global permission grants them. The
+The meeting and vote rights are team rights. No global permission grants them. The
 scope does not grant them either. It only
-lets them through when your role in the meeting's gremium holds them (or you are admin).
+lets them through when your role in the meeting's team holds them (or you are admin).
 A token without `meetings:write` cannot manage a meeting or write minutes, whatever your
-gremium role says.
+team role says.
 
 The meeting lead includes the votes of the meeting. A `meetings:write` token of a holder of
-`session.manage` can thus create, open, close and cancel the votes of that gremium's
+`session.manage` can thus create, open, close and cancel the votes of that team's
 meetings, the votes of its applications that no meeting holds, and change the current
 agenda item, also without `votes:write`. `votes:write` lets `vote.manage` through for all
-other people who manage votes: the minute-taker and a gremium role with `vote.manage`
-only. A vote names the gremium UUID as `eligibleGroup`.
+other people who manage votes: the minute-taker and a team role with `vote.manage`
+only. A vote names the team UUID as `eligibleGroup`.
 
 ## Tools
 
@@ -104,9 +104,7 @@ On behalf: `create_application_on_behalf`, `search_on_behalf_applicants` (needs
 To-dos: `todo_boards`, `todo_board`, `todo_my_cards` (my cards on the other boards, by
 board), `todo_all_boards` (every readable board with all its cards), `todo_card_get`, `todo_card_create`, `todo_card_update` (needs the card `version`),
 `todo_card_move`, `todo_card_transfer` (to another board, optionally between two
-neighbors), `todo_comment`, `todo_board_create` (a free board), `todo_board_entries`,
-`todo_board_entry_add`, `todo_board_entry_update`, `todo_board_entry_remove`,
-`todo_board_archive`, `todo_board_restore`, `todo_board_delete`, the checklist (subtasks)
+neighbors), `todo_comment`, the checklist (subtasks)
 `todo_checklist_add`, `todo_checklist_update`, `todo_checklist_remove`, the card parts
 (`todo_card_assignee_*`, `todo_card_label_*`,
 `todo_card_archive`, `todo_card_restore`) and the board setup (`todo_column_*`,
@@ -122,8 +120,8 @@ Veranstaltungen of the teams of the caller (a write needs the scope `todos:write
 `event_set_status`, `event_delete`, `event_refs`, `event_series`, `event_series_create`,
 `export_events_xlsx`. The money of an Event comes from its links (`link_add` with kind
 `event`).
-Gremien and Kalender: `gremien_overview`, `gremium_members`, `gremium_decisions`,
-`gremium_attendance`, `get_gremium_info`, `set_gremium_info`, `get_team_info`, `set_team_info`, `notify_gremium_members`,
+Teams and Kalender: `teams_overview`, `team_members`, `team_decisions`,
+`team_attendance`, `get_team_info`, `set_team_info`, `get_team_info`, `set_team_info`, `notify_team_members`,
 `calendar_entries`, `create_appointment`, `answer_appointment`.
 Search and profile: `search`, `get_profile`.
 Activity: `list_activity`, `get_activity_status`, `get_navigation_status`, `mark_activity_seen`.

@@ -34,18 +34,19 @@ Groups of ``PUBLIC_ROUTES`` and why each one is public:
 - Public meeting: guests join with the meeting code (ALTCHA) and then act with the
   guest cookie that the guest service checks: head, join, ``me``, ballot and the
   guest socket.
-- Public protocols: the published protocols page with its Gremien, semesters,
+- Public protocols: the published protocols page with its Teams, semesters,
   detail, PDF and images. The service shows public protocols only.
 - Calendar: the ICS feed authenticates by the secret token in the path.
 - Push actions: a push button acts by the signed token in the path, which names the
   person, the action and the element; the service worker fetches it without a session.
-- Public calendar: the page of the public Termine and of the meetings of the Gremien
-  with public protocols, with its Gremien, search, the two detail reads and the ICS
+- Public calendar: the page of the public Termine and of the meetings of the Teams
+  with public protocols, with its Teams, search, the two detail reads and the ICS
   feed without a token. The service shows public entries only.
 - ALTCHA: the challenge comes before every public write.
 - Site config: the SPA reads branding and the PWA manifest before login. The web server
   includes the branded page head into every page, and a link preview fetches its images.
-- UI texts: the SPA reads the text overrides and the extra languages before login.
+- UI texts: the SPA reads the built-in texts, the text overrides and the extra languages
+  before login.
 - Status lists: the names, tones and phases of the statuses of the Bestellungen and the
   Events are plain config, and the applicant view (magic link) shows them too.
 - Apply: the public wizard lists the application types and their groups, uploads and
@@ -136,16 +137,17 @@ PUBLIC_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
         ("DELETE", "/api/public/meetings/{code}/me"),
         ("POST", "/api/public/meetings/{code}/votes/{vote_id}/ballot"),
         ("WS", "/api/public/meetings/{code}/ws"),
-        ("GET", "/api/public/committees"),
+        ("GET", "/api/public/teams"),
         ("GET", "/api/public/protocols"),
         ("GET", "/api/public/decisions"),
+        ("GET", "/api/public/decisions/{decision_id}"),
         ("GET", "/api/public/protocols/semesters"),
         ("GET", "/api/public/protocols/{protocol_id}"),
         ("GET", "/api/public/protocols/{protocol_id}/pdf"),
         ("GET", "/api/public/protocols/{protocol_id}/images/{image_id}"),
         ("GET", "/api/public/protocols/{protocol_id}/documents/{document_id}"),
         ("GET", "/api/public/protocols/{protocol_id}/documents/{document_id}/info"),
-        ("GET", "/api/public/calendar/committees"),
+        ("GET", "/api/public/calendar/teams"),
         ("GET", "/api/public/calendar/entries"),
         ("GET", "/api/public/calendar/search"),
         ("GET", "/api/public/calendar/appointments/{appointment_id}"),
@@ -156,6 +158,7 @@ PUBLIC_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
         ("GET", "/api/altcha/challenge"),
         ("GET", "/api/site-config"),
         ("GET", "/api/i18n"),
+        ("GET", "/api/i18n/catalog/{locale}"),
         ("GET", "/api/statuses/{kind}"),
         ("GET", "/api/manifest.webmanifest"),
         ("GET", "/api/page-head"),
@@ -191,9 +194,6 @@ OPTIONAL_PRINCIPAL_ROUTES: Final[frozenset[tuple[str, str]]] = frozenset(
         ("GET", "/api/applications/{application_id}/links"),
         ("GET", "/api/applications/{application_id}/orders"),
         ("GET", "/api/orders/{order_id}"),
-        ("PUT", "/api/applications/{application_id}/predecessor"),
-        ("DELETE", "/api/applications/{application_id}/predecessor"),
-        ("GET", "/api/applications/{application_id}/prefill"),
         ("POST", "/api/applications/{application_id}/new-version"),
         ("GET", "/api/applications/{application_id}/observers"),
         ("POST", "/api/applications/{application_id}/observers"),

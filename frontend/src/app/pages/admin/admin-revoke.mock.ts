@@ -2,7 +2,7 @@
  * The mock of "Rechte entziehen" for the admin API in mock mode.
  *
  * It mirrors `backend/app/modules/admin/principal_revoke.py` on the in-memory store: the
- * Gremien of a person come from the memberships (static, plus the ones that the OIDC
+ * Teams of a person come from the memberships (static, plus the ones that the OIDC
  * groups give through the membership mappings), the pool entries and the delegations; the
  * global roles from the group mappings and the role assignments (never `member`). A revoke removes the groups, the assignments and the
  * extras of the selected entries, and refuses a half selection of a shared group with
@@ -11,16 +11,16 @@
 import type { Uuid } from '@core/api/models';
 import type {
   AdminPrincipal,
-  Gremium,
-  GremiumMembership,
-  GremiumMembershipMapping,
-  GremiumRole,
-  GremiumRoleMapping,
+  Team,
+  TeamMembership,
+  TeamMembershipMapping,
+  TeamRole,
+  TeamRoleMapping,
   GroupMapping,
   PrincipalFilters,
   RevokeAssignment,
   RevokeDelegation,
-  RevokeGremium,
+  RevokeTeam,
   RevokePoolEntry,
   RevokePreview,
   RevokeRequest,
@@ -28,14 +28,14 @@ import type {
   Role,
   RoleAssignment,
 } from './admin.models';
-import { MOCK_GREMIUM_STUPA_ID } from './admin.mock';
+import { MOCK_TEAM_STUPA_ID } from './admin.mock';
 
 /** The role that every person holds. It is no right to take away. */
 const IMPLICIT_ROLE = 'member';
 
 /**
  * A stale demo person (the board of the mockup): last login in February, groups that
- * lead into both Gremien and to a global role, a pool entry and two delegations.
+ * lead into both Teams and to a global role, a pool entry and two delegations.
  */
 export const MOCK_REVOKE_PRINCIPAL: AdminPrincipal = {
   id: 'p-12',
@@ -43,7 +43,7 @@ export const MOCK_REVOKE_PRINCIPAL: AdminPrincipal = {
   email: 'tobias.kern@stupa.example',
   displayName: 'Tobias Kern',
   lastLogin: '2026-02-12T10:15:00+00:00',
-  oidcGroups: ['stupa-mitglieder', 'stupa-sitzungsleitung', 'gremien-alle', 'stupa-referate'],
+  oidcGroups: ['stupa-mitglieder', 'stupa-sitzungsleitung', 'teams-alle', 'stupa-referate'],
   assignments: [
     {
       id: 'a-12',
@@ -55,24 +55,24 @@ export const MOCK_REVOKE_PRINCIPAL: AdminPrincipal = {
 };
 
 /**
- * A group that only this mock maps into BOTH Gremien. It shows how the dialog selects
- * a co-affected Gremium.
+ * A group that only this mock maps into BOTH Teams. It shows how the dialog selects
+ * a co-affected Team.
  */
-const SHARED_GROUP: { readonly oidcGroup: string; readonly gremiumIds: readonly Uuid[] } = {
-  oidcGroup: 'gremien-alle',
-  gremiumIds: [MOCK_GREMIUM_STUPA_ID, 'g-asta'],
+const SHARED_GROUP: { readonly oidcGroup: string; readonly teamIds: readonly Uuid[] } = {
+  oidcGroup: 'teams-alle',
+  teamIds: [MOCK_TEAM_STUPA_ID, 'g-asta'],
 };
 
 interface PoolFact {
   readonly id: Uuid;
-  readonly gremiumId: Uuid;
+  readonly teamId: Uuid;
   readonly memberId: Uuid | null;
   readonly substituteId: Uuid;
 }
 
 interface DelegationFact {
   readonly id: Uuid;
-  readonly gremiumId: Uuid;
+  readonly teamId: Uuid;
   readonly meetingId: Uuid;
   readonly meetingTitle: string;
   readonly meetingDate: string | null;
@@ -86,13 +86,13 @@ interface DelegationFact {
 export function mockRevokeExtras(): { pool: PoolFact[]; delegations: DelegationFact[] } {
   return {
     pool: [
-      { id: 'ds-1', gremiumId: MOCK_GREMIUM_STUPA_ID, memberId: 'p-2', substituteId: 'p-12' },
-      { id: 'ds-2', gremiumId: 'g-asta', memberId: null, substituteId: 'p-12' },
+      { id: 'ds-1', teamId: MOCK_TEAM_STUPA_ID, memberId: 'p-2', substituteId: 'p-12' },
+      { id: 'ds-2', teamId: 'g-asta', memberId: null, substituteId: 'p-12' },
     ],
     delegations: [
       {
         id: 'md-1',
-        gremiumId: MOCK_GREMIUM_STUPA_ID,
+        teamId: MOCK_TEAM_STUPA_ID,
         meetingId: 'd0000000-0000-0000-0000-000000000002',
         meetingTitle: 'STUPA-Sitzung Oktober',
         meetingDate: '2026-10-17',
@@ -103,7 +103,7 @@ export function mockRevokeExtras(): { pool: PoolFact[]; delegations: DelegationF
       },
       {
         id: 'md-2',
-        gremiumId: 'g-asta',
+        teamId: 'g-asta',
         meetingId: 'd0000000-0000-0000-0000-000000000001',
         meetingTitle: 'AStA-Sitzung',
         meetingDate: null,
@@ -122,20 +122,20 @@ type WritablePrincipal = { -readonly [K in keyof AdminPrincipal]: AdminPrincipal
 /** The parts of the admin mock store that the revoke reads and writes. */
 export interface RevokeMockStore {
   readonly principals: readonly WritablePrincipal[];
-  readonly gremien: readonly Gremium[];
-  readonly gremiumRoles: readonly GremiumRole[];
+  readonly teams: readonly Team[];
+  readonly teamRoles: readonly TeamRole[];
   readonly roles: readonly Role[];
   readonly groupMappings: readonly GroupMapping[];
-  readonly membershipMappings: readonly GremiumMembershipMapping[];
-  readonly roleMappings: readonly GremiumRoleMapping[];
-  readonly memberships: readonly GremiumMembership[];
-  /** The Gremien cleared per principal: their static memberships no longer count. */
+  readonly membershipMappings: readonly TeamMembershipMapping[];
+  readonly roleMappings: readonly TeamRoleMapping[];
+  readonly memberships: readonly TeamMembership[];
+  /** The Teams cleared per principal: their static memberships no longer count. */
   readonly revoked: Record<Uuid, readonly Uuid[]>;
   readonly extras: { pool: readonly PoolFact[]; delegations: readonly DelegationFact[] };
 }
 
 interface Ties {
-  readonly memberships: readonly { readonly gremiumId: Uuid; readonly roleId: Uuid }[];
+  readonly memberships: readonly { readonly teamId: Uuid; readonly roleId: Uuid }[];
   readonly membershipMaps: readonly (readonly [string, Uuid])[];
   readonly roleMaps: readonly (readonly [string, Uuid, Uuid])[];
   readonly groupMaps: readonly (readonly [string, Uuid])[];
@@ -154,35 +154,35 @@ function ties(store: RevokeMockStore, p: AdminPrincipal): Ties {
   const membershipMaps: [string, Uuid][] = [
     ...store.membershipMappings
       .filter((m) => groups.has(m.oidcGroup))
-      .map((m): [string, Uuid] => [m.oidcGroup, m.gremiumId]),
+      .map((m): [string, Uuid] => [m.oidcGroup, m.teamId]),
     ...(groups.has(SHARED_GROUP.oidcGroup)
-      ? SHARED_GROUP.gremiumIds.map((g): [string, Uuid] => [SHARED_GROUP.oidcGroup, g])
+      ? SHARED_GROUP.teamIds.map((g): [string, Uuid] => [SHARED_GROUP.oidcGroup, g])
       : []),
   ];
   const roleMaps = store.roleMappings
     .filter((m) => groups.has(m.oidcGroup))
-    .map((m): [string, Uuid, Uuid] => [m.oidcGroup, m.gremiumId, m.gremiumRoleId]);
+    .map((m): [string, Uuid, Uuid] => [m.oidcGroup, m.teamId, m.teamRoleId]);
   const fromGroups = new Map(
     membershipMaps.map(([, gid]) => {
       const mapped = roleMaps.find(([, g]) => g === gid);
-      const fallback = store.gremiumRoles.find(
-        (r) => r.gremiumId === gid && r.key === IMPLICIT_ROLE,
+      const fallback = store.teamRoles.find(
+        (r) => r.teamId === gid && r.key === IMPLICIT_ROLE,
       );
       return [gid, mapped?.[2] ?? fallback?.id ?? ''] as const;
     }),
   );
   const cleared = new Set(store.revoked[p.id] ?? []);
   const statics = store.memberships.filter(
-    (m) => m.principalId === p.id && !cleared.has(m.gremiumId) && !fromGroups.has(m.gremiumId),
+    (m) => m.principalId === p.id && !cleared.has(m.teamId) && !fromGroups.has(m.teamId),
   );
   const derived = new Map([
     ...fromGroups,
     ...statics
-      .filter((m, i) => statics.findIndex((x) => x.gremiumId === m.gremiumId) === i)
-      .map((m) => [m.gremiumId, m.gremiumRoleId] as const),
+      .filter((m, i) => statics.findIndex((x) => x.teamId === m.teamId) === i)
+      .map((m) => [m.teamId, m.teamRoleId] as const),
   ]);
   return {
-    memberships: [...derived].map(([gremiumId, roleId]) => ({ gremiumId, roleId })),
+    memberships: [...derived].map(([teamId, roleId]) => ({ teamId, roleId })),
     membershipMaps,
     roleMaps,
     groupMaps: store.groupMappings
@@ -200,12 +200,12 @@ function roleKey(store: RevokeMockStore, roleId: Uuid): string {
   return store.roles.find((r) => r.id === roleId)?.key ?? roleId;
 }
 
-function tiedGremien(t: Ties): ReadonlySet<Uuid> {
+function tiedTeams(t: Ties): ReadonlySet<Uuid> {
   return new Set([
-    ...t.memberships.map((m) => m.gremiumId),
+    ...t.memberships.map((m) => m.teamId),
     ...t.membershipMaps.map(([, g]) => g),
-    ...t.pool.map((e) => e.gremiumId),
-    ...t.delegations.map((d) => d.gremiumId),
+    ...t.pool.map((e) => e.teamId),
+    ...t.delegations.map((d) => d.teamId),
   ]);
 }
 
@@ -219,8 +219,8 @@ function targets(
   p: AdminPrincipal,
   t: Ties,
 ): ReadonlyMap<string, readonly [ReadonlySet<Uuid>, ReadonlySet<Uuid>]> {
-  const tied = tiedGremien(t);
-  const gremienOf = (g: string): ReadonlySet<Uuid> =>
+  const tied = tiedTeams(t);
+  const teamsOf = (g: string): ReadonlySet<Uuid> =>
     new Set([
       ...t.membershipMaps.filter(([x]) => x === g).map(([, gid]) => gid),
       ...t.roleMaps.filter(([x, gid]) => x === g && tied.has(gid)).map(([, gid]) => gid),
@@ -233,7 +233,7 @@ function targets(
     );
   return new Map(
     groupsOf(p)
-      .map((g) => [g, [gremienOf(g), rolesOf(g)]] as const)
+      .map((g) => [g, [teamsOf(g), rolesOf(g)]] as const)
       .filter(([, [gs, rs]]) => gs.size > 0 || rs.size > 0),
   );
 }
@@ -274,26 +274,26 @@ export function mockRevokePreview(store: RevokeMockStore, principalId: Uuid, myS
   if (!p) return null;
   const t = ties(store, p);
   const tgt = targets(store, p, t);
-  const unsorted: readonly RevokeGremium[] = [...tiedGremien(t)].map((gid) => {
-    const membership = t.memberships.find((m) => m.gremiumId === gid);
-    const grole = membership ? store.gremiumRoles.find((r) => r.id === membership.roleId) : undefined;
+  const unsorted: readonly RevokeTeam[] = [...tiedTeams(t)].map((gid) => {
+    const membership = t.memberships.find((m) => m.teamId === gid);
+    const grole = membership ? store.teamRoles.find((r) => r.id === membership.roleId) : undefined;
     const causes = new Set([
       ...t.membershipMaps.filter(([, g]) => g === gid).map(([g]) => g),
       ...t.roleMaps.filter(([, , r]) => r === membership?.roleId).map(([g]) => g),
     ]);
     const pool: RevokePoolEntry[] = t.pool
-      .filter((e) => e.gremiumId === gid)
+      .filter((e) => e.teamId === gid)
       .map((e) => ({
         id: e.id,
         asSubstitute: e.substituteId === p.id,
-        gremiumWide: e.memberId === null,
+        teamWide: e.memberId === null,
         memberName: name(store, e.memberId),
         substituteName: name(store, e.substituteId),
       }));
-    const dels = t.delegations.filter((d) => d.gremiumId === gid);
+    const dels = t.delegations.filter((d) => d.teamId === gid);
     return {
-      gremiumId: gid,
-      name: store.gremien.find((g) => g.id === gid)?.name ?? '',
+      teamId: gid,
+      name: store.teams.find((g) => g.id === gid)?.name ?? '',
       membership: membership
         ? {
             roleKey: grole?.key ?? IMPLICIT_ROLE,
@@ -305,10 +305,10 @@ export function mockRevokePreview(store: RevokeMockStore, principalId: Uuid, myS
       poolEntries: pool,
       plannedDelegations: dels.filter((d) => !d.live).map((d) => delegationOut(store, p.id, d)),
       liveDelegations: dels.filter((d) => d.live).map((d) => delegationOut(store, p.id, d)),
-      openTasks: membership && gid === MOCK_GREMIUM_STUPA_ID ? 1 : 0,
+      openTasks: membership && gid === MOCK_TEAM_STUPA_ID ? 1 : 0,
     };
   });
-  const gremien = [...unsorted].sort((a, b) => a.name.localeCompare(b.name));
+  const teams = [...unsorted].sort((a, b) => a.name.localeCompare(b.name));
   const held = heldRoles(store, t);
   return {
     principal: {
@@ -318,7 +318,7 @@ export function mockRevokePreview(store: RevokeMockStore, principalId: Uuid, myS
       lastLogin: p.lastLogin ?? null,
       active: p.active !== false,
     },
-    gremien,
+    teams,
     globalRoles: [...held].map((rid) => {
       const role = store.roles.find((r) => r.id === rid);
       return {
@@ -329,7 +329,7 @@ export function mockRevokePreview(store: RevokeMockStore, principalId: Uuid, myS
         assignments: t.assignments.filter((a) => a.roleId === rid).map((a) => assignmentOut(store, a)),
       };
     }),
-    groups: [...tgt].map(([group, [gs, rs]]) => ({ group, gremiumIds: [...gs], globalRoleIds: [...rs] })),
+    groups: [...tgt].map(([group, [gs, rs]]) => ({ group, teamIds: [...gs], globalRoleIds: [...rs] })),
     isSelf: mySub !== null && p.sub === mySub,
   };
 }
@@ -353,16 +353,16 @@ export function mockApplyRevoke(
   const p = store.principals.find((x) => x.id === principalId);
   if (!p) return { status: 404, error: { code: 'not_found' } };
   if (mySub !== null && p.sub === mySub) return { status: 409, error: { code: 'revoke_own_account' } };
-  if (!body.gremiumIds.length && !body.globalRoleIds.length && !body.deactivate) {
+  if (!body.teamIds.length && !body.globalRoleIds.length && !body.deactivate) {
     return { status: 422, error: { code: 'revoke_empty' } };
   }
   const t = ties(store, p);
   const tgt = targets(store, p, t);
-  const g = new Set(body.gremiumIds);
+  const g = new Set(body.teamIds);
   const r = new Set(body.globalRoleIds);
   const removed = [...tgt].filter(([, [gs, rs]]) => [...gs].some((x) => g.has(x)) || [...rs].some((x) => r.has(x)));
   const missing = removed.flatMap(([, [gs, rs]]) => [
-    ...[...gs].filter((x) => !g.has(x)).map((x) => ({ field: 'gremiumIds', msg: x })),
+    ...[...gs].filter((x) => !g.has(x)).map((x) => ({ field: 'teamIds', msg: x })),
     ...[...rs].filter((x) => !r.has(x)).map((x) => ({ field: 'globalRoleIds', msg: x })),
   ]);
   if (missing.length) return { status: 422, error: { code: 'revoke_incomplete', errors: missing } };
@@ -371,15 +371,15 @@ export function mockApplyRevoke(
   p.oidcGroups = groupsOf(p).filter((x) => !gone.has(x));
   p.assignments = p.assignments.filter((a) => !deletedAssignments.includes(a));
   store.revoked[p.id] = [...(store.revoked[p.id] ?? []), ...g];
-  const pool = t.pool.filter((e) => g.has(e.gremiumId));
+  const pool = t.pool.filter((e) => g.has(e.teamId));
   store.extras.pool = store.extras.pool.filter((e) => !pool.includes(e));
-  const dels = t.delegations.filter((d) => g.has(d.gremiumId));
+  const dels = t.delegations.filter((d) => g.has(d.teamId));
   const planned = dels.filter((d) => !d.live);
   store.extras.delegations = store.extras.delegations.filter((d) => !planned.includes(d));
   const deactivated = body.deactivate && p.active !== false;
   if (deactivated) p.active = false;
   return {
-    gremiumIds: body.gremiumIds,
+    teamIds: body.teamIds,
     globalRoleIds: body.globalRoleIds,
     removedGroups: [...gone],
     deletedAssignments: deletedAssignments.length,
@@ -393,7 +393,7 @@ export function mockApplyRevoke(
 /** `hasAccess` of a mock row: groups, a membership, a role other than `member`, an extra. */
 export function mockHasAccess(store: RevokeMockStore, p: AdminPrincipal): boolean {
   const t = ties(store, p);
-  return groupsOf(p).length > 0 || tiedGremien(t).size > 0 || heldRoles(store, t).size > 0;
+  return groupsOf(p).length > 0 || tiedTeams(t).size > 0 || heldRoles(store, t).size > 0;
 }
 
 /** The list filters of `GET /admin/principals` on the mock rows. */

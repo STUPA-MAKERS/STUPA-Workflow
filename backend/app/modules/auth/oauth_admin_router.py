@@ -9,7 +9,7 @@ management of the platform. Its holder can already deactivate a principal, which
 strictly stronger act than killing one of the agent tokens of that principal. So this
 route grants no new power, it only makes a finer cut possible. The other candidate keys
 do not fit: `mcp.use` is the self-service key that every agent owner holds, `admin.roles`
-covers the role DEFINITIONS and not the users, and `privacy.manage` is the GDPR area.
+covers the role DEFINITIONS and not the users, and `privacy.erase` is the GDPR area.
 A new permission key would leave the `admin.users` holder with a blind spot on the very
 page where the access of a user is managed.
 

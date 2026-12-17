@@ -3,14 +3,14 @@
 Member self-service for meeting-bound delegations. A member lists, creates and
 revokes the own delegations. A member also reads the meeting context with the
 deadline and the recipients, reads the vote status, and manages the substitute
-pool of a gremium.
+pool of a team.
 
 The server is authoritative for RBAC. Every route needs a session. The service
 checks the domain rules: gates, deadline, recipient circle and chains. A holder
-of `admin.delegations` sees and revokes every delegation. During a live meeting
-the meeting lead (`session.manage` in the gremium) enters a substitution for a
-missing member and revokes a delegation. A holder of `admin.delegations`
-or of the gremium role with `session.manage` manages the pool. The routes
+of `admin.offices` sees and revokes every delegation. During a live meeting
+the meeting lead (`session.manage` in the team) enters a substitution for a
+missing member and revokes a delegation. A holder of `admin.offices`
+or of the team role with `session.manage` manages the pool. The routes
 report errors as `ProblemDetail`.
 """
 
@@ -22,6 +22,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 
 from app.deps import DbSession, Principal, SettingsDep, require_principal
+from app.feature_gate import MEETINGS_ON
 from app.modules.delegations.mails import (
     DelegationMailer,
     get_delegation_mailer,
@@ -32,14 +33,13 @@ from app.modules.delegations.schemas import (
     DelegationOut,
     MeetingDelegationContext,
     RecipientOut,
-    SubstituteCreate,
     SubstituteOut,
     VoteDelegationStatus,
 )
 from app.modules.delegations.service import DelegationService
 from app.shared.errors import ProblemDetail
 
-router = APIRouter(prefix="/delegations", tags=["delegations"])
+router = APIRouter(prefix="/delegations", tags=["delegations"], dependencies=[MEETINGS_ON])
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 
@@ -177,33 +177,7 @@ async def vote_status(
 async def list_substitutes(
     service: ServiceDep,
     principal: Member,
-    gremium_id: Annotated[UUID, Query(alias="gremiumId")],
+    team_id: Annotated[UUID, Query(alias="teamId")],
 ) -> list[SubstituteOut]:
-    """List the substitute pool of a gremium."""
-    return await service.substitutes_list(gremium_id, principal)
-
-
-@router.post(
-    "/substitutes",
-    response_model=SubstituteOut,
-    status_code=201,
-    responses=_errors(400, 401, 403, 404, 409, 422),
-)
-async def create_substitute(
-    payload: SubstituteCreate, service: ServiceDep, principal: Member
-) -> SubstituteOut:
-    """Add a substitute to the pool of a gremium."""
-    return await service.substitute_create(payload, principal)
-
-
-@router.delete(
-    "/substitutes/{substitute_id}",
-    status_code=204,
-    responses=_errors(401, 403, 404),
-)
-async def delete_substitute(
-    substitute_id: UUID, service: ServiceDep, principal: Member
-) -> Response:
-    """Remove a substitute from the pool of a gremium."""
-    await service.substitute_delete(substitute_id, principal)
-    return Response(status_code=204)
+    """List the substitute pool of a team."""
+    return await service.substitutes_list(team_id, principal)

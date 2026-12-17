@@ -183,7 +183,7 @@ export class BrandingService {
 
   /** Footer copyright per locale, or `null` for the built-in co-branding text. */
   readonly copyright = this._copyright.asReadonly();
-  /** Maintained footer links; empty means the built-in imprint/privacy pair. */
+  /** The legal links of the menu Info (spec 003496); empty shows none. */
   readonly legalLinks = this._legalLinks.asReadonly();
 
   /**

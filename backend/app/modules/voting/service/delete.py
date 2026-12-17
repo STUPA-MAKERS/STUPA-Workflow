@@ -1,4 +1,4 @@
-"""The delete of a vote: one vote, the votes of an agenda item, a meeting or a Gremium."""
+"""The delete of a vote: one vote, the votes of an agenda item, a meeting or a Team."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from app.shared.errors import ConflictError, ForbiddenError, NotFoundError
 
 
 class VoteDeleteOps(VotingServiceBase):
-    """The delete of a vote: one vote, the votes of an agenda item, a meeting or a Gremium."""
+    """The delete of a vote: one vote, the votes of an agenda item, a meeting or a Team."""
 
     async def delete(
         self, vote_id: UUID, *, meeting_id: UUID, actor: str, commit: bool = True
@@ -204,13 +204,11 @@ class VoteDeleteOps(VotingServiceBase):
         _refuse_open(rows, owner="meeting")
         return await self.delete_locked_votes(rows, actor=actor, reason="meeting_deleted")
 
-    async def lock_for_gremium_delete(
-        self, gremium_id: UUID, meeting_ids: Sequence[UUID]
-    ) -> list[Vote]:
-        """Lock every vote that a Gremium delete checks, without a commit.
+    async def lock_for_team_delete(self, team_id: UUID, meeting_ids: Sequence[UUID]) -> list[Vote]:
+        """Lock every vote that a Team delete checks, without a commit.
 
-        These are the votes of the meetings of the Gremium (``meeting_ids``) and the
-        votes that hold the Gremium id in ``eligible_group`` and have no meeting, for
+        These are the votes of the meetings of the Team (``meeting_ids``) and the
+        votes that hold the Team id in ``eligible_group`` and have no meeting, for
         example the vote of an application outside a meeting. The delete takes only
         the meeting votes along; a vote without a meeting stays, but an open one
         refuses the delete. One statement locks
@@ -233,7 +231,7 @@ class VoteDeleteOps(VotingServiceBase):
                         or_(
                             Vote.meeting_id.in_(list(meeting_ids)),
                             and_(
-                                Vote.eligible_group == str(gremium_id),
+                                Vote.eligible_group == str(team_id),
                                 Vote.meeting_id.is_(None),
                             ),
                         )
@@ -246,7 +244,7 @@ class VoteDeleteOps(VotingServiceBase):
             .scalars()
             .all()
         )
-        _refuse_open(rows, owner="Gremium")
+        _refuse_open(rows, owner="Team")
         return list(rows)
 
     async def delete_locked_votes(
@@ -332,7 +330,7 @@ class VoteDeleteOps(VotingServiceBase):
         meeting-scoped ``canManageVotes`` check and the protocol rule (spec 003142).
         Duplicating it here would give a second, weaker path to the same row.
 
-        The caller (router) runs the gremium-scoped manage check
+        The caller (router) runs the team-scoped manage check
         (``assert_can_manage_vote``), like open, close and cancel.
 
         Raises:

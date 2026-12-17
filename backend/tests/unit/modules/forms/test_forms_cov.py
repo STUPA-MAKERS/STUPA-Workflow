@@ -101,13 +101,13 @@ class _Session:
 def _app_type(
     *,
     has_budget: bool = False,
-    gremium_id: uuid.UUID | None = None,
+    team_id: uuid.UUID | None = None,
     active_form_version_id: uuid.UUID | None = None,
 ) -> ApplicationType:
     at = ApplicationType()
     at.id = uuid.uuid4()
     at.has_budget = has_budget
-    at.gremium_id = gremium_id
+    at.team_id = team_id
     at.active_form_version_id = active_form_version_id
     return at
 
@@ -280,14 +280,14 @@ def test_get_effective_form_reports_has_budget_of_the_type() -> None:
 
 
 def test_get_effective_form_injects_dynamic_options() -> None:
-    """Inject the options of gremium_select and budget_select.
+    """Inject the options of team_select and budget_select.
 
     The fake DB has none, so the lists stay empty.
     """
     ver_id = uuid.uuid4()
     at = _app_type(active_form_version_id=ver_id)
     rows = [
-        _form_field_row("ziel_g", "gremium_select"),
+        _form_field_row("ziel_g", "team_select"),
         _form_field_row("ziel_b", "budget_select", order=1),
     ]
     svc = FormsService(
@@ -296,7 +296,7 @@ def test_get_effective_form_injects_dynamic_options() -> None:
     )
     out = _run(svc.get_effective_form(at.id))
     by_key = {f.key: f for s in out.sections for f in s.fields}
-    assert by_key["ziel_g"].type == "gremium_select"
+    assert by_key["ziel_g"].type == "team_select"
     assert by_key["ziel_g"].options == []
     assert by_key["ziel_b"].type == "budget_select"
     assert by_key["ziel_b"].options == []

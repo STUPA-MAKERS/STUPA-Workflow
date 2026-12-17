@@ -31,7 +31,7 @@ from app.shared.errors import NotFoundError, ProblemDetail
 router = APIRouter(prefix="/public", tags=["public-protocols"])
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
-#: A public protocol can go private again (hold-back, gremium flag), so a shared cache
+#: A public protocol can go private again (hold-back, team flag), so a shared cache
 #: keeps its images for a short time only.
 PUBLIC_CACHE = "public, max-age=300"
 

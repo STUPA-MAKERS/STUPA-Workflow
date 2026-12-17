@@ -34,7 +34,7 @@ def _quiet(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(privacy_service, "erase_candidacies", _none)
     monkeypatch.setattr(privacy_service, "erase_candidate_names", _none)
-    monkeypatch.setattr(privacy_service, "sync_principal_memberships", _synced)
+    monkeypatch.setattr(privacy_service, "end_memberships_of", _synced)
     monkeypatch.setattr(privacy_service, "lock_personal_todos", _none)
 
 

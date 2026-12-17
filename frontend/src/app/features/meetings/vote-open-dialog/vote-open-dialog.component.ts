@@ -101,7 +101,7 @@ export interface CandidateDraft {
  *
  * The lead sets the decision question and the majority rule. Every vote is secret (a
  * decision, an election and a poll), so the dialog has no secrecy switch. Everything
- * else comes from the Gremium: the quorum and the eligible voters
+ * else comes from the Team: the quorum and the eligible voters
  * (the server counts them from the roster). A meeting vote has no tie break, a tie is
  * a rejection, and a ballot never changes after the cast. The options are
  * always yes, no and abstain, so the result can fire the pass or fail branch.

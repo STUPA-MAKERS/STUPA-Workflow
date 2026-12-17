@@ -45,7 +45,7 @@ function appWire(): ApplicationOutWire {
     id: 'app-1',
     typeId: 't1',
     state: SUBMITTED,
-    gremiumId: null,
+    teamId: null,
     budgetId: null,
     amount: '250.00',
     currency: 'EUR',
@@ -834,7 +834,7 @@ describe('ApplicationsDetailComponent', () => {
       label: 'Go',
       color: null,
       addsToAgenda: false,
-      agendaGremiumId: null,
+      agendaTeamId: null,
     };
     cmp.firing.set('other');
     cmp.fire(t);
@@ -907,14 +907,14 @@ describe('ApplicationsDetailComponent', () => {
       {
         id: 'b1',
         parentId: null,
-        gremiumId: null,
+        teamId: null,
         key: 'VS',
         pathKey: 'VS-800',
         name: 'Veranstaltungen',
         currency: 'EUR',
         active: true,
         color: null,
-        viewGremiumId: null,
+        viewTeamId: null,
         fiscalStartMonth: 1,
         fiscalStartDay: 1,
         byFiscalYear: [],
@@ -1465,7 +1465,7 @@ describe('ApplicationsDetailComponent', () => {
         outsideDecision: {
           result: 'passed',
           meetingDate: '2026-06-04',
-          gremiumName: 'StuPa',
+          teamName: 'StuPa',
           yes: 7,
           no: 1,
           abstain: null,
@@ -1492,7 +1492,7 @@ describe('ApplicationsDetailComponent', () => {
           approvedAmount: '122.00',
           reason: 'Mehrkosten Druck',
           decisionDate: '2026-06-09',
-          gremiumName: 'StuPa',
+          teamName: 'StuPa',
         },
       },
     ]);
@@ -1813,7 +1813,7 @@ describe('ApplicationsDetailComponent', () => {
     ).toBe('Antragsteller:in');
     expect(
       cmp['authorName']({ author: null, authorKind: 'principal' } as ApplicationComment),
-    ).toBe('Gremium');
+    ).toBe('Team');
   });
 
   /** The save triggers a refresh. */
@@ -2228,7 +2228,7 @@ describe('ApplicationsDetailComponent', () => {
         conditions: ['Belege einreichen'],
         decidedAt: '2026-06-06T10:00:00Z',
         voteId: null,
-        gremiumName: 'StuPa',
+        teamName: 'StuPa',
         meetingTitle: null,
         agendaPosition: null,
       },
@@ -2344,7 +2344,7 @@ describe('ApplicationsDetailComponent', () => {
         label: { de: 'Auf Tagesordnung setzen' },
         color: null,
         addsToAgenda: true,
-        agendaGremiumId: 'g1',
+        agendaTeamId: 'g1',
       },
     ]);
     flushForm(http);
@@ -2355,7 +2355,7 @@ describe('ApplicationsDetailComponent', () => {
     expect(cmp.agendaOpen()).toBe(true);
     expect(cmp.agendaTransition()?.id).toBe('tr-a');
     http
-      .expectOne((r) => r.url === '/api/meetings' && r.params.get('gremiumId') === 'g1')
+      .expectOne((r) => r.url === '/api/meetings' && r.params.get('teamId') === 'g1')
       .flush([]);
     detectChanges();
     expect(screen.getByText(/Keine geplante Sitzung sichtbar/)).toBeInTheDocument();

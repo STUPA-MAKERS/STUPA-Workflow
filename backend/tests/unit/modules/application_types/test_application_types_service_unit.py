@@ -51,7 +51,7 @@ def _row(**over: object) -> SimpleNamespace:
         "name_i18n": {"de": "Finanzantrag", "en": "Funding request"},
         "has_budget": True,
         "active_form_version_id": uuid4(),
-        "gremium_id": uuid4(),
+        "team_id": uuid4(),
         "group_id": None,
     }
     base.update(over)
@@ -77,7 +77,7 @@ def test_list_public_maps_minimal_fields() -> None:
     assert item.active is True
     assert item.active_form_version_id == row.active_form_version_id
     assert item.key == "finanz"
-    assert item.gremium_id is None
+    assert item.team_id is None
 
 
 def test_list_resolves_name_for_lang() -> None:
@@ -102,7 +102,7 @@ def test_list_admin_includes_extra_fields_and_inactive() -> None:
     assert item.active is False
     assert item.active_form_version_id is None
     assert item.key == "finanz"
-    assert item.gremium_id == row.gremium_id
+    assert item.team_id == row.team_id
 
 
 def test_list_empty_returns_zero_total() -> None:

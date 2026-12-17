@@ -33,7 +33,7 @@ def test_system_actor_key(value: str, key: str | None) -> None:
 
 def test_legacy_string_never_returns_a_raw_sub() -> None:
     assert ActorOut(kind="principal", displayName="Ada").legacy("sub-1") == "Ada"
-    assert ActorOut(kind="gremium", displayName="StuPa").legacy("sub-1") == "StuPa"
+    assert ActorOut(kind="team", displayName="StuPa").legacy("sub-1") == "StuPa"
     assert ActorOut(kind="applicant").legacy("applicant") == "applicant"
     assert ActorOut(kind="system", key="deadlines").legacy("system:deadlines") == (
         "system:deadlines"
@@ -61,7 +61,7 @@ def _base(refs: dict[str, tuple[str, UUID]]) -> ApplicationsServiceBase:
     svc.session = MagicMock()
     svc._author_refs = AsyncMock(return_value=refs)
     svc._applicant_actors = AsyncMock(return_value={"applicant"})
-    svc._gremium_actor = AsyncMock(return_value="StuPa")
+    svc._team_actor = AsyncMock(return_value="StuPa")
     return svc
 
 
@@ -84,7 +84,7 @@ async def test_resolve_actors_staff_view() -> None:
     assert out["system:deadlines"] == ActorOut(kind="system", key="deadlines")
     assert out["x-9"].kind == "deleted"
     svc._author_refs.assert_awaited_once_with({"m-1", "x-9"})  # type: ignore[attr-defined]
-    svc._gremium_actor.assert_not_awaited()  # type: ignore[attr-defined]
+    svc._team_actor.assert_not_awaited()  # type: ignore[attr-defined]
 
 
 async def test_resolve_actors_applicant_view_masks_members() -> None:
@@ -97,11 +97,11 @@ async def test_resolve_actors_applicant_view_masks_members() -> None:
         applicant_view=True,
         magic_link_view=True,
     )
-    gremium = ActorOut(kind="gremium", displayName="StuPa")
+    team = ActorOut(kind="team", displayName="StuPa")
     assert out == {
         "applicant": ActorOut(kind="applicant"),
-        "m-1": gremium,
-        "system:flow": gremium,
+        "m-1": team,
+        "system:flow": team,
     }
     svc._author_refs.assert_awaited_once_with(set())  # type: ignore[attr-defined]
 

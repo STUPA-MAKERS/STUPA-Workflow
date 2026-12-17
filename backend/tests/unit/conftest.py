@@ -121,3 +121,19 @@ def web_links_off(monkeypatch: pytest.MonkeyPatch) -> None:
         return ()
 
     monkeypatch.setattr("app.modules.todos.links.link_hosts", _none)
+
+
+@pytest.fixture(autouse=True)
+def feature_gate_open(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let the feature gate find no team, so a router test needs no database for it.
+
+    The gate has its own tests (`tests/unit/test_feature_gate.py`) and runs on a real
+    Postgres in the integration tests (spec 003534).
+    """
+    if request.node.path.name == "test_feature_gate.py":
+        return
+
+    async def _no_team(_session: AsyncSession, _params: object) -> None:
+        return None
+
+    monkeypatch.setattr("app.feature_gate.team_of_path", _no_team)

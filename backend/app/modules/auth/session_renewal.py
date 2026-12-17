@@ -10,7 +10,7 @@ session ends.
 
 - The IdP accepts: the function stores the new tokens and commits them at once, because
   an IdP that rotates the refresh token has already used up the old one. Then it updates
-  the principal (groups, name, email, last login), syncs the gremium memberships, and
+  the principal (groups, name, email, last login), syncs the team memberships, and
   moves `expires_at` to now plus the lifetime of the client (sliding expiry). A claim
   that the refreshed `id_token` leaves out keeps its cached value (OIDC Core 12.2 allows
   a minimal token), so a short token does not remove the groups of a principal.
@@ -45,10 +45,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth import oidc
 from app.modules.auth.login_settings import load_login_settings, session_days
+from app.modules.auth.membership_sync import sync_principal_memberships
 from app.modules.auth.models import MAX_SESSION_DAYS, AuthSession
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.oidc import OidcError, OidcUnavailableError
-from app.modules.gremien.membership_sync import sync_principal_memberships
 from app.settings import Settings
 from app.shared.errors import ForbiddenError
 

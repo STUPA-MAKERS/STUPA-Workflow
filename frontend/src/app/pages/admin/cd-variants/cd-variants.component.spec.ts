@@ -63,7 +63,7 @@ function makeApi(over: Partial<Record<string, unknown>> = {}) {
     deleteCdVariantLogo: jest.fn(() => of(void 0)),
     cdVariantLogoFileUrl: jest.fn((id: string) => `/api/admin/cd-variant-logos/${id}/file`),
     cdVariantSquareLogoUrl: jest.fn((id: string) => `/api/admin/cd-variant-logos/${id}/square`),
-    listGremienOptions: jest.fn(() =>
+    listTeamsOptions: jest.fn(() =>
       of([
         { id: 'g-1', name: 'Studierendenparlament', cdVariantId: 'cd-1' },
         { id: 'g-2', name: 'Fachschaftenrat', cdVariantId: 'cd-1' },
@@ -91,7 +91,7 @@ describe('AdminCdVariantsComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
   /** The first variant starts open. */
-  it('lists the variants with name, key and the gremien that use them', async () => {
+  it('lists the variants with name, key and the teams that use them', async () => {
     const { c } = await setup();
     expect(await screen.findByText('StuPa')).toBeInTheDocument();
     expect(screen.getByText('stupa')).toBeInTheDocument();
@@ -102,17 +102,17 @@ describe('AdminCdVariantsComponent', () => {
     expect(screen.getByRole('button', { name: /^Logos ausblenden/ })).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('names a variant that no gremium uses', async () => {
+  it('names a variant that no team uses', async () => {
     const other: CdVariant = { ...VARIANT, id: 'cd-2', key: 'bericht', name: 'Bericht', logos: [] };
     const { c } = await setup(makeApi({ listCdVariants: jest.fn(() => of([VARIANT, other])) }));
-    expect(c.usage(other)).toBe('von keinem Gremium genutzt');
+    expect(c.usage(other)).toBe('von keinem Team genutzt');
   });
 
-  it('leaves the gremien out after a failed master-data read', async () => {
+  it('leaves the teams out after a failed master-data read', async () => {
     const { c } = await setup(
-      makeApi({ listGremienOptions: jest.fn(() => throwError(() => new Error('403'))) }),
+      makeApi({ listTeamsOptions: jest.fn(() => throwError(() => new Error('403'))) }),
     );
-    expect(c.usage(VARIANT)).toBe('von keinem Gremium genutzt');
+    expect(c.usage(VARIANT)).toBe('von keinem Team genutzt');
   });
 
   it('describes a logo: the shipped name, else the file with its size', async () => {
@@ -420,8 +420,8 @@ describe('AdminCdVariantsComponent', () => {
       return view;
     }
 
-    /** The preview row carries the first gremium that uses the variant. */
-    it('checks a square file, previews it as a gremium row and uploads it', async () => {
+    /** The preview row carries the first team that uses the variant. */
+    it('checks a square file, previews it as a team row and uploads it', async () => {
       const square: CdVariantLogo = {
         id: 'l-sq', slot: 'square', position: 0, fileName: 'quadrat.png', mime: 'image/png',
       };
@@ -441,7 +441,7 @@ describe('AdminCdVariantsComponent', () => {
       expect(c.readImageSize).toHaveBeenCalledWith('blob:preview-1');
       expect(c.verdict()).toBe('ok');
       expect(screen.getByText(/512 × 512 px · quadratisch, groß genug/)).toBeInTheDocument();
-      expect(screen.getByText('So erscheint es in der Gremien-Liste')).toBeInTheDocument();
+      expect(screen.getByText('So erscheint es in der Team-Liste')).toBeInTheDocument();
       expect(screen.getByText('Studierendenparlament')).toBeInTheDocument();
       expect(c.canSaveLogo()).toBe(true);
       c.saveLogo();
@@ -479,7 +479,7 @@ describe('AdminCdVariantsComponent', () => {
       fixture.detectChanges();
       expect(c.verdict()).toBe(verdict);
       expect(screen.getByRole('status')).toHaveTextContent(text);
-      expect(screen.queryByText('So erscheint es in der Gremien-Liste')).not.toBeInTheDocument();
+      expect(screen.queryByText('So erscheint es in der Team-Liste')).not.toBeInTheDocument();
       expect(c.canSaveLogo()).toBe(false);
       c.saveLogo();
       expect(api.uploadCdVariantLogo).not.toHaveBeenCalled();
@@ -636,8 +636,8 @@ describe('AdminCdVariantsComponent', () => {
     expect(container.querySelector('.cdv__logo img')).toBeNull();
   });
 
-  it('names the variant in the preview when no gremium uses it', async () => {
-    const { c } = await setup(makeApi({ listGremienOptions: jest.fn(() => of([])) }));
+  it('names the variant in the preview when no team uses it', async () => {
+    const { c } = await setup(makeApi({ listTeamsOptions: jest.fn(() => of([])) }));
     c.openLogoDialog(VARIANT, 'square');
     expect(c.previewName(c.logoDraft())).toBe('StuPa');
   });

@@ -42,11 +42,11 @@ describe('TodoAgendaDialogComponent (spec 000553)', () => {
     expect(cmp.pick()).toBe('m-1');
   });
 
-  /** (spec 001069): meetings of several Gremien name their Gremium. */
-  it('names the Gremium when the meetings come from several Gremien', async () => {
+  /** (spec 003585): meetings of several Teams name their Team. */
+  it('names the Team when the meetings come from several Teams', async () => {
     const mixed = [
-      { id: 'm-1', title: '34. Sitzung', gremiumId: 'g-1', gremiumName: 'AStA', date: '2026-11-12', startTime: null },
-      { id: 'm-4', title: '5. Sitzung', gremiumId: 'g-2', gremiumName: 'Fachschaft', date: null, startTime: null },
+      { id: 'm-1', title: '34. Sitzung', teamId: 'g-1', teamName: 'AStA', date: '2026-11-12', startTime: null },
+      { id: 'm-4', title: '5. Sitzung', teamId: 'g-2', teamName: 'Fachschaft', date: null, startTime: null },
     ] as unknown as Meeting[];
     const { cmp } = await setup(undefined, mixed);
     expect(cmp.rows()[0].sub).toContain('AStA');

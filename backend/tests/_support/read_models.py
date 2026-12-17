@@ -2,15 +2,15 @@
 
 The helpers seed one world against a real schema:
 
-* the Gremium ``StuPa`` with a member who reads through the Gremium read scope
-  (a view cost centre of the Gremium) and has no global read permission,
+* the Team ``StuPa`` with a member who reads through the Team read scope
+  (a view cost centre of the Team) and has no global read permission,
 * an application type with the fields ``title``, ``iban`` (``isPII``) and ``note``,
 * the active flow ``eingang`` -> ``pruefung`` -> ``genehmigt`` with two labelled
   manual transitions,
 * the principal rows of a member and of the logged-in creator, with display names.
 
 The ``engine`` fixture truncates the application and flow tables only. Every key
-with a unique constraint in ``gremium``, ``principal`` and ``budget`` therefore
+with a unique constraint in ``team``, ``principal`` and ``budget`` therefore
 carries a fresh tag.
 """
 
@@ -37,11 +37,11 @@ from app.modules.budget.tree_models import Budget
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.service import FlowService
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.shared.config_schemas import FormFieldDef
 from tests._support.guest_apps import build_api, guest_settings
+from tests._support.teams_db import add_meeting_team, add_member
 
-GREMIUM_NAME = "StuPa"
+TEAM_NAME = "StuPa"
 MEMBER_NAME = "Max Mitglied"
 OWNER_NAME = "Olga Antrag"
 IBAN = "DE02120300000000202051"
@@ -49,7 +49,7 @@ IBAN = "DE02120300000000202051"
 
 @dataclass(frozen=True)
 class ReadSeed:
-    gremium_id: uuid.UUID
+    team_id: uuid.UUID
     type_id: uuid.UUID
     budget_id: uuid.UUID
     eingang_id: uuid.UUID
@@ -72,41 +72,26 @@ def form_fields() -> list[FormFieldDef]:
 
 
 async def seed_read_world(maker: async_sessionmaker[AsyncSession]) -> ReadSeed:
-    """Seed the Gremium, the member, the type, the cost centre and the flow."""
+    """Seed the Team, the member, the type, the cost centre and the flow."""
     tag = uuid.uuid4().hex[:8]
     member_sub = f"member-{tag}"
     owner_sub = f"owner-{tag}"
     async with maker() as session:
-        gremium = Gremium(name=GREMIUM_NAME, slug=f"stupa-{tag}")
-        session.add(gremium)
+        team = await add_meeting_team(session, name=TEAM_NAME)
         await session.flush()
         member = PrincipalRow(sub=member_sub, display_name=MEMBER_NAME)
         owner = PrincipalRow(sub=owner_sub, display_name=OWNER_NAME)
-        role = GremiumRole(
-            gremium_id=gremium.id,
-            key="member",
-            name_i18n={"de": "Mitglied"},
-            permissions=["vote.cast"],
-        )
-        session.add_all([member, owner, role])
+        session.add_all([member, owner])
         await session.flush()
-        session.add(
-            GremiumMembership(
-                principal_id=member.id,
-                gremium_id=gremium.id,
-                gremium_role_id=role.id,
-            )
-        )
+        await add_member(session, team.id, member.id)
         budget = Budget(
             parent_id=None,
             key=f"RM{tag}",
             path_key=f"RM{tag}",
             name="Lesesicht",
-            view_gremium_id=gremium.id,
+            view_team_id=team.id,
         )
-        app_type = ApplicationType(
-            gremium_id=gremium.id, key=f"t-{tag}", name_i18n={}, has_budget=False
-        )
+        app_type = ApplicationType(team_id=team.id, key=f"t-{tag}", name_i18n={}, has_budget=False)
         session.add_all([budget, app_type])
         await session.commit()
         await FormVersionWriter(session).create_form_version(
@@ -156,7 +141,7 @@ async def seed_read_world(maker: async_sessionmaker[AsyncSession]) -> ReadSeed:
         session.add_all([to_review, approve])
         await session.commit()
         return ReadSeed(
-            gremium_id=gremium.id,
+            team_id=team.id,
             type_id=app_type.id,
             budget_id=budget.id,
             eingang_id=eingang.id,
@@ -177,7 +162,7 @@ async def create_app(
     title: str = "Antrag",
     in_read_scope: bool = True,
 ) -> uuid.UUID:
-    """Create a confirmed application with an IBAN and put it in the Gremium read scope.
+    """Create a confirmed application with an IBAN and put it in the Team read scope.
 
     ``actor="applicant"`` gives a guest submission. The helper confirms it, so the
     principal routes see it too.
@@ -241,9 +226,7 @@ def as_principal(api: FastAPI, principal: Principal) -> None:
 
 def as_applicant(api: FastAPI, app_id: uuid.UUID) -> None:
     api.dependency_overrides[get_current_principal] = lambda: None
-    api.dependency_overrides[get_current_applicant] = lambda: Applicant(
-        application_id=str(app_id)
-    )
+    api.dependency_overrides[get_current_applicant] = lambda: Applicant(application_id=str(app_id))
 
 
 def get_json(api: FastAPI, path: str) -> object:

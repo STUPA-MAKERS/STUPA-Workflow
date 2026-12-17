@@ -22,8 +22,8 @@
       <div class="agd__group">
         <div class="agd__cap">
           <span class="cap" id="agd-meetings">{{ 'applications.agenda.pick' | t }}</span>
-          @if (gremiumName()) {
-            <span class="agd__gremium ell" [title]="gremiumName()">{{ gremiumName() }}</span>
+          @if (teamName()) {
+            <span class="agd__team ell" [title]="teamName()">{{ teamName() }}</span>
           }
         </div>
         @if (loading()) {

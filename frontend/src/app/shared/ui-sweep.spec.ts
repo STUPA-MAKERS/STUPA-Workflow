@@ -7,8 +7,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { I18nService } from '@core/i18n/i18n.service';
-import de from '@core/i18n/catalog/de.json';
-import en from '@core/i18n/catalog/en.json';
+import de from '@catalog/de.json';
+import en from '@catalog/en.json';
 import { searchPlaceholder } from './util/search-placeholder';
 
 const DE = de as Record<string, string>;
@@ -44,7 +44,7 @@ describe('searchPlaceholder (spec github.com/STUPA-MAKERS/ui-kit:000661)', () =>
   } as unknown as I18nService;
 
   it.each([
-    ['Teams', { plain: 'gremien.list.searchLabel', one: 'gremien.list.searchOne', many: 'gremien.list.search' }, 'Team'],
+    ['Teams', { plain: 'teams.list.searchLabel', one: 'teams.list.searchOne', many: 'teams.list.search' }, 'Team'],
     ['Aufgaben', { plain: 'tasks.search', one: 'tasks.searchCountOne', many: 'tasks.searchCount' }, 'Aufgabe'],
     ['Buchungen', { plain: 'expenses.searchLabel', one: 'expenses.searchCountOne', many: 'expenses.searchCount' }, 'Buchung'],
     ['Rechnungen', { plain: 'invoices.searchLabel', one: 'invoices.searchCountOne', many: 'invoices.searchCount' }, 'Rechnung'],
@@ -74,13 +74,3 @@ describe('phoneDetailTabs (spec github.com/STUPA-MAKERS/ui-kit:000673)', () => {
   });
 });
 
-describe('loginTitle (spec github.com/STUPA-MAKERS/ui-kit:000677)', () => {
-  it('the title of the login page sets no size of its own, so it has the size of "Antrag stellen"', () => {
-    const login = readFileSync(join(APP, 'pages/login/login.component.scss'), 'utf8');
-    const apply = readFileSync(join(APP, 'features/apply/apply-wizard.component.scss'), 'utf8');
-    const rule = (css: string, selector: string) =>
-      new RegExp(`\\n${selector.replace('.', '\\.')} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
-    expect(rule(login, '.lg__heading')).not.toMatch(/font-size|line-height/);
-    expect(rule(apply, '.wz__title')).not.toMatch(/font-size|line-height/);
-  });
-});

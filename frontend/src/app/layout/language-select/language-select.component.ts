@@ -9,6 +9,8 @@ import { FilterSelectComponent, type FilterSelectOption } from '@stupa-makers/ui
  *
  * - `display="code"`: the chip shows "DE" with a globe (public top bar, guest page).
  * - `display="name"`: the chip shows "Deutsch" (account menu, beside its own label).
+ * - `globe="false"`: the code without the globe, where the bar has no room for it (the public
+ *   top bar on a phone, beside the menu Info).
  *
  * The list always shows the native names: DE, EN, then the active extra languages with the
  * name from the admin page. A choice goes through `LocaleSwitchService`,
@@ -25,7 +27,7 @@ import { FilterSelectComponent, type FilterSelectOption } from '@stupa-makers/ui
       [options]="options()"
       [value]="i18n.uiLocale()"
       [text]="chipText()"
-      [icon]="display() === 'code' ? 'globe' : null"
+      [icon]="display() === 'code' && globe() ? 'globe' : null"
       [size]="size()"
       (valueChange)="choose($event)"
     />
@@ -40,6 +42,7 @@ export class LanguageSelectComponent {
   readonly label = input.required<string>();
   readonly display = input<'code' | 'name'>('code');
   readonly size = input<'sm' | 'md'>('sm');
+  readonly globe = input(true);
 
   protected readonly options = computed<FilterSelectOption[]>(() =>
     this.i18n.locales().map((loc) => ({ value: loc, label: this.i18n.languageName(loc) })),

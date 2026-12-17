@@ -111,7 +111,7 @@ export interface VoteRow {
   readonly createdAt: string;
   readonly title: string;
   readonly status: StatusView;
-  /** "TOP 3 · 34. Sitzung …", else the gremium. */
+  /** "TOP 3 · 34. Sitzung …", else the team. */
   readonly where: string | null;
   /** "Abgestimmt", "Stimme offen" or nothing. */
   readonly ballot: 'cast' | 'pending' | null;
@@ -167,9 +167,9 @@ const LIVE_MAX_PAGES = 4;
  *
  * - Left: `GET /votes`, the open votes first ("Offen"), then the drafts ("Entwürfe", only
  *   with the status chip) and the ended votes by month. Cancelled votes stay out. A row
- *   shows the question, the status or the result, the meeting with the agenda item (else the gremium), the own
+ *   shows the question, the status or the result, the meeting with the agenda item (else the team), the own
  *   ballot ("Abgestimmt" / "Stimme offen") and the time. The search and the chips
- *   (Status, Gremium) live in the query params, so a filtered list is a link.
+ *   (Status, Team) live in the query params, so a filtered list is a link.
  * - Right: the child route `/voting/:id` with the vote (`VoteCastComponent`): the
  *   two-step ballot, the proxy ballot, the turnout, the result and the manage actions.
  *   After a cast the detail stays on the vote and the row reads "Abgestimmt".
@@ -344,18 +344,18 @@ export class VotingComponent implements OnDestroy {
     },
   });
   readonly statusFilter = signal<VoteStatusFilter>('');
-  readonly gremiumId = signal('');
+  readonly teamId = signal('');
   readonly kindFilter = signal<VoteKindFilter>('');
   readonly activeFilterCount = computed(
     () =>
       (this.q() ? 1 : 0) +
       (this.statusFilter() ? 1 : 0) +
-      (this.gremiumId() ? 1 : 0) +
+      (this.teamId() ? 1 : 0) +
       (this.kindFilter() ? 1 : 0),
   );
 
-  /** "Neue Umfrage": the person holds `vote.manage` in at least one Gremium. */
-  readonly canCreatePoll = computed(() => this.auth.canInAnyGremium('vote.manage'));
+  /** "Neue Umfrage": the person holds `vote.manage` in at least one Team. */
+  readonly canCreatePoll = computed(() => this.auth.canInAnyTeam('vote.manage'));
   /** The dialog "Neue Umfrage" is open. */
   readonly pollDialog = signal(false);
 
@@ -375,8 +375,8 @@ export class VotingComponent implements OnDestroy {
   private readonly canManage = computed(
     () =>
       this.auth.isAdmin() ||
-      this.auth.canInAnyGremium('vote.manage') ||
-      this.auth.canInAnyGremium('session.manage'),
+      this.auth.canInAnyTeam('vote.manage') ||
+      this.auth.canInAnyTeam('session.manage'),
   );
 
   readonly statusOptions = computed<readonly FilterSelectOption[]>(() => [
@@ -395,11 +395,11 @@ export class VotingComponent implements OnDestroy {
     );
   });
 
-  /** The gremien of the person, plus the gremien of the loaded rows. */
-  private readonly seenGremien = signal<ReadonlyMap<string, string>>(new Map());
-  readonly gremiumOptions = computed<readonly FilterSelectOption[]>(() => {
-    const own = new Map(this.auth.gremien().map((g) => [g.id, g.name] as const));
-    const seen = [...this.seenGremien()].filter(([id]) => !own.has(id));
+  /** The teams of the person, plus the teams of the loaded rows. */
+  private readonly seenTeams = signal<ReadonlyMap<string, string>>(new Map());
+  readonly teamOptions = computed<readonly FilterSelectOption[]>(() => {
+    const own = new Map(this.auth.teams().map((g) => [g.id, g.name] as const));
+    const seen = [...this.seenTeams()].filter(([id]) => !own.has(id));
     const sorted = [...own, ...seen].sort((a, b) => a[1].localeCompare(b[1], this.i18n.locale()));
     return [
       { value: '', label: this.i18n.translate('voting.list.filter.all') },
@@ -407,14 +407,14 @@ export class VotingComponent implements OnDestroy {
     ];
   });
   /** The chip shows only when there is a choice, or while it is set. */
-  readonly showGremiumChip = computed(
-    () => this.gremiumOptions().length > 2 || this.gremiumId() !== '',
+  readonly showTeamChip = computed(
+    () => this.teamOptions().length > 2 || this.teamId() !== '',
   );
-  readonly gremiumChipLabel = computed(() => {
-    const id = this.gremiumId();
+  readonly teamChipLabel = computed(() => {
+    const id = this.teamId();
     return filterChipText(
-      this.i18n.translate('voting.list.filter.gremium'),
-      id ? (this.gremiumOptions().find((o) => o.value === id)?.label ?? id) : null,
+      this.i18n.translate('voting.list.filter.team'),
+      id ? (this.teamOptions().find((o) => o.value === id)?.label ?? id) : null,
     );
   });
 
@@ -526,8 +526,8 @@ export class VotingComponent implements OnDestroy {
     this.navigate({ status: value || null });
   }
 
-  setGremium(value: string): void {
-    this.navigate({ committee: value || null });
+  setTeam(value: string): void {
+    this.navigate({ team: value || null });
   }
 
   setKind(value: string): void {
@@ -536,7 +536,7 @@ export class VotingComponent implements OnDestroy {
 
   reset(): void {
     this.search.sync('');
-    this.navigate({ q: null, status: null, committee: null, kind: null });
+    this.navigate({ q: null, status: null, team: null, kind: null });
   }
 
   /** The new poll exists: the list follows and the detail shows it. */
@@ -552,7 +552,7 @@ export class VotingComponent implements OnDestroy {
     const status = pm.get('status') ?? '';
     const known = status !== '' && status in STATUS_QUERY && (status !== 'draft' || this.canManage());
     this.statusFilter.set(known ? (status as VoteStatusFilter) : '');
-    this.gremiumId.set(pm.get('committee') ?? '');
+    this.teamId.set(pm.get('team') ?? '');
     const kind = pm.get('kind') ?? '';
     this.kindFilter.set((KINDS as readonly string[]).includes(kind) ? (kind as VoteKind) : '');
   }
@@ -600,7 +600,7 @@ export class VotingComponent implements OnDestroy {
     this.api
       .listVotes({
         status: STATUS_QUERY[status],
-        gremiumId: this.gremiumId() || undefined,
+        teamId: this.teamId() || undefined,
         q: this.q() || undefined,
         kind: this.kindFilter() || undefined,
         cancelledReason: 'objection',
@@ -612,7 +612,7 @@ export class VotingComponent implements OnDestroy {
           if (seq !== this.fetchSeq) return;
           this.total.set(page.total);
           this.items.update((cur) => (mode === 'more' ? [...cur, ...page.items] : page.items));
-          this.collectGremien(page.items);
+          this.collectTeams(page.items);
           this.followOpen(page.items);
           const fresh = this.trackOpen(mode, page.items);
           this.loading.set(false);
@@ -638,7 +638,7 @@ export class VotingComponent implements OnDestroy {
    * Note the open votes of an answer and give the first new one the person can still
    * cast a ballot in. A load from the start (a filter changed) only notes them: a vote the
    * filter hid before is not new. This finds the votes no channel reports, a poll of a
-   * Gremium or a vote of a meeting that started after the page loaded.
+   * Team or a vote of a meeting that started after the page loaded.
    */
   private trackOpen(
     mode: 'initial' | 'refresh' | 'more',
@@ -653,16 +653,16 @@ export class VotingComponent implements OnDestroy {
     return mode === 'refresh' ? fresh : null;
   }
 
-  private collectGremien(items: readonly VoteListItem[]): void {
-    const seen = this.seenGremien();
+  private collectTeams(items: readonly VoteListItem[]): void {
+    const seen = this.seenTeams();
     const next = items.reduce<ReadonlyMap<string, string>>(
       (names, item) =>
-        item.gremiumId && item.gremiumName && !names.has(item.gremiumId)
-          ? withEntry(names, item.gremiumId, item.gremiumName)
+        item.teamId && item.teamName && !names.has(item.teamId)
+          ? withEntry(names, item.teamId, item.teamName)
           : names,
       seen,
     );
-    if (next !== seen) this.seenGremien.set(next);
+    if (next !== seen) this.seenTeams.set(next);
   }
 
   private liveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -814,17 +814,17 @@ export class VotingComponent implements OnDestroy {
       (item.status === 'closed' && item.result
         ? closedStatus(item.kind, item.result)
         : this.statusOf(item.status));
-    const ofGremium = (poll || item.kind === 'circular') && !item.meetingId;
+    const ofTeam = (poll || item.kind === 'circular') && !item.meetingId;
     const where =
-      ofGremium && item.gremiumName
-        ? this.gremiumWhere(item.gremiumName, ended ? null : item.closesAt)
+      ofTeam && item.teamName
+        ? this.teamWhere(item.teamName, ended ? null : item.closesAt)
         : this.meetingWhere(item);
     const ballot: VoteRow['ballot'] = item.myBallot.cast
       ? 'cast'
       : item.status === 'open' && item.canCast
         ? 'pending'
         : null;
-    const [when, whenTitle] = this.whenOf(item, ofGremium);
+    const [when, whenTitle] = this.whenOf(item, ofTeam);
     return {
       item,
       createdAt: (ended ? (item.closedAt ?? item.openedAt) : item.openedAt) ?? item.createdAt,
@@ -848,15 +848,15 @@ export class VotingComponent implements OnDestroy {
         });
   }
 
-  /** "Vorstand · bis Fr, 30.10., 12:00": the gremium of a poll and its planned end. */
-  private gremiumWhere(gremiumName: string, closesAt: string | null | undefined): string {
+  /** "Vorstand · bis Fr, 30.10., 12:00": the team of a poll and its planned end. */
+  private teamWhere(teamName: string, closesAt: string | null | undefined): string {
     const until = closesAt
       ? this.i18n.translate('voting.list.until', { time: this.endOf(closesAt) })
       : null;
-    return until ? `${gremiumName} · ${until}` : gremiumName;
+    return until ? `${teamName} · ${until}` : teamName;
   }
 
-  /** "Fr, 30.10., 12:00": the end of a poll of a Gremium. */
+  /** "Fr, 30.10., 12:00": the end of a poll of a Team. */
   private endOf(at: string): string {
     return weekdayDate(at, this.i18n.formatLocale(), { year: false, time: true });
   }

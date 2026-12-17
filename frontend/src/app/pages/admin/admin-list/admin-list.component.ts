@@ -63,7 +63,7 @@ function parentOf(root: ActivatedRouteSnapshot): string | null {
 
 /**
  * Verwaltung (`/admin`) and Konto (`/account`): an ordinary list/detail page
- * (`app-list-detail`, spec 001480), the same as the Gremien.
+ * (`app-list-detail`, spec 001480), the same as the Teams.
  *
  * - The list is the navigation of the area: the title, "Einstellungen durchsuchen" (filters
  *   the entries by title and description, in the browser) and the groups of `ADMIN_GROUPS`. An entry shows only with one of its permissions and while its

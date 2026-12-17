@@ -2,7 +2,7 @@
 
 The migrations backfill a board for every team.
 At runtime ``ensure_team_board`` runs in the transaction of the team create (also the
-inherent team of a new Gremium), and ``ensure_personal_board`` creates the board
+inherent team of a new Team), and ``ensure_personal_board`` creates the board
 "Meine To-Dos" of an account on its first ``GET /todos/boards``. The insert of a
 personal board skips a conflict on ``uq_todo_board_owner``, so two parallel first reads
 create one board.

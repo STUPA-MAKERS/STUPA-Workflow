@@ -200,14 +200,14 @@ async def test_public_document_ids_leave_out_a_non_public_top(
             id=PROTOCOL_ID, finalized_at=None, public_content=snapshot.model_dump(by_alias=True)
         ),
         SimpleNamespace(title="Sitzung", date=None),
-        SimpleNamespace(id=uuid.uuid4(), name="StuPa", slug="stupa"),
+        SimpleNamespace(id=uuid.uuid4(), name="StuPa"),
     )
     svc = PublicProtocolService(object())  # pyright: ignore[reportArgumentType]
 
     async def visible(_self: object, _protocol_id: uuid.UUID) -> Any:
         return row
 
-    monkeypatch.setattr(PublicProtocolService, "_visible", visible)
+    monkeypatch.setattr(PublicProtocolService, "visible", visible)
     assert await svc.public_document_ids(PROTOCOL_ID) == {a, c}
 
 

@@ -74,3 +74,57 @@
 .pub__actions {
   flex: none;
 }
+
+// The crumbs of the page stand after the logo as a path (spec 003500). On a phone they stand in
+// a bar at the bottom of the window, shortened until they fit (spec
+// github.com/STUPA-MAKERS/ui-kit:003492).
+.pub__crumbs {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-start: var(--space-4);
+}
+@include bp.phone {
+  .pub__crumbs {
+    position: fixed;
+    inset-inline: max(var(--space-4), var(--app-left-safe-area, 0px))
+      max(var(--space-4), var(--app-right-safe-area, 0px));
+    bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    z-index: var(--z-sticky);
+    margin: 0;
+    display: flex;
+    overflow: hidden;
+  }
+  // The path fills the width of the bar: the current segment takes the rest of the room.
+  .pub__crumbs ::ng-deep [aria-current='page'] {
+    flex-grow: 1;
+  }
+  .pub__crumbs ::ng-deep [aria-current='page'] .btn {
+    width: 100%;
+  }
+  // A short segment shows three small round dots in the middle of its shape: the notch on the left
+  // and the tip on the right are not even, so the padding moves the dots 3px to the left.
+  .pub__crumbs ::ng-deep a:has(.pub__more) .btn {
+    padding-inline: 27px 25px;
+  }
+  .pub__more {
+    --dot: radial-gradient(circle, currentColor 1.5px, transparent 2px);
+    display: inline-block;
+    width: 16px;
+    height: 1lh;
+    vertical-align: top;
+    background:
+      var(--dot) 0 50% / 4px 4px no-repeat,
+      var(--dot) 50% 50% / 4px 4px no-repeat,
+      var(--dot) 100% 50% / 4px 4px no-repeat;
+  }
+  // Only when every other segment is short does the current name end with "…".
+  .pub__crumbs--tight ::ng-deep [aria-current='page'] {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .pub__crumbs--tight ::ng-deep [aria-current='page'] .btn__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

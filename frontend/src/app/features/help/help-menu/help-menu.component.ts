@@ -13,7 +13,9 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BrandingService } from '@core/branding/branding.service';
+import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
+import { resolveI18n } from '@shared/forms/i18n-text';
 import type { TranslationKey } from '@core/i18n/translations';
 import {
   DisplaySettingsService,
@@ -44,8 +46,16 @@ export type HelpMenuVariant = 'rail' | 'header' | 'sheet';
 /**
  * `help`: "Hilfe" with the handbook and "Problem melden".
  * `a11y`: "Barrierefreiheit" with the group "Darstellung" and the statement (spec github.com/STUPA-MAKERS/ui-kit:000647).
+ * `info`: "Info" with the copyright line and the legal links of the branding (spec 003496).
  */
-export type HelpMenuKind = 'help' | 'a11y';
+export type HelpMenuKind = 'help' | 'a11y' | 'info';
+
+const MENU_TITLE: Readonly<Record<HelpMenuKind, TranslationKey>> = {
+  help: 'help.title',
+  a11y: 'help.a11y',
+  info: 'help.info',
+};
+const MENU_ICON: Readonly<Record<HelpMenuKind, IconName>> = { help: 'help', a11y: 'eye', info: 'info' };
 
 /** A switch of the group "Darstellung": `dark` is the theme, the rest are display settings. */
 export type DisplayKey = 'dark' | DisplayChoice;
@@ -69,13 +79,16 @@ const GAP = 8;
 let nextId = 0;
 
 /**
- * One of the two menus beside each other: "Hilfe" and "Barrierefreiheit" (spec github.com/STUPA-MAKERS/ui-kit:000647). They
+ * One of the menus beside each other: "Barrierefreiheit", "Hilfe" and "Info" (spec github.com/STUPA-MAKERS/ui-kit:000647, github.com/STUPA-MAKERS/ui-kit:003491). They
  * share the trigger, the popover and the sheets, so they look and behave the same.
  *
  * "Hilfe" holds "Handbuch im Wiki" (the configured `help.wikiUrl`, a real link in a new tab)
  * and, while the admin sets an address, "Problem melden": a link to `help.reportUrl`, with
  * and without a session (spec 003280). An http(s) address opens in a new tab, a `mailto:`
  * address in the mail program.
+ *
+ * "Info" holds the copyright line and the legal links of the branding, which the footer held
+ * before (spec 003496).
  *
  * "Barrierefreiheit" has the eye icon. It holds the group "Darstellung" and the link to the
  * accessibility statement, which no other place links to (spec 000496). "Darstellung"
@@ -111,6 +124,7 @@ let nextId = 0;
 })
 export class HelpMenuComponent {
   readonly branding = inject(BrandingService);
+  private readonly i18n = inject(I18nService);
   private readonly theme = inject(ThemeService);
   private readonly display = inject(DisplaySettingsService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -119,8 +133,19 @@ export class HelpMenuComponent {
   readonly menu = input<HelpMenuKind>('help');
 
   /** The name on the trigger, the popover, the sheet and the caption in "Mehr". */
-  readonly title = computed<TranslationKey>(() => (this.menu() === 'a11y' ? 'help.a11y' : 'help.title'));
-  readonly icon = computed<IconName>(() => (this.menu() === 'a11y' ? 'eye' : 'help'));
+  readonly title = computed<TranslationKey>(() => MENU_TITLE[this.menu()]);
+  readonly icon = computed<IconName>(() => MENU_ICON[this.menu()]);
+
+  /** The legal links of the branding in the active language; a link without a label or an address goes. */
+  readonly legalLinks = computed(() =>
+    this.branding
+      .legalLinks()
+      .map((l) => ({ url: l.url.trim(), label: resolveI18n(l.label, this.i18n.uiLocale()).trim() }))
+      .filter((l) => l.url && l.label),
+  );
+
+  /** The copyright line of the branding in the active language; blank is the built-in line. */
+  readonly copyright = computed(() => resolveI18n(this.branding.copyright(), this.i18n.uiLocale()).trim());
 
   /** An entry was used: the sheet that holds the inline menu closes. */
   readonly navigated = output<void>();

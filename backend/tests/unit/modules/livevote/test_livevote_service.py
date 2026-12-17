@@ -21,6 +21,7 @@ from app.modules.voting.models import Vote
 from app.modules.voting.schemas import TallyOut, VoteClosed, VoteOut
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import ConflictError, NotFoundError
+from tests._support.principals import ROOT_TEAM_PERMISSIONS, patch_held
 
 
 class _CaptureBroker:
@@ -166,7 +167,7 @@ async def test_publisher_meeting_state() -> None:
     mid, aid = uuid4(), uuid4()
     out = MeetingOut(
         id=mid,
-        gremiumId=uuid4(),
+        teamId=uuid4(),
         title="GV",
         status="live",
         activeApplicationId=aid,
@@ -218,6 +219,9 @@ class _Result:
     def scalar_one_or_none(self) -> object:
         return self._value
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> _Scalars:
         """Return an empty result, because `_votes_for` needs only `.scalars().all()`."""
         return _Scalars([])
@@ -244,7 +248,7 @@ class _FakeSession:
         return _Result(self.existing)
 
     async def get(self, _model: object, _pk: object) -> object | None:
-        """Return None, because the Gremium name lookup in `_emit` does not matter here."""
+        """Return None, because the Team name lookup in `_emit` does not matter here."""
         return None
 
     async def scalar(self, _stmt: object) -> object | None:
@@ -276,11 +280,11 @@ async def test_service_create_sets_planned_and_commits() -> None:
     svc = MeetingService(session)  # type: ignore[arg-type]
     gid = uuid4()
     out = await svc.create(
-        MeetingCreate(gremiumId=gid, title="GV", date=date(2026, 6, 20), startTime=time(18, 0)),
+        MeetingCreate(teamId=gid, title="GV", date=date(2026, 6, 20), startTime=time(18, 0)),
         _principal(),
     )
     assert out.status == "planned"
-    assert out.gremium_id == gid
+    assert out.team_id == gid
     assert session.commits == 1
 
 
@@ -290,7 +294,7 @@ async def test_meeting_create_requires_date_and_time() -> None:
     import pydantic
 
     with pytest.raises(pydantic.ValidationError):
-        MeetingCreate(gremiumId=uuid4(), title="GV")  # type: ignore[call-arg]
+        MeetingCreate(teamId=uuid4(), title="GV")  # type: ignore[call-arg]
 
 
 @pytest.mark.asyncio
@@ -306,7 +310,7 @@ async def test_service_patch_applies_and_broadcasts_meeting_state() -> None:
 
     The start needs a protocol writer; without one the service answers 409.
     """
-    meeting = Meeting(gremium_id=uuid4(), title="GV")
+    meeting = Meeting(team_id=uuid4(), title="GV")
     meeting.id = uuid4()
     meeting.status = "planned"
     meeting.date = None
@@ -332,7 +336,7 @@ async def test_service_patch_applies_and_broadcasts_meeting_state() -> None:
 @pytest.mark.asyncio
 async def test_service_patch_to_live_without_protokollant_conflicts() -> None:
     """Planned to live without a protocol writer returns 409 and keeps the status."""
-    meeting = Meeting(gremium_id=uuid4(), title="GV")
+    meeting = Meeting(team_id=uuid4(), title="GV")
     meeting.id = uuid4()
     meeting.status = "planned"
     meeting.date = None
@@ -347,7 +351,7 @@ async def test_service_patch_to_live_without_protokollant_conflicts() -> None:
 
 @pytest.mark.asyncio
 async def test_service_patch_without_publisher_is_silent() -> None:
-    meeting = Meeting(gremium_id=uuid4(), title="GV")
+    meeting = Meeting(team_id=uuid4(), title="GV")
     meeting.id = uuid4()
     meeting.status = "live"
     meeting.date = None
@@ -361,7 +365,7 @@ async def test_service_patch_without_publisher_is_silent() -> None:
 @pytest.mark.asyncio
 async def test_service_patch_closed_session_cannot_reopen() -> None:
     """The closed status is terminal and rejects a reopen to live or to planned."""
-    meeting = Meeting(gremium_id=uuid4(), title="GV")
+    meeting = Meeting(team_id=uuid4(), title="GV")
     meeting.id = uuid4()
     meeting.status = "closed"
     meeting.date = None
@@ -391,6 +395,9 @@ class _ListResult:
     def __init__(self, rows: list[Any]) -> None:
         self._rows = rows
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> _ListResult:
         return self
 
@@ -410,9 +417,13 @@ class _ListSession:
     async def execute(self, _stmt: object) -> _ListResult:
         return _ListResult(self._queue.pop(0) if self._queue else [])
 
+    async def scalar(self, _stmt: object) -> None:
+        """No account and no root team: the holder query finds nothing."""
+        return None
+
 
 def _meeting_row(*, status: str = "planned") -> Meeting:
-    m = Meeting(gremium_id=uuid4(), title="GV")
+    m = Meeting(team_id=uuid4(), title="GV")
     m.id = uuid4()
     m.status = status
     m.date = None
@@ -437,9 +448,9 @@ async def test_service_list_maps_protocol_and_keeps_order() -> None:
 
 
 @pytest.mark.asyncio
-async def test_service_list_with_gremium_filter() -> None:
+async def test_service_list_with_team_filter() -> None:
     m = _meeting_row()
-    out = await MeetingService(_ListSession([m], [])).list(_principal(), m.gremium_id)  # type: ignore[arg-type]
+    out = await MeetingService(_ListSession([m], [])).list(_principal(), m.team_id)  # type: ignore[arg-type]
     assert [o.id for o in out] == [m.id]
 
 
@@ -452,12 +463,12 @@ async def test_service_list_empty_returns_empty() -> None:
 def _principal():
     """Build a principal.
 
-    For an admin the permission flags short-circuit without a gremium query against the fake
+    For an admin the permission flags short-circuit without a team query against the fake
     session.
     """
     from app.modules.auth.principal import Principal
 
-    return Principal(sub="mgr", roles=["admin"])
+    return Principal(sub="mgr", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
 
 def test_meeting_patch_requires_at_least_one_field() -> None:
@@ -469,7 +480,7 @@ def test_meeting_patch_requires_at_least_one_field() -> None:
 
 
 def _meeting(status: str = "planned") -> Meeting:
-    meeting = Meeting(gremium_id=uuid4(), title="GV")
+    meeting = Meeting(team_id=uuid4(), title="GV")
     meeting.id = uuid4()
     meeting.status = status
     meeting.date = None
@@ -540,7 +551,7 @@ async def test_service_delete_finalized_requires_special_permission(
 
     Without the permission the service returns 403 and deletes nothing.
 
-    The manager holds `session.manage` through a gremium role of the meeting.
+    The manager holds `session.manage` through a team role of the meeting.
     """
     from app.modules.auth.principal import Principal
     from app.shared.errors import ForbiddenError
@@ -555,12 +566,14 @@ async def test_service_delete_finalized_requires_special_permission(
     session = _DeletableSession(existing=meeting)
     svc = MeetingService(session)  # type: ignore[arg-type]
 
-    from app.modules.gremien import gremium_roles as gremium_roles_mod
+    from app.modules.teams import held_roles as team_roles_mod
 
     async def _manages(_s, _sub, perm, _now=None):
-        return {meeting.gremium_id} if perm == "session.manage" else set()
+        return {meeting.team_id} if perm == "session.manage" else set()
 
-    monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _manages)
+    monkeypatch.setattr(team_roles_mod, "team_ids_with_permission", _manages)
+
+    patch_held(monkeypatch, _manages)
     manager = Principal(sub="mgr")
     with pytest.raises(ForbiddenError):
         await svc.delete(meeting.id, manager)
@@ -604,19 +617,19 @@ async def test_service_patch_closed_session_keeps_its_protocol_writer() -> None:
     assert ei.value.code == "meeting_closed"
 
 
-async def test_pool_substitute_sees_committee_timeline(
+async def test_pool_substitute_sees_team_timeline(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A member of the substitute pool sees the meeting timeline of its Gremien.
+    """A member of the substitute pool sees the meeting timeline of its Teams.
 
-    The visible set is the union of the member Gremien and the pool Gremien. The user
+    The visible set is the union of the member Teams and the pool Teams. The user
     needs no own membership.
 
-    The fake `execute(...).scalars().all()` returns the pool Gremium.
+    The pool helper returns the pool Team.
     """
     from app.modules.auth.principal import Principal
     from app.modules.meetings import rules as livevote_permissions_mod
-    from tests._support.auth_fakes import fake_session, result
+    from tests._support.auth_fakes import fake_session
 
     member_g = uuid4()
     pool_g = uuid4()
@@ -624,9 +637,13 @@ async def test_pool_substitute_sees_committee_timeline(
     async def _members(_session, _sub, now=None):
         return {member_g}
 
-    monkeypatch.setattr(livevote_permissions_mod, "gremium_member_ids", _members)
-    svc = MeetingService(fake_session(result(pool_g)))
-    visible = await svc._visible_gremium_ids(Principal(sub="sub-1", permissions=set()))
+    async def _pool(_session, _sub):
+        return {pool_g}
+
+    monkeypatch.setattr(livevote_permissions_mod, "team_member_ids", _members)
+    monkeypatch.setattr(livevote_permissions_mod, "substitute_team_ids_for_sub", _pool)
+    svc = MeetingService(fake_session())
+    visible = await svc._visible_team_ids(Principal(sub="sub-1", permissions=set()))
     assert visible == {member_g, pool_g}
 
 
@@ -640,10 +657,10 @@ async def test_pool_substitute_not_live_participant_without_delegation() -> None
     from app.modules.auth.principal import Principal
     from tests._support.auth_fakes import fake_session, result
 
-    gremium = uuid4()
+    team = uuid4()
     meeting = uuid4()
     svc = MeetingService(fake_session(result(), result()))
-    is_part = await svc.is_participant(meeting, gremium, Principal(sub="sub-1", permissions=set()))
+    is_part = await svc.is_participant(meeting, team, Principal(sub="sub-1", permissions=set()))
     assert is_part is False
 
 
@@ -660,20 +677,20 @@ async def test_assert_can_read_denies_non_member(monkeypatch: pytest.MonkeyPatch
     from app.shared.errors import ForbiddenError
     from tests._support.auth_fakes import fake_session, result
 
-    meeting = Meeting(gremium_id=uuid4(), title="GV")
+    meeting = Meeting(team_id=uuid4(), title="GV")
     meeting.id = uuid4()
 
     async def _none(_s, _sub, now=None):
         return set()
 
-    monkeypatch.setattr(mod, "gremium_member_ids", _none)
+    monkeypatch.setattr(mod, "team_member_ids", _none)
     svc = MeetingService(fake_session(result(meeting), result(), result()))
     with pytest.raises(ForbiddenError):
         await svc.assert_can_read(meeting.id, Principal(sub="x", permissions=set()))
 
 
 async def test_assert_can_read_allows_member(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A member of the meeting Gremium can read.
+    """A member of the meeting Team can read.
 
     The fake session answers `_get` and the pool query.
     """
@@ -681,21 +698,21 @@ async def test_assert_can_read_allows_member(monkeypatch: pytest.MonkeyPatch) ->
     from app.modules.meetings import rules as mod
     from tests._support.auth_fakes import fake_session, result
 
-    meeting = Meeting(gremium_id=uuid4(), title="GV")
+    meeting = Meeting(team_id=uuid4(), title="GV")
     meeting.id = uuid4()
 
     async def _member(_s, _sub, now=None):
-        return {meeting.gremium_id}
+        return {meeting.team_id}
 
-    monkeypatch.setattr(mod, "gremium_member_ids", _member)
+    monkeypatch.setattr(mod, "team_member_ids", _member)
     svc = MeetingService(fake_session(result(meeting), result()))
     await svc.assert_can_read(meeting.id, Principal(sub="x", permissions=set()))
 
 
-async def test_view_all_sees_every_committee() -> None:
-    """The global read holder sees every Gremium.
+async def test_view_all_sees_every_team() -> None:
+    """The global read holder sees every Team.
 
-    `_visible_gremium_ids` returns `None`, which means no Gremium filter. The admin
+    `_visible_team_ids` returns `None`, which means no Team filter. The admin
     role behaves the same way.
 
     The short circuit needs no database query.
@@ -704,21 +721,19 @@ async def test_view_all_sees_every_committee() -> None:
     from tests._support.auth_fakes import fake_session
 
     svc = MeetingService(fake_session())
-    visible = await svc._visible_gremium_ids(
-        Principal(sub="viewer", permissions={"meeting.view_all"})
-    )
+    visible = await svc._visible_team_ids(Principal(sub="viewer", permissions={"meeting.view"}))
     assert visible is None
 
 
 async def test_view_all_is_live_participant_without_membership(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The live read channel opens across every Gremium.
+    """The live read channel opens across every Team.
 
     The holder needs no membership and no delegation. The channel stays read only. A
     separate gate still controls the right to vote.
 
-    `meeting.view_all` short-circuits before any query.
+    `meeting.view` short-circuits before any query.
     """
     from app.modules.auth.principal import Principal
     from app.modules.meetings import rules as mod
@@ -727,10 +742,10 @@ async def test_view_all_is_live_participant_without_membership(
     async def _none(_s, _sub, now=None):
         return set()
 
-    monkeypatch.setattr(mod, "gremium_member_ids", _none)
+    monkeypatch.setattr(mod, "team_member_ids", _none)
     svc = MeetingService(fake_session())
     is_part = await svc.is_participant(
-        uuid4(), uuid4(), Principal(sub="viewer", permissions={"meeting.view_all"})
+        uuid4(), uuid4(), Principal(sub="viewer", permissions={"meeting.view"})
     )
     assert is_part is True
 
@@ -740,21 +755,21 @@ async def test_view_all_can_read_foreign_meeting(
 ) -> None:
     """`assert_can_read` opens a foreign meeting to the read holder.
 
-    The holder is neither a member nor a delegate of that Gremium and gets no 403.
+    The holder is neither a member nor a delegate of that Team and gets no 403.
 
-    `_get` returns the meeting. `meeting.view_all` short-circuits `_visible`, so no pool
+    `_get` returns the meeting. `meeting.view` short-circuits `_visible`, so no pool
     query runs.
     """
     from app.modules.auth.principal import Principal
     from app.modules.meetings import rules as mod
     from tests._support.auth_fakes import fake_session, result
 
-    meeting = Meeting(gremium_id=uuid4(), title="GV")
+    meeting = Meeting(team_id=uuid4(), title="GV")
     meeting.id = uuid4()
 
     async def _none(_s, _sub, now=None):
         return set()
 
-    monkeypatch.setattr(mod, "gremium_member_ids", _none)
+    monkeypatch.setattr(mod, "team_member_ids", _none)
     svc = MeetingService(fake_session(result(meeting)))
-    await svc.assert_can_read(meeting.id, Principal(sub="viewer", permissions={"meeting.view_all"}))
+    await svc.assert_can_read(meeting.id, Principal(sub="viewer", permissions={"meeting.view"}))

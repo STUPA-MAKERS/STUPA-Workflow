@@ -3,7 +3,7 @@
 Specs: (spec 000711, 000712, 000713, 000714, 000715, 000716, 003069),
 (spec 000718, 000719, 000720, 000727).
 
-Covers the time span of a Termin, who changes it, the invitation of Gremien and
+Covers the time span of a Termin, who changes it, the invitation of Teams and
 persons, who reads it, the answers, the mails of a write, the entries of the Kalender
 page under the read rule of each module, and the search.
 """
@@ -25,7 +25,7 @@ from app.modules.notifications.mail import MailMessage
 from app.modules.notifications.models import NotificationPreference
 from app.settings import Settings
 from tests.integration.modules.calendar.conftest import CalendarApi
-from tests.integration.modules.todos.conftest import add_gremium, add_member, add_person, team_of
+from tests.integration.modules.todos.conftest import add_member, add_person, add_team, team_of
 
 pytestmark = pytest.mark.integration
 
@@ -101,15 +101,15 @@ async def test_only_creator_or_manager_changes(
         _ok(client.get(url), 404)
 
 
-async def test_invited_gremium_follows_its_members(
+async def test_invited_team_follows_its_members(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """(spec 003069): a new member reads; a foreign Gremium is refused."""
+    """(spec 003069): a new member reads; a foreign Team is refused."""
     anna, anna_id = await add_person(maker, "Anna")
     cleo, cleo_id = await add_person(maker, "Cleo")
-    stupa, _ = await add_gremium(maker, "StuPa")
+    stupa, _ = await add_team(maker, "StuPa")
     stupa_t = await team_of(maker, stupa)
-    asta, _ = await add_gremium(maker, "AStA")
+    asta, _ = await add_team(maker, "AStA")
     asta_t = await team_of(maker, asta)
     await add_member(maker, stupa, anna_id)
     with TestClient(api.app) as client:
@@ -233,7 +233,7 @@ async def test_mails_of_a_write(api: CalendarApi, maker: async_sessionmaker[Asyn
     anna, anna_id = await add_person(maker, "Anna")
     _, bert_id = await add_person(maker, "Bert")
     _, cleo_id = await add_person(maker, "Cleo")
-    stupa, _ = await add_gremium(maker, "StuPa")
+    stupa, _ = await add_team(maker, "StuPa")
     stupa_t = await team_of(maker, stupa)
     for person in (anna_id, bert_id):
         await add_member(maker, stupa, person)
@@ -283,7 +283,7 @@ async def test_mail_per_person_with_ics_and_opt_out(
     anna, anna_id = await add_person(maker, "Anna")
     _, bert_id = await add_person(maker, "Bert")
     _, cleo_id = await add_person(maker, "Cleo")
-    stupa, _ = await add_gremium(maker, "StuPa")
+    stupa, _ = await add_team(maker, "StuPa")
     stupa_t = await team_of(maker, stupa)
     for person in (anna_id, bert_id, cleo_id):
         await add_member(maker, stupa, person)
@@ -318,7 +318,7 @@ async def test_entries_follow_the_module_rules(
     anna, anna_id = await add_person(maker, "Anna")
     bert, bert_id = await add_person(maker, "Bert")
     dora, _ = await add_person(maker, "Dora")
-    stupa, board = await add_gremium(maker, "StuPa")
+    stupa, board = await add_team(maker, "StuPa")
     stupa_t = await team_of(maker, stupa)
     for person in (anna_id, bert_id):
         await add_member(maker, stupa, person, "todo.write")
@@ -326,13 +326,13 @@ async def test_entries_follow_the_module_rules(
         session.add_all(
             [
                 Meeting(
-                    gremium_id=stupa,
+                    team_id=stupa,
                     title="Sitzung 12",
                     date=date(2031, 5, 6),
                     start_time=time(18, 0),
                     end_time=time(20, 0),
                 ),
-                Meeting(gremium_id=stupa, title="Ohne Datum"),
+                Meeting(team_id=stupa, title="Ohne Datum"),
             ]
         )
         await session.commit()
@@ -374,7 +374,7 @@ async def test_entries_follow_the_module_rules(
             ("card", "Bericht", False),
             ("event", "Sommerfest", True),
         ]
-        assert seen[0]["source"] == "StuPa" and seen[0]["gremiumIds"] == [str(stupa)]
+        assert seen[0]["source"] == "StuPa" and seen[0]["teamIds"] == [str(stupa)]
         assert (seen[1]["startTime"], seen[1]["source"]) == ("18:00:00", "StuPa")
         assert (seen[3]["endsOn"], seen[3]["place"]) == ("2031-06-01", "Hof")
         assert (seen[3]["startTime"], seen[3]["endTime"]) == ("19:00:00", "02:00:00")

@@ -51,14 +51,14 @@ class VotePlanOps(VotingServiceBase):
             await self.lock_for_plan_version(plan_version_id)
 
     async def _take_plan_step(self, vote: Vote, actor: str | None) -> None:
-        """Bind a plan vote that opens to the step that waits for its Gremium.
+        """Bind a plan vote that opens to the step that waits for its Team.
 
         The open also keeps the file of the plan as it is now, because the protocol of
-        the meeting shows the plan that the Gremium decided on (spec 000876).
+        the meeting shows the plan that the Team decided on (spec 000876).
 
         Raises:
             ConflictError: The vote has no meeting or the plan does not wait for the
-                Gremium of the vote (``plan_step_not_waiting``), or another vote of
+                Team of the vote (``plan_step_not_waiting``), or another vote of
                 the step is open (``plan_step_vote_runs``).
         """
         plan_version_id: UUID | None = getattr(vote, "plan_version_id", None)

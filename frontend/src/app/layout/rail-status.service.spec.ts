@@ -30,7 +30,7 @@ const MEMBER: Principal = {
   roles: ['member'],
   permissions: [],
   groups: [],
-  gremien: [{ id: 'g1', name: 'StuPa', slug: 'stupa' }],
+  teams: [{ id: 'g1', name: 'StuPa' }],
 };
 
 const STATUS = '/api/navigation/status';

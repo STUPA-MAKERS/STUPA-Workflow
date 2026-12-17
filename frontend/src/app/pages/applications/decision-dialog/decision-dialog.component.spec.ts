@@ -15,7 +15,7 @@ const APPROVE: Transition = {
   label: 'Bewilligen',
   color: null,
   addsToAgenda: false,
-  agendaGremiumId: null,
+  agendaTeamId: null,
   allowsDecision: true,
 };
 

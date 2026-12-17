@@ -139,8 +139,8 @@ describe('BudgetPlanUtil', () => {
 
   it('(spec 000806): places a version on its entry of the step display', () => {
     const steps = [
-      { name: 'Beschluss', gremiumId: 'g1', passedAt: '2026-02-01T10:00:00Z' },
-      { name: 'Genehmigung', gremiumId: null, passedAt: null },
+      { name: 'Beschluss', teamId: 'g1', passedAt: '2026-02-01T10:00:00Z' },
+      { name: 'Genehmigung', teamId: null, passedAt: null },
     ];
     expect(stepIndex(version({ steps }))).toBe(0);
     expect(stepIndex(version({ steps, state: 'in_progress' }))).toBe(2);
@@ -151,7 +151,7 @@ describe('BudgetPlanUtil', () => {
   });
 
   it('(spec 000838): a vote runs while it is a draft or open', () => {
-    const step = { name: 'Beschluss', gremiumId: 'g1' };
+    const step = { name: 'Beschluss', teamId: 'g1' };
     expect(voteRuns({ ...step, voteStatus: 'draft' })).toBe(true);
     expect(voteRuns({ ...step, voteStatus: 'open' })).toBe(true);
     expect(voteRuns({ ...step, voteStatus: 'closed' })).toBe(false);
@@ -190,7 +190,7 @@ describe('BudgetPlanUtil', () => {
   });
 
   it('(spec 000838): links the vote of the next step, else the last vote', () => {
-    const step = { name: 'Beschluss', gremiumId: 'g1' };
+    const step = { name: 'Beschluss', teamId: 'g1' };
     const vote = (id: string, passedAt: string | null = null) => ({ ...step, voteId: id, voteStatus: 'closed' as const, passedAt });
     expect(voteStep(version({ steps: [step] }))).toBeNull();
     expect(voteStep(version({ steps: [{ ...step, voteId: 'gone' }] }))).toBeNull();

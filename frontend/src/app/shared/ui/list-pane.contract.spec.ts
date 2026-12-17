@@ -3,7 +3,7 @@
  * cut at the edge of their surface, without a fade (spec github.com/STUPA-MAKERS/ui-kit:000193).
  *
  * The lists of applications, bookings, invoices, tasks, votes, meetings and
- * gremien each had a copy of the column, the chips, the scroll area, the
+ * teams each had a copy of the column, the chips, the scroll area, the
  * groups and the row menu. jsdom applies no styles, so this spec reads the sources.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ const PAGES: [scss: string, block: string][] = [
   ['pages/tasks/tasks.component.scss', 'tasks'],
   ['features/voting/voting-page/voting.component.scss', 'vl'],
   ['features/meetings/meetings-list/meetings-list.component.scss', 'mtl'],
-  ['features/gremien/gremien-page/gremien.component.scss', 'grl'],
+  ['features/teams/teams-page/teams.component.scss', 'grl'],
 ];
 
 /** The meetings list has no detail pane on any screen, so it never takes the split scroll. */

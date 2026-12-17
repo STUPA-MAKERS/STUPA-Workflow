@@ -36,7 +36,7 @@ const EDGE = 8;
 let nextId = 0;
 
 /**
- * "Kalender-Abo": the personal iCal feed of the meetings of the Gremien of the user, as
+ * "Kalender-Abo": the personal iCal feed of the meetings of the Teams of the user, as
  * a popover of the meetings page (on a phone: the shared bottom sheet).
  *
  * The component has no trigger of its own. A page places it once and opens it from its

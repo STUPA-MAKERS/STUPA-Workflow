@@ -17,20 +17,19 @@ from typing import Any
 from sqlalchemy import Select, null, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.applications.models import Application, ApplicationLink
+from app.modules.applications.models import Application
 from app.modules.budget.plan_models import BudgetPlanVersion
 from app.modules.budget.tree_models import Budget, BudgetExpense, Invoice
 from app.modules.calendar.models import Appointment, Invitation
 from app.modules.document_store.models import Document
 from app.modules.events.models import Event
 from app.modules.graph.build import Ref, Relation
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.nextcloud.models import NextcloudFile
 from app.modules.orders.models import PurchaseOrder
 from app.modules.paperless.models import PaperlessDocument
-from app.modules.teams.models import Team
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.todos.models import Link, TodoCard
 from app.modules.voting.models import Vote
 from app.modules.web_links.models import LinkedUrl
@@ -48,11 +47,6 @@ def builtin_reads() -> tuple[Builtin, ...]:
     """
     item = MeetingAgendaItem
     return (
-        (
-            "application",
-            "application",
-            select(ApplicationLink.application_id, ApplicationLink.predecessor_id),
-        ),
         ("application", "agenda_item", select(item.application_id, item.id)),
         ("application", "vote", select(Vote.application_id, Vote.id)),
         ("application", "budget", select(Application.id, Application.budget_id)),
@@ -61,7 +55,7 @@ def builtin_reads() -> tuple[Builtin, ...]:
         ("order", "invoice", select(PurchaseOrder.id, PurchaseOrder.invoice_id)),
         ("order", "expense", select(BudgetExpense.order_id, BudgetExpense.id)),
         ("meeting", "agenda_item", select(item.meeting_id, item.id)),
-        ("meeting", "gremium", select(Meeting.id, Meeting.gremium_id)),
+        ("meeting", "team", select(Meeting.id, Meeting.team_id)),
         ("meeting", "vote", select(Vote.meeting_id, Vote.id).where(Vote.agenda_item_id.is_(None))),
         ("agenda_item", "vote", select(Vote.agenda_item_id, Vote.id)),
         ("agenda_item", "todo", select(item.id, item.todo_id)),
@@ -69,10 +63,10 @@ def builtin_reads() -> tuple[Builtin, ...]:
         ("expense", "budget", select(BudgetExpense.id, BudgetExpense.budget_id)),
         (
             "appointment",
-            "gremium",
-            select(Invitation.appointment_id, Team.gremium_id)
-            .join(Team, Team.id == Invitation.team_id)
-            .where(Team.gremium_id.is_not(None)),
+            "team",
+            select(Invitation.appointment_id, TeamMeetingSettings.team_id).join(
+                TeamMeetingSettings, TeamMeetingSettings.team_id == Invitation.team_id
+            ),
         ),
     )
 
@@ -116,7 +110,7 @@ def _id_reads() -> Mapping[str, Select[Any]]:
         "protocol": select(Protocol.id),
         "vote": select(Vote.id),
         "appointment": select(Appointment.id),
-        "gremium": select(Gremium.id),
+        "team": select(Team.id).join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id),
         "invoice": select(Invoice.id),
         "expense": select(BudgetExpense.id),
         "order": select(PurchaseOrder.id),
@@ -147,7 +141,7 @@ def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
     its TOPs, the start of
     a Termin, the invoice date of an invoice and of a Buchung, the order date of a
     Bestellung, the start of an Event, the due date of a card,
-    the date of a Paperless document, and else the creation. A Gremium and a cost centre
+    the date of a Paperless document, and else the creation. A Team and a cost centre
     have no date.
     """
     wanted = list(ids)
@@ -181,8 +175,12 @@ def _date_read(kind: str, ids: Collection[uuid.UUID]) -> Select[Any, Any, Any]:
             return select(Appointment.id, Appointment.starts_on, none).where(
                 Appointment.id.in_(wanted)
             )
-        case "gremium":
-            return select(Gremium.id, none, none).where(Gremium.id.in_(wanted))
+        case "team":
+            return (
+                select(Team.id, none, none)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .where(Team.id.in_(wanted))
+            )
         case "invoice":
             return select(Invoice.id, Invoice.issue_date, Invoice.created_at).where(
                 Invoice.id.in_(wanted)

@@ -1,3 +1,4 @@
+import { provideAppUiKit } from '@core/i18n/ui-kit-intl';
 import { loadErrorToast, retryLoadError, toastWith } from '../../../../testing/load-error';
 import { NEVER, Subject, of, throwError } from 'rxjs';
 import { render, screen, within } from '@testing-library/angular';
@@ -24,7 +25,7 @@ interface Overrides {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   listRoles?: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  listGremienOptions?: any;
+  listTeamsOptions?: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   tree?: any;
   /** The automatic layout; none by default, so the boxes keep the stored places. */
@@ -35,14 +36,14 @@ const BUDGET_TREE = [
   {
     id: 'b1',
     parentId: null,
-    gremiumId: null,
+    teamId: null,
     key: 'VS-800',
     pathKey: 'VS-800',
     name: 'Verwaltung',
     currency: 'EUR',
     active: true,
     color: null,
-    viewGremiumId: null,
+    viewTeamId: null,
     fiscalStartMonth: 1,
     fiscalStartDay: 1,
     byFiscalYear: [],
@@ -50,14 +51,14 @@ const BUDGET_TREE = [
       {
         id: 'b2',
         parentId: 'b1',
-        gremiumId: null,
+        teamId: null,
         key: 'VS-800-40',
         pathKey: 'VS-800-40',
         name: 'IT',
         currency: 'EUR',
         active: true,
         color: null,
-        viewGremiumId: null,
+        viewTeamId: null,
         fiscalStartMonth: 1,
         fiscalStartDay: 1,
         byFiscalYear: [],
@@ -75,12 +76,12 @@ async function setup(over: Overrides = {}) {
   const getGlobalFlow = over.getGlobalFlow ?? jest.fn(() => of(null));
   const createGlobalFlowVersion = over.createGlobalFlowVersion ?? jest.fn(() => of({ id: 'gfv1' }));
   const listApplicationTypes = jest.fn(() => of([{ id: 't1', name: 'Finanzantrag' }]));
-  const listGremienOptions =
-    over.listGremienOptions ??
+  const listTeamsOptions =
+    over.listTeamsOptions ??
     jest.fn(() =>
       of([{ id: 'g1', name: 'StuPa', slug: 'stupa', cdVariantId: 'cd-stupa', defaultLang: 'de' }]),
     );
-  const listGremiumRoles = jest.fn(() =>
+  const listTeamRoles = jest.fn(() =>
     of([{ id: 'gr1', key: 'vorsitz', name: { de: 'Vorsitz' } }]),
   );
   const listRoles =
@@ -91,8 +92,8 @@ async function setup(over: Overrides = {}) {
     getGlobalFlow,
     createGlobalFlowVersion,
     listApplicationTypes,
-    listGremienOptions,
-    listGremiumRoles,
+    listTeamsOptions,
+    listTeamRoles,
     listRoles,
     listConfigRevisions,
   };
@@ -104,6 +105,7 @@ async function setup(over: Overrides = {}) {
       { provide: BudgetTreeApi, useValue: budgetApi },
       { provide: ToastService, useFactory: () => toastWith(toast) },
       { provide: FLOW_LAYOUTER, useValue: over.layouter ?? null },
+      provideAppUiKit(),
     ],
   });
   return { ...view, createGlobalFlowVersion, getGlobalFlow, toast };
@@ -632,12 +634,12 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     const err = jest.fn(() => throwError(() => new Error('x')));
     const { fixture } = await setup({
       listRoles: err,
-      listGremienOptions: err,
+      listTeamsOptions: err,
       tree: err,
     });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;
-    expect(c.gremiumOptions()).toEqual([]);
+    expect(c.teamOptions()).toEqual([]);
     expect(c.globalRoleOptions()).toEqual([]);
   });
 
@@ -726,8 +728,8 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(
       c.guardGroupLabel({
         sig: 's',
-        guard: { isInCommittee: 'g1' },
-        op: 'isInCommittee',
+        guard: { isInTeam: 'g1' },
+        op: 'isInTeam',
         value: 'g1',
         indices: [],
       }),
@@ -778,20 +780,20 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
   });
 
   /** The kind switch resets the kind-specific config. */
-  it('switches a state to vote, sets the committee, and resets config on normal', async () => {
+  it('switches a state to vote, sets the team, and resets config on normal', async () => {
     const { fixture } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;
     c.addState();
     const key = c.graph().states[0].key;
-    c.setStateGremium(key, 'g1');
+    c.setStateTeam(key, 'g1');
     c.setStateKind(key, 'vote');
     expect(c.graph().states[0].kind).toBe('vote');
     expect(c.graph().states[0].config).toEqual({});
-    c.setStateGremium(key, 'g1');
-    expect(c.graph().states[0].config.gremiumId).toBe('g1');
-    c.setStateGremium(key, '');
-    expect(c.graph().states[0].config.gremiumId).toBeUndefined();
+    c.setStateTeam(key, 'g1');
+    expect(c.graph().states[0].config.teamId).toBe('g1');
+    c.setStateTeam(key, '');
+    expect(c.graph().states[0].config.teamId).toBeUndefined();
     c.setStateKind(key, '');
     expect(c.graph().states[0].kind).toBeNull();
     expect(c.graph().states[0].config).toEqual({});
@@ -824,12 +826,12 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
   });
 
   /**
-   * "From the cost center" drops the fixed gremium. The canvas node carries the tag. The state
-   * inspector shows the source select and the hint, not the gremium select. ngModel writes the
-   * value of the select field after a microtask. Back on a fixed gremium the source goes, and no
-   * gremium is set yet. The budget tree reaches the cost-center pickers.
+   * "From the cost center" drops the fixed team. The canvas node carries the tag. The state
+   * inspector shows the source select and the hint, not the team select. ngModel writes the
+   * value of the select field after a microtask. Back on a fixed team the source goes, and no
+   * team is set yet. The budget tree reaches the cost-center pickers.
    */
-  it('takes the vote gremium from the cost center (flow variant B)', async () => {
+  it('takes the vote team from the cost center (flow variant B)', async () => {
     const { fixture } = await setup({ tree: jest.fn(() => of(BUDGET_TREE)) });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;
@@ -837,25 +839,25 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     c.addState();
     const [a, v] = c.graph().states.map((s: { key: string }) => s.key);
     c.setStateKind(v, 'vote');
-    c.setStateGremium(v, 'g1');
-    c.setStateGremiumSource(v, 'budget');
-    expect(c.graph().states[1].config).toEqual({ gremiumSource: 'budget' });
+    c.setStateTeam(v, 'g1');
+    c.setStateTeamSource(v, 'budget');
+    expect(c.graph().states[1].config).toEqual({ teamSource: 'budget' });
     expect(c.targetIsBudgetVote(v)).toBe(true);
     expect(c.targetIsBudgetVote(a)).toBe(false);
     expect(c.targetIsBudgetVote('nope')).toBe(false);
-    expect(c.nodes().find((n: { key: string }) => n.key === v).gremiumFromBudget).toBe(true);
-    expect(c.nodes().find((n: { key: string }) => n.key === a).gremiumFromBudget).toBe(false);
+    expect(c.nodes().find((n: { key: string }) => n.key === v).teamFromBudget).toBe(true);
+    expect(c.nodes().find((n: { key: string }) => n.key === a).teamFromBudget).toBe(false);
     c.selection.set({ kind: 'state', key: v });
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Gremium aus der Kostenstelle');
-    expect(fixture.nativeElement.textContent).toContain('Gremium: aus Kostenstelle');
-    c.setStateGremiumSource(v, 'fixed');
+    expect(fixture.nativeElement.textContent).toContain('Team aus der Kostenstelle');
+    expect(fixture.nativeElement.textContent).toContain('Team: aus Kostenstelle');
+    c.setStateTeamSource(v, 'fixed');
     expect(c.graph().states[1].config).toEqual({});
-    c.setStateGremium(v, 'g1');
-    c.setStateGremiumSource(v, 'fixed');
-    expect(c.graph().states[1].config.gremiumId).toBe('g1');
+    c.setStateTeam(v, 'g1');
+    c.setStateTeamSource(v, 'fixed');
+    expect(c.graph().states[1].config.teamId).toBe('g1');
     expect(c.budgetTree()).toEqual(BUDGET_TREE);
   });
 
@@ -874,15 +876,15 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(acts()[0].map).toEqual({ technik: 'b2' });
     c.setActionMap(0, 5, { x: 'y' });
     expect(acts()[0].map).toEqual({ technik: 'b2' });
-    c.setActionParam(0, 1, 'gremiumId', 'g1');
-    expect(acts()[1].gremiumId).toBe('g1');
-    c.setActionParam(0, 1, 'gremiumId', '');
-    expect('gremiumId' in acts()[1]).toBe(false);
+    c.setActionParam(0, 1, 'teamId', 'g1');
+    expect(acts()[1].teamId).toBe('g1');
+    c.setActionParam(0, 1, 'teamId', '');
+    expect('teamId' in acts()[1]).toBe(false);
     c.addRecipient(0, 2);
-    c.setRecipientKind(0, 2, 0, 'gremium');
+    c.setRecipientKind(0, 2, 0, 'team');
     c.setRecipientRef(0, 2, 0, 'g1');
-    c.setRecipientKind(0, 2, 0, 'voteGremium');
-    expect(acts()[2].recipients[0]).toEqual({ kind: 'voteGremium', ref: undefined });
+    c.setRecipientKind(0, 2, 0, 'voteTeam');
+    expect(acts()[2].recipients[0]).toEqual({ kind: 'voteTeam', ref: undefined });
   });
 
   it('branchesFor returns pass/fail for vote states', async () => {
@@ -956,8 +958,8 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(c.guardValueKind('budgetFitsApplication')).toBe('none');
     expect(c.guardValueKind('roleIs')).toBe('role');
     expect(c.guardValueKind('applicantRoleIs')).toBe('role');
-    expect(c.guardValueKind('isInCommittee')).toBe('committee');
-    expect(c.guardValueKind('applicantCommitteeIs')).toBe('committee');
+    expect(c.guardValueKind('isInTeam')).toBe('team');
+    expect(c.guardValueKind('applicantTeamIs')).toBe('team');
     expect(c.guardValueKind('compare')).toBe('compare');
     expect(c.guardValueKind('hasField')).toBe('text');
   });
@@ -977,7 +979,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(c.actionDesc('notify')).toBeTruthy();
     expect(c.kindLabel('vote')).toBeTruthy();
     expect(c.guardValueHint('roleIs')).toBeTruthy();
-    expect(c.recipientNeedsRef('gremium')).toBe(true);
+    expect(c.recipientNeedsRef('team')).toBe(true);
     expect(c.recipientNeedsRef('applicant')).toBe(false);
   });
 
@@ -988,18 +990,18 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     const c = fixture.componentInstance as any;
     buildValid(c);
     c.addAction(0, 'addToNextSession');
-    c.setActionParam(0, 0, 'gremiumId', 'g1');
-    expect(c.actionParam(c.graph().transitions[0].actions[0], 'gremiumId')).toBe('g1');
+    c.setActionParam(0, 0, 'teamId', 'g1');
+    expect(c.actionParam(c.graph().transitions[0].actions[0], 'teamId')).toBe('g1');
     expect(c.actionParam(c.graph().transitions[0].actions[0], 'missing')).toBe('');
 
     c.addAction(0, 'notify');
     const ai = 1;
     c.addRecipient(0, ai);
     expect(c.recipientsOf(c.graph().transitions[0].actions[ai])).toHaveLength(1);
-    c.setRecipientKind(0, ai, 0, 'gremium');
+    c.setRecipientKind(0, ai, 0, 'team');
     c.setRecipientRef(0, ai, 0, 'g1');
     expect(c.recipientsOf(c.graph().transitions[0].actions[ai])[0]).toEqual({
-      kind: 'gremium',
+      kind: 'team',
       ref: 'g1',
     });
     c.setRecipientKind(0, ai, 0, 'applicant');
@@ -1279,7 +1281,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     c.setStateKey('state3', 'f');
     c.setInitial('v');
     c.setStateKind('v', 'vote');
-    c.setStateGremium('v', 'g1');
+    c.setStateTeam('v', 'g1');
     c.graph.update((g: FlowGraph) => ({
       ...g,
       transitions: [
@@ -1543,7 +1545,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     c.setStateKey('state3', 'f');
     c.setInitial('v');
     c.setStateKind('v', 'vote');
-    c.setStateGremium('v', 'g1');
+    c.setStateTeam('v', 'g1');
     c.graph.update((g: FlowGraph) => ({
       ...g,
       transitions: [
@@ -1794,7 +1796,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     bare(c);
     c.setStateKind('a', 'vote');
     bare(c);
-    c.setStateGremium('a', 'g1');
+    c.setStateTeam('a', 'g1');
     expect(c.graph().states).toHaveLength(2);
   });
 
@@ -1909,7 +1911,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     const c = fixture.componentInstance as any;
     buildValid(c);
     expect(c.recipientsOf({ type: 'notify', recipients: 'nope' })).toEqual([]);
-    expect(c.actionParam({ type: 'addToNextSession', gremiumId: 123 }, 'gremiumId')).toBe('');
+    expect(c.actionParam({ type: 'addToNextSession', teamId: 123 }, 'teamId')).toBe('');
     const before = c.graph().transitions[0].actions.length;
     c.addAction(0, '');
     expect(c.graph().transitions[0].actions.length).toBe(before);
@@ -1929,7 +1931,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     c.setStateKey('state2', 'p');
     c.setInitial('v');
     c.setStateKind('v', 'vote');
-    c.setStateGremium('v', 'g1');
+    c.setStateTeam('v', 'g1');
     c.graph.update((g: FlowGraph) => ({
       ...g,
       layout: { positions: { v: { x: 0, y: 0 }, p: { x: 200, y: 0 } } },
@@ -2313,7 +2315,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     c.setStateKey('state2', 'p');
     c.setInitial('v');
     c.setStateKind('v', 'vote');
-    c.setStateGremium('v', 'g1');
+    c.setStateTeam('v', 'g1');
     c.graph.update((g: FlowGraph) => ({
       ...g,
       layout: { positions: { v: { x: 0, y: 0 }, p: { x: 200, y: 0 } } },
@@ -2341,7 +2343,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     c.setStateKey('state', 'v');
     c.setInitial('v');
     c.setStateKind('v', 'vote');
-    c.setStateGremium('v', 'g1');
+    c.setStateTeam('v', 'g1');
     c.graph.update((g: FlowGraph) => ({
       ...g,
       layout: { positions: { v: { x: 0, y: 0 } } },
@@ -2371,7 +2373,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       ref: '',
     });
     c.setRecipientRef(0, 0, 0, 'r1');
-    c.setRecipientKind(0, 0, 0, 'gremium');
+    c.setRecipientKind(0, 0, 0, 'team');
     expect(c.recipientsOf(c.graph().transitions[0].actions[0])[0].ref).toBe('r1');
     expect(c.recipientsOf(c.graph().transitions[0].actions[0])[1]).toEqual({ kind: 'applicant' });
   });
@@ -2631,7 +2633,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     expect(c.graph().transitions[0].actions).toHaveLength(1);
 
     c.graph.update((g: FlowGraph) => ({ ...g, transitions: [{ from: 'a', to: 'b' }] }));
-    c.setActionParam(0, 0, 'gremiumId', 'g1');
+    c.setActionParam(0, 0, 'teamId', 'g1');
     expect(c.graph().transitions[0].actions).toEqual([]);
 
     c.graph.update((g: FlowGraph) => ({ ...g, transitions: [{ from: 'a', to: 'b' }] }));
@@ -2650,9 +2652,9 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     buildValid(c);
     c.addAction(0, 'addToNextSession');
     c.addAction(0, 'addToNextSession');
-    c.setActionParam(0, 0, 'gremiumId', 'g1');
-    expect(c.actionParam(c.graph().transitions[0].actions[0], 'gremiumId')).toBe('g1');
-    expect(c.actionParam(c.graph().transitions[0].actions[1], 'gremiumId')).toBe('');
+    c.setActionParam(0, 0, 'teamId', 'g1');
+    expect(c.actionParam(c.graph().transitions[0].actions[0], 'teamId')).toBe('g1');
+    expect(c.actionParam(c.graph().transitions[0].actions[1], 'teamId')).toBe('');
   });
 
   /** Without a stored position the drag starts from {x:0,y:0}. */
@@ -3001,7 +3003,7 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     const TAGGED: FlowGraph = {
       states: [
         { key: 'a', label: { de: 'Entwurf' }, isInitial: true },
-        { key: 'v', label: { de: 'Abstimmung' }, kind: 'vote', config: { gremiumId: 'g1' } },
+        { key: 'v', label: { de: 'Abstimmung' }, kind: 'vote', config: { teamId: 'g1' } },
         { key: 'ok', label: { de: 'Bewilligt' }, isTerminal: true },
         { key: 'no', label: { de: 'Abgelehnt' }, isTerminal: true },
       ],
@@ -3022,14 +3024,14 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
       expect(container.querySelectorAll('.fc__vote-mark')).toHaveLength(1);
       expect(container.querySelectorAll('.fc__edge--fixed')).toHaveLength(4);
       expect(container.querySelectorAll('.fc__node-tag')).toHaveLength(0);
-      expect(container.querySelector('.fc__node-kind')?.textContent?.trim()).toBe('Abstimmung (Gremium)');
+      expect(container.querySelector('.fc__node-kind')?.textContent?.trim()).toBe('Abstimmung (Team)');
       expect(container.querySelectorAll('.fc__edge-label .fc__bolt')).toHaveLength(1);
       for (const t of ['Start', 'Ende', 'Entscheidung', 'Automatisch']) {
         expect(screen.getByText(t, { selector: '.fc__legendItem' })).toBeInTheDocument();
       }
     });
 
-    /** A second start state and a vote without its gremium give two findings. */
+    /** A second start state and a vote without its team give two findings. */
     it('says "Gültig" for a valid flow and counts the errors of an invalid one', async () => {
       const { fixture } = await setup({ getGlobalFlow: jest.fn(() => of(TAGGED)) });
       expect(screen.getByText('Gültig')).toBeInTheDocument();

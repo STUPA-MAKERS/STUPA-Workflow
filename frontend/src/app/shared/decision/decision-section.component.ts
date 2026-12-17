@@ -72,12 +72,12 @@ export class DecisionSectionComponent {
       : '';
   });
 
-  /** "Studierendenparlament, 34. Sitzung, TOP 6" (the applicant view: the Gremium only). */
+  /** "Studierendenparlament, 34. Sitzung, TOP 6" (the applicant view: the Team only). */
   readonly source = computed(() => {
     const d = this.decision();
     const member = !this.applicant();
     const parts = [
-      ...(d.gremiumName ? [d.gremiumName] : []),
+      ...(d.teamName ? [d.teamName] : []),
       ...(member && d.meetingTitle ? [d.meetingTitle] : []),
       ...(member && d.agendaPosition !== null
         ? [this.i18n.translate('decision.sourceTop', { n: d.agendaPosition })]

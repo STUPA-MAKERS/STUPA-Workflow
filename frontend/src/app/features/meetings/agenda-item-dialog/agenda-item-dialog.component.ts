@@ -44,7 +44,7 @@ import { cardsOf, sortedColumns } from '../../todos/todos.util';
 import { isoDay, shortDay } from '@shared/date-format';
 import { minutesInvalid, parseMinutes } from '../agenda-plan.util';
 
-/** What the new agenda item is: an application of the Gremium, a Haushaltsplan, a to-do, or a free text. */
+/** What the new agenda item is: an application of the Team, a Haushaltsplan, a to-do, or a free text. */
 export type AgendaItemKind = 'application' | 'plan' | 'todo' | 'freetext';
 
 /**
@@ -62,7 +62,7 @@ export interface AgendaDecisionOption {
   readonly plan: boolean;
 }
 
-/** An open card of the gremium board, as a row of the to-do list. */
+/** An open card of the team board, as a row of the to-do list. */
 export interface AgendaTodoOption {
   readonly id: Uuid;
   readonly title: string;
@@ -75,13 +75,13 @@ export interface AgendaTodoOption {
  * free-text item.
  *
  * The application list is `GET …/agenda/assignable`: the applications of the meeting
- * Gremium in a vote state that are not on an agenda yet. The kind "Haushalt" lists
- * the versions of a Haushaltsplan that wait for the decision of the Gremium and the
- * drafts for a reading (`GET …/agenda/assignable-plans`). It shows only in a Gremium
- * that decides the plan of a Haushalt in a step (spec 000876). The to-do list is the gremium
- * board of the meeting (`GET /todos/boards?gremiumId=` and the board read): its cards
+ * Team in a vote state that are not on an agenda yet. The kind "Haushalt" lists
+ * the versions of a Haushaltsplan that wait for the decision of the Team and the
+ * drafts for a reading (`GET …/agenda/assignable-plans`). It shows only in a Team
+ * that decides the plan of a Haushalt in a step (spec 000876). The to-do list is the team
+ * board of the meeting (`GET /todos/boards?teamId=` and the board read): its cards
  * outside the done column that are not on this agenda yet. It loads on the first switch
- * to "To-Do", and the kind shows only with `todo.write` in the gremium. The server makes
+ * to "To-Do", and the kind shows only with `todo.write` in the team. The server makes
  * the item from the card title and links the card to the item. The new item goes to the
  * end of the agenda. "Nicht öffentlich" marks it at once, so the public protocol leaves
  * it out. A free-text item takes an optional description; the server puts it at the
@@ -132,7 +132,7 @@ export class AgendaItemDialogComponent {
   readonly assignable = signal<AssignableApplication[]>([]);
   /** The versions of a Haushaltsplan that the agenda can take. */
   readonly plans = signal<readonly WaitingPlan[]>([]);
-  /** The Gremium of the meeting decides the plan of a Haushalt in a step. */
+  /** The Team of the meeting decides the plan of a Haushalt in a step. */
   readonly decidesPlans = signal(false);
   readonly loading = signal(false);
   readonly todosLoading = signal(false);
@@ -155,15 +155,15 @@ export class AgendaItemDialogComponent {
   protected readonly minutesInvalid = computed(() => minutesInvalid(this.minutes()));
   readonly saving = signal(false);
 
-  /** The open cards of the gremium board; `null` until the first switch to "To-Do". */
+  /** The open cards of the team board; `null` until the first switch to "To-Do". */
   readonly todos = signal<AgendaTodoOption[] | null>(null);
   readonly todoQuery = signal('');
   readonly todoPick = signal<Uuid | null>(null);
 
-  /** The person may read and write the gremium board of the meeting. */
+  /** The person may read and write the team board of the meeting. */
   readonly canTodo = computed(() => {
-    const gremiumId = this.meeting().gremiumId;
-    return !!gremiumId && this.auth.canInGremium(gremiumId, 'todo.write');
+    const teamId = this.meeting().teamId;
+    return !!teamId && this.auth.canInTeam(teamId, 'todo.write');
   });
 
   readonly kindOptions = computed<SegmentedOption[]>(() => {
@@ -329,19 +329,19 @@ export class AgendaItemDialogComponent {
   }
 
   /**
-   * The open cards of the gremium board, by column and then by rank. No gremium board,
+   * The open cards of the team board, by column and then by rank. No team board,
    * or a failed read, gives an empty list.
    */
   private loadTodos(): void {
-    const gremiumId = this.meeting().gremiumId;
+    const teamId = this.meeting().teamId;
     this.todos.set([]);
     this.todosLoading.set(true);
     this.todosApi
-      .boards(gremiumId)
+      .boards(teamId)
       .pipe(
         switchMap((boards) => {
-          const own = boards.find((b) => b.kind === 'team' && b.gremiumId === gremiumId);
-          if (!own) throw new Error('no gremium board');
+          const own = boards.find((b) => b.kind === 'team' && b.teamId === teamId);
+          if (!own) throw new Error('no team board');
           return this.todosApi.board(own.id);
         }),
       )

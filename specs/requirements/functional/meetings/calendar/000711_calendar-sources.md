@@ -4,7 +4,7 @@ title: The Kalender shows five kinds of entries
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-11
+updated: 2026-12-16
 implementation:
   - backend/app/modules/calendar/entries.py
   - frontend/src/app/features/calendar/calendar.util.ts
@@ -19,4 +19,4 @@ The Kalender must show the meetings, the cards with a due date, the Events with 
 
 Reason: The Kalender is a second view of data that already has access rules. A separate rule would let the two views differ.
 
-Test: A backend unit test reads the Kalender as a person without a Gremium and finds no meeting and no card of a Gremium board.
+Test: A backend unit test reads the Kalender as a person without a team and finds no meeting and no card of a team board.

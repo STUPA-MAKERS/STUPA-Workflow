@@ -4,7 +4,7 @@ title: A Kostenstelle can be marked Intern, and the Kostenstellen below it are I
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-16
 tests:
   - "backend/tests/integration/modules/budget/test_budget_internal.py:test_internal_is_off_at_start_and_switches_on_every_level"
   - "backend/tests/integration/modules/budget/test_budget_internal.py:test_internal_is_inherited_by_every_node_below"
@@ -29,6 +29,6 @@ A Kostenstelle must count as Intern when its own switch is on or when the switch
 
 The switch must stay changeable in a Haushalt whose plan is in force, in the Budget tab and in the pane of the plan. A change of the switch must not need a draft, a Nachtrag or a vote, because the switch changes no figure of the plan. The person who can change the other settings of the Kostenstelle (for example "Aktiv") can change the switch. The audit log must record the change like a change of the other settings.
 
-Reason: Some Kostenstellen are only for the internal work of the Gremien and must not be chosen by an applicant (spec 003012). A whole Titel is often internal, so one switch must cover every Kostenstelle below it.
+Reason: Some Kostenstellen are only for the internal work of the teams and must not be chosen by an applicant (spec 003012). A whole Titel is often internal, so one switch must cover every Kostenstelle below it.
 
 Test: Integration tests: a new node is not Intern, the switch turns on at each level, a node below an Intern node reads as Intern and keeps its own value, the switch changes while the plan of the Haushalt is in force. Component test: the switch saves, and below an Intern node it shows on and cannot change.

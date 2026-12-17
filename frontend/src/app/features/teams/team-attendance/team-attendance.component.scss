@@ -1,0 +1,558 @@
+@use 'breakpoints' as bp;
+@use '../teams-tab';
+@use 'display' as d;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+:host(.gat-host--fill) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.gat__tools {
+  flex: none;
+  @include teams-tab.tools;
+}
+.gat__grow {
+  flex: 1 1 auto;
+}
+
+.gat__frame {
+  --gat-page: var(--color-surface-1);
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+:host(.gat-host--fill) .gat__frame {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.gat__frame:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.gat__mx {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 2px;
+  font-size: var(--fs-small);
+}
+.gat__colName {
+  width: 16rem;
+  min-width: 11rem;
+}
+.gat__colMonth {
+  width: 6.5rem;
+}
+.gat__colMonth--empty {
+  width: 3rem;
+}
+.gat__colTotal {
+  width: 7rem;
+}
+
+.gat__th,
+.gat__td,
+.gat__who,
+.gat__foot {
+  padding: 0 var(--space-1);
+  text-align: center;
+  vertical-align: middle;
+}
+.gat__th:first-child,
+.gat__who,
+.gat__foot--name {
+  padding-inline-start: var(--space-4);
+  text-align: start;
+}
+.gat__th:last-child,
+.gat__td:last-child,
+.gat__foot:last-child {
+  padding-inline-end: var(--space-4);
+}
+
+thead .gat__th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 44px;
+  background: var(--gat-page);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: var(--fw-regular);
+}
+.gat__th--name,
+.gat__month,
+.gat__sortBtn {
+  color: var(--color-text-muted);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-semibold);
+}
+.gat__month {
+  display: block;
+  text-decoration: none;
+}
+.gat__meetings {
+  display: block;
+  white-space: nowrap;
+}
+.gat__th--total {
+  text-align: end;
+}
+.gat__sortBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+.gat__sortBtn--on {
+  color: var(--color-accent-text);
+}
+.gat__sortBtn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.gat__th--name,
+.gat__who,
+.gat__foot--name {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+}
+thead .gat__th--name {
+  z-index: 3;
+}
+
+tbody .gat__who,
+tbody .gat__td {
+  height: 60px;
+  background: var(--color-surface-2);
+}
+tbody .gat__who {
+  border-start-start-radius: 4px;
+  border-end-start-radius: 4px;
+  font-weight: var(--fw-regular);
+}
+tbody .gat__td:last-child {
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+}
+tbody tr:first-child .gat__who {
+  border-start-start-radius: var(--radius-lg);
+}
+tbody tr:first-child .gat__td:last-child {
+  border-start-end-radius: var(--radius-lg);
+}
+tbody tr:last-child .gat__who {
+  border-end-start-radius: var(--radius-lg);
+}
+tbody tr:last-child .gat__td:last-child {
+  border-end-end-radius: var(--radius-lg);
+}
+
+// The title of the row group "Pool-Vertretungen" (spec 001310): the look of a section
+// title (`app-section`), above the pool rows. In the matrix the text sticks to the start
+// while the matrix scrolls sideways.
+.gat__groupTitle {
+  margin: var(--space-3) 0 var(--space-2);
+  padding: 0 var(--space-1);
+  color: var(--color-accent-text);
+  font-size: 0.84375rem;
+  font-weight: var(--fw-semibold);
+  line-height: 1.25rem;
+  text-align: start;
+}
+th.gat__groupTitle {
+  height: calc(var(--space-3) + var(--space-2) + 1.25rem);
+  padding: var(--space-3) 0 var(--space-2);
+  vertical-align: bottom;
+}
+.gat__groupText {
+  position: sticky;
+  inset-inline-start: 0;
+  padding-inline-start: var(--space-4);
+}
+.gat__whoIn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.gat__whoText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.gat__name {
+  color: var(--color-text);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+.gat__role {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+.gat__absent {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  text-align: start;
+}
+.gat__absent--near {
+  color: var(--color-warning);
+  font-weight: var(--fw-semibold);
+}
+
+.gat__cell {
+  --gat-s: 0%;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 6rem;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklch, var(--color-accent) var(--gat-s), var(--color-surface-3));
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: var(--fw-semibold);
+}
+button.gat__cell {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  button.gat__cell:hover {
+    box-shadow: 0 0 0 2px var(--color-border-strong);
+  }
+}
+button.gat__cell:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.gat__cell--zero {
+  color: var(--color-text-muted);
+}
+.gat__cell--full {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.gat__cell--none {
+  background: transparent;
+  color: var(--color-text-muted);
+  font-weight: var(--fw-medium);
+}
+.gat__cell--na {
+  background: repeating-linear-gradient(135deg, var(--color-surface-3) 0 4px, transparent 4px 8px);
+}
+.gat__dash {
+  color: var(--color-text-muted);
+}
+
+.gat__ex {
+  min-width: 0;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--color-warning);
+  color: var(--color-on-danger);
+  font-size: 0.625rem;
+  font-weight: var(--fw-bold);
+  line-height: 18px;
+  text-align: center;
+}
+.gat__ex--dv {
+  background: var(--color-surface-4);
+  color: var(--color-text);
+}
+.gat__ex--static {
+  display: inline-block;
+}
+
+.gat__td--total {
+  text-align: end;
+  white-space: nowrap;
+}
+.gat__td--total .mono {
+  display: block;
+  color: var(--color-text);
+  font-weight: var(--fw-semibold);
+}
+.gat__pct {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+tfoot .gat__foot {
+  position: sticky;
+  bottom: 0;
+  height: 44px;
+  background: var(--gat-page);
+  color: var(--color-text-muted);
+}
+tfoot .gat__foot--name {
+  z-index: 2;
+  font-weight: var(--fw-regular);
+}
+
+.gat__legend {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-2) 18px;
+  margin: 0;
+  padding: 0 var(--space-4);
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: var(--fs-small);
+}
+.gat__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gat__swatch {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--color-surface-3);
+}
+.gat__swatch--full {
+  background: var(--color-accent);
+}
+.gat__swatch--some {
+  background: color-mix(in oklch, var(--color-accent) 45%, var(--color-surface-3));
+}
+.gat__swatch--na {
+  background: repeating-linear-gradient(135deg, var(--color-border-strong) 0 2px, transparent 2px 4px);
+}
+
+@include d.host-on(fields) {
+  button.gat__cell,
+  .gat__sortBtn {
+    background: var(--field-bg);
+    color: var(--field-text);
+    box-shadow: var(--field-edge);
+    outline: 2px solid var(--field-text);
+    outline-offset: -2px;
+  }
+  .gat__sortBtn {
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
+  }
+  button.gat__cell:focus-visible,
+  .gat__sortBtn:focus-visible {
+    box-shadow: var(--field-focus);
+  }
+  button.gat__cell .gat__ex {
+    background: var(--field-text);
+    color: var(--field-bg);
+  }
+  .gat__legendTone {
+    display: none;
+  }
+  .gat__ex--static {
+    background: var(--field-text);
+    color: var(--field-bg);
+  }
+}
+@media (hover: hover) {
+  @include d.host-on(fields) {
+    button.gat__cell:hover {
+      background: var(--field-bg-hover);
+      box-shadow: var(--field-edge);
+    }
+  }
+}
+
+/* Very high contrast (spec github.com/STUPA-MAKERS/ui-kit:000605): the row group is one surface with a 2px white edge. */
+@include d.host-on(veryHigh) {
+  .gat__mx {
+    border-spacing: 0;
+  }
+  tbody tr:not(:first-child) .gat__who {
+    border-start-start-radius: 0;
+  }
+  tbody tr:not(:last-child) .gat__who {
+    border-end-start-radius: 0;
+  }
+  tbody tr:not(:first-child) .gat__td:last-child {
+    border-start-end-radius: 0;
+  }
+  tbody tr:not(:last-child) .gat__td:last-child {
+    border-end-end-radius: 0;
+  }
+  tbody .gat__who {
+    box-shadow: inset 2px 0 0 var(--color-text);
+  }
+  tbody .gat__td:last-child {
+    box-shadow: inset -2px 0 0 var(--color-text);
+  }
+  tbody tr:first-child .gat__td {
+    box-shadow: inset 0 2px 0 var(--color-text);
+  }
+  tbody tr:last-child .gat__td {
+    box-shadow: inset 0 -2px 0 var(--color-text);
+  }
+  tbody tr:first-child .gat__who {
+    box-shadow: inset 2px 2px 0 var(--color-text);
+  }
+  tbody tr:first-child .gat__td:last-child {
+    box-shadow: inset -2px 2px 0 var(--color-text);
+  }
+  tbody tr:last-child .gat__who {
+    box-shadow: inset 2px -2px 0 var(--color-text);
+  }
+  tbody tr:last-child .gat__td:last-child {
+    box-shadow: inset -2px -2px 0 var(--color-text);
+  }
+  tbody tr:only-child .gat__td {
+    box-shadow: inset 0 2px 0 var(--color-text), inset 0 -2px 0 var(--color-text);
+  }
+  tbody tr:only-child .gat__who {
+    box-shadow: inset 2px 2px 0 var(--color-text), inset 0 -2px 0 var(--color-text);
+  }
+  tbody tr:only-child .gat__td:last-child {
+    box-shadow: inset -2px 2px 0 var(--color-text), inset 0 -2px 0 var(--color-text);
+  }
+  .gat__ex--static {
+    background: var(--field-bg);
+    color: var(--field-text);
+  }
+  .gat__cell--sm:not(.gat__cell--none, .gat__cell--na) {
+    background: transparent;
+    color: var(--color-text);
+    box-shadow: inset 0 0 0 2px var(--color-text);
+  }
+  .gat__dot {
+    background: var(--color-text);
+  }
+}
+
+.gat__ghost {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 14px;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-2);
+}
+.gat__ghostRow {
+  display: flex;
+  gap: var(--space-2);
+}
+.gat__ghostName {
+  flex: 0 0 9rem;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--color-surface-3);
+}
+.gat__ghostCell {
+  flex: 1 1 0;
+  max-width: 4.5rem;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--color-surface-3);
+}
+
+.gat__phoneHead {
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  color: var(--color-text-muted);
+  font-size: 0.71875rem;
+}
+.gat__phoneHead span {
+  flex: 1 1 0;
+  text-align: center;
+}
+.gat__cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gat__card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.gat__card:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+.gat__cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.gat__cardName {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.90625rem;
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+.gat__cardSum {
+  font-size: var(--fs-small);
+}
+.gat__cardCells {
+  display: flex;
+  gap: 4px;
+}
+.gat__cell--sm {
+  flex: 1 1 0;
+  height: 28px;
+  font-size: 0.75rem;
+}
+.gat__dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+}
+.gat__dot--ex {
+  background: var(--color-warning);
+}
+.gat__dot--dv {
+  top: auto;
+  bottom: 3px;
+  background: var(--color-text-muted);
+}
+
+@include bp.phone {
+  .gat__ghostName {
+    flex-basis: 5rem;
+  }
+}
+

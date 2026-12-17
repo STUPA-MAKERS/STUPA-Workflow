@@ -49,7 +49,7 @@ export function orderQuery(query: ListQuery): OrderQuery {
     billing: isBilling(f['billing']) ? f['billing'] : undefined,
     fiscalYear: text(f['fiscalYear']),
     budget: text(f['budget']),
-    gremium: text(f['gremium']),
+    teamId: text(f['team']),
     kind: text(f['kind']),
     buyer: text(f['buyer']),
     q: text(query.search.trim()),
@@ -63,7 +63,7 @@ export function orderQuery(query: ListQuery): OrderQuery {
  * The chip Status offers the statuses of the list "Bestellzustände" and starts with those
  * of the kind `open` (spec 003440). The chip Abrechnung splits by the booking state (spec
  * 003441). No chip shows a count. The other chips filter by Haushaltsjahr, Kostenstelle,
- * Gremium, kind and the own purchases, and the search reads the number, the Bezeichnung,
+ * Team, kind and the own purchases, and the search reads the number, the Bezeichnung,
  * the Händler and the Bestellnummer. The search and the chips live in the URL. A row opens
  * its Bestellung in the pane. A person with `order.manage` selects several Bestellungen to
  * set one status or to delete them (spec 003284).
@@ -111,7 +111,7 @@ export class OrdersPageComponent {
 
   private readonly years = signal<readonly FilterOption[]>([]);
   private readonly centres = signal<readonly FilterOption[]>([]);
-  private readonly gremien = signal<readonly FilterOption[]>([]);
+  private readonly teams = signal<readonly FilterOption[]>([]);
 
   protected readonly filters = computed<readonly FilterDef[]>(() => {
     const t = (key: TranslationKey): string => this.i18n.translate(key);
@@ -132,7 +132,7 @@ export class OrdersPageComponent {
       ),
       ...(this.years().length ? [single('fiscalYear', 'orders.filter.fiscalYear', this.years())] : []),
       ...(this.centres().length ? [single('budget', 'orders.filter.budget', this.centres())] : []),
-      ...(this.gremien().length > 1 ? [single('gremium', 'orders.filter.gremium', this.gremien())] : []),
+      ...(this.teams().length > 1 ? [single('team', 'orders.filter.team', this.teams())] : []),
       single('kind', 'orders.field.kind', [
         { value: 'order', label: t(ORDER_KIND_LABEL.order) },
         { value: 'outlay', label: t(ORDER_KIND_LABEL.outlay) },
@@ -340,8 +340,8 @@ export class OrdersPageComponent {
       next: (tree) => this.centres.set(flattenBudgetOptions(tree)),
       error: () => undefined,
     });
-    this.client.listMeetingFilterGremien().subscribe({
-      next: (gremien) => this.gremien.set(gremien.map((g) => ({ value: g.id, label: g.name }))),
+    this.client.listMeetingFilterTeams().subscribe({
+      next: (teams) => this.teams.set(teams.map((g) => ({ value: g.id, label: g.name }))),
       error: () => undefined,
     });
   }

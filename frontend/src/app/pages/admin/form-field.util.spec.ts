@@ -1,4 +1,4 @@
-import type { FormFieldDef } from '@core/api/models';
+import type { FormFieldDef } from '@stupa-makers/ui-kit/views/form-editor';
 import {
   blankField,
   blankOption,

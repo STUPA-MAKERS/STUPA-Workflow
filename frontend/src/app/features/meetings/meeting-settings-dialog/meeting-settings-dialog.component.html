@@ -1,7 +1,7 @@
 <app-dialog
   [open]="meeting() !== null"
   [heading]="'meetings.settings.title' | t"
-  [subtitle]="meeting()?.gremiumName ?? ''"
+  [subtitle]="meeting()?.teamName ?? ''"
   [closeLabel]="'action.close' | t"
   (closed)="cancel()"
   [actions]="[

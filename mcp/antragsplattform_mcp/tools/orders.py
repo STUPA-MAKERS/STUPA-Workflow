@@ -167,15 +167,13 @@ OrderBilling = Literal["unbooked", "booked"]
 def _filter(
     fiscal_year: str | None,
     budget: str | None,
-    gremium: str | None,
+    team: str | None,
     kind: S.OrderKind | None,
     buyer: str | None,
     q: str | None,
 ) -> dict[str, object]:
     """The filter of the order list as query parameters, without the empty ones."""
-    return params(
-        fiscalYear=fiscal_year, budget=budget, gremium=gremium, kind=kind, buyer=buyer, q=q
-    )
+    return params(fiscalYear=fiscal_year, budget=budget, teamId=team, kind=kind, buyer=buyer, q=q)
 
 
 @group.tool
@@ -184,7 +182,7 @@ async def order_list_all(
     billing: OrderBilling | None = None,
     fiscal_year: str | None = None,
     budget: str | None = None,
-    gremium: str | None = None,
+    team: str | None = None,
     kind: S.OrderKind | None = None,
     buyer: str | None = None,
     q: str | None = None,
@@ -197,7 +195,7 @@ async def order_list_all(
     the Haushalt lists every Bestellung. `status` holds keys of the list `order`
     (`status_list`), none for every status. `billing` is `booked` (the bookings reach the
     price, or a Bestellung without a price has a booking) or `unbooked`. `fiscal_year`, `budget`
-    (a Kostenstelle with its subtree), `gremium` and `buyer` are ids. `q` searches the
+    (a Kostenstelle with its subtree), `team` and `buyer` are ids. `q` searches the
     number, the title, the supplier and the order number of the supplier. The answer is
     a page: `items` (as in `order_list`, with `applicationId` and `applicationTitle`),
     `total`, `limit`, `offset`.
@@ -206,7 +204,7 @@ async def order_list_all(
         "/orders",
         params={
             **params(status=status or None, billing=billing, limit=limit, offset=offset),
-            **_filter(fiscal_year, budget, gremium, kind, buyer, q),
+            **_filter(fiscal_year, budget, team, kind, buyer, q),
         },
     )
 
@@ -215,7 +213,7 @@ async def order_list_all(
 async def order_applications(
     fiscal_year: str | None = None,
     budget: str | None = None,
-    gremium: str | None = None,
+    team: str | None = None,
     q: str | None = None,
     limit: int | None = None,
     offset: int | None = None,
@@ -223,14 +221,14 @@ async def order_applications(
     """List the approved Anträge of a type with money: each Antrag that takes a Bestellung.
 
     Requires `order.manage` or a read permission of the Haushalt. Each item has `id`,
-    `title`, `gremiumId`, `gremiumName` and `approvedAmount`. The platform never creates a
+    `title`, `teamId`, `teamName` and `approvedAmount`. The platform never creates a
     Bestellung for them.
     """
     return await api().get(
         "/orders/applications",
         params={
             **params(limit=limit, offset=offset),
-            **_filter(fiscal_year, budget, gremium, None, None, q),
+            **_filter(fiscal_year, budget, team, None, None, q),
         },
     )
 
@@ -251,7 +249,7 @@ async def export_orders_xlsx(
     billing: OrderBilling | None = None,
     fiscal_year: str | None = None,
     budget: str | None = None,
-    gremium: str | None = None,
+    team: str | None = None,
     kind: S.OrderKind | None = None,
     buyer: str | None = None,
     q: str | None = None,
@@ -269,7 +267,7 @@ async def export_orders_xlsx(
         fallback="bestellungen.xlsx",
         query={
             **params(status=status or None, billing=billing),
-            **_filter(fiscal_year, budget, gremium, kind, buyer, q),
+            **_filter(fiscal_year, budget, team, kind, buyer, q),
         },
     )
 

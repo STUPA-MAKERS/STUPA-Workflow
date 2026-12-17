@@ -10,7 +10,7 @@
 export interface Ids {
   application: string;
   meeting: string;
-  gremium: string;
+  team: string;
   board: string;
   card: string;
   form: string;
@@ -39,8 +39,7 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   fixed('decisions', { public: true }),
   fixed('public-calendar', { public: true }),
   { path: 'protocols/:id', url: () => `/protocols/${MISSING}`, public: true },
-  { path: 'protocols/:committee', url: () => '/protocols/no-such-committee', public: true },
-  { path: 'decisions/:committee', url: () => '/decisions/no-such-committee', public: true },
+  { path: 'decisions/:id', url: () => `/decisions/no-such-decision?team=${MISSING}`, public: true },
   { path: 'j/:code', url: () => '/j/ZZZZZZ', public: true },
   fixed('accessibility', { public: true }),
   fixed('applications'),
@@ -58,8 +57,7 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   fixed('calendar'),
   { path: 'meetings/:id', url: (ids) => `/meetings/${ids.meeting}` },
   fixed('teams'),
-  // An old link to a Gremium opens its inherent team (spec 003072).
-  { path: 'teams/:id', url: (ids) => `/committees/${ids.gremium}` },
+  { path: 'teams/:id', url: (ids) => `/teams/${ids.team}` },
   fixed('budget'),
   fixed('budget/plan'),
   fixed('expenses'),
@@ -89,10 +87,12 @@ export const AXE_ROUTES: readonly AxeRoute[] = [
   fixed('admin/backups'),
   fixed('admin/login-settings'),
   fixed('admin/privacy'),
-  fixed('admin/committees'),
-  { path: 'admin/committees/:id/members', url: (ids) => `/admin/committees/${ids.gremium}/members` },
-  { path: 'admin/committees/:id/roles', url: (ids) => `/admin/committees/${ids.gremium}/roles` },
-  { path: 'admin/committees/:id/substitutes', url: (ids) => `/admin/committees/${ids.gremium}/substitutes` },
+  fixed('admin/teams'),
+  fixed('admin/teams/new'),
+  { path: 'admin/teams/:id', url: (ids) => `/admin/teams/${ids.team}` },
+  { path: 'admin/teams/:id/members', url: (ids) => `/admin/teams/${ids.team}/members` },
+  { path: 'admin/teams/:id/roles', url: (ids) => `/admin/teams/${ids.team}/roles` },
+  { path: 'admin/teams/:id/substitutes', url: (ids) => `/admin/teams/${ids.team}/substitutes` },
   fixed('admin/branding'),
   fixed('admin/texts'),
   fixed('admin/translations'),

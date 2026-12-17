@@ -7,7 +7,7 @@ export interface Artifacts {
   adminCookie: string;
   applicantEmail: string;
   typeId: string;
-  gremiumId: string | null;
+  teamId: string | null;
   states: { initial: string; locked: string };
   fieldKeys: string[];
 }

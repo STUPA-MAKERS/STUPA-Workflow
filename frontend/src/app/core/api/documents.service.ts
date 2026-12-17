@@ -162,7 +162,7 @@ export type ElementKind =
   | 'protocol'
   | 'vote'
   | 'appointment'
-  | 'gremium'
+  | 'team'
   | 'invoice'
   | 'expense'
   | 'order'
@@ -178,7 +178,7 @@ export const ELEMENT_KINDS: readonly ElementKind[] = [
   'protocol',
   'vote',
   'appointment',
-  'gremium',
+  'team',
   'invoice',
   'expense',
   'order',
@@ -321,7 +321,7 @@ export interface DocumentUpload {
 
 /** A fact of the first page of a protocol (spec 003349). */
 export type ProtocolFact =
-  | 'gremium'
+  | 'team'
   | 'date'
   | 'time'
   | 'duration'
@@ -335,7 +335,7 @@ export type ProtocolFact =
   | 'absent'
   | 'guests';
 export const PROTOCOL_FACTS: readonly ProtocolFact[] = [
-  'gremium',
+  'team',
   'date',
   'time',
   'duration',

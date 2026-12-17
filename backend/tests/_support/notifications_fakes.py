@@ -44,6 +44,10 @@ class FakeSession:
         self.added.append(obj)
         self.store[obj.id] = obj
 
+    def add_all(self, objs: Any) -> None:
+        for obj in objs:
+            self.add(obj)
+
     async def commit(self) -> None:
         self.committed += 1
 

@@ -145,7 +145,7 @@ async def test_create_refuses_an_agenda_item_of_another_meeting(
     other = await seed(maker, status="live")
     payload = VoteCreateInternal(
         config=VoteConfig.model_validate({"options": ["yes", "no"], "majorityRule": "simple"}),
-        eligibleGroup=s.gremium_id,
+        eligibleGroup=s.team_id,
         question="Q",
         eligibleCount=3,
     )

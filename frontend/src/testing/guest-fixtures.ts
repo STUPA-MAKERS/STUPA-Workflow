@@ -53,7 +53,7 @@ export function guestMe(over: Partial<GuestMe> = {}): GuestMe {
     meeting: {
       code: '7KQ4MP',
       title: '7. Sitzung',
-      gremiumName: 'Fachschaft Informatik',
+      teamName: 'Fachschaft Informatik',
       date: '2026-10-06',
       startTime: '18:15:00',
       status: 'live',

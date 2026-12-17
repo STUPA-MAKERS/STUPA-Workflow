@@ -12,7 +12,6 @@ from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.document_store.service import Printer
 from app.modules.files.storage import ObjectStorage
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.service import MeetingService
 from app.modules.meetings.agenda_service import agenda_order
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
@@ -23,6 +22,7 @@ from app.modules.notifications.service import filter_recipients_by_preference
 from app.modules.protocol.approval import approval_fields
 from app.modules.protocol.schemas import ProtocolOut
 from app.modules.protocol.service.common import is_sent
+from app.modules.teams.models import TeamMeetingSettings
 from app.modules.voting.models import Vote
 from app.settings import Settings, get_settings
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
@@ -65,8 +65,8 @@ class ProtocolServiceBase:
     def _meeting_service(self) -> MeetingService:
         """Return the meeting service that authorizes the per-item bodies.
 
-        The live stack authorizes the per-item bodies per gremium: the assigned
-        protokollant plus the gremium roles with `session.manage` or `protocol.write`.
+        The live stack authorizes the per-item bodies per team: the assigned
+        protokollant plus the team roles with `session.manage` or `protocol.write`.
         The protocol assembles these bodies, so it delegates to `MeetingService` and
         applies the same scope rules as `/api/meetings/…`.
         """
@@ -98,7 +98,7 @@ class ProtocolServiceBase:
         return f"/api/protocols/{protocol.id}/pdf/public" if stored else None
 
     async def _to_out(self, protocol: Protocol) -> ProtocolOut:
-        gremium = await self.session.get(Gremium, protocol.gremium_id)
+        team = await self.session.get(TeamMeetingSettings, protocol.team_id)
         return ProtocolOut(
             id=protocol.id,
             meetingId=protocol.meeting_id,
@@ -109,7 +109,7 @@ class ProtocolServiceBase:
             sentAt=protocol.sent_at,
             isSent=is_sent(protocol),
             publicWithheld=bool(getattr(protocol, "public_withheld", False)),
-            gremiumProtocolsPublic=bool(getattr(gremium, "protocols_public", False)),
+            teamProtocolsPublic=bool(getattr(team, "protocols_public", False)),
             draftSentAt=getattr(protocol, "draft_sent_at", None),
             **await approval_fields(self.session, protocol),
         )
@@ -125,13 +125,13 @@ class ProtocolServiceBase:
     ) -> dict[str, object]:
         """Build the column values of a new `protocol` row.
 
-        `cd_variant` is the key of the CD variant of the Gremium. The protocol
-        snapshots it, so a later change of the Gremium does not rewrite the
+        `cd_variant` is the key of the CD variant of the Team. The protocol
+        snapshots it, so a later change of the Team does not rewrite the
         design of a protocol that already exists.
         """
         return {
             "meeting_id": meeting.id,
-            "gremium_id": meeting.gremium_id,
+            "team_id": meeting.team_id,
             "markdown": "",
             "status": "draft",
             "author": author,
@@ -150,7 +150,7 @@ class ProtocolServiceBase:
             target_id=str(protocol.id),
             data={
                 "meetingId": str(protocol.meeting_id),
-                "gremiumId": str(protocol.gremium_id),
+                "teamId": str(protocol.team_id),
                 "old": old,
                 "new": new,
             },
@@ -176,28 +176,28 @@ class ProtocolServiceBase:
         tops = [(number, body) for number, body in enumerate(bodies, start=1) if body]
         return [*tops, *([(None, protocol.markdown)] if protocol.markdown else [])]
 
-    async def _recipients(self, gremium_id: UUID) -> list[str]:
-        """Build the flat and deduplicated recipient list of the Gremium.
+    async def _recipients(self, team_id: UUID) -> list[str]:
+        """Build the flat and deduplicated recipient list of the Team.
 
-        The list is the union of the Gremium members and the extra addresses of
-        the Gremium (`gremium.protocol_recipients`). A member counts with a
+        The list is the union of the Team members and the extra addresses of
+        the Team (`team.protocol_recipients`). A member counts with a
         non-NULL email. The extra addresses get the protocol in addition to the
         members, not instead of them.
         """
         members = await RecipientResolver(self.session).resolve(
-            [{"kind": "gremium", "ref": str(gremium_id)}]
+            [{"kind": "team", "ref": str(team_id)}]
         )
-        gremium = await self.session.get(Gremium, gremium_id)
-        extra = gremium.protocol_recipients if gremium is not None else None
+        settings = await self.session.get(TeamMeetingSettings, team_id)
+        extra = settings.protocol_recipients if settings is not None else None
         return list(dict.fromkeys([*members, *(extra or [])]))
 
     async def _mail_recipients(self, protocol: Protocol) -> list[str]:
         """Return the addresses that get the mail of the final protocol.
 
-        The list is empty for a Gremium without a recipient. The send then refuses
+        The list is empty for a Team without a recipient. The send then refuses
         (spec 003019), so the page never says that the protocol was sent.
         """
-        members = await self._recipients(protocol.gremium_id)
+        members = await self._recipients(protocol.team_id)
         return list(await filter_recipients_by_preference(self.session, members, "protocol"))
 
     @staticmethod

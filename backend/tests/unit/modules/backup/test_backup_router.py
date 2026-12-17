@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
@@ -41,6 +42,9 @@ class _FakeSession:
 
 
 class _Empty:
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> _Empty:
         return self
 
@@ -178,7 +182,7 @@ def test_another_admin_permission_is_not_enough(
     app: FastAPI, client: TestClient, method: str, path: str
 ) -> None:
     """`backup.manage` is deliberately separate from every admin.* page permission."""
-    _principal(app, "admin.site", "privacy.manage")
+    _principal(app, "admin.site", "privacy.erase")
     assert client.request(method.upper(), path, json={}).status_code == 403
 
 
@@ -248,9 +252,7 @@ def test_create_rejects_an_over_long_note(app: FastAPI, client: TestClient) -> N
     assert response.status_code == 422
 
 
-def test_export_streams_the_archive_through_the_api(
-    app: FastAPI, client: TestClient
-) -> None:
+def test_export_streams_the_archive_through_the_api(app: FastAPI, client: TestClient) -> None:
     """Stream the archive through the API, not through a presigned MinIO URL.
 
     MinIO sits on the internal Docker network, so a presigned S3 URL binds a host the

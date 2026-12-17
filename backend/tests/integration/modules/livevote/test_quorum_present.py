@@ -2,12 +2,12 @@
 
 * A meeting vote with a quorum closes with few ballots when enough roster persons are
   present (spec 000900).
-* A Gremium with ``quorumMinPresent`` needs that number of present persons
+* A Team with ``quorumMinPresent`` needs that number of present persons
   (spec 000901).
-* A vote of a Wiederholungssitzung starts with the repeat quorum of the Gremium
+* A vote of a Wiederholungssitzung starts with the repeat quorum of the Team
   (spec 000902).
 * The dialog of a meeting vote stores ``quorumBasis = present`` and the least number of
-  the Gremium, and it refuses guests on a members rule (spec 000898).
+  the Team, and it refuses guests on a members rule (spec 000898).
 """
 
 from __future__ import annotations
@@ -23,12 +23,15 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.modules.meetings.models import Meeting, MeetingAttendance
+from app.modules.teams.models import Membership, TeamMeetingSettings
+from app.modules.teams.models import Role as TeamRole
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteClosed
 from app.modules.voting.service import VotingService
 from app.shared.errors import ConflictError
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_membership, meeting_team_role
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, Seed, seed
 
 pytestmark = pytest.mark.integration
@@ -59,24 +62,14 @@ async def _world(
     """
     s = await seed(maker, status="live")
     async with maker() as session:
-        role = GremiumRole(
-            gremium_id=s.gremium_id,
-            key="member",
-            name_i18n={"de": "Mitglied"},
-            permissions=["vote.cast"],
-        )
-        session.add(role)
+        role = await meeting_team_role(session, s.team_id, "member", ["vote.cast"])
         await session.flush()
         for n in range(MEMBERS):
             tag = uuid.uuid4().hex[:8]
             person = PrincipalRow(sub=f"m-{tag}", display_name=f"M{n}", email=f"m-{tag}@x.de")
             session.add(person)
             await session.flush()
-            session.add(
-                GremiumMembership(
-                    gremium_id=s.gremium_id, principal_id=person.id, gremium_role_id=role.id
-                )
-            )
+            await add_membership(session, person.id, role)
             if n < present:
                 session.add(
                     MeetingAttendance(
@@ -87,7 +80,7 @@ async def _world(
             application_id=None,
             meeting_id=s.meeting_id,
             agenda_item_id=s.item_ids[0],
-            eligible_group=str(s.gremium_id),
+            eligible_group=str(s.team_id),
             config=_config(min_present=min_present),
             status="open",
             eligible_count=MEMBERS,
@@ -100,7 +93,9 @@ async def _world(
 async def _close(maker: async_sessionmaker[AsyncSession], vote_id: uuid.UUID) -> VoteClosed:
     """Close the vote by hand, as the minute taker does."""
     async with maker() as session:
-        return await VotingService(session).close(vote_id, Principal(sub="mgr", roles=["admin"]))
+        return await VotingService(session).close(
+            vote_id, Principal(sub="mgr", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+        )
 
 
 async def test_close_meets_the_quorum_by_present_members(
@@ -139,10 +134,11 @@ async def test_a_closed_vote_keeps_the_seats_of_its_close(
     async with maker() as session:
         absent = (
             await session.scalars(
-                select(GremiumMembership.principal_id)
-                .where(GremiumMembership.gremium_id == s.gremium_id)
+                select(Membership.principal_id)
+                .join(TeamRole, TeamRole.id == Membership.role_id)
+                .where(TeamRole.team_id == s.team_id)
                 .where(
-                    GremiumMembership.principal_id.not_in(
+                    Membership.principal_id.not_in(
                         select(MeetingAttendance.principal_id).where(
                             MeetingAttendance.meeting_id == s.meeting_id
                         )
@@ -157,7 +153,7 @@ async def test_a_closed_vote_keeps_the_seats_of_its_close(
         session.add(
             MeetingDelegation(
                 meeting_id=s.meeting_id,
-                gremium_id=s.gremium_id,
+                team_id=s.team_id,
                 delegator_principal_id=absent,
                 delegate_principal_id=pool.id,
                 delegate_voting=True,
@@ -195,15 +191,15 @@ async def test_close_needs_the_least_number_of_present_members(
     assert (await _close(maker, enough)).tally.quorum_met is True
 
 
-async def test_meeting_vote_takes_the_presence_rules_of_the_gremium(
+async def test_meeting_vote_takes_the_presence_rules_of_the_team(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     """A prepared vote stores the basis ``present`` and the least number (spec 000901)."""
     s = await seed(maker, status="live")
     async with maker() as session:
         await session.execute(
-            update(Gremium)
-            .where(Gremium.id == s.gremium_id)
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id == s.team_id)
             .values(quorum_percent=40, quorum_min_present=3)
         )
         await session.commit()
@@ -241,22 +237,24 @@ async def _draft_quorum(
 async def test_a_repeat_meeting_uses_the_repeat_quorum(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """A vote of a Wiederholungssitzung takes the repeat quorum of its Gremium.
+    """A vote of a Wiederholungssitzung takes the repeat quorum of its Team.
 
-    Rule: (spec 000902). An ordinary meeting of the same Gremium keeps the
-    normal quorum, and a Gremium without a repeat quorum uses the normal one.
+    Rule: (spec 000902). An ordinary meeting of the same Team keeps the
+    normal quorum, and a Team without a repeat quorum uses the normal one.
     """
     repeat = await seed(maker, status="live")
     ordinary = await seed(maker, status="live")
     fallback = await seed(maker, status="live")
     async with maker() as session:
         await session.execute(
-            update(Gremium)
-            .where(Gremium.id.in_([repeat.gremium_id, ordinary.gremium_id]))
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id.in_([repeat.team_id, ordinary.team_id]))
             .values(quorum_percent=40, repeat_quorum_percent=25)
         )
         await session.execute(
-            update(Gremium).where(Gremium.id == fallback.gremium_id).values(quorum_percent=40)
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id == fallback.team_id)
+            .values(quorum_percent=40)
         )
         await session.execute(
             update(Meeting)
@@ -279,8 +277,8 @@ async def test_a_draft_takes_the_quorum_of_its_open(
     s = await seed(maker, status="live")
     async with maker() as session:
         await session.execute(
-            update(Gremium)
-            .where(Gremium.id == s.gremium_id)
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id == s.team_id)
             .values(quorum_percent=40, repeat_quorum_percent=25)
         )
         await session.commit()

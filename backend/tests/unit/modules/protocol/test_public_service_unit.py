@@ -1,7 +1,7 @@
 """Unit tests of the public-version paths of `ProtocolService` (no database).
 
 They cover the snapshot collection in `_assemble_from_agenda`, the finalize branch
-of a public gremium, the hold-back switch with its audit entry, and the backfill.
+of a public team, the hold-back switch with its audit entry, and the backfill.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ GID = uuid4()
 def _protocol(**over: Any) -> Protocol:
     proto = Protocol(
         meeting_id=MID,
-        gremium_id=GID,
+        team_id=GID,
         markdown=over.pop("markdown", ""),
         status=over.pop("status", "final"),
         cd_variant="stupa",
@@ -137,17 +137,17 @@ async def test_assemble_titles_application_items_by_their_application(
     assert md.startswith("# Lastenrad")
 
 
-async def test_finalize_public_gremium_renders_public_version(
+async def test_finalize_public_team_renders_public_version(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A public gremium gets the public version, and the send mails the internal PDF.
+    """A public team gets the public version, and the send mails the internal PDF.
 
     The send mails the internal PDF, because the protocol has no non-public TOP. The
     finalization itself mails nothing (spec 003019).
     """
     proto = _protocol(status="rendering")
-    gremium = SimpleNamespace(id=GID, protocols_public=True)
-    session = FakeSession(store={GID: gremium}, results=[result(proto), result(proto)])
+    team = SimpleNamespace(id=GID, protocols_public=True)
+    session = FakeSession(store={GID: team}, results=[result(proto), result(proto)])
     svc = _service(session, storage=FakeStorage(), mail_queue=FakeMailQueue())
     mailed: list[bytes | None] = []
 
@@ -200,7 +200,7 @@ async def test_finalize_public_gremium_renders_public_version(
     await svc.send(PID, now=NOW, actor="lead")
 
     assert out.status == "final"
-    assert out.gremium_protocols_public is True
+    assert out.team_protocols_public is True
     assert proto.public_content is not None
     assert proto.public_content["tops"][0]["title"] == "A"
     assert proto.public_search_text == "A\nx"
@@ -299,7 +299,7 @@ async def test_start_finalize_can_release_a_withheld_draft(
     assert (entries[0]["data"]["old"], entries[0]["data"]["new"]) == (True, False)
 
 
-async def test_gremien_missing_public_lists_the_gremien() -> None:
+async def test_teams_missing_public_lists_the_teams() -> None:
     gid = uuid4()
     statements: list[str] = []
     session = FakeSession(results=[result(gid), result()])
@@ -311,9 +311,9 @@ async def test_gremien_missing_public_lists_the_gremien() -> None:
 
     session.scalars = _scalars  # type: ignore[method-assign]
     with_storage = _service(session, storage=FakeStorage(), printer=object())
-    assert await with_storage.gremien_missing_public() == [gid]
+    assert await with_storage.teams_missing_public() == [gid]
     assert "public_pdf_storage_key" in statements[0]
-    assert await _service(session).gremien_missing_public() == []
+    assert await _service(session).teams_missing_public() == []
     assert "public_pdf_storage_key" not in statements[1]
 
 
@@ -491,14 +491,14 @@ async def test_backfill_one_skips_a_finished_protocol(monkeypatch: pytest.Monkey
     assert session.committed == 1
 
 
-async def test_to_out_reads_the_gremium_flag() -> None:
+async def test_to_out_reads_the_team_flag() -> None:
     proto = _protocol(status="draft", public_withheld=True)
     session = FakeSession(store={GID: SimpleNamespace(protocols_public=True)})
     out = await _service(session)._to_out(proto)
     assert out.public_withheld is True
-    assert out.gremium_protocols_public is True
+    assert out.team_protocols_public is True
     out = await _service(FakeSession())._to_out(proto)
-    assert out.gremium_protocols_public is False
+    assert out.team_protocols_public is False
 
 
 async def test_assemble_puts_the_time_of_a_reached_top_above_its_heading(

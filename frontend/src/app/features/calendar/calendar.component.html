@@ -1,7 +1,7 @@
 @if (phone()) {
   <div class="cal-list">
     <section class="ld-pane" aria-labelledby="cal-title">
-      <app-page-header [pane]="true" titleId="cal-title" [title]="titleKey | t">
+      <app-page-header [pane]="true" titleId="cal-title" [title]="titleKey | t" [hiddenTitle]="isPublic">
         <ng-container ngProjectAs="[actions]">
           <app-row-menu
             [label]="'meetings.overview.menu' | t"
@@ -260,16 +260,16 @@
     [active]="kinds().length > 0"
   />
   }
-  @if (gremiumOptions().length > 1) {
+  @if (teamOptions().length > 1) {
     <app-filter-select
       class="cal__chip"
       icon="building"
-        [label]="'calendar.filter.gremium' | t"
-      [options]="gremiumOptions()"
-      [value]="gremium()"
-      (valueChange)="gremium.set($event)"
-      [text]="gremiumText()"
-      [active]="gremium() !== ''"
+        [label]="'calendar.filter.team' | t"
+      [options]="teamOptions()"
+      [value]="team()"
+      (valueChange)="team.set($event)"
+      [text]="teamText()"
+      [active]="team() !== ''"
     />
   }
   @if (!isPublic) {

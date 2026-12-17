@@ -23,7 +23,7 @@ from app.modules.site_config.features import Feature, FeatureDisabledError, acti
 API_PREFIX: Final = "/api"
 
 _APPLICATION: Final = r"/applications/\{application_id\}"
-_COMMITTEE: Final = r"/committees/\{gremium_id\}"
+_TEAM: Final = r"/teams/\{team_id\}"
 
 #: The path templates of each feature, as patterns that match the start of the template
 #: behind ``/api``. A route that matches patterns of two features needs both: a vote in a
@@ -45,21 +45,21 @@ ROUTE_PATTERNS: Final[tuple[tuple[Feature, re.Pattern[str]], ...]] = tuple(
         (Feature.MEETINGS, r"/public/protocols"),
         (Feature.PUBLIC, r"/public/protocols"),
         (Feature.MEETINGS, r"/media/documents"),
-        (Feature.MEETINGS, r"/public/committees"),
-        (Feature.PUBLIC, r"/public/committees"),
+        (Feature.MEETINGS, r"/public/teams"),
+        (Feature.PUBLIC, r"/public/teams"),
         (Feature.MEETINGS, r"/public/decisions"),
         (Feature.PUBLIC, r"/public/decisions"),
         (Feature.MEETINGS, r"/delegations"),
         (Feature.MEETINGS, r"/admin/meeting-settings"),
-        (Feature.MEETINGS, rf"{_COMMITTEE}/meeting-(?:defaults|members)"),
-        (Feature.MEETINGS, rf"{_COMMITTEE}/(?:meetings|attendance)"),
+        (Feature.MEETINGS, rf"{_TEAM}/meeting-(?:defaults|members)"),
+        (Feature.MEETINGS, rf"{_TEAM}/(?:meetings|attendance)"),
         (Feature.VOTING, r"/votes"),
         (Feature.VOTING, rf"{_APPLICATION}/votes"),
         (Feature.VOTING, r"/meetings/\{meeting_id\}/votes"),
         (Feature.VOTING, r"/public/meetings/\{code\}/votes"),
         (Feature.VOTING, r"/protocols/\{protocol_id\}/votes"),
         (Feature.VOTING, r"/delegations/votes"),
-        (Feature.VOTING, rf"{_COMMITTEE}/decisions"),
+        (Feature.VOTING, rf"{_TEAM}/decisions"),
         (Feature.VOTING, r"/budget-plan-versions/\{version_id\}/steps/next/request"),
         (Feature.MEETINGS, r"/budget-plan-versions/\{version_id\}/steps/next/request"),
         (Feature.BUDGET, r"/budgets"),

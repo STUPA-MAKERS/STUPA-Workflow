@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import type { CanMatchFn, Routes } from '@angular/router';
+import { type CanMatchFn, Router, type Routes } from '@angular/router';
 import { authGuard } from '@core/auth/auth.guard';
 import { homeRedirectGuard } from '@core/auth/home-redirect.guard';
 import { featureMatch } from '@core/features/feature.guard';
@@ -12,20 +12,18 @@ import {
   ADMIN_AREA_PERMISSIONS,
   BUDGET_PERMISSIONS,
   ORDER_PERMISSIONS,
-  VOTING_GREMIUM_PERMISSIONS,
+  VOTING_TEAM_PERMISSIONS,
 } from './layout/nav.service';
 
 /**
  * Routing skeleton. `authGuard` protects the OIDC areas. Some areas also need an RBAC
- * permission: a global one (`data.permission`) or a gremium one in any gremium
- * (`data.gremiumPermission`). `data.chrome: false` shows the page without the frame of the
- * shell (no rail, no bars, no footer), for the beamer. `data.footer: true` shows the
- * branded footer below a page of the signed-in frame: only the public pages have it (the
- * public frame shows it always).
+ * permission: a global one (`data.permission`) or a team one in any team
+ * (`data.teamPermission`). `data.chrome: false` shows the page without the frame of the
+ * shell (no rail and no bars), for the beamer.
  *
  * The beamer route comes before `voting`, because the child `:id` of `voting` would match
- * `beamer` too. Gremium rights (`session.manage`, `vote.cast`) go through
- * `gremiumPermission`, never through the global `permission` list. The votes guard runs per
+ * `beamer` too. Team rights (`session.manage`, `vote.cast`) go through
+ * `teamPermission`, never through the global `permission` list. The votes guard runs per
  * child, because `:id` admits more people than the list, and the list stays open to them,
  * or the way back from a vote ends on /forbidden. A route without a gate (applications,
  * tasks, the meetings of a delegation recipient) relies on the server, which filters by
@@ -39,8 +37,12 @@ import {
  * its answers and files. `apply/confirmation` comes first, or `:type` would match it.
  * A route of a feature with a switch has `featureMatch`: while the feature is off, the route
  * does not match and the catch-all route shows "Seite nicht gefunden".
- * `/protocols/:id` matches only an id (`idAt(1)`), so `/protocols/<slug>` is the page of a
- * Gremium (spec 002400) and the links to one protocol keep working.
+ * The page of one team is `/protocols?team=<id>` and `/decisions?team=<id>` (`withTeam`,
+ * specs 002400, 002401): the list, with the open protocol or decision in the pane at
+ * `/protocols/<id>?team=<id>` and `/decisions/<id>?team=<id>` (specs 003502, 003503).
+ * `/protocols/:id` without a team matches only an id (`idAt(1)`): the old link to one protocol
+ * leads to the address in the list of its team; any other `/protocols/<text>`, for example an
+ * old address with a slug, is "Seite nicht gefunden" (spec 002400).
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -50,6 +52,10 @@ const idAt =
   (_route, segments) =>
     UUID.test(segments[index]?.path ?? '');
 
+/** Match only when the address names one team (`?team=<id>`): the public page of that team. */
+const withTeam: CanMatchFn = () =>
+  inject(Router).getCurrentNavigation()?.extractedUrl.queryParamMap.getAll('team').length === 1;
+
 export const routes: Routes = [
   {
     path: '',
@@ -58,12 +64,11 @@ export const routes: Routes = [
       {
         path: '',
         canActivate: [homeRedirectGuard],
-        data: { footer: true },
         loadComponent: () => import('./pages/home.component').then((m) => m.HomeComponent),
       },
       {
         path: 'apply/confirmation',
-        data: { title: 'apply.confirm.heading', contextual: true, footer: true },
+        data: { title: 'apply.confirm.heading', contextual: true },
         loadComponent: () =>
           import('./features/apply/apply-confirmation.component').then(
             (m) => m.ApplyConfirmationComponent,
@@ -71,7 +76,7 @@ export const routes: Routes = [
       },
       {
         path: 'apply',
-        data: { title: 'apply.title', footer: true },
+        data: { title: 'apply.title', wide: true },
         loadComponent: () =>
           import('./features/apply/apply-wizard.component').then((m) => m.ApplyWizardComponent),
         children: [
@@ -82,7 +87,7 @@ export const routes: Routes = [
       {
         path: 'login',
         canActivate: [homeRedirectGuard],
-        data: { title: 'login.heading', footer: true },
+        data: { title: 'login.heading' },
         loadComponent: () => import('./pages/login/login.component').then((m) => m.LoginComponent),
       },
       {
@@ -112,7 +117,7 @@ export const routes: Routes = [
       },
       {
         path: 'stop-observing',
-        data: { title: 'observers.end.title', footer: true },
+        data: { title: 'observers.end.title' },
         loadComponent: () =>
           import('./features/apply/stop-observing/stop-observing.component').then(
             (m) => m.StopObservingComponent,
@@ -120,59 +125,79 @@ export const routes: Routes = [
       },
       {
         path: 'decisions',
-        canMatch: [featureMatch('meetings', 'public')],
-        data: { title: 'publicDecisions.title', footer: true, kind: 'decisions' },
-        loadComponent: () =>
-          import('./features/public-protocols/public-gremien.component').then(
-            (m) => m.PublicGremienComponent,
-          ),
-      },
-      {
-        path: 'decisions/:committee',
-        canMatch: [featureMatch('meetings', 'public')],
-        data: { title: 'publicDecisions.title', footer: true },
+        canMatch: [featureMatch('meetings', 'public'), withTeam],
+        data: { title: 'publicDecisions.title' },
         loadComponent: () =>
           import('./features/public-protocols/public-decisions.component').then(
             (m) => m.PublicDecisionsComponent,
           ),
+        children: [
+          { path: '', children: [] },
+          {
+            path: ':id',
+            loadComponent: () =>
+              import('./features/public-protocols/public-decision-detail.component').then(
+                (m) => m.PublicDecisionDetailComponent,
+              ),
+          },
+        ],
+      },
+      {
+        path: 'decisions',
+        canMatch: [featureMatch('meetings', 'public')],
+        data: { title: 'publicDecisions.title', kind: 'decisions' },
+        loadComponent: () =>
+          import('./features/public-protocols/public-teams.component').then(
+            (m) => m.PublicTeamsComponent,
+          ),
+      },
+      {
+        path: 'protocols',
+        canMatch: [featureMatch('meetings', 'public'), withTeam],
+        data: { title: 'publicProtocols.title' },
+        loadComponent: () =>
+          import('./features/public-protocols/public-protocols.component').then(
+            (m) => m.PublicProtocolsComponent,
+          ),
+        children: [
+          { path: '', children: [] },
+          {
+            path: ':id',
+            loadComponent: () =>
+              import('./features/public-protocols/public-protocol-detail.component').then(
+                (m) => m.PublicProtocolDetailComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'protocols',
         canMatch: [featureMatch('meetings', 'public')],
-        data: { title: 'publicProtocols.title', footer: true, kind: 'protocols' },
+        data: { title: 'publicProtocols.title', kind: 'protocols' },
         loadComponent: () =>
-          import('./features/public-protocols/public-gremien.component').then(
-            (m) => m.PublicGremienComponent,
+          import('./features/public-protocols/public-teams.component').then(
+            (m) => m.PublicTeamsComponent,
           ),
       },
       {
         path: 'protocols/:id',
         canMatch: [featureMatch('meetings', 'public'), idAt(1)],
-        data: { title: 'publicProtocols.title', footer: true },
+        data: { title: 'publicProtocols.title' },
         loadComponent: () =>
           import('./features/public-protocols/public-protocol-detail.component').then(
             (m) => m.PublicProtocolDetailComponent,
           ),
       },
       {
-        path: 'protocols/:committee',
-        canMatch: [featureMatch('meetings', 'public')],
-        data: { title: 'publicProtocols.title', footer: true },
-        loadComponent: () =>
-          import('./features/public-protocols/public-protocols.component').then(
-            (m) => m.PublicProtocolsComponent,
-          ),
-      },
-      {
         path: 'public-calendar',
         canMatch: [featureMatch('calendar', 'public')],
-        data: { title: 'calendar.public.title', footer: true, wide: true, public: true },
+        data: { title: 'calendar.public.title', wide: true, public: true },
         loadComponent: () =>
           import('./features/calendar/calendar.component').then((m) => m.CalendarComponent),
       },
       {
         path: 'accessibility',
-        data: { title: 'a11yStatement.title', footer: true },
+        data: { title: 'a11yStatement.title' },
         loadComponent: () =>
           import('./features/accessibility/accessibility-statement.component').then(
             (m) => m.AccessibilityStatementComponent,
@@ -251,7 +276,7 @@ export const routes: Routes = [
       {
         path: 'voting/projector',
         canMatch: [featureMatch('meetings', 'voting')],
-        data: { title: 'beamer.title', gremiumPermission: 'session.manage', chrome: false },
+        data: { title: 'beamer.title', teamPermission: 'session.manage', chrome: false },
         canActivate: [authGuard],
         loadComponent: () =>
           import('./features/voting/beamer.component').then((m) => m.BeamerComponent),
@@ -259,7 +284,7 @@ export const routes: Routes = [
       {
         path: 'voting/projector/:id',
         canMatch: [featureMatch('meetings', 'voting')],
-        data: { title: 'beamer.title', gremiumPermission: 'session.manage', chrome: false },
+        data: { title: 'beamer.title', teamPermission: 'session.manage', chrome: false },
         canActivate: [authGuard],
         loadComponent: () =>
           import('./features/voting/beamer.component').then((m) => m.BeamerComponent),
@@ -269,7 +294,7 @@ export const routes: Routes = [
       {
         path: 'voting',
         canMatch: [featureMatch('voting')],
-        data: { title: 'nav.voting', gremiumPermission: VOTING_GREMIUM_PERMISSIONS, wide: true },
+        data: { title: 'nav.voting', teamPermission: VOTING_TEAM_PERMISSIONS, wide: true },
         canActivateChild: [authGuard],
         loadComponent: () =>
           import('./features/voting/voting-page/voting.component').then((m) => m.VotingComponent),
@@ -287,7 +312,7 @@ export const routes: Routes = [
             data: {
               title: 'voting.cast.heading',
               parent: ['voting'],
-              gremiumPermission: VOTING_GREMIUM_PERMISSIONS,
+              teamPermission: VOTING_TEAM_PERMISSIONS,
               allowAuthenticated: true,
             },
             loadComponent: () =>
@@ -300,9 +325,9 @@ export const routes: Routes = [
         canMatch: [featureMatch('meetings')],
         data: {
           title: 'nav.meetings',
-          permission: ['meeting.view_all', 'meeting.edit_all'],
-          gremiumPermission: ['session.manage'],
-          allowCommitteeMember: true,
+          permission: ['meeting.view', 'agenda.write'],
+          teamPermission: ['session.manage'],
+          allowTeamMember: true,
           wide: true,
         },
         canActivate: [authGuard],
@@ -315,9 +340,9 @@ export const routes: Routes = [
         data: {
           title: 'meetings.detailCrumb',
           parent: ['meetings'],
-          permission: ['meeting.view_all', 'meeting.edit_all'],
-          gremiumPermission: ['session.manage'],
-          allowCommitteeMember: true,
+          permission: ['meeting.view', 'agenda.write'],
+          teamPermission: ['session.manage'],
+          allowTeamMember: true,
           allowAuthenticated: true,
           wide: true,
         },
@@ -325,44 +350,39 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/meetings/meetings.component').then((m) => m.MeetingsComponent),
       },
-      // The tab Gremien is the tab Teams (spec 003072): an old link to a Gremium opens its
-      // inherent team, which the list finds by `?gremium=`.
-      { path: 'committees', pathMatch: 'full', redirectTo: 'teams' },
-      {
-        path: 'committees/:id',
-        redirectTo: ({ params }) => `/teams?gremium=${encodeURIComponent(params['id'] ?? '')}`,
-      },
+      // The tab Teams is the tab Teams (spec 003527): an old link to a Team opens its
+      // inherent team, which the list finds by `?team=`.
       {
         path: 'teams',
         data: {
-          title: 'nav.gremien',
-          permission: ['gremium.view_all', 'team.create'],
+          title: 'nav.teams',
+          permission: ['team.view', 'team.create'],
           allowTeamMember: true,
           wide: true,
         },
         canActivateChild: [authGuard],
         loadComponent: () =>
-          import('./features/gremien/gremien-page/gremien.component').then((m) => m.GremienComponent),
+          import('./features/teams/teams-page/teams.component').then((m) => m.TeamsComponent),
         children: [
           {
             path: '',
-            data: { permission: ['gremium.view_all', 'team.create'], allowTeamMember: true },
+            data: { permission: ['team.view', 'team.create'], allowTeamMember: true },
             loadComponent: () =>
-              import('./features/gremien/gremien-none/gremien-none.component').then(
-                (m) => m.GremienNoneComponent,
+              import('./features/teams/teams-none/teams-none.component').then(
+                (m) => m.TeamsNoneComponent,
               ),
           },
           {
             path: ':id',
             data: {
-              title: 'gremien.title',
+              title: 'teams.title',
               parent: ['teams'],
-              permission: ['gremium.view_all', 'team.create'],
+              permission: ['team.view', 'team.create'],
               allowTeamMember: true,
             },
             loadComponent: () =>
-              import('./features/gremien/gremium-detail/gremium-detail.component').then(
-                (m) => m.GremiumDetailComponent,
+              import('./features/teams/team-detail/team-detail.component').then(
+                (m) => m.TeamDetailComponent,
               ),
           },
         ],
@@ -598,7 +618,7 @@ export const routes: Routes = [
           },
           {
             path: 'group-mappings',
-            data: { title: 'admin.groupMappings.title', permission: 'admin.group_mappings', parent: ['admin'] },
+            data: { title: 'admin.groupMappings.title', permission: 'admin.roles', parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/group-mappings/group-mappings.component').then(
@@ -663,7 +683,7 @@ export const routes: Routes = [
           },
           {
             path: 'privacy',
-            data: { title: 'admin.privacy.title', permission: 'privacy.manage', parent: ['admin'] },
+            data: { title: 'admin.privacy.title', permission: ['privacy.erase', 'privacy.export', 'admin.privacy'], parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/privacy/privacy.component').then(
@@ -671,28 +691,46 @@ export const routes: Routes = [
               ),
           },
           {
-            path: 'committees',
-            data: { title: 'admin.gremien.title', permission: 'admin.gremien', parent: ['admin'] },
+            path: 'teams',
+            data: { title: 'admin.teams.title', permission: 'admin.teams', parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
-              import('./pages/admin/committees/gremien.component').then((m) => m.AdminGremienComponent),
+              import('./pages/admin/teams/teams.component').then((m) => m.AdminTeamsComponent),
           },
           {
-            path: 'committees/:id/members',
-            data: { title: 'admin.gremien.membersOf', permission: 'admin.gremien', parent: ['admin', 'admin/committees'] },
+            path: 'teams/new',
+            data: { title: 'admin.teams.new', permission: 'admin.teams', parent: ['admin', 'admin/teams'] },
             canActivate: [authGuard],
             loadComponent: () =>
-              import('./pages/admin/committees/gremium-members.component').then(
-                (m) => m.GremiumMembersComponent,
+              import('./pages/admin/teams/team-settings/team-settings.component').then(
+                (m) => m.TeamSettingsComponent,
               ),
           },
           {
-            path: 'committees/:id/substitutes',
-            canMatch: [featureMatch('meetings')],
-            data: { title: 'admin.substitutes.title', permission: 'admin.delegations', parent: ['admin', 'admin/committees'] },
+            path: 'teams/:id',
+            data: { title: 'admin.teams.edit', permission: 'admin.teams', parent: ['admin', 'admin/teams'] },
             canActivate: [authGuard],
             loadComponent: () =>
-              import('./pages/admin/committees/substitute-pool.component').then(
+              import('./pages/admin/teams/team-settings/team-settings.component').then(
+                (m) => m.TeamSettingsComponent,
+              ),
+          },
+          {
+            path: 'teams/:id/members',
+            data: { title: 'admin.teams.membersOf', permission: 'admin.teams', parent: ['admin', 'admin/teams'] },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/teams/team-members.component').then(
+                (m) => m.TeamMembersComponent,
+              ),
+          },
+          {
+            path: 'teams/:id/substitutes',
+            canMatch: [featureMatch('meetings')],
+            data: { title: 'admin.substitutes.title', permission: 'admin.offices', parent: ['admin', 'admin/teams'] },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/teams/substitute-pool.component').then(
                 (m) => m.SubstitutePoolComponent,
               ),
           },
@@ -735,7 +773,7 @@ export const routes: Routes = [
           {
             path: 'calendars',
             canMatch: [featureMatch('calendar')],
-            data: { title: 'admin.calendars.title', permission: 'admin.calendars', parent: ['admin'] },
+            data: { title: 'admin.calendars.title', permission: 'admin.integrations', parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/calendars/calendars.component').then(
@@ -799,7 +837,7 @@ export const routes: Routes = [
           {
             path: 'paperless',
             canMatch: [featureMatch('paperless')],
-            data: { title: 'admin.paperless.title', permission: ['admin.paperless'], parent: ['admin'] },
+            data: { title: 'admin.paperless.title', permission: ['admin.integrations'], parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/paperless/paperless.component').then(
@@ -809,7 +847,7 @@ export const routes: Routes = [
           {
             path: 'pretix',
             canMatch: [featureMatch('pretix')],
-            data: { title: 'admin.pretix.title', permission: ['admin.pretix'], parent: ['admin'] },
+            data: { title: 'admin.pretix.title', permission: ['admin.integrations'], parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/pretix/pretix.component').then((m) => m.PretixComponent),
@@ -817,14 +855,14 @@ export const routes: Routes = [
           {
             path: 'mollie',
             canMatch: [featureMatch('mollie')],
-            data: { title: 'admin.mollie.title', permission: ['admin.mollie'], parent: ['admin'] },
+            data: { title: 'admin.mollie.title', permission: ['admin.integrations'], parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/mollie/mollie.component').then((m) => m.MollieComponent),
           },
           {
             path: 'link-hosts',
-            data: { title: 'admin.linkHosts.title', permission: ['admin.link_hosts'], parent: ['admin'] },
+            data: { title: 'admin.linkHosts.title', permission: ['admin.integrations'], parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/link-hosts/link-hosts.component').then((m) => m.LinkHostsComponent),
@@ -837,12 +875,12 @@ export const routes: Routes = [
               import('./pages/admin/help/help.component').then((m) => m.HelpComponent),
           },
           {
-            path: 'committees/:id/roles',
-            data: { title: 'admin.gremiumRoles.title', permission: 'gremien.gremium_roles', parent: ['admin', 'admin/committees'] },
+            path: 'teams/:id/roles',
+            data: { title: 'admin.teamRoles.title', permission: 'admin.roles', parent: ['admin', 'admin/teams'] },
             canActivate: [authGuard],
             loadComponent: () =>
-              import('./pages/admin/gremium-roles/gremium-roles.component').then(
-                (m) => m.GremiumRolesComponent,
+              import('./pages/admin/team-roles/team-roles.component').then(
+                (m) => m.TeamRolesComponent,
               ),
           },
           {
@@ -877,7 +915,7 @@ export const routes: Routes = [
           {
             path: 'delegations',
             canMatch: [featureMatch('meetings')],
-            data: { title: 'admin.deleg.title', permission: 'admin.delegations', parent: ['admin'] },
+            data: { title: 'admin.deleg.title', permission: 'admin.offices', parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/delegations/delegations.component').then(
@@ -889,7 +927,7 @@ export const routes: Routes = [
             canMatch: [featureMatch('orders')],
             data: {
               title: 'admin.statuses.title.order',
-              permission: 'admin.order_statuses',
+              permission: 'admin.statuses',
               parent: ['admin'],
               statusList: 'order',
             },
@@ -903,7 +941,7 @@ export const routes: Routes = [
             path: 'event-statuses',
             data: {
               title: 'admin.statuses.title.event',
-              permission: 'admin.event_statuses',
+              permission: 'admin.statuses',
               parent: ['admin'],
               statusList: 'event',
             },

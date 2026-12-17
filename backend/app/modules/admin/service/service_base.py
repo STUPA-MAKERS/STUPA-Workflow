@@ -3,7 +3,7 @@
 The base holds the session-bound constructor, the audit hook that every
 mutation uses, and the ISO datetime helper of the RBAC and webhook concerns. The
 optional object storage serves the logo files of a variant and the file objects that
-a gremium delete removes.
+a team delete removes.
 """
 
 from __future__ import annotations

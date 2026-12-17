@@ -10,15 +10,15 @@ import {
   type FilterSelectOption,
   IconComponent,
 } from '@stupa-makers/ui-kit';
-import { GremiumLogoComponent } from '../../../features/gremien/gremium-logo/gremium-logo.component';
+import { TeamLogoComponent } from '../../../features/teams/team-logo/team-logo.component';
 import {
-  GremiumPersonPickerComponent,
+  TeamPersonPickerComponent,
   type PickerHit,
   type PickerPerson,
   type PickerTeam,
-} from '../../../features/gremien/gremium-person-picker/gremium-person-picker.component';
+} from '../../../features/teams/team-person-picker/team-person-picker.component';
 
-/** The roles in their order, with their names (spec 001062). */
+/** The roles in their order, with their names (spec 003587). */
 export const ENTRY_ROLES: readonly { readonly role: TodoEntryRole; readonly label: TranslationKey }[] = [
   { role: 'read', label: 'todos.entries.role.read' },
   { role: 'edit', label: 'todos.entries.role.edit' },
@@ -55,8 +55,8 @@ export const NEW_ENTRY_ROLE: TodoEntryRole = 'edit';
   imports: [
     AvatarComponent,
     FilterSelectComponent,
-    GremiumLogoComponent,
-    GremiumPersonPickerComponent,
+    TeamLogoComponent,
+    TeamPersonPickerComponent,
     IconComponent,
     TranslatePipe,
   ],
@@ -70,7 +70,7 @@ export class TodoBoardEntriesComponent {
   readonly entries = input.required<readonly TodoBoardEntry[]>();
   /**
    * The roles to pick from, in order. The members of a free team pick "Mitglied" and
-   * "Verwaltung" (spec 003063), shown on the roles `edit` and `manage`.
+   * "Verwaltung" (spec 003519), shown on the roles `edit` and `manage`.
    */
   readonly roles = input<readonly { readonly role: TodoEntryRole; readonly label: TranslationKey }[]>(
     ENTRY_ROLES,

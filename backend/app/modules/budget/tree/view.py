@@ -79,20 +79,20 @@ def _positive_rows(
 class TreeViewOps(BudgetTreeServiceBase):
     """Build the scoped cost-center tree and answer node visibility."""
 
-    async def can_view_node(self, budget_id: UUID, member_gremium_ids: set[UUID]) -> bool:
-        """Tell if a member of a Gremium can see the node.
+    async def can_view_node(self, budget_id: UUID, member_team_ids: set[UUID]) -> bool:
+        """Tell if a member of a Team can see the node.
 
-        The result is true when one of the Gremien of the member reads the node itself
+        The result is true when one of the Teams of the member reads the node itself
         or an ancestor (`access.viewed_by`).
         """
-        if not member_gremium_ids:
+        if not member_team_ids:
             return False
         node = await self._get_node(budget_id)
         segments = node.tree_path.split(_SEP)
         prefixes = [_SEP.join(segments[: i + 1]) for i in range(len(segments))]
         hit = await self.session.scalar(
             select(Budget.id)
-            .where(Budget.tree_path.in_(prefixes), viewed_by(member_gremium_ids))
+            .where(Budget.tree_path.in_(prefixes), viewed_by(member_team_ids))
             .limit(1)
         )
         return hit is not None
@@ -157,8 +157,8 @@ class TreeViewOps(BudgetTreeServiceBase):
     async def get_tree(
         self,
         *,
-        gremium_id: UUID | None = None,
-        visible_gremium_ids: set[UUID] | None = None,
+        team_id: UUID | None = None,
+        visible_team_ids: set[UUID] | None = None,
     ) -> list[BudgetTreeNodeOut]:
         """Build the cost-center tree with the sums per fiscal year.
 
@@ -179,7 +179,7 @@ class TreeViewOps(BudgetTreeServiceBase):
         too, so an expense never counts twice.
 
         Without a global ``budget.*`` permission only the assigned subtrees become
-        roots: those that one of the Gremien of the member reads (`access.viewed_by`).
+        roots: those that one of the Teams of the member reads (`access.viewed_by`).
         """
         nodes = sorted(
             (await self.session.execute(select(Budget))).scalars().all(),
@@ -253,7 +253,7 @@ class TreeViewOps(BudgetTreeServiceBase):
             (
                 n.id,
                 n.parent_id,
-                n.gremium_id,
+                n.team_id,
                 n.key,
                 n.tree_path,
                 n.name,
@@ -262,8 +262,8 @@ class TreeViewOps(BudgetTreeServiceBase):
                 n.color,
                 n.fiscal_start_month,
                 n.fiscal_start_day,
-                n.view_gremium_id,
-                n.decision_gremium_id,
+                n.view_team_id,
+                n.decision_team_id,
             )
             for n in nodes
         ]
@@ -275,7 +275,7 @@ class TreeViewOps(BudgetTreeServiceBase):
             requested_rows,
             expended_rows,
             income_rows,
-            gremium_id=gremium_id,
+            team_id=team_id,
             income_actual_rows=income_actual_rows,
             planned=await self._planned_amounts(),
         )
@@ -288,13 +288,11 @@ class TreeViewOps(BudgetTreeServiceBase):
         )
         scoped = (
             forest
-            if visible_gremium_ids is None
+            if visible_team_ids is None
             else tree_rules.scope_forest(
                 forest,
                 set(
-                    await self.session.scalars(
-                        select(Budget.id).where(viewed_by(visible_gremium_ids))
-                    )
+                    await self.session.scalars(select(Budget.id).where(viewed_by(visible_team_ids)))
                 ),
             )
         )

@@ -1,136 +1,74 @@
 <app-sections-screen class="gm" [head]="{ title: 'admin.groupMappings.title' | t }">
-  @for (sec of sections(); track sec.kind) {
-    <app-record-section
-      class="gm__section"
-      [heading]="key(sec.kind, 'title') | t"
-      [rows]="sec.list"
-      [actions]="sec.actions"
-      (action)="openAdd(sec.kind)"
-    >
-      <ng-template screenRecord let-row>
-        @let r = rowOf(sec, row.id);
-        <li class="gm__row hitrow">
-          <button
-            type="button"
-            class="hitrow__open gm__group"
-            [attr.aria-label]="('action.edit' | t) + ': ' + r.oidcGroup"
-            (click)="openEdit(sec.kind, r.id)"
-          >
-            <code class="mono">{{ r.oidcGroup }}</code>
-          </button>
-          <app-icon class="gm__arrow" name="arrow" [size]="16" />
-          <span class="gm__target ell" [appTruncated]="r.role ? r.target + ' · ' + r.role : r.target" #cut="appTruncated" [attr.title]="cut.truncated() ? (r.role ? r.target + ' · ' + r.role : r.target) : null">
-            {{ r.target }}
-            @if (r.role) {
-              · <strong class="gm__role">{{ r.role }}</strong>
-            }
-          </span>
-          <span class="gm__actions hitrow__keep">
-            <app-button-group>
-              <app-row-menu
-                [sections]="rowMenu()"
-                [label]="('ui.rowMenu.trigger' | t) + ': ' + r.oidcGroup"
-                (selected)="askDelete(sec.kind, r.id)"
-              />
-            </app-button-group>
-          </span>
-        </li>
-      </ng-template>
-    </app-record-section>
-  }
+  <app-record-section
+    class="gm__section"
+    [heading]="'admin.groupMappings.listTitle' | t"
+    [rows]="rows()"
+    [actions]="actions()"
+    (action)="openAdd()"
+  >
+    <ng-template screenRecord let-row>
+      @let m = mappingOf(row.id);
+      <li class="gm__row">
+        <code class="mono gm__group">{{ m.oidcGroup }}</code>
+        <app-icon class="gm__arrow" name="arrow" [size]="16" />
+        <span class="gm__target ell" [appTruncated]="targetOf(m)" #cut="appTruncated" [attr.title]="cut.truncated() ? targetOf(m) : null">{{
+          targetOf(m)
+        }}</span>
+        <span class="gm__actions">
+          <app-button-group>
+            <app-row-menu
+              [sections]="rowMenu()"
+              [label]="('ui.rowMenu.trigger' | t) + ': ' + m.oidcGroup"
+              (selected)="confirm.set(m)"
+            />
+          </app-button-group>
+        </span>
+      </li>
+    </ng-template>
+  </app-record-section>
 </app-sections-screen>
 
 <app-dialog
-  [open]="!!dialog()"
-  [heading]="dialogTitle() | t"
+  [open]="dialogOpen()"
+  [heading]="'admin.groupMappings.create' | t"
   [closeLabel]="'action.close' | t"
   (closed)="closeDialog()"
   [actions]="[
     { key: 'closeDialog', label: ('action.cancel' | t) },
     { key: 'save', label: ('action.save' | t), kind: 'main', disabled: !valid(), busy: saving() },
   ]"
-  (action)="$event.key === 'closeDialog' ? closeDialog() : $event.key === 'save' ? save() : null"
+  (action)="$event.key === 'save' ? save() : closeDialog()"
 >
   <ng-template dialogBody>
-    @if (dialog(); as kind) {
-      <form class="gm__form" (submit)="$event.preventDefault(); save()">
-        <app-input
-          class="gm__groupInput"
-          [label]="'admin.groupMappings.oidcGroup' | t"
-          [placeholder]="'admin.groupMappings.oidcGroupPlaceholder' | t"
-          [required]="true"
-          [error]="groupError()"
-          [ngModel]="oidcGroup()"
-          (ngModelChange)="oidcGroup.set($event)"
-          name="oidcGroup"
-        />
-
-        @switch (kind) {
-          @case ('global') {
-            <app-select
-              [label]="'admin.groupMappings.role' | t"
-              [placeholder]="'admin.groupMappings.rolePlaceholder' | t"
-              [options]="roleOptions()"
-              [ngModel]="roleId()"
-              (ngModelChange)="roleId.set($event)"
-              name="role"
-            />
-          }
-          @case ('membership') {
-            <app-select
-              [label]="'admin.groupMappings.gremium' | t"
-              [placeholder]="'admin.groupMappings.gremiumPlaceholder' | t"
-              [options]="gremiumOptions()"
-              [ngModel]="gremiumId()"
-              (ngModelChange)="gremiumId.set($event)"
-              name="gremium"
-            />
-          }
-          @case ('role') {
-            <app-select
-              [label]="'admin.groupMappings.gremium' | t"
-              [placeholder]="'admin.groupMappings.gremiumPlaceholder' | t"
-              [options]="gremiumOptions()"
-              [ngModel]="gremiumId()"
-              (ngModelChange)="onDialogGremium($event)"
-              name="gremium"
-            />
-            <app-select
-              [label]="'admin.groupMappings.gremiumRole' | t"
-              [placeholder]="
-                (gremiumId()
-                  ? 'admin.groupMappings.gremiumRolePlaceholder'
-                  : 'admin.groupMappings.gremiumFirst'
-                ) | t
-              "
-              [options]="gremiumRoleOptions()"
-              [disabled]="!gremiumId() || !gremiumRoleOptions().length"
-              [ngModel]="gremiumRoleId()"
-              (ngModelChange)="gremiumRoleId.set($event)"
-              name="gremiumRole"
-            />
-            @if (gremiumId() && dialogGremiumRoles()?.length === 0) {
-              <p class="gm__dialogNote">
-                {{ 'admin.groupMappings.gremiumRolesEmpty' | t }}
-                @if (canManageGremiumRoles()) {
-                  <a [routerLink]="['/admin/committees', gremiumId(), 'roles']">{{
-                    'admin.gremiumRoles.manage' | t
-                  }}</a>
-                }
-              </p>
-            }
-          }
-        }
-        <button type="submit" hidden></button>
-      </form>
-    }
+    <form class="gm__form" (submit)="$event.preventDefault(); save()">
+      <app-input
+        class="gm__groupInput"
+        [label]="'admin.groupMappings.oidcGroup' | t"
+        [placeholder]="'admin.groupMappings.oidcGroupPlaceholder' | t"
+        [required]="true"
+        [error]="groupError()"
+        [ngModel]="oidcGroup()"
+        (ngModelChange)="oidcGroup.set($event)"
+        name="oidcGroup"
+      />
+      <app-select
+        [label]="'admin.groupMappings.role' | t"
+        [placeholder]="'admin.groupMappings.rolePlaceholder' | t"
+        [options]="roleOptions()"
+        [search]="true"
+        [ngModel]="roleId()"
+        (ngModelChange)="roleId.set($event)"
+        name="role"
+      />
+      <button type="submit" hidden></button>
+    </form>
   </ng-template>
 </app-dialog>
 
 <app-confirm-dialog
   [open]="!!confirm()"
   [title]="'admin.groupMappings.deleteTitle' | t"
-  [body]="confirmBody() | t"
+  [body]="'admin.groupMappings.deleteBody' | t"
   (confirm)="remove()"
   (cancel)="confirm.set(null)"
 />

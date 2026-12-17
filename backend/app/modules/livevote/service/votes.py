@@ -15,7 +15,6 @@ from app.modules.applications.decision import DecisionIn
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.schemas import MeetingVoteOut
 from app.modules.livevote.service.service_base import MeetingServiceBase
 from app.modules.meetings import present as present_mod
@@ -27,6 +26,7 @@ from app.modules.meetings.present import (
     present_count,
     quorum_present,
 )
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.voting.election import election_config, election_fields, is_election
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.modules.voting.poll import is_poll, poll_config, poll_fields, result_of
@@ -313,9 +313,9 @@ class VoteReadOps(MeetingServiceBase):
 
         The own ballot gives only `cast` from the voted marker, because the choice has
         no link to the voter. A represented ballot runs under the `sub` of a
-        delegator: each voting delegation of this meeting and gremium where `sub` is
+        delegator: each voting delegation of this meeting and team where `sub` is
         the delegate. A vote counts as represented when every delegator has a ballot.
-        An election counts them only with the gremium switch `delegation_in_elections`.
+        An election counts them only with the team switch `delegation_in_elections`.
         One batched query per table keeps this free of N+1.
         """
         ids = [v.id for v in votes]
@@ -324,7 +324,7 @@ class VoteReadOps(MeetingServiceBase):
         delegator = aliased(PrincipalRow)
         deleg_rows = (
             await self.session.execute(
-                select(MeetingDelegation.meeting_id, MeetingDelegation.gremium_id, delegator.sub)
+                select(MeetingDelegation.meeting_id, MeetingDelegation.team_id, delegator.sub)
                 .join(delegate, delegate.id == MeetingDelegation.delegate_principal_id)
                 .join(delegator, delegator.id == MeetingDelegation.delegator_principal_id)
                 .where(
@@ -338,7 +338,7 @@ class VoteReadOps(MeetingServiceBase):
             key: {d_sub for mid, gid, d_sub in deleg_rows if (mid, str(gid)) == key}
             for key in {(mid, str(gid)) for mid, gid, _sub in deleg_rows}
         }
-        in_elections = await self._gremien_with_election_delegation(
+        in_elections = await self._teams_with_election_delegation(
             {gid for _mid, gid, _sub in deleg_rows} if any(map(is_election, votes)) else set()
         )
         subs = {sub, *(d for group in delegators.values() for d in group)}
@@ -366,14 +366,14 @@ class VoteReadOps(MeetingServiceBase):
         }
         return own, represented
 
-    async def _gremien_with_election_delegation(self, gremium_ids: set[UUID]) -> set[str]:
-        """Return the ids, as text, of the Gremien that take delegation ballots in elections."""
-        if not gremium_ids:
+    async def _teams_with_election_delegation(self, team_ids: set[UUID]) -> set[str]:
+        """Return the ids, as text, of the Teams that take delegation ballots in elections."""
+        if not team_ids:
             return set()
         rows = await self.session.scalars(
-            select(Gremium.id).where(
-                Gremium.id.in_(gremium_ids), Gremium.delegation_in_elections.is_(True)
-            )
+            select(Team.id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id.in_(team_ids), TeamMeetingSettings.delegation_in_elections.is_(True))
         )
         return {str(gid) for gid in rows.all()}
 
@@ -515,38 +515,44 @@ class VoteReadOps(MeetingServiceBase):
             .where(Application.id == application_id)
         )
 
-    async def application_vote_gremium(self, application_id: UUID) -> UUID | None:
-        """Return the Gremium that decides the current vote state (the snapshot)."""
+    async def application_vote_team(self, application_id: UUID) -> UUID | None:
+        """Return the Team that decides the current vote state (the snapshot)."""
         from app.modules.applications.models import Application
 
         return await self.session.scalar(
-            select(Application.vote_gremium_id).where(Application.id == application_id)
+            select(Application.vote_team_id).where(Application.id == application_id)
         )
 
-    async def gremium_quorum_min_present(self, gremium_id: UUID) -> int | None:
-        """Return the least number of present roster persons of this gremium, or None."""
+    async def team_quorum_min_present(self, team_id: UUID) -> int | None:
+        """Return the least number of present roster persons of this team, or None."""
         return (
             await self.session.execute(
-                select(Gremium.quorum_min_present).where(Gremium.id == gremium_id)
+                select(TeamMeetingSettings.quorum_min_present).where(
+                    TeamMeetingSettings.team_id == team_id
+                )
             )
         ).scalar_one_or_none()
 
-    async def gremium_repeat_quorum_percent(self, gremium_id: UUID) -> int | None:
-        """Return the quorum of a Wiederholungssitzung of this gremium in percent, or None."""
+    async def team_repeat_quorum_percent(self, team_id: UUID) -> int | None:
+        """Return the quorum of a Wiederholungssitzung of this team in percent, or None."""
         return (
             await self.session.execute(
-                select(Gremium.repeat_quorum_percent).where(Gremium.id == gremium_id)
+                select(TeamMeetingSettings.repeat_quorum_percent).where(
+                    TeamMeetingSettings.team_id == team_id
+                )
             )
         ).scalar_one_or_none()
 
-    async def gremium_quorum_percent(self, gremium_id: UUID) -> int | None:
-        """Return the default quorum of this gremium in percent of eligible voters.
+    async def team_quorum_percent(self, team_id: UUID) -> int | None:
+        """Return the default quorum of this team in percent of eligible voters.
 
-        A result of `None` means the gremium sets no default quorum.
+        A result of `None` means the team sets no default quorum.
         """
         return (
             await self.session.execute(
-                select(Gremium.quorum_percent).where(Gremium.id == gremium_id)
+                select(TeamMeetingSettings.quorum_percent).where(
+                    TeamMeetingSettings.team_id == team_id
+                )
             )
         ).scalar_one_or_none()
 

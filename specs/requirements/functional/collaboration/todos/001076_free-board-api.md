@@ -2,12 +2,11 @@
 id: "001076"
 title: Free boards are created and managed through the API and MCP
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-16
-implementation:
-  - backend/app/modules/todos/router.py
-  - mcp/antragsplattform_mcp/tools/todos.py
+updated: 2026-12-15
+replaced_by:
+  - "003585"
 scope:
   - backend/app/modules/todos
   - mcp

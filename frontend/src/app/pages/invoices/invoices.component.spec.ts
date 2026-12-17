@@ -1589,7 +1589,7 @@ describe('InvoicesComponent (list/detail)', () => {
     navigate.mockRestore();
   });
 
-  /** (spec 003015): `invoice.manage` keeps the invoices and books nothing. */
+  /** (spec 003582): `invoice.manage` keeps the invoices and books nothing. */
   it('gives a person with invoice.manage the invoice actions without "Buchung anlegen"', async () => {
     const { c } = await setup({ only: ['invoice.manage'] });
     expect(c.canManage()).toBe(true);

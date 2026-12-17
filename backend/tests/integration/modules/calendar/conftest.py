@@ -1,6 +1,6 @@
 """Fixtures of the Kalender integration tests (real Postgres).
 
-The accounts, the Gremien and the boards come from the helpers of the to-do tests. The
+The accounts, the Teams and the boards come from the helpers of the to-do tests. The
 `api` fixture collects the Termin mails of a write instead of sending them.
 """
 
@@ -17,6 +17,7 @@ from app.modules.auth.principal import Principal
 from app.modules.calendar.appointments import AppointmentMail
 from app.modules.calendar.router import get_appointment_mail_sender
 from app.settings import Settings
+from tests._support import teams_db
 from tests._support.guest_apps import build_api
 from tests.integration.modules.todos.conftest import clean, maker, settings
 
@@ -31,7 +32,9 @@ class CalendarApi:
     mails: list[AppointmentMail] = field(default_factory=list)
 
     def login(self, principal: Principal | None) -> None:
-        self.app.dependency_overrides[get_current_principal] = lambda: principal
+        self.app.dependency_overrides[get_current_principal] = (
+            (lambda: None) if principal is None else teams_db.logged_in(principal)
+        )
 
 
 @pytest.fixture

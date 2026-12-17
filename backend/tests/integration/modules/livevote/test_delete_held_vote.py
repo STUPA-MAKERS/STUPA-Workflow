@@ -49,7 +49,7 @@ async def _closed_vote(
             session.add(row)
             await session.flush()
         meeting = Meeting(
-            gremium_id=flow.gremium_id, title="Sitzung", status="live", protokollant_id=row.id
+            team_id=flow.team_id, title="Sitzung", status="live", protokollant_id=row.id
         )
         session.add(meeting)
         await session.flush()

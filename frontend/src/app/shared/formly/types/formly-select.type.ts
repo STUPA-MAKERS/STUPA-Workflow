@@ -5,7 +5,7 @@ import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { SelectFieldComponent, type SelectFieldOption } from '@stupa-makers/ui-kit';
 
 /**
- * Formly field type `select`: single choice (form definition `select`, `gremium_select`,
+ * Formly field type `select`: single choice (form definition `select`, `team_select`,
  * `budget_select`), in the apply wizard, the edit form of the detail and the status page.
  *
  * It renders the app's select field (`app-select`): the filled field with the app's option

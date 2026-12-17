@@ -20,7 +20,7 @@ function summary(over: Partial<PublicProtocolSummary> = {}): PublicProtocolSumma
     date: '2026-09-29',
     semester: 'ss-2026',
     finalizedAt: '2026-10-02T10:00:00Z',
-    gremium: { id: 'g-1', name: 'Studierendenparlament', slug: 'stupa' },
+    team: { id: 'g-1', name: 'Studierendenparlament' },
     tops: [
       { number: 1, title: 'Begrüßung', nonPublic: false, results: [] },
       { number: 2, title: null, nonPublic: true, results: [] },
@@ -129,9 +129,12 @@ describe('HomeComponent', () => {
       };
       await setup(undefined, {}, protocolsApi(of(page)));
       expect(screen.getByRole('link', { name: /^Protokolle/ })).toHaveAttribute('href', '/protocols');
+      const tiles = [...document.querySelectorAll('.home__choice')].map((a) => a.getAttribute('href'));
+      expect(tiles.indexOf('/decisions')).toBe(tiles.indexOf('/protocols') + 1);
+      expect(screen.getByRole('link', { name: /^Beschlüsse/ })).toHaveAttribute('href', '/decisions');
       expect(screen.getByRole('heading', { name: 'Zuletzt veröffentlicht' })).toBeInTheDocument();
       const first = screen.getByRole('link', { name: /34\. Sitzung des Studierendenparlaments/ });
-      expect(first).toHaveAttribute('href', '/protocols/p-1');
+      expect(first).toHaveAttribute('href', '/protocols/p-1?team=g-1');
       expect(first).toHaveTextContent('Studierendenparlament · 2 öffentliche TOPs');
       expect(screen.getByRole('link', { name: /Alle 23 Protokolle/ })).toHaveAttribute(
         'href',
@@ -143,6 +146,7 @@ describe('HomeComponent', () => {
     it('looks as before when the protocols cannot load', async () => {
       await setup(undefined, {}, protocolsApi(throwError(() => new Error('down'))));
       expect(screen.queryByText('Zuletzt veröffentlicht')).toBeNull();
+      expect(screen.queryByRole('link', { name: /^Beschlüsse/ })).toBeNull();
       expect(screen.getAllByRole('link')).toHaveLength(3);
     });
   });

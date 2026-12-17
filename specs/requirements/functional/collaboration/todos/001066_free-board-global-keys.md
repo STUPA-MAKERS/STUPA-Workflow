@@ -2,13 +2,11 @@
 id: "001066"
 title: todo.all and todo.read_all reach free boards
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-16
-tests:
-  - "backend/tests/integration/modules/todos/test_todos_free_boards.py:test_a_global_key_reads_a_free_board"
-implementation:
-  - backend/app/modules/todos/access.py
+updated: 2026-12-15
+replaced_by:
+  - "003575"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/pages/todos

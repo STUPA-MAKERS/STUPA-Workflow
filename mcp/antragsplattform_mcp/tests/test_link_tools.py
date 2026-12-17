@@ -73,7 +73,10 @@ def test_link_add_sends_a_web_address_by_its_address(fake_api: _FakeApi) -> None
         (
             "POST",
             "/links",
-            {"a": {"kind": "todo", "id": "t1"}, "b": {"kind": "url", "url": "https://example.org/b"}},
+            {
+                "a": {"kind": "todo", "id": "t1"},
+                "b": {"kind": "url", "url": "https://example.org/b"},
+            },
         ),
     ]
 

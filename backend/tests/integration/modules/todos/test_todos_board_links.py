@@ -18,7 +18,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.auth.principal import Principal
 from app.modules.budget.tree_models import Budget
 from app.modules.todos.service import TodoService
-from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests.integration.modules.todos.conftest import (
+    Api,
+    add_member,
+    add_person,
+    add_team,
+    resolve,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -42,12 +49,12 @@ async def test_cost_centre_link_shows_to_every_card_reader(
 ) -> None:
     """Spec 000552."""
     ks = await _cost_centre(maker)
-    gid, board = await add_gremium(maker, "Kultur")
+    gid, board = await add_team(maker, "Kultur")
     admin, _aid = await add_person(maker, "Admin")
     reader, rid = await add_person(maker, "Ada")
     await add_member(maker, gid, rid, "todo.write")
 
-    api.login(Principal(sub=admin.sub, roles=["admin"], permissions=set()))
+    api.login(Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)))
     with TestClient(api.app) as client:
         hits = _ok(client.get("/api/links/targets", params={"q": "Bühnent", "kind": "budget"}))
         assert [(h["kind"], h["targetId"]) for h in hits] == [("budget", str(ks))]
@@ -93,7 +100,7 @@ async def test_due_cards_of_the_assignee_are_in_the_feed(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """Spec 000549."""
-    gid, board = await add_gremium(maker, "Kultur")
+    gid, board = await add_team(maker, "Kultur")
     person, pid = await add_person(maker, "Ada")
     _other, oid = await add_person(maker, "Bea")
     await add_member(maker, gid, pid, "todo.write")
@@ -116,7 +123,7 @@ async def test_due_cards_of_the_assignee_are_in_the_feed(
         _ok(client.post(f"/api/todos/cards/{finished['id']}/move", json={"columnId": done}))
 
     async with maker() as session:
-        rows = await TodoService(session).calendar_due_cards(person)
+        rows = await TodoService(session).calendar_due_cards(await resolve(maker, person))
         assert [(c.title, b.name) for c, b in rows] == [("Raum buchen", "Kultur")]
         assert rows[0][0].id == uuid.UUID(mine["id"])
 

@@ -5,7 +5,7 @@ group. A past meeting must still show the people who attended it.
 
 The roster of a meeting therefore holds:
 
-- each principal with a membership in the Gremium,
+- each principal with a membership in the Team,
 - each principal who has an attendance record for the meeting, also without
   a membership. A recorded attendance never disappears from the roster,
 - and each delegate who holds a delegation with the voting right in the meeting, also
@@ -26,8 +26,8 @@ from sqlalchemy import ColumnElement, or_, select
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import GremiumMembership
 from app.modules.meetings.models import Meeting, MeetingAttendance
+from app.modules.teams import holders
 
 
 def planned_start_utc(meeting: Meeting, tz_name: str) -> datetime | None:
@@ -46,17 +46,15 @@ def planned_start_utc(meeting: Meeting, tz_name: str) -> datetime | None:
     return local.replace(tzinfo=ZoneInfo(tz_name)).astimezone(UTC)
 
 
-def roster_filter(gremium_id: UUID, *, meeting_id: UUID | None = None) -> ColumnElement[bool]:
+def roster_filter(team_id: UUID, *, meeting_id: UUID | None = None) -> ColumnElement[bool]:
     """Return the WHERE clause on `principal.id` that selects the roster.
 
-    Each member of the Gremium counts. With `meeting_id`, each principal with an
+    Each member of the Team counts. With `meeting_id`, each principal with an
     attendance record for the meeting and each delegate with the voting right in it
     count too. The clause uses `IN` subqueries, so a single query gives each principal
     once.
     """
-    members = select(GremiumMembership.principal_id).where(
-        GremiumMembership.gremium_id == gremium_id
-    )
+    members = holders.member_ids_stmt([team_id], substitutes=False)
     recorded = (
         ()
         if meeting_id is None
@@ -79,4 +77,4 @@ def roster_filter(gremium_id: UUID, *, meeting_id: UUID | None = None) -> Column
 
 def meeting_roster_filter(meeting: Meeting) -> ColumnElement[bool]:
     """Return the roster clause of one meeting: members, recorded principals, delegates."""
-    return roster_filter(meeting.gremium_id, meeting_id=meeting.id)
+    return roster_filter(meeting.team_id, meeting_id=meeting.id)

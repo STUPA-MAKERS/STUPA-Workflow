@@ -26,7 +26,7 @@ import {
 } from '@stupa-makers/ui-kit';
 
 /**
- * The meetings that can approve the protocol of `own`: the later ones of the same Gremium
+ * The meetings that can approve the protocol of `own`: the later ones of the same Team
  * that run or are closed. A planned meeting has approved nothing yet.
  */
 export function approvalCandidates(own: Meeting, all: readonly Meeting[]): readonly Meeting[] {
@@ -39,8 +39,8 @@ export function approvalCandidates(own: Meeting, all: readonly Meeting[]): reado
 /**
  * "Als genehmigt markieren": pick the meeting that approved a final protocol (spec 000924).
  *
- * The list holds the later meetings of the same Gremium that started, the next one first
- * and preselected, because a Gremium approves a protocol in its next Sitzung. A failed
+ * The list holds the later meetings of the same Team that started, the next one first
+ * and preselected, because a Team approves a protocol in its next Sitzung. A failed
  * read shows the error with "Erneut versuchen", not the empty list. The dialog only
  * picks; the caller saves.
  */
@@ -100,7 +100,7 @@ export class ProtocolApprovalDialogComponent {
     this.loading.set(true);
     this.failed.set(false);
     this.choice.set('');
-    this.api.listMeetings(own.gremiumId ?? undefined).subscribe({
+    this.api.listMeetings(own.teamId ?? undefined).subscribe({
       next: (all) => {
         const candidates = approvalCandidates(own, all);
         this.meetings.set(candidates);

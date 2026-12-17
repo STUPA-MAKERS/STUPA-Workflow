@@ -2,7 +2,7 @@
 
 The budget services call these functions in the transaction of the booking or the invoice
 ((spec 002410), 002417). A transfer is one `booking.created` with the
-kind `transfer` and the source cost centre. The Gremium of a booking is the Gremium of its
+kind `transfer` and the source cost centre. The Team of a booking is the Team of its
 cost centre. An invoice has no cost centre until a booking pays it, so its `costCentre`
 is None at the create.
 """
@@ -52,7 +52,7 @@ async def emit_booking_created(
             name="booking.created",
             ids={"bookingId": expense.id},
             fields=fields,
-            gremium_id=node.gremium_id,
+            team_id=node.team_id,
         ),
     )
 

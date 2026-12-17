@@ -23,10 +23,10 @@ from app.modules.voting.models import Vote
 from app.shared.config_schemas import VoteConfig
 from tests.integration.modules.delegations.conftest import (
     act,
-    gremium,
     meeting,
     member,
     person,
+    team,
 )
 
 pytestmark = pytest.mark.integration
@@ -43,13 +43,13 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> tuple[uuid.UUID, uui
     of Dora and still counts one time. Sam holds the pool seat of Cem and is no member.
     Rita is a present member without a voting right, Fritz a present former member.
     """
-    gremium_id = await gremium(maker)
-    ids = {name: (await member(maker, gremium_id, name))[1] for name in ("Anna", "Ben")}
-    ids |= {name: (await member(maker, gremium_id, name))[1] for name in ("Cem", "Dora")}
-    ids["Rita"] = (await member(maker, gremium_id, "Rita", permissions=()))[1]
+    team_id = await team(maker)
+    ids = {name: (await member(maker, team_id, name))[1] for name in ("Anna", "Ben")}
+    ids |= {name: (await member(maker, team_id, name))[1] for name in ("Cem", "Dora")}
+    ids["Rita"] = (await member(maker, team_id, "Rita", permissions=()))[1]
     ids["Fritz"] = (await person(maker, "Fritz"))[1]
     ids["Sam"] = (await person(maker, "Sam"))[1]
-    meeting_id = await meeting(maker, gremium_id, status="live")
+    meeting_id = await meeting(maker, team_id, status="live")
     async with maker() as session:
         session.add_all(
             MeetingAttendance(meeting_id=meeting_id, principal_id=ids[name], status="present")
@@ -58,7 +58,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> tuple[uuid.UUID, uui
         session.add_all(
             MeetingDelegation(
                 meeting_id=meeting_id,
-                gremium_id=gremium_id,
+                team_id=team_id,
                 delegator_principal_id=ids[member_name],
                 delegate_principal_id=ids[holder],
                 delegate_voting=True,
@@ -71,14 +71,14 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> tuple[uuid.UUID, uui
             Vote(
                 application_id=None,
                 meeting_id=meeting_id,
-                eligible_group=str(gremium_id),
+                eligible_group=str(team_id),
                 config=MOTION,
                 kind="motion",
                 status="open",
             )
         )
         await session.commit()
-    return gremium_id, meeting_id
+    return team_id, meeting_id
 
 
 async def test_the_head_the_vote_and_the_protocol_show_one_count(

@@ -99,9 +99,9 @@ def _invoice_changes(payload: InvoiceUpdate) -> dict[str, object]:
 class InvoiceOps(BudgetTreeServiceBase):
     """Invoice CRUD plus ZUGFeRD parse/import and file streaming.
 
-    The read paths take ``visible_gremium_ids``. ``None`` means the full budget view
+    The read paths take ``visible_team_ids``. ``None`` means the full budget view
     and shows every linked booking. A set limits ``linkedBookings`` to the cost
-    centres that `visible_budget_ids` opens for those Gremien.
+    centres that `visible_budget_ids` opens for those Teams.
     """
 
     @staticmethod
@@ -125,11 +125,11 @@ class InvoiceOps(BudgetTreeServiceBase):
             linkedBookings=linked or [],
         )
 
-    async def _visible_ids(self, visible_gremium_ids: set[UUID] | None) -> set[UUID] | None:
-        """Return the cost centres a gremium-scoped reader sees, or None for the full view."""
-        if visible_gremium_ids is None:
+    async def _visible_ids(self, visible_team_ids: set[UUID] | None) -> set[UUID] | None:
+        """Return the cost centres a team-scoped reader sees, or None for the full view."""
+        if visible_team_ids is None:
             return None
-        return await self.visible_budget_ids(visible_gremium_ids)
+        return await self.visible_budget_ids(visible_team_ids)
 
     async def _linked_bookings(
         self, invoice_ids: list[UUID], visible: set[UUID] | None
@@ -138,7 +138,7 @@ class InvoiceOps(BudgetTreeServiceBase):
 
         Sub-bookings count as well, because a sub-booking can carry its own receipt.
         The bookings come in booking order. ``visible`` holds the cost centres of a
-        gremium-scoped reader (see `_visible_ids`); None is the full view.
+        team-scoped reader (see `_visible_ids`); None is the full view.
 
         The query excludes a booking without an invoice, so ``invoice_id`` is never None
         here.
@@ -170,9 +170,9 @@ class InvoiceOps(BudgetTreeServiceBase):
         }
 
     async def _invoice_with_bookings(
-        self, inv: Invoice, visible_gremium_ids: set[UUID] | None
+        self, inv: Invoice, visible_team_ids: set[UUID] | None
     ) -> InvoiceOut:
-        visible = await self._visible_ids(visible_gremium_ids)
+        visible = await self._visible_ids(visible_team_ids)
         linked = await self._linked_bookings([inv.id], visible)
         return self._invoice_out(inv, linked.get(inv.id))
 
@@ -180,7 +180,7 @@ class InvoiceOps(BudgetTreeServiceBase):
     def _booked_clause(visible: set[UUID] | None) -> ColumnElement[bool]:
         """Return the condition "the invoice has a booking that the reader can see".
 
-        A booking on a cost centre outside the scope of a gremium-scoped reader does not
+        A booking on a cost centre outside the scope of a team-scoped reader does not
         count, so that the segment of an invoice matches the ``linkedBookings`` it shows.
         """
         return exists().where(
@@ -201,7 +201,7 @@ class InvoiceOps(BudgetTreeServiceBase):
         issue_to: str | None = None,
         due_from: str | None = None,
         due_to: str | None = None,
-        visible_gremium_ids: set[UUID] | None = None,
+        visible_team_ids: set[UUID] | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> InvoicePage:
@@ -215,7 +215,7 @@ class InvoiceOps(BudgetTreeServiceBase):
         come last, in their own group of the list. The entry time and the id break ties, so
         the pages of the infinite scroll do not overlap (spec 003021).
 
-        ``visible_gremium_ids`` filters only ``linkedBookings``, not the invoices.
+        ``visible_team_ids`` filters only ``linkedBookings``, not the invoices.
         An invoice is not bound to a cost centre.
 
         ``booked`` keeps the invoices with (``True``) or without (``False``) a booking
@@ -256,7 +256,7 @@ class InvoiceOps(BudgetTreeServiceBase):
             Invoice.due_date <= func.date(due_to) if due_to else None,
         )
 
-        visible = await self._visible_ids(visible_gremium_ids)
+        visible = await self._visible_ids(visible_team_ids)
         booked_clause = self._booked_clause(visible)
         counts = await self._segment_counts(base_filters, booked_clause)
         segment = None if booked is None else (booked_clause if booked else not_(booked_clause))
@@ -312,7 +312,7 @@ class InvoiceOps(BudgetTreeServiceBase):
         )
 
     async def get_invoice(
-        self, invoice_id: UUID, *, visible_gremium_ids: set[UUID] | None = None
+        self, invoice_id: UUID, *, visible_team_ids: set[UUID] | None = None
     ) -> InvoiceOut:
         """Return one invoice with the bookings that the reader can see.
 
@@ -322,7 +322,7 @@ class InvoiceOps(BudgetTreeServiceBase):
         inv = await self.session.get(Invoice, invoice_id)
         if inv is None:
             raise NotFoundError(f"invoice {invoice_id} not found")
-        return await self._invoice_with_bookings(inv, visible_gremium_ids)
+        return await self._invoice_with_bookings(inv, visible_team_ids)
 
     async def create_invoice(self, payload: InvoiceCreate, *, actor: str) -> InvoiceOut:
         """Create an invoice and audit it.

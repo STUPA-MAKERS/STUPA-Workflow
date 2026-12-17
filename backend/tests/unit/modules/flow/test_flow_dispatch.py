@@ -25,7 +25,7 @@ def test_build_skips_set_edit_lock_and_strips_type() -> None:
     """
     app_id, transition_id, event_id = uuid4(), uuid4(), uuid4()
     actions = [
-        {"type": "notify", "group": "gremium", "template": "submitted"},
+        {"type": "notify", "group": "team", "template": "submitted"},
         {"type": "setEditLock", "locked": True},
         {"type": "assignBudget", "budgetId": "b-1"},
     ]
@@ -37,15 +37,18 @@ def test_build_skips_set_edit_lock_and_strips_type() -> None:
     )
     assert [a.type for a in dispatched] == ["notify", "assignBudget"]
     notify = dispatched[0]
-    assert notify.params == {"group": "gremium", "template": "submitted"}
+    assert notify.params == {"group": "team", "template": "submitted"}
     assert notify.idempotency_key == f"{app_id}:{event_id}:0:notify"
     assert dispatched[1].idempotency_key == f"{app_id}:{event_id}:2:assignBudget"
 
 
 def test_build_empty_actions() -> None:
-    assert build_dispatched_actions(
-        [], application_id=uuid4(), transition_id=uuid4(), status_event_id=uuid4()
-    ) == []
+    assert (
+        build_dispatched_actions(
+            [], application_id=uuid4(), transition_id=uuid4(), status_event_id=uuid4()
+        )
+        == []
+    )
 
 
 def test_build_only_inline_action_yields_nothing() -> None:
@@ -125,7 +128,6 @@ def test_implicit_skips_applicant_when_explicitly_notified() -> None:
         status_event_id=uuid4(),
     )
     assert [a.type for a in implicit] == ["taskNotify"]
-
 
 
 def _action() -> DispatchedAction:

@@ -26,6 +26,9 @@ def _principal(*perms: str, sub: str = "p") -> Principal:
 class _EmptyResult:
     """Empty `Result` that covers the `.scalars().all()` chains of the fallback queries."""
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> _EmptyResult:
         return self
 
@@ -40,7 +43,7 @@ class _FakeDb:
     """Minimal session stub.
 
     `scalar` returns the configured `created_by`. `execute` returns an empty result for
-    the Gremium membership fallback.
+    the Team membership fallback.
     """
 
     def __init__(self, created_by: str | None = None) -> None:
@@ -51,6 +54,17 @@ class _FakeDb:
 
     async def execute(self, *_a: Any, **_k: Any) -> _EmptyResult:
         return _EmptyResult()
+
+
+@pytest.fixture(autouse=True)
+def _no_teams(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The caller is a member of no team, so the Team read path finds nothing."""
+    from app.modules.teams import held_roles
+
+    async def _none(*_a: Any) -> set[Any]:
+        return set()
+
+    monkeypatch.setattr(held_roles, "team_member_ids", _none)
 
 
 def _db(created_by: str | None = None) -> AsyncSession:
@@ -81,9 +95,7 @@ def test_read_creator_without_permission_ok() -> None:
     The creator reads as the applicant: no internal comments.
     """
     app_id = uuid4()
-    access = asyncio.run(
-        require_app_read(app_id, _db(created_by="p"), _principal(sub="p"), None)
-    )
+    access = asyncio.run(require_app_read(app_id, _db(created_by="p"), _principal(sub="p"), None))
     assert access.principal is not None and access.actor == "p"
     assert access.via == "owner"
     assert access.can_see_internal is False
@@ -115,18 +127,14 @@ def test_edit_requires_manage_permission() -> None:
     app_id = uuid4()
     with pytest.raises(ForbiddenError):
         asyncio.run(require_app_edit(app_id, _db(), _principal("application.read"), None))
-    access = asyncio.run(
-        require_app_edit(app_id, _db(), _principal("application.manage"), None)
-    )
+    access = asyncio.run(require_app_edit(app_id, _db(), _principal("application.manage"), None))
     assert access.principal is not None
 
 
 def test_edit_creator_without_permission_ok() -> None:
     """A creator can edit their own application without `application.manage`."""
     app_id = uuid4()
-    access = asyncio.run(
-        require_app_edit(app_id, _db(created_by="p"), _principal(sub="p"), None)
-    )
+    access = asyncio.run(require_app_edit(app_id, _db(created_by="p"), _principal(sub="p"), None))
     assert access.principal is not None
 
 

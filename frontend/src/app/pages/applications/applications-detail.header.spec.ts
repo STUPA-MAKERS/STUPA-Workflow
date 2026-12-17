@@ -22,7 +22,7 @@ import { USE_MOCK_API } from '@core/api/api.config';
 import { AuthService } from '@core/auth/auth.service';
 import type {
   ApplicationOutWire,
-  GremiumRef,
+  TeamRef,
   StateOutWire,
   TransitionOutWire,
   VersionOutWire,
@@ -50,7 +50,7 @@ function appWire(over: Partial<ApplicationOutWire> = {}): ApplicationOutWire {
     typeId: 't1',
     typeName: { de: 'Förderantrag' },
     state: SUBMITTED,
-    gremiumId: 'g1',
+    teamId: 'g1',
     amount: '1250.00',
     currency: 'EUR',
     data: { title: 'Zuschuss Kennenlernwochenende' },
@@ -124,7 +124,7 @@ interface Opts {
   app?: Partial<ApplicationOutWire>;
   versions?: VersionOutWire[];
   transitions?: TransitionOutWire[];
-  gremien?: GremiumRef[];
+  teams?: TeamRef[];
   split?: boolean;
   page?: boolean;
   phone?: boolean;
@@ -160,8 +160,8 @@ async function setup(opts: Opts = {}) {
         provide: AuthService,
         useValue: {
           can: (p: string) => perms.has(p),
-          gremien: signal(
-            opts.gremien ?? [{ id: 'g1', name: 'Studierendenparlament', slug: 'stupa' }],
+          teams: signal(
+            opts.teams ?? [{ id: 'g1', name: 'Studierendenparlament', slug: 'stupa' }],
           ),
         },
       },
@@ -261,7 +261,7 @@ describe('ApplicationsDetailComponent — header', () => {
    * non-breaking space before the currency sign. The meta line is a list of chips, with no dot
    * between them (spec github.com/STUPA-MAKERS/ui-kit:001306) (metaChips).
    */
-  it('shows the title and the chips status, type and amount, with no line above the title and no gremium (metaChips)', async () => {
+  it('shows the title and the chips status, type and amount, with no line above the title and no team (metaChips)', async () => {
     await setup();
     expect(
       document.querySelector('app-sheet-bar .sheet-bar__title [appSheetBarTitle]'),
@@ -294,7 +294,7 @@ describe('ApplicationsDetailComponent — header', () => {
   });
 
   it('shows the amount alone when the state and the type are missing', async () => {
-    await setup({ app: { state: null, gremiumId: null, typeId: 'other', typeName: {} } });
+    await setup({ app: { state: null, teamId: null, typeId: 'other', typeName: {} } });
     const line = document.querySelector('.ad__line') as HTMLElement;
     expect(line.querySelectorAll('.ad__part')).toHaveLength(1);
     expect(line.textContent?.replace(/\s+/g, '')).toBe('1.250,00€');
@@ -316,7 +316,7 @@ describe('ApplicationsDetailComponent — header', () => {
 
   /** The title opens the sheet on the line of the actions; no line stands above it. */
   it('leaves out an unknown type and a missing amount', async () => {
-    const { http } = await setup({ app: { gremiumId: null, amount: null, typeId: 'other', typeName: {} } });
+    const { http } = await setup({ app: { teamId: null, amount: null, typeId: 'other', typeName: {} } });
     expect(
       document.querySelector('app-sheet-bar .sheet-bar__title [appSheetBarTitle]'),
     ).not.toBeNull();

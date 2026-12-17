@@ -25,7 +25,7 @@ const MEETING: MeetingOutWire = {
   endTime: null,
   activeApplicationId: null,
   currentAgendaItemId: null,
-  gremiumId: null,
+  teamId: null,
   protocolId: 'p-1',
   canControl: true,
   canManage: true,
@@ -69,8 +69,8 @@ function fakeAuth(perms: string[]): Partial<AuthService> {
     canAny: (...p: string[]) => p.some((x) => set.has(x)),
     isAdmin: (() => set.has('admin')) as unknown as AuthService['isAdmin'],
     userId: (() => 'pr-1') as unknown as AuthService['userId'],
-    gremien: (() => []) as unknown as AuthService['gremien'],
-    sessionManageGremien: (() => []) as unknown as AuthService['sessionManageGremien'],
+    teams: (() => []) as unknown as AuthService['teams'],
+    sessionManageTeams: (() => []) as unknown as AuthService['sessionManageTeams'],
     inSubstitutePool: (() => false) as unknown as AuthService['inSubstitutePool'],
   };
 }
@@ -118,8 +118,8 @@ async function loaded() {
     ],
   });
   const http = view.fixture.debugElement.injector.get(HttpTestingController);
-  http.match((r) => r.url.endsWith('/gremium')).forEach((req) => req.flush([]));
-  http.match((r) => r.url.endsWith('/committees')).forEach((req) => req.flush([]));
+  http.match((r) => r.url.endsWith('/team')).forEach((req) => req.flush([]));
+  http.match((r) => r.url.endsWith('/teams')).forEach((req) => req.flush([]));
   http.expectOne('/api/meetings/m-1').flush(MEETING);
   http.expectOne('/api/meetings/m-1/protocol').flush(PROTOCOL);
   http.expectOne('/api/meetings/m-1/attendance').flush([]);
@@ -129,7 +129,7 @@ async function loaded() {
     .forEach((req) =>
       req.flush({
         meetingId: 'm-1',
-        gremiumId: 'g-1',
+        teamId: 'g-1',
         allowVoteDelegation: false,
         delegationAllowExternal: false,
         deadline: null,

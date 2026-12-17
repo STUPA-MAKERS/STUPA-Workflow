@@ -2,7 +2,7 @@
  * API of the pretix and Mollie integrations (spec 003080, 003081, 003082, 003083, 003084, 003085, 003086, 003088, 003089, 003090, 003091, 003092, 003093, 003094, 003095, 003096, 003097, 003098, 003099, 003100, 003101, 003102, 003103, 003104, 003243).
  *
  * - `/admin/pretix` and `/admin/mollie`: the connections, the tests and the bookings that
- *   failed (permissions `admin.pretix`, `admin.mollie`).
+ *   failed (permissions `admin.integrations`, `admin.integrations`).
  * - `/pretix/events` and `/pretix/links/{eventId}`: the picker and the link of an Event to a
  *   pretix event (`pretix.use`), and its field "Einnahmen-Kostenstelle" (`budget.book`).
  * - `/events/{id}/sales`: the section "Verkauf" of an Event and its action "Aktualisieren".

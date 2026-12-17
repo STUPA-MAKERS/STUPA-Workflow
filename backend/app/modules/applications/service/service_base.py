@@ -37,6 +37,7 @@ from app.modules.applications.schemas import (
 )
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.validation import extract_promoted
+from app.modules.teams.models import TeamMeetingSettings
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import NotFoundError
 
@@ -139,18 +140,22 @@ def system_actor_key(value: str) -> str | None:
     return (key or SYSTEM_AUTO_KEY) if head == SYSTEM_ACTOR else None
 
 
-async def gremium_actor_name(session: AsyncSession, gremium_id: UUID | None) -> str | None:
-    """Return the name of a Gremium, as the applicant view shows it for a member.
+async def team_actor_name(session: AsyncSession, team_id: UUID | None) -> str | None:
+    """Return the name of a Team, as the applicant view shows it for a member.
 
     The applicant view and the comment mail to the applicant show this name
-    instead of a member name. Without a Gremium the result is None, so
+    instead of a member name. Without a Team the result is None, so
     no member name leaks either.
     """
-    if gremium_id is None:
+    if team_id is None:
         return None
-    from app.modules.gremien.models import Gremium
+    from app.modules.teams.models import Team
 
-    return await session.scalar(select(Gremium.name).where(Gremium.id == gremium_id))
+    return await session.scalar(
+        select(Team.name)
+        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+        .where(Team.id == team_id)
+    )
 
 
 async def pii_keys_for_type(session: AsyncSession, type_id: UUID) -> set[str]:
@@ -232,7 +237,7 @@ class ApplicationsServiceBase:
         ``lock`` reads the row FOR NO KEY UPDATE, the lock that serializes a comment with files
         against the anonymization. The mode does not block the foreign key checks of rows that
         point at the application. An unconfirmed guest submission stays invisible until the
-        magic link confirms it. The principal and Gremium item routes pass
+        magic link confirms it. The principal and Team item routes pass
         ``allow_unconfirmed=False`` and get 404 instead of 403, which prevents an existence
         oracle. The owning applicant reads with the default.
         """
@@ -327,18 +332,18 @@ class ApplicationsServiceBase:
         ).all()
         return dict(rows)
 
-    async def _gremium_actor(self, app: Application) -> str | None:
-        """Return the name of the Gremium of the application.
+    async def _team_actor(self, app: Application) -> str | None:
+        """Return the name of the Team of the application.
 
         The applicant view shows this name instead of a member name.
-        Without a Gremium the result is None, so no member name leaks either.
+        Without a Team the result is None, so no member name leaks either.
         """
-        return await gremium_actor_name(self.session, app.gremium_id)
+        return await team_actor_name(self.session, app.team_id)
 
     async def _applicant_actors(self, app: Application, *, magic_link_view: bool) -> frozenset[str]:
         """Return the actor values that name the applicant of one application.
 
-        The applicant view keeps these actors and shows the Gremium for all others.
+        The applicant view keeps these actors and shows the Team for all others.
         The magic-link actor is always one of them.
 
         The ``sub`` of the logged-in creator is one of them in two cases: the viewer
@@ -387,7 +392,7 @@ class ApplicationsServiceBase:
         ``hiddenKeys``, so the client can tell a removed field from an empty one.
 
         ``applicant_view`` and ``magic_link_view`` resolve the capturing person of a
-        capture like a timeline actor: the applicant sees the Gremium.
+        capture like a timeline actor: the applicant sees the Team.
         """
         state = await self._get_state(app.current_state_id)
         version = await self._current_version(app.id)
@@ -420,8 +425,8 @@ class ApplicationsServiceBase:
             typeId=app.type_id,
             typeName=type_name or {},
             state=await self._state_out_resolved(state),
-            gremiumId=app.gremium_id,
-            voteGremiumId=app.vote_gremium_id,
+            teamId=app.team_id,
+            voteTeamId=app.vote_team_id,
             budgetId=app.budget_id,
             fiscalYearId=app.fiscal_year_id,
             amount=app.amount,
@@ -448,7 +453,7 @@ class ApplicationsServiceBase:
     async def _decision_out(self, app: Application, *, applicant_view: bool) -> DecisionOut | None:
         """Return the valid decision of an application, or None before one.
 
-        The applicant view names the Gremium only: no vote link, no meeting and no
+        The applicant view names the Team only: no vote link, no meeting and no
         agenda number.
         """
         row = await valid_decision(self.session, app.id)
@@ -462,7 +467,7 @@ class ApplicationsServiceBase:
             conditions=list(row.conditions or []),
             decidedAt=row.decided_at,
             voteId=None if applicant_view else row.vote_id,
-            gremiumName=source.gremium_name,
+            teamName=source.team_name,
             meetingTitle=None if applicant_view else source.meeting_title,
             agendaPosition=None if applicant_view else source.agenda_position,
         )
@@ -512,15 +517,15 @@ class ApplicationsServiceBase:
 
         The function reads all principal names in one query (no N+1). In the
         ``applicant_view`` every actor that is not the applicant becomes the
-        Gremium of the application, so the applicant never sees a
+        Team of the application, so the applicant never sees a
         member name. See `_applicant_actors` for ``magic_link_view``.
         """
         wanted = {v for v in values if v}
         if not wanted:
             return {}
         own = await self._applicant_actors(app, magic_link_view=magic_link_view)
-        gremium = (
-            ActorOut(kind="gremium", displayName=await self._gremium_actor(app))
+        team = (
+            ActorOut(kind="team", displayName=await self._team_actor(app))
             if applicant_view and any(v not in own for v in wanted)
             else None
         )
@@ -529,19 +534,19 @@ class ApplicationsServiceBase:
             for v in wanted
             if v != APPLICANT_ACTOR
             and system_actor_key(v) is None
-            and not (gremium is not None and v not in own)
+            and not (team is not None and v not in own)
         }
         refs = await self._author_refs(subs)
-        return {v: _actor_out(v, gremium if v not in own else None, refs.get(v)) for v in wanted}
+        return {v: _actor_out(v, team if v not in own else None, refs.get(v)) for v in wanted}
 
 
-def _actor_out(value: str, gremium: ActorOut | None, ref: tuple[str, UUID] | None) -> ActorOut:
+def _actor_out(value: str, team: ActorOut | None, ref: tuple[str, UUID] | None) -> ActorOut:
     """Resolve one stored actor value.
 
-    ``gremium`` is the Gremium actor that replaces a member in the applicant view, else
+    ``team`` is the Team actor that replaces a member in the applicant view, else
     None. ``ref`` is the name and the principal id of the account of the value, if any.
     """
-    match (gremium, value == APPLICANT_ACTOR, system_actor_key(value), ref):
+    match (team, value == APPLICANT_ACTOR, system_actor_key(value), ref):
         case (ActorOut() as shown, _, _, _):
             return shown
         case (None, True, _, _):

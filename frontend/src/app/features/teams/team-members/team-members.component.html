@@ -1,0 +1,88 @@
+@if (error()) {
+  <app-load-error [message]="'teams.members.error' | t" (retry)="load()" />
+}
+<div class="gmb__tools">
+  <app-search-pill
+    class="gmb__search"
+    size="md"
+    [placeholder]="searchPlaceholder()"
+    [label]="'teams.members.searchLabel' | t"
+    [clearable]="true"
+    [value]="query()"
+    (valueChange)="query.set($event)"
+  />
+  <div class="gmb__chips" role="group" [attr.aria-label]="'teams.filters' | t">
+    <app-filter-select
+      [label]="'teams.members.role' | t"
+      [options]="roleOptions()"
+      [value]="role()"
+      (valueChange)="role.set($event)"
+      [text]="roleText()"
+      filled
+    />
+    <app-filter-select
+      [label]="'teams.members.former' | t"
+      [options]="formerOptions()"
+      [value]="former() ? 'former' : ''"
+      (valueChange)="setFormer($event)"
+      [text]="'teams.members.former' | t"
+      filled
+    />
+    @if (!phone()) {
+      <app-button-group>
+        <app-button
+          variant="text"
+          [iconOnly]="true"
+          [ariaLabel]="'teams.members.export' | t"
+          [disabled]="loading() || !groups().length"
+          (click)="exportCsv()"
+        ><app-icon name="download" /></app-button>
+      </app-button-group>
+    }
+  </div>
+</div>
+
+@if (loading()) {
+  <app-skeleton variant="rows" [count]="5" [label]="'teams.members.loading' | t" />
+} @else if (!groups().length) {
+  @if (error()) {
+    <app-empty-state fill icon="alert" [heading]="'teams.members.error' | t" />
+  } @else if (filterActive()) {
+    <app-empty-state fill icon="searchOff" shape="person" rows="3" [heading]="'teams.members.noMatch' | t" />
+  } @else {
+    <app-empty-state fill icon="users" shape="person"
+      rows="3"
+      [heading]="(former() ? 'teams.members.emptyFormer' : 'teams.members.empty') | t"
+    />
+  }
+} @else {
+  @if (!phone()) {
+    <div class="gmb__cols" aria-hidden="true">
+      <span class="gmb__colLead"></span>
+      <span class="gmb__colName">{{ 'teams.members.colName' | t }}</span>
+      <span class="gmb__colMail">{{ 'teams.members.colEmail' | t }}</span>
+    </div>
+  }
+  @for (g of groups(); track g.key) {
+    <app-section class="gmb__group" [heading]="g.label">
+      <ul class="rowgroup gmb__rows">
+        @for (row of g.rows; track row.member.principalId + row.member.roleId) {
+          <li class="gmb__row">
+            <app-avatar size="sm" [name]="row.name" [principalId]="row.member.principalId" [decorative]="true" />
+            <span class="gmb__body">
+              <span class="gmb__name">
+                <span class="gmb__nameText">{{ row.name }}</span>
+                @if (row.member.isSelf) {
+                  <span class="gmb__you">{{ 'teams.members.you' | t }}</span>
+                }
+              </span>
+            </span>
+            @if (!phone() && row.member.email) {
+              <a class="gmb__mail" [href]="'mailto:' + row.member.email">{{ row.member.email }}</a>
+            }
+          </li>
+        }
+      </ul>
+    </app-section>
+  }
+}

@@ -6,18 +6,18 @@ import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError, type Observable } from 'rxjs';
 import type { PublicProtocolPage, PublicSemester } from './public-protocols.models';
 import { PublicProtocolsComponent } from './public-protocols.component';
-import { ToastService } from '@stupa-makers/ui-kit';
+import { PageFrame, ToastService } from '@stupa-makers/ui-kit';
 import { PublicProtocolsService } from './public-protocols.service';
 import { pageFixture, summaryFixture } from './public-protocols.fixtures';
 
-const GREMIEN = [
-  { id: 'g-1', name: 'Studierendenparlament', slug: 'stupa', protocolCount: 8, latestDate: '2026-09-29' },
-  { id: 'g-2', name: 'AStA', slug: 'asta', protocolCount: 7, latestDate: '2026-07-14' },
+const TEAMS = [
+  { id: 'g-1', name: 'Studierendenparlament', protocolCount: 8, latestDate: '2026-09-29' },
+  { id: 'g-2', name: 'AStA', protocolCount: 7, latestDate: '2026-07-14' },
 ];
 
 function makeApi(over: Record<string, jest.Mock> = {}) {
   return {
-    gremien: jest.fn(() => of(GREMIEN)),
+    teams: jest.fn(() => of(TEAMS)),
     list: jest.fn((): Observable<PublicProtocolPage> => of(pageFixture([summaryFixture()]))),
     semesters: jest.fn((): Observable<PublicSemester[]> => of([{ key: 'ss-2026', count: 12 }])),
     pdfUrl: (id: string) => `/api/public/protocols/${id}/pdf`,
@@ -32,15 +32,15 @@ function makeToasts(): Record<string, jest.Mock> {
 }
 let toasts = makeToasts();
 
-/** The row cards; the kit public screen is an `article` too. */
-const allCards = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('article.pp__card')];
+/** The rows of the list (spec 003502). */
+const allCards = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.pl__rows app-list-item')];
 const oneCard = (): HTMLElement => {
   const all = allCards();
-  if (all.length !== 1) throw new Error(`expected one card, found ${all.length}`);
+  if (all.length !== 1) throw new Error(`expected one row, found ${all.length}`);
   return all[0];
 };
 
-async function setup(api = makeApi(), committee = 'stupa') {
+async function setup(api = makeApi(), team = 'g-1') {
   const view = await render(PublicProtocolsComponent, {
     providers: [
       provideRouter([]),
@@ -49,7 +49,11 @@ async function setup(api = makeApi(), committee = 'stupa') {
       {
         provide: ActivatedRoute,
         useValue: {
-          snapshot: { paramMap: convertToParamMap({ committee }), queryParamMap: convertToParamMap({}) },
+          snapshot: {
+            paramMap: convertToParamMap({}),
+            queryParamMap: convertToParamMap({ team }),
+            firstChild: null,
+          },
         },
       },
     ],
@@ -64,61 +68,37 @@ describe('PublicProtocolsComponent', () => {
   });
   afterEach(() => localStorage.clear());
 
-  /** The page shows no raw ids. */
-  it('lists the protocols by semester with the agenda, the results and the PDF', async () => {
+  /** The page shows no raw ids. A row opens its protocol in the pane (spec 003502). */
+  it('lists the protocols by semester, each row with its day and a link into the pane', async () => {
     const { api } = await setup();
-    expect(api.list).toHaveBeenCalledWith({ gremium: ['g-1'], semester: '', q: '', limit: 20 });
+    expect(api.list).toHaveBeenCalledWith({ team: ['g-1'], semester: '', q: '', limit: 20 });
     expect(screen.getByRole('heading', { level: 1, name: 'Studierendenparlament' })).toBeInTheDocument();
-    const crumbs = screen.getByRole('navigation', { name: 'Pfad' });
-    expect(within(crumbs).getByRole('link', { name: 'Öffentliche Protokolle' })).toHaveAttribute('href', '/protocols');
-    expect(within(crumbs).getByText('Studierendenparlament')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('heading', { level: 2, name: 'Sommersemester 2026' })).toBeInTheDocument();
-    const card = oneCard();
-    expect(within(card).getByText('Di, 29.09.2026')).toBeInTheDocument();
-    expect(
-      within(card).getByRole('link', { name: '34. Sitzung des Studierendenparlaments' }),
-    ).toHaveAttribute('href', '/protocols/p-1');
-    expect(within(card).getByText('Nicht-öffentlicher TOP')).toBeInTheDocument();
-    expect(within(card).getByText('Angenommen')).toBeInTheDocument();
-    expect(within(card).getByText('Abgelehnt')).toBeInTheDocument();
-    expect(within(card).getByText('2 Beschlüsse')).toBeInTheDocument();
-    expect(within(card).getByText('1 nicht-öffentlicher TOP ausgelassen')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: /PDF \(öffentliche Fassung\)/ })).toHaveAttribute(
+    const row = oneCard();
+    expect(within(row).getByText('Di, 29.09.2026')).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: '34. Sitzung des Studierendenparlaments' })).toHaveAttribute(
       'href',
-      '/api/public/protocols/p-1/pdf',
+      '/protocols/p-1',
     );
-    expect(within(card).getByText('PDF · 212 KB · finalisiert 02.10.2026')).toBeInTheDocument();
+    expect(row.querySelector('app-date-block')).not.toBeNull();
     expect(screen.getByText('1 Protokoll')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Beschlüsse' })).toHaveAttribute('href', '/decisions/stupa');
+    expect(document.querySelector('a[href^="/decisions"]')).toBeNull();
     expect(document.body.textContent).not.toContain('g-1');
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex');
   });
 
-  /** A group without a semester count counts its loaded rows. */
-  it('words the counts of a protocol without decisions and with several skipped items', async () => {
-    const one = summaryFixture({
-      hasPdf: false,
-      pdfSize: null,
-      finalizedAt: null,
-      tops: [
-        { number: 1, title: 'A', nonPublic: false, results: ['passed'] },
-        { number: 2, title: null, nonPublic: true, results: [] },
-        { number: 3, title: null, nonPublic: true, results: [] },
-      ],
-    });
-    const none = summaryFixture({ id: 'p-2', semester: 'ws-2025', tops: [] });
-    await setup(makeApi({ list: jest.fn(() => of(pageFixture([one, none]))) }));
-    expect(screen.getByText('1 Beschluss')).toBeInTheDocument();
-    expect(screen.getByText('2 nicht-öffentliche TOPs ausgelassen')).toBeInTheDocument();
-    expect(screen.getByText('Ohne Beschluss')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Wintersemester 2025/26' })).toBeInTheDocument();
-    const first = allCards()[0];
-    expect(within(first).queryByRole('link', { name: /PDF/ })).toBeNull();
-    expect(within(first).getByText('PDF')).toBeInTheDocument();
+  /** The header of the shell shows the crumbs of the page (spec 003500). */
+  it('gives the crumbs of the page to the header', async () => {
+    await setup();
+    expect(TestBed.inject(PageFrame).crumbs()).toEqual([
+      { label: 'Start', link: { commands: ['/'] } },
+      { label: 'Öffentliche Protokolle', link: { commands: ['/protocols'] } },
+      { label: 'Studierendenparlament' },
+    ]);
   });
 
   /** Enter with the same text searches nothing new. */
-  it('searches after a pause and on Enter, marks the hits and words the count', async () => {
+  it('searches after a pause and on Enter and words the count', async () => {
     const { api } = await setup();
     const box = screen.getByRole('searchbox', { name: 'Titel oder Text suchen' });
     await userEvent.type(box, 'Haus');
@@ -126,8 +106,7 @@ describe('PublicProtocolsComponent', () => {
       expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'Haus' })),
     );
     expect(api.semesters).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'Haus' }));
-    expect(await screen.findByText('Haus', { selector: 'mark' })).toBeInTheDocument();
-    expect(screen.getByText('1 Treffer')).toBeInTheDocument();
+    expect(await screen.findByText('1 Treffer')).toBeInTheDocument();
     const calls = api.list.mock.calls.length;
     await userEvent.type(box, '{enter}');
     expect(api.list.mock.calls.length).toBe(calls);
@@ -135,32 +114,32 @@ describe('PublicProtocolsComponent', () => {
     expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'Haushalt' }));
   });
 
-  /** The semester counts do not depend on the semester filter. The page has no Gremium chip. */
-  it('filters by a semester and has no gremium filter', async () => {
+  /** The semester counts do not depend on the semester filter. The page has no team chip. */
+  it('filters by a semester and has no team filter', async () => {
     const { api } = await setup();
-    expect(screen.queryByRole('button', { name: /^Gremium/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^team/ })).toBeNull();
     const semesterCalls = api.semesters.mock.calls.length;
     await userEvent.click(screen.getByRole('button', { name: 'Semester: Alle' }));
     await userEvent.click(screen.getByRole('option', { name: 'Sommersemester 2026' }));
     expect(api.list).toHaveBeenLastCalledWith(
-      expect.objectContaining({ gremium: ['g-1'], semester: 'ss-2026' }),
+      expect.objectContaining({ team: ['g-1'], semester: 'ss-2026' }),
     );
     expect(api.semesters.mock.calls.length).toBe(semesterCalls);
     expect(screen.getByRole('button', { name: 'Semester: Sommersemester 2026' })).toBeInTheDocument();
   });
 
-  /** Spec 002403: a slug of no public Gremium reads no page. */
-  it('shows the empty state for a slug of no public gremium', async () => {
-    const { api } = await setup(makeApi(), 'nope');
+  /** Spec 002403: an id of no public team reads no page. */
+  it('shows the empty state for an id of no public team', async () => {
+    const { api } = await setup(makeApi(), 'g-x');
     expect(api.list).not.toHaveBeenCalled();
     expect(screen.getByText('Keine öffentlichen Protokolle')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Alle Gremien/ })).toHaveAttribute('href', '/protocols');
+    expect(screen.getByRole('link', { name: /Alle Teams/ })).toHaveAttribute('href', '/protocols');
     expect(screen.getByRole('heading', { level: 1, name: 'Öffentliche Protokolle' })).toBeInTheDocument();
     expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
-  it('reports a failed read of the gremien', async () => {
-    const { api } = await setup(makeApi({ gremien: jest.fn(() => throwError(() => new Error('down'))) }));
+  it('reports a failed read of the teams', async () => {
+    const { api } = await setup(makeApi({ teams: jest.fn(() => throwError(() => new Error('down'))) }));
     expect(api.list).not.toHaveBeenCalled();
     expect(toasts['show']).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -260,7 +239,7 @@ describe('PublicProtocolsComponent', () => {
     expect(screen.queryByText('99')).toBeNull();
   });
 
-  it('says that the gremium has no protocols yet and links back to the start', async () => {
+  it('says that the team has no protocols yet and links back to the start', async () => {
     await setup(makeApi({ list: jest.fn(() => of(pageFixture([]))) }));
     expect(screen.getByText('Noch keine öffentlichen Protokolle')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Zur Startseite/ })).toHaveAttribute('href', '/');
@@ -277,8 +256,14 @@ describe('PublicProtocolsComponent', () => {
     await userEvent.type(screen.getByRole('searchbox'), 'Haushalt 2025{enter}');
     expect(screen.getByText('Keine Protokolle gefunden')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
-    expect(api.list).toHaveBeenLastCalledWith({ gremium: ['g-1'], semester: '', q: '', limit: 20 });
+    expect(api.list).toHaveBeenLastCalledWith({ team: ['g-1'], semester: '', q: '', limit: 20 });
     expect(oneCard()).toBeInTheDocument();
+  });
+
+  it('shows no rows and no error while the first page loads', async () => {
+    await setup(makeApi({ list: jest.fn(() => new Subject()) }));
+    expect(allCards()).toHaveLength(0);
+    expect(toasts['show']).not.toHaveBeenCalled();
   });
 
   it('reports a failed list', async () => {
@@ -306,7 +291,7 @@ describe('PublicProtocolsComponent', () => {
   it('localizes to English', async () => {
     localStorage.setItem('ap.locale', 'en');
     await setup();
-    expect(screen.getByRole('link', { name: 'Public minutes' })).toHaveAttribute('href', '/protocols');
+    expect(TestBed.inject(PageFrame).crumbs()[1]).toEqual({ label: 'Public minutes', link: { commands: ['/protocols'] } });
     expect(screen.getByRole('heading', { level: 2, name: /Summer semester 2026/ })).toBeInTheDocument();
   });
 });

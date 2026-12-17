@@ -25,7 +25,7 @@ const DEAD: WebhookDeliveryStatus = {
   lastAt: null,
 };
 
-const NO_FILTER = { subscriptions: [], gremiumIds: [], typeIds: [], stateKeys: [] };
+const NO_FILTER = { subscriptions: [], teamIds: [], typeIds: [], stateKeys: [] };
 
 const CATALOG: WebhookCatalogEvent[] = [
   {
@@ -79,7 +79,7 @@ async function setup(seed: WebhookConfig[] = [], opts: Opts = {}) {
     getWebhookCatalog: jest.fn(() =>
       opts.choicesError ? throwError(() => new Error('x')) : of(CATALOG),
     ),
-    listGremienOptions: jest.fn(() =>
+    listTeamsOptions: jest.fn(() =>
       opts.choicesError ? throwError(() => new Error('x')) : of([{ id: 'g1', name: 'StuPa' }]),
     ),
     listApplicationTypes: jest.fn(() =>
@@ -474,7 +474,7 @@ describe('WebhooksComponent', () => {
     c.setEvent(CATALOG[0], true);
     fixture.detectChanges();
     expect(c.groups().map((g: { group: string }) => g.group)).toEqual(['applications', 'votes']);
-    expect(c.gremiumOptions()).toEqual([{ value: 'g1', label: 'StuPa' }]);
+    expect(c.teamOptions()).toEqual([{ value: 'g1', label: 'StuPa' }]);
     expect(c.typeOptions()).toEqual([{ value: 't1', label: 'Finanzantrag' }]);
     expect(c.stateOptions()).toEqual([{ value: 'approved', label: 'Genehmigt' }]);
     expect(screen.getByRole('checkbox', { name: 'Statuswechsel' })).toBeInTheDocument();
@@ -487,16 +487,16 @@ describe('WebhooksComponent', () => {
     const { c, fixture } = await setup();
     c.openAdd();
     fixture.detectChanges();
-    expect(screen.getByRole('button', { name: 'Gremien' })).toBeInTheDocument();
-    c.patch('gremiumIds', ['g1', 'gone']);
+    expect(screen.getByRole('button', { name: 'Teams' })).toBeInTheDocument();
+    c.patch('teamIds', ['g1', 'gone']);
     fixture.detectChanges();
-    expect(screen.getByRole('button', { name: 'Gremien: StuPa, gone' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Teams: StuPa, gone' })).toBeInTheDocument();
   });
 
   it('leaves the choices empty when their reads fail', async () => {
     const { c } = await setup([], { choicesError: true });
     expect(c.catalog()).toEqual([]);
-    expect(c.gremiumOptions()).toEqual([]);
+    expect(c.teamOptions()).toEqual([]);
     expect(c.typeOptions()).toEqual([]);
     expect(c.stateOptions()).toEqual([]);
   });

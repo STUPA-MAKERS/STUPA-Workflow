@@ -51,9 +51,10 @@ from app.modules.documents.content import (
 from app.modules.files.models import Attachment
 from app.modules.files.storage import ObjectStorage
 from app.modules.forms.schemas import EffectiveFormOut
-from app.modules.gremien.models import Gremium
 from app.modules.media.refs import document_path
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from app.modules.teams.members import meeting_team
+from app.modules.teams.models import Team
 from app.modules.translations.service import TranslationService
 from app.modules.voting.models import Vote
 from app.settings import Settings
@@ -101,7 +102,7 @@ def anlage_reference(item_id: uuid.UUID, title: str, *, public: bool) -> str:
 
 
 def _uuid_or_none(value: str) -> uuid.UUID | None:
-    """Parse a stored voter group as a Gremium id; another value gives `None`."""
+    """Parse a stored voter group as a Team id; another value gives `None`."""
     try:
         return uuid.UUID(value)
     except ValueError:
@@ -176,8 +177,8 @@ class ApplicationPdfService:
             if isinstance(r, dict) and r.get("label") and r.get("signer")
         )
 
-    async def _gremium(self, gremium_id: uuid.UUID | None) -> Gremium | None:
-        return await self.session.get(Gremium, gremium_id) if gremium_id is not None else None
+    async def _team(self, team_id: uuid.UUID | None) -> Team | None:
+        return await meeting_team(self.session, team_id) if team_id is not None else None
 
     async def _file_names(
         self, app_id: uuid.UUID, data: Mapping[str, Any], hidden: frozenset[str]
@@ -206,7 +207,7 @@ class ApplicationPdfService:
         """Build the decision of an Antrag from its newest closed vote (spec 000881).
 
         A passed vote without a deviation writes no decision row, and a rejected vote
-        writes none either. The PDF still names the Gremium, the day and the result.
+        writes none either. The PDF still names the Team, the day and the result.
         """
         vote = await self.session.scalar(
             select(Vote)
@@ -226,14 +227,14 @@ class ApplicationPdfService:
             if vote.meeting_id is not None
             else None
         )
-        gremium = await self._gremium(
-            meeting.gremium_id if meeting is not None else _uuid_or_none(vote.eligible_group)
+        team = await self._team(
+            meeting.team_id if meeting is not None else _uuid_or_none(vote.eligible_group)
         )
         return DecisionView(
             approved_amount=None,
             conditions=(),
             decided_at=moment,
-            gremium_name=gremium.name if gremium is not None else None,
+            team_name=team.name if team is not None else None,
             result=_RESULTS[vote.result or ""],
             approved=vote.result == "passed",
         )
@@ -247,11 +248,11 @@ class ApplicationPdfService:
         form = await apps.effective_form(
             access.application_id, allow_unconfirmed=access.is_owning_applicant
         )
-        gremium = await self._gremium(app.gremium_id)
+        team = await self._team(app.team_id)
         hidden = frozenset(out.hidden_keys)
         applicant = (out.applicant.name or None) if out.applicant is not None else out.submitted_by
         applicant_email = (out.applicant.email or None) if out.applicant is not None else None
-        # The PDF names a Gremium only for a decision by a vote: the Gremium that ran
+        # The PDF names a Team only for a decision by a vote: the Team that ran
         # the vote. The applicant view hides the vote id, so the row tells it.
         row = await valid_decision(self.session, app.id) if out.decision is not None else None
         voted = row is not None and row.vote_id is not None
@@ -260,7 +261,7 @@ class ApplicationPdfService:
                 approved_amount=out.decision.approved_amount,
                 conditions=tuple(out.decision.conditions),
                 decided_at=out.decision.decided_at,
-                gremium_name=out.decision.gremium_name if voted else None,
+                team_name=out.decision.team_name if voted else None,
                 result="passed" if voted else None,
             )
             if out.decision is not None
@@ -270,7 +271,7 @@ class ApplicationPdfService:
         return ApplicationDoc(
             title=_title(out.data, type_name),
             type_name=type_name,
-            gremium_name=gremium.name if gremium is not None else None,
+            team_name=team.name if team is not None else None,
             state_label=resolve_i18n(out.state.label, LANG) if out.state is not None else None,
             received_on=self._received_on(app),
             applicant=applicant,
@@ -329,7 +330,7 @@ class ApplicationPdfService:
             )
         )
         form = await apps.effective_form(application_id)
-        gremium = await self._gremium(app.gremium_id)
+        team = await self._team(app.team_id)
         pii = (
             frozenset(await pii_keys_for_type(self.session, app.type_id)) if public else frozenset()
         )
@@ -340,7 +341,7 @@ class ApplicationPdfService:
         return ApplicationDoc(
             title=_title(data, type_name),
             type_name=type_name,
-            gremium_name=gremium.name if gremium is not None else None,
+            team_name=team.name if team is not None else None,
             state_label=None,
             received_on=self._received_on(app),
             applicant=(applicant.name or None) if applicant is not None else None,
@@ -362,7 +363,7 @@ class ApplicationPdfService:
         That is the version that was current when the last vote of the TOP opened, else
         the one that was current when the TOP closed. A TOP without both gives `None`,
         which means the current version at the finalize. A cancelled vote does not
-        count, because the Gremium did not decide on it.
+        count, because the Team did not decide on it.
         """
         if item.application_id is None:
             return None
@@ -445,7 +446,7 @@ class ApplicationPdfService:
             id=application_id,
             type_id=type_id,
             title=doc.title,
-            correspondent=doc.gremium_name,
+            correspondent=doc.team_name,
             uri=f"{base}/applications/{application_id}",
         )
 

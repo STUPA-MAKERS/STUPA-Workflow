@@ -1,3 +1,5 @@
+import type { Meeting as KitMeeting } from '@stupa-makers/ui-kit/views/meeting';
+import { kitView } from '@core/kit/kit-names';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -61,6 +63,8 @@ export class AgendaPaneComponent {
   private readonly toast = inject(ToastService);
 
   readonly meeting = input.required<Meeting>();
+  /** The meeting with the field names of the kit view (spec 003702). */
+  protected readonly kitMeeting = computed(() => kitView<KitMeeting>(this.meeting()));
   readonly agenda = input.required<AgendaItem[]>();
   readonly selectedId = input<Uuid | null>(null);
   readonly locked = input(false);
@@ -81,10 +85,10 @@ export class AgendaPaneComponent {
   readonly move = output<AgendaMove>();
   readonly remove = output<Uuid>();
 
-  /** The person may write To-Dos on the board of the gremium of the meeting. */
+  /** The person may write To-Dos on the board of the team of the meeting. */
   protected readonly canTodo = computed(() => {
-    const gremiumId = this.meeting().gremiumId;
-    return !!gremiumId && this.auth.canInGremium(gremiumId, 'todo.write');
+    const teamId = this.meeting().teamId;
+    return !!teamId && this.auth.canInTeam(teamId, 'todo.write');
   });
 
   protected readonly todoOpen = signal(false);

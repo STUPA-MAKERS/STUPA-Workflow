@@ -60,35 +60,35 @@ export class AuthService {
    *  assigned protokollant of a meeting. It is `null` while anonymous. */
   readonly userId = computed(() => this._principal()?.sub ?? null);
   readonly roles = computed(() => this._principal()?.roles ?? []);
-  /** Gremien of the logged-in principal. The "My gremien" view uses them. */
-  readonly gremien = computed(() => this._principal()?.gremien ?? []);
-  /** Gremien the principal MANAGES through a gremium role (`session.manage`, for
+  /** Teams of the logged-in principal. The "My teams" view uses them. */
+  readonly teams = computed(() => this._principal()?.teams ?? []);
+  /** Teams the principal MANAGES through a team role (`session.manage`, for
    *  example board or manager). It gates "create meeting". This is only UX. The
    *  server decides. */
-  readonly sessionManageGremien = computed(
-    () => this._principal()?.session_manage_gremien ?? [],
+  readonly sessionManageTeams = computed(
+    () => this._principal()?.session_manage_teams ?? [],
   );
-  /** The principal holds the global `admin` role. The admin bypasses every gremium
+  /** The principal holds the global `admin` role. The admin bypasses every team
    *  permission, as in the backend. */
   readonly isAdmin = computed(() => this.roles().includes('admin'));
-  /** Gremium id to the gremium permissions of the principal in that gremium. */
-  readonly gremiumPermissions = computed(
-    () => this._principal()?.gremium_permissions ?? {},
+  /** Team id to the team permissions of the principal in that team. */
+  readonly teamPermissions = computed(
+    () => this._principal()?.team_permissions ?? {},
   );
-  /** At least one cost center is assigned to a member gremium as a visibility
+  /** At least one cost center is assigned to a member team as a visibility
    *  root. The budget tab opens without global budget.* permissions. */
   readonly hasScopedBudgetView = computed(
     () => this._principal()?.has_scoped_budget_view === true,
   );
   /** The principal is in at least one substitute pool. The principal may see the
-   *  meeting timeline of their gremien. The live channel still needs a concrete
+   *  meeting timeline of their teams. The live channel still needs a concrete
    *  delegation. */
   readonly inSubstitutePool = computed(
     () => this._principal()?.in_substitute_pool === true,
   );
-  /** A member of at least one team, inherent or free (spec 003076): the tab "Teams" shows. */
+  /** A member of at least one team, inherent or free (spec 003571): the tab "Teams" shows. */
   readonly inAnyTeam = computed(
-    () => this._principal()?.in_any_team === true || this.gremien().length > 0,
+    () => this._principal()?.in_any_team === true || this.teams().length > 0,
   );
 
   /**
@@ -122,17 +122,17 @@ export class AuthService {
     return p.roles.includes('admin') || p.permissions.includes(permission);
   }
 
-  /** Gremium permission check (`session.manage`, `protocol.write`, …) in ONE
-   *  gremium. The admin passes. It is UX only and not authoritative. */
-  canInGremium(gremiumId: string, permission: string): boolean {
+  /** Team permission check (`session.manage`, `protocol.write`, …) in ONE
+   *  team. The admin passes. It is UX only and not authoritative. */
+  canInTeam(teamId: string, permission: string): boolean {
     if (this.isAdmin()) return true;
-    return (this.gremiumPermissions()[gremiumId] ?? []).includes(permission);
+    return (this.teamPermissions()[teamId] ?? []).includes(permission);
   }
 
-  /** Gremium permission check in ANY gremium of the principal. The admin passes. */
-  canInAnyGremium(permission: string): boolean {
+  /** Team permission check in ANY team of the principal. The admin passes. */
+  canInAnyTeam(permission: string): boolean {
     if (this.isAdmin()) return true;
-    return Object.values(this.gremiumPermissions()).some((perms) =>
+    return Object.values(this.teamPermissions()).some((perms) =>
       perms.includes(permission),
     );
   }

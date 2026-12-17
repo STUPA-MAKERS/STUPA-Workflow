@@ -9,8 +9,8 @@ tests:
   - "frontend/src/app/core/i18n/i18n.service.spec.ts:I18nService"
   - "frontend/src/app/core/branding/branding.service.spec.ts:BrandingService"
 implementation:
-  - frontend/src/app/core/i18n/catalog/de.json
-  - frontend/src/app/core/i18n/catalog/en.json
+  - backend/app/modules/translations/catalog/de.json
+  - backend/app/modules/translations/catalog/en.json
 scope:
   - frontend/src/app/core/i18n
   - frontend/src/app/pages/login

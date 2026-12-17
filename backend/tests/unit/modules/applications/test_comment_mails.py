@@ -80,12 +80,12 @@ def _patch_service(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _app_row(
     title: str | None = "Beamer",
-    gremium_id: uuid.UUID | None = None,
+    team_id: uuid.UUID | None = None,
     created_by: str | None = "sub-applicant",
 ) -> list[Any]:
-    """Return the `(data, current_state_id, gremium_id, created_by)` application row."""
+    """Return the `(data, current_state_id, team_id, created_by)` application row."""
     data = {"title": title} if title else {}
-    return [(data, None, gremium_id, created_by)]
+    return [(data, None, team_id, created_by)]
 
 
 async def test_principal_public_comment_mails_applicant() -> None:
@@ -143,7 +143,7 @@ async def test_principal_comment_links_a_guest_to_the_applicant_page() -> None:
 async def test_principal_public_comment_uses_the_application_language() -> None:
     """The applicant reads the comment mail in the language of their application.
 
-    The fakes feed the application row, then its (lang, gremium_id) row, and the preference
+    The fakes feed the application row, then its (lang, team_id) row, and the preference
     filter without opt-outs.
     """
     session = cast(
@@ -253,20 +253,20 @@ def _capture_context(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     return seen
 
 
-async def test_principal_comment_mail_names_the_gremium_not_the_member(
+async def test_principal_comment_mail_names_the_team_not_the_member(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The applicant mail shows the Gremium, never the member name.
+    """The applicant mail shows the Team, never the member name.
 
-    The fakes feed the application row, its (lang, gremium_id) row, the Gremium name and the
+    The fakes feed the application row, its (lang, team_id) row, the Team name and the
     preference filter.
     """
     seen = _capture_context(monkeypatch)
-    gremium_id = uuid.uuid4()
+    team_id = uuid.uuid4()
     session = cast(
         AsyncSession,
         FakeSession(
-            executes=[_app_row(gremium_id=gremium_id), [("de", gremium_id)]],
+            executes=[_app_row(team_id=team_id), [("de", team_id)]],
             scalar=["AStA Finanzen"],
             scalars=[[]],
         ),
@@ -292,8 +292,8 @@ async def test_principal_comment_mail_names_the_gremium_not_the_member(
     assert seen[0]["commentAuthorInitials"] == "AF"
 
 
-async def test_principal_comment_mail_without_gremium_uses_the_committee_label() -> None:
-    """Without a Gremium the mail shows the generic label, not the member name."""
+async def test_principal_comment_mail_without_team_uses_the_team_label() -> None:
+    """Without a Team the mail shows the generic label, not the member name."""
     session = cast(
         AsyncSession,
         FakeSession(executes=[_app_row(), [("en", None)]], scalars=[[]]),
@@ -313,7 +313,7 @@ async def test_principal_comment_mail_without_gremium_uses_the_committee_label()
     svc = _FakeService.last
     assert svc is not None
     msg = svc.enqueued[0]
-    assert "from Committee:" in msg.text
+    assert "from Team:" in msg.text
     assert "Max Mitglied" not in msg.text
 
 

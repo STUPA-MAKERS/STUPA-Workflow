@@ -35,7 +35,6 @@ const SURFACES: readonly (readonly [string, string])[] = [
   ['features/todos/link-picker/todo-link-picker.component.scss', '.lp__search'],
   ['../../vendor/ui-kit/views/board/src/todo-board-view.component.scss', '.bv__quick'],
   ['pages/applications/agenda-dialog/agenda-dialog.component.scss', '.agd__note'],
-  ['pages/admin/committees/gremium-dialog/gremium-dialog.component.scss', '.gd__mail'],
   ['../../vendor/ui-kit/views/meeting/src/attendance-sheet-view.component.scss', '.as__note'],
   ['../../vendor/ui-kit/views/form-editor/src/form-editor-view.component.scss', '.fe__pv-control'],
   ['features/meetings/live-cards/live-cards.component.scss', '.lc__join'],
@@ -86,7 +85,7 @@ describe('highlightedFields (spec github.com/STUPA-MAKERS/ui-kit:000598)', () =>
 
   it.each([
     ['features/apply/apply-wizard.component.scss', '.wz__radio'],
-    ['pages/admin/gremium-roles/gremium-role-matrix.component.scss', '.rm__box'],
+    ['pages/admin/team-roles/team-role-matrix.component.scss', '.rm__box'],
   ])('%s %s covers its outer rim with the black ring', (file, selector) => {
     const body = rule(readFileSync(join(APP, file), 'utf8'), selector);
     expect(body).toMatch(/@include f\.ring;/);
@@ -94,7 +93,7 @@ describe('highlightedFields (spec github.com/STUPA-MAKERS/ui-kit:000598)', () =>
 
   it('the role matrix check box reads the check tokens', () => {
     const css = readFileSync(
-      join(APP, 'pages/admin/gremium-roles/gremium-role-matrix.component.scss'),
+      join(APP, 'pages/admin/team-roles/team-role-matrix.component.scss'),
       'utf8',
     );
     expect(css).toContain('var(--check-on, var(--color-accent))');

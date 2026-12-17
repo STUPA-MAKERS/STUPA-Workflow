@@ -75,7 +75,7 @@ async function setup(over: Partial<Inputs> = {}, canTodo?: boolean) {
         : [
             {
               provide: AuthService,
-              useValue: { can: () => false, canInGremium: jest.fn(() => canTodo) },
+              useValue: { can: () => false, canInTeam: jest.fn(() => canTodo) },
             },
             {
               provide: TodosApiService,
@@ -342,7 +342,7 @@ describe('AgendaPaneComponent', () => {
       expect(within(menu).queryByRole('menuitem', { name: 'Als erledigt markieren' })).toBeNull();
     });
 
-    /** (spec 003318) (editAll) */
+    /** (spec 003576) (editAll) */
     it('opens the menu and the add for a person who edits every meeting', async () => {
       await setup({ meeting: meeting({ canWrite: false, canEdit: true }) });
       expect(screen.getByRole('button', { name: 'TOP hinzufügen' })).toBeTruthy();
@@ -572,13 +572,13 @@ describe('AgendaPaneComponent', () => {
       expect(cmp.open()).toBe(false);
     });
 
-    it('is not offered without todo.write or without a gremium', async () => {
+    it('is not offered without todo.write or without a team', async () => {
       await setup({ locked: true }, false);
       expect(screen.queryAllByRole('button', { name: /Aktionen für/ })).toHaveLength(0);
     });
 
-    it('is not offered for a meeting without a gremium', async () => {
-      await setup({ locked: true, meeting: meeting({ gremiumId: null }) }, true);
+    it('is not offered for a meeting without a team', async () => {
+      await setup({ locked: true, meeting: meeting({ teamId: null }) }, true);
       expect(screen.queryAllByRole('button', { name: /Aktionen für/ })).toHaveLength(0);
     });
   });

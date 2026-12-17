@@ -16,7 +16,7 @@ group = ToolGroup()
 @group.tool
 async def list_applications(
     state: list[str] | str | None = None,
-    gremium: str | None = None,
+    team: str | None = None,
     type: str | None = None,
     q: str | None = None,
     sort: Literal["createdAt", "amount", "stateSince"] | None = None,
@@ -32,7 +32,7 @@ async def list_applications(
     Args:
         state: Filter by flow state ids. Give one id or a list of ids; the result
             holds the applications in any of these states.
-        gremium: Filter by the id of a Gremium.
+        team: Filter by the id of a Team.
         type: Filter by the id of an application type.
         q: Full-text search term.
         archived: `false` (default) lists the working list, `true` the archived
@@ -43,7 +43,7 @@ async def list_applications(
         "/applications",
         params=params(
             state=states or None,
-            gremium=gremium,
+            teamId=team,
             type=type,
             q=q,
             sort=sort,
@@ -59,7 +59,7 @@ async def list_applications(
 async def get_application(application_id: str) -> dict:
     """Get one application with its data, state, applicant and budget binding.
 
-    `voteGremiumId` names the Gremium that decides the current vote. The server sets it
+    `voteTeamId` names the Team that decides the current vote. The server sets it
     when the application enters a vote state and clears it when the application leaves.
 
     `decision` is the valid decision (approval with deviations): `approvedAmount`,
@@ -152,7 +152,7 @@ async def create_application_on_behalf(
 ) -> dict:
     """Capture and submit an application on behalf of an applicant.
 
-    Use this for an application that reached the Gremium another way, for example as
+    Use this for an application that reached the Team another way, for example as
     a PDF or a mail. The application belongs to the applicant, as if the applicant had
     submitted it, and enters the normal flow at once. You show only in the history and
     in the audit log. The applicant gets a mail with a link (an account: the normal
@@ -282,7 +282,7 @@ async def fire_transition(
     Read the valid transition ids from `list_transitions`.
 
     A transition with `addsToAgenda` puts the application on the agenda of a meeting of
-    `agendaGremiumId`. Give `meeting_id` to pick a `planned` meeting of that Gremium.
+    `agendaTeamId`. Give `meeting_id` to pick a `planned` meeting of that Team.
     The server then adds the agenda item in the same step and answers 422 when the
     meeting does not fit. `non_public` marks that agenda item as not public. Without
     `meeting_id` the server picks the next planned meeting after the step.
@@ -377,7 +377,7 @@ async def force_application_status(
     """Put an application directly into a state, past the transitions and their guards.
 
     Requires the right to force a status. `reason` (required) names why:
-    `outside_decision` (a Gremium decided outside the platform), `applicant_error`,
+    `outside_decision` (a Team decided outside the platform), `applicant_error`,
     `error_correction` or `other`; `other` needs a `note` of at least 10 characters.
     The audit log records it. 409 when the application has no current state, already
     sits in the target state, or a concurrent change moved it first. Prefer
@@ -405,7 +405,7 @@ async def record_outside_decision(
     application_id: str,
     result: Literal["passed", "failed"],
     meeting_date: str,
-    gremium_id: str,
+    team_id: str,
     yes: int | None = None,
     no: int | None = None,
     abstain: int | None = None,
@@ -413,7 +413,7 @@ async def record_outside_decision(
     approved_amount: str | None = None,
     conditions: list[str] | None = None,
 ) -> dict:
-    """Record a decision that a Gremium made in a meeting without a vote on the platform.
+    """Record a decision that a Team made in a meeting without a vote on the platform.
 
     Only for an application in a vote state. Requires the right to record decisions.
     `passed` fires the pass branch, `failed` the fail branch, with their actions and
@@ -433,7 +433,7 @@ async def record_outside_decision(
         json=params(
             result=result,
             meetingDate=meeting_date,
-            gremiumId=gremium_id,
+            teamId=team_id,
             yes=yes,
             no=no,
             abstain=abstain,
@@ -449,14 +449,14 @@ async def change_approved_amount(
     approved_amount: str,
     reason: str,
     decision_date: str,
-    gremium_id: str,
+    team_id: str,
 ) -> dict:
     """Change the approved amount of an approved application; the state stays.
 
     Requires the right to change approved amounts. `approved_amount` is a decimal
     string, at least 0; it may be above the requested amount (tell the user). `reason`
     holds 10 to 2000 characters. `decision_date` (ISO date, not later than today) and
-    `gremium_id` name the decision that allows the change. The applicant gets a mail
+    `team_id` name the decision that allows the change. The applicant gets a mail
     with the old and the new amount. 409 `application_not_approved` outside an
     approved state. Ask the user before you change an amount.
     """
@@ -466,7 +466,7 @@ async def change_approved_amount(
             "approvedAmount": approved_amount,
             "reason": reason,
             "decisionDate": decision_date,
-            "gremiumId": gremium_id,
+            "teamId": team_id,
         },
     )
 
@@ -544,33 +544,8 @@ async def remove_application_observer(application_id: str, observer_id: str) -> 
 
 @group.tool
 async def get_application_links(application_id: str) -> dict:
-    """Read the Vorgänger, the Folgeanträge and the link history of an application."""
+    """Read the older and the newer versions of an application ("Erneut beantragen")."""
     return await api().get(f"/applications/{application_id}/links")
-
-
-@group.tool
-async def set_application_predecessor(application_id: str, predecessor_id: str | None) -> dict:
-    """Set, change or remove (`None`) the Vorgänger of an application.
-
-    The caller needs the edit right on the application and on the Vorgänger. The
-    Vorgänger must have the same application type and must not lead back to the
-    application. Answers and versions stay as they are.
-    """
-    path = f"/applications/{application_id}/predecessor"
-    if predecessor_id is None:
-        await api().delete(path)
-        return await api().get(f"/applications/{application_id}/links")
-    return await api().put(path, json={"predecessorId": predecessor_id})
-
-
-@group.tool
-async def get_application_prefill(application_id: str) -> dict:
-    """Return the answers of an application as the start of a Folgeantrag of the same type.
-
-    The answers fit the current form of the type; pass them as `data` to
-    `create_application` together with the predecessor.
-    """
-    return await api().get(f"/applications/{application_id}/prefill")
 
 
 @group.tool
@@ -596,7 +571,7 @@ async def download_application_pdf(
 async def export_applications_xlsx(
     target_path: str,
     state: list[str] | str | None = None,
-    gremium: str | None = None,
+    team: str | None = None,
     type: str | None = None,
     q: str | None = None,
     archived: Literal["false", "true", "all"] | None = None,
@@ -613,7 +588,7 @@ async def export_applications_xlsx(
         target_path,
         overwrite=overwrite,
         fallback="antraege.xlsx",
-        query=params(state=states or None, gremium=gremium, type=type, q=q, archived=archived),
+        query=params(state=states or None, teamId=team, type=type, q=q, archived=archived),
     )
 
 

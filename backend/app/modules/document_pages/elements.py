@@ -28,15 +28,17 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
 from app.settings import Settings
 from app.shared.errors import NotFoundError
+from app.shared.permissions import PERMISSION_CATALOGUE
 
 
 def system_reader() -> Principal:
     """The reader of a document that the platform makes: it reads each field.
 
     No person stands behind this principal. The document of an element holds its whole
-    content (spec 003304), so the reader hides no field.
+    content (spec 003304), so the reader hides no field. It holds each permission of the
+    catalogue as a root role does, so a team permission acts in every team (spec 003538).
     """
-    return Principal(sub="system:documents", roles=["admin"])
+    return Principal(sub="system:documents", roles=["admin"], permissions=set(PERMISSION_CATALOGUE))
 
 
 @dataclass(frozen=True, slots=True)

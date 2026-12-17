@@ -4,7 +4,7 @@ title: The answer list of a Termin names the invited persons without an answer
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-11
+updated: 2026-12-16
 implementation:
   - backend/app/modules/calendar/appointments.py
   - frontend/src/app/features/calendar/appointment-detail/appointment-detail.component.html
@@ -15,7 +15,7 @@ scope:
 
 # The answer list of a Termin names the invited persons without an answer
 
-The list "Antworten" of a Termin (spec 000719) must also name each invited person who has not answered, with the state `Offen` (`Open`). These rows come after the rows with an answer. A person is invited by name or as a member of an invited Gremium. The same readers see these rows as see the answers.
+The list "Antworten" of a Termin (spec 000719) must also name each invited person who has not answered, with the state `Offen` (`Open`). These rows come after the rows with an answer. A person is invited by name or as a member of an invited team. The same readers see these rows as see the answers.
 
 Reason: The person who invites must see who still has to answer, not only who answered.
 

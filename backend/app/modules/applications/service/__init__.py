@@ -13,7 +13,7 @@ Layout of the package:
 ``reads``
     Detail view, pinned effective form and status timeline.
 ``listing``
-    Filtered listing, committee read scope, open tasks and export name maps.
+    Filtered listing, team read scope, open tasks and export name maps.
 ``comments``
     Internal and public comments.
 ``anonymize``

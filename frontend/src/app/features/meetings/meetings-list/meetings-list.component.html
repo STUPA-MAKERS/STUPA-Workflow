@@ -20,17 +20,17 @@
         [value]="timeline.searchQuery()"
         (valueChange)="timeline.onSearch($event)"
       />
-      @if (timeline.showGremiumFilter() || timeline.filterPending()) {
-        <div class="mtl__chips" [attr.inert]="timeline.showGremiumFilter() ? null : ''">
+      @if (timeline.showTeamFilter() || timeline.filterPending()) {
+        <div class="mtl__chips" [attr.inert]="timeline.showTeamFilter() ? null : ''">
           <app-filter-select
             class="mtl__chip"
             icon="building"
-            [label]="'meetings.list.committeeFilter' | t"
-            [options]="timeline.filterGremiumOptions()"
-            [value]="timeline.gremiumFilter()"
-            (valueChange)="timeline.selectGremiumFilter($event)"
-            [text]="timeline.gremiumFilterLabel()"
-            [active]="timeline.gremiumFilter() !== ''"
+            [label]="'meetings.list.teamFilter' | t"
+            [options]="timeline.filterTeamOptions()"
+            [value]="timeline.teamFilter()"
+            (valueChange)="timeline.selectTeamFilter($event)"
+            [text]="timeline.teamFilterLabel()"
+            [active]="timeline.teamFilter() !== ''"
           />
         </div>
       }
@@ -157,8 +157,8 @@
       @if (phone()) {
         <span class="mono">{{ time(m) }}</span>
         <span>{{ tops(m) }}</span>
-      } @else if (m.gremiumName) {
-        <span>{{ m.gremiumName }}</span>
+      } @else if (m.teamName) {
+        <span>{{ m.teamName }}</span>
       }
     </app-meta-line></span>
     <span trail class="mtl__trail">

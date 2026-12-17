@@ -11,9 +11,9 @@ import { errorToasts } from '../../../../testing/load-error';
 import { AppointmentDialogComponent } from './appointment-dialog.component';
 
 const TEAMS = [
-  { id: 'g-1', name: 'Haushaltsausschuss', gremiumId: 'gr-1', parentName: null, logoUrl: null },
-  { id: 'g-2', name: 'Studierendenparlament', gremiumId: 'gr-2', parentName: null, logoUrl: null },
-  { id: 't-9', name: 'Fremdes Team', gremiumId: null, parentName: null, logoUrl: null },
+  { id: 'g-1', name: 'Haushaltsausschuss', teamId: 'gr-1', parentName: null, logoUrl: null },
+  { id: 'g-2', name: 'Studierendenparlament', teamId: 'gr-2', parentName: null, logoUrl: null },
+  { id: 't-9', name: 'Fremdes Team', teamId: null, parentName: null, logoUrl: null },
 ];
 /** The teams of the caller: the third team is not one of them. */
 const OWN = ['g-1', 'g-2'];
@@ -112,7 +112,7 @@ describe('AppointmentDialogComponent', () => {
   it('invites the own teams of the person in the one field', async () => {
     const view = await setup();
     const dialog = screen.getByRole('dialog', { name: 'Termin anlegen' });
-    expect(within(dialog).queryByRole('button', { name: /^Gremium$/ })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /^Team$/ })).toBeNull();
     const field = within(dialog).getByLabelText('Team oder Person einladen');
     fireEvent.pointerDown(field);
     view.fixture.detectChanges();
@@ -209,7 +209,7 @@ describe('AppointmentDialogComponent', () => {
       place: 'AStA-Büro',
       description: 'Offene Buchungen',
     });
-    expect(view.cmp.teams()).toEqual([{ id: 'g-1', name: 'Haushaltsausschuss', gremiumId: 'g-1' }]);
+    expect(view.cmp.teams()).toEqual([{ id: 'g-1', name: 'Haushaltsausschuss' }]);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Speichern' }));
     const req = view.http.expectOne('/api/calendar/appointments/a-1');
     expect(req.request.method).toBe('PUT');

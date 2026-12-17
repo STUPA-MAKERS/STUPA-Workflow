@@ -39,6 +39,7 @@ from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 
 from app.deps import DbSession, get_current_applicant, get_current_principal, refuse_agent_token
+from app.feature_gate import MEETINGS_ON
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.principal import Applicant, Principal
@@ -60,7 +61,7 @@ from app.shared.errors import (
     UnauthorizedError,
 )
 
-router = APIRouter(tags=["protocol"])
+router = APIRouter(tags=["protocol"], dependencies=[MEETINGS_ON])
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 

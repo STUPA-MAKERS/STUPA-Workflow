@@ -27,8 +27,9 @@ from app.modules.budget.tree_schemas import (
     ExpenseUpdate,
     FiscalYearCreate,
 )
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team
 from app.shared.errors import ValidationProblem
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -42,9 +43,8 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _gremium(session: AsyncSession) -> Gremium:
-    g = Gremium(name="FS Informatik", slug=f"fs-{uuid.uuid4().hex[:8]}")
-    session.add(g)
+async def _team(session: AsyncSession) -> Team:
+    g = await add_meeting_team(session, name="FS Informatik")
     await session.commit()
     return g
 
@@ -61,16 +61,12 @@ async def test_update_expense_rejects_cross_top_level_rebook(session: AsyncSessi
     stays unchanged, and no partial commit writes the orphan fiscal-year row.
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top_a = await svc.create_node(
-        BudgetNodeCreate(key=f"TA{_suffix()}", name="Top A", gremiumId=g.id)
-    )
+    g = await _team(session)
+    top_a = await svc.create_node(BudgetNodeCreate(key=f"TA{_suffix()}", name="Top A", teamId=g.id))
     child_a = await svc.create_node(BudgetNodeCreate(key="01", name="K-A", parentId=top_a.id))
     fy_a = await svc.create_fiscal_year(top_a.id, FiscalYearCreate(year=2026))
 
-    top_b = await svc.create_node(
-        BudgetNodeCreate(key=f"TB{_suffix()}", name="Top B", gremiumId=g.id)
-    )
+    top_b = await svc.create_node(BudgetNodeCreate(key=f"TB{_suffix()}", name="Top B", teamId=g.id))
     child_b = await svc.create_node(BudgetNodeCreate(key="01", name="K-B", parentId=top_b.id))
     await svc.create_fiscal_year(top_b.id, FiscalYearCreate(year=2026))
 
@@ -97,8 +93,8 @@ async def test_update_expense_rejects_cross_top_level_rebook(session: AsyncSessi
 async def test_update_expense_same_top_level_rebook_ok(session: AsyncSession) -> None:
     """A rebook inside the same top budget stays allowed because the fiscal year fits."""
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"TS{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"TS{_suffix()}", name="Top", teamId=g.id))
     c1 = await svc.create_node(BudgetNodeCreate(key="01", name="K1", parentId=top.id))
     c2 = await svc.create_node(BudgetNodeCreate(key="02", name="K2", parentId=top.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))

@@ -41,9 +41,9 @@ def fake_api(monkeypatch: pytest.MonkeyPatch) -> _FakeApi:
     return fake
 
 
-def test_list_substitutes_sends_the_gremium(fake_api: _FakeApi) -> None:
+def test_list_substitutes_sends_the_team(fake_api: _FakeApi) -> None:
     asyncio.run(meetings.list_substitutes("g1"))
-    assert fake_api.calls == [("GET", "/delegations/substitutes", {"gremiumId": "g1"})]
+    assert fake_api.calls == [("GET", "/delegations/substitutes", {"teamId": "g1"})]
 
 
 def test_create_delegation_by_the_lead(fake_api: _FakeApi) -> None:

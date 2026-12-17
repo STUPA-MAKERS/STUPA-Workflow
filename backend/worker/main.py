@@ -157,7 +157,7 @@ class WorkerSettings:
     duplicate sends. Draft reminders run hourly too; ``draft_reminder_at`` sends each
     draft one reminder at most. Expired wizard drafts go hourly with their objects. The public
     protocol heal builds the public versions that a failed or raced backfill left out,
-    so they appear without a new switch of the gremium flag. The examination of the
+    so they appear without a new switch of the team flag. The examination of the
     uploaded scans runs every minute at second 45 (spec 003384). The backup at 04:00 runs
     after retention, so the archive holds the anonymized state rather than PII that
     retention is about to drop. The audit-chain check at 04:30 does not depend on the

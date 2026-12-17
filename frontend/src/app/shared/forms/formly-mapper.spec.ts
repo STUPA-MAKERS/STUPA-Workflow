@@ -67,12 +67,12 @@ describe('toFormlyFields', () => {
     expect(multi.type).toBe('multicheckbox');
   });
 
-  it('maps a gremium select as a select and a budget select as the cost-centre tree', () => {
+  it('maps a team select as a select and a budget select as the cost-centre tree', () => {
     const fields: FormFieldDef[] = [
       {
         key: 'g',
-        type: 'gremium_select',
-        label: { de: 'Gremium' },
+        type: 'team_select',
+        label: { de: 'Team' },
         options: [{ value: 'id-1', label: { de: 'StuPa' } }],
       },
       {
@@ -553,7 +553,7 @@ describe('toFormlySections', () => {
 
   it('shows several choices as a half-width dropdown, the wizard as a checkbox list', () => {
     const fields: FormFieldDef[] = [
-      { key: 'gremium', type: 'gremium_select', label: { de: 'Gremium' }, options: [] },
+      { key: 'team', type: 'team_select', label: { de: 'Team' }, options: [] },
       {
         key: 'cat',
         type: 'multiselect',
@@ -566,7 +566,7 @@ describe('toFormlySections', () => {
     expect(cat?.type).toBe('multiselect');
     expect(cat?.className).toBe('fe-half');
     expect(cat?.props?.['options']).toEqual([{ value: 'party', label: 'Party' }]);
-    expect(group.fieldGroup?.find((f) => f.key === 'gremium')?.className).toBe('fe-half');
+    expect(group.fieldGroup?.find((f) => f.key === 'team')?.className).toBe('fe-half');
     expect(toFormlyFields(fields, 'de')[1].type).toBe('multicheckbox');
   });
 

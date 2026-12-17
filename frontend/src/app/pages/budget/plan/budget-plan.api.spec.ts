@@ -75,7 +75,7 @@ describe('BudgetPlanApi', () => {
     expectCall('POST', '/api/budget-plan-versions/v/steps/next/request', {});
     api.steps('t').subscribe();
     expectCall('GET', '/api/budgets/t/plan-steps');
-    const steps = [{ name: 'Beschluss', gremiumId: 'g' }];
+    const steps = [{ name: 'Beschluss', teamId: 'g' }];
     api.setSteps('t', steps).subscribe();
     expectCall('PUT', '/api/budgets/t/plan-steps', { steps });
   });

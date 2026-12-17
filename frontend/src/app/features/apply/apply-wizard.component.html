@@ -4,7 +4,7 @@
   }
   <aside class="wz__aside">
     <div class="wz__intro">
-      <h1 class="wz__title" [class.sr-only]="bar()">{{ 'apply.title' | t }}</h1>
+      <h1 class="wz__title" [class.sr-only]="bar() || !loggedIn()">{{ 'apply.title' | t }}</h1>
     </div>
     <app-stepper
       class="wz__stepper"
@@ -25,7 +25,9 @@
 
   <section class="wz__sheet" aria-labelledby="wz-step-title">
     <header class="wz__head">
-      <span class="wz__stepLine">{{ stepLine() }}</span>
+      @if (phone()) {
+        <span class="wz__stepLine">{{ stepLine() }}</span>
+      }
       <h2 class="wz__stepTitle" id="wz-step-title">{{ stepTitle() }}</h2>
     </header>
 
@@ -51,16 +53,6 @@
         }
         @if (loadingForm()) {
           <app-skeleton variant="lines" [count]="3" [label]="'apply.form.loading' | t" />
-        } @else if (loggedIn() && effForm() && typeId(); as type) {
-          <app-section class="wz__block" [heading]="'applications.predecessor.title' | t">
-            <app-predecessor-field
-              inputId="wz-predecessor"
-              [typeId]="type"
-              [picked]="predecessor()?.title ?? null"
-              (choose)="choosePredecessor($event)"
-              (cleared)="clearPredecessor()"
-            />
-          </app-section>
         }
       </section>
 
@@ -150,13 +142,6 @@
                 <app-field-row [label]="'apply.contact.email' | t">{{ reviewEmail() }}</app-field-row>
               </app-field-group>
             </app-section>
-            @if (predecessor(); as pred) {
-              <app-section class="wz__block" [heading]="'applications.predecessor.title' | t">
-                <app-field-group>
-                  <app-field-row [label]="'applications.predecessor.field' | t">{{ pred.title }}</app-field-row>
-                </app-field-group>
-              </app-section>
-            }
             @if (drafts.usable().length) {
               <app-section class="wz__block" [heading]="'apply.files.title' | t">
                 <ul class="rowgroup wz__fileList">
@@ -222,14 +207,18 @@
     </footer>
   </section>
 
-  @if (effForm()) {
-    <app-button-group>
-      <app-button class="wz__discardPhone" variant="danger" (click)="confirmDiscard.set(true)">
-        {{ 'apply.nav.discard' | t }}
-      </app-button>
+  @if (effForm() && phone() && !bar()) {
+    <app-button-group class="wz__discardPhone">
+      <ng-container *ngTemplateOutlet="discardButton" />
     </app-button-group>
   }
 </div>
+
+<ng-template #discardButton>
+  <ng-container btnGrpContent>
+    <app-button variant="danger" (click)="confirmDiscard.set(true)">{{ 'apply.nav.discard' | t }}</app-button>
+  </ng-container>
+</ng-template>
 
 <app-confirm-dialog
   [open]="confirmNoFile()"

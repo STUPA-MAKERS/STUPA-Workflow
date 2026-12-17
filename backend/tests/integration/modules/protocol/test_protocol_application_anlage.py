@@ -123,7 +123,7 @@ async def _versions_at(session: AsyncSession, app_id: uuid.UUID, at: datetime) -
 async def _meeting(
     session: AsyncSession, seed: GuestSeed, items: list[tuple[uuid.UUID, bool, datetime | None]]
 ) -> tuple[Protocol, list[MeetingAgendaItem]]:
-    meeting = Meeting(gremium_id=seed.gremium_id, title="Sitzung", status="live")
+    meeting = Meeting(team_id=seed.team_id, title="Sitzung", status="live")
     session.add(meeting)
     await session.flush()
     rows = [
@@ -137,9 +137,7 @@ async def _meeting(
         for n, (app_id, non_public, done_at) in enumerate(items)
     ]
     session.add_all(rows)
-    protocol = Protocol(
-        meeting_id=meeting.id, gremium_id=seed.gremium_id, markdown="", status="draft"
-    )
+    protocol = Protocol(meeting_id=meeting.id, team_id=seed.team_id, markdown="", status="draft")
     session.add(protocol)
     await session.commit()
     return protocol, rows
@@ -241,7 +239,7 @@ async def test_the_vote_opening_fixes_the_version(
         common = {
             "application_id": app_id,
             "agenda_item_id": item.id,
-            "eligible_group": "gremium",
+            "eligible_group": "team",
             "config": {},
         }
         session.add_all(

@@ -51,7 +51,7 @@ def list_user_roles(db: Db, principal_id: str) -> list[dict[str, Any]]:
                ra.valid_from, ra.valid_until
           FROM role_assignment ra
           JOIN role r ON r.id = ra.role_id
-          LEFT JOIN gremium g ON g.id = ra.gremium_id
+          LEFT JOIN team g ON g.id = ra.gremium_id
          WHERE ra.principal_id = %s
          ORDER BY r.key, g.name NULLS FIRST
         """,
@@ -82,7 +82,7 @@ def list_role_users(db: Db, role_id: str) -> list[dict[str, Any]]:
                ra.gremium_id, g.name AS gremium
           FROM role_assignment ra
           JOIN principal p ON p.id = ra.principal_id
-          LEFT JOIN gremium g ON g.id = ra.gremium_id
+          LEFT JOIN team g ON g.id = ra.gremium_id
          WHERE ra.role_id = %s
          ORDER BY p.email NULLS LAST, p.display_name NULLS LAST
         """,
@@ -187,8 +187,11 @@ def delete_mapping(db: Db, mapping_id: str) -> int:
     return db.execute("DELETE FROM group_mapping WHERE id = %s", (mapping_id,))
 
 
-def list_gremien(db: Db) -> list[dict[str, Any]]:
-    return db.query("SELECT id, name FROM gremium ORDER BY name")
+def list_meeting_teams(db: Db) -> list[dict[str, Any]]:
+    return db.query(
+        "SELECT t.id, t.name FROM team t"
+        " JOIN team_meeting_settings s ON s.team_id = t.id ORDER BY t.name"
+    )
 
 
 def list_audit(

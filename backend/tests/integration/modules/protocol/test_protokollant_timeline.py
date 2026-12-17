@@ -17,17 +17,17 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.modules.livevote.schemas import MeetingCreate, MeetingPatch
 from app.modules.livevote.service import MeetingService
+from app.modules.teams.models import Team
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_meeting_team, add_membership, meeting_team_role
 
 pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -35,26 +35,14 @@ async def session(
     await eng.dispose()
 
 
-async def _member(session: AsyncSession, gremium: Gremium) -> PrincipalRow:
-    """Create an active member with `protocol.write` in the gremium, as a protokollant needs."""
+async def _member(session: AsyncSession, team: Team) -> PrincipalRow:
+    """Create an active member with `protocol.write` in the team, as a protokollant needs."""
     p = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Max P", email="m@x.de")
     session.add(p)
     await session.flush()
-    role = GremiumRole(
-        gremium_id=gremium.id,
-        key=f"r-{uuid.uuid4()}",
-        name_i18n={"de": "M"},
-        permissions=["protocol.write"],
-    )
-    session.add(role)
+    role = await meeting_team_role(session, team.id, f"r-{uuid.uuid4()}", ["protocol.write"])
     await session.flush()
-    session.add(
-        GremiumMembership(
-            principal_id=p.id,
-            gremium_id=gremium.id,
-            gremium_role_id=role.id,
-        )
-    )
+    await add_membership(session, p.id, role)
     await session.flush()
     return p
 
@@ -67,17 +55,16 @@ async def test_protokollant_persists_and_shows_in_timeline(session: AsyncSession
     appears in the upcoming branch of the timeline. A fixed date would drop out of that
     list once it passes, and the lookup would raise StopIteration.
     """
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    team = await add_meeting_team(session, name="G")
     await session.flush()
-    member = await _member(session, gremium)
+    member = await _member(session, team)
     await session.commit()
 
     svc = MeetingService(session)
-    admin = Principal(sub="adm", roles=["admin"])
+    admin = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     created = await svc.create(
         MeetingCreate(
-            gremiumId=gremium.id,
+            teamId=team.id,
             title="GV",
             date=date.today() + timedelta(days=7),
             startTime=time(18, 0),
@@ -94,7 +81,7 @@ async def test_protokollant_persists_and_shows_in_timeline(session: AsyncSession
     assert patched.protokollant_name == "Max P"
 
     page = await svc.list_timeline(
-        admin, direction="upcoming", cursor=None, limit=10, gremium_id=gremium.id
+        admin, direction="upcoming", cursor=None, limit=10, team_id=team.id
     )
     row = next(m for m in page.items if m.id == created.id)
     assert row.protokollant_id == member.id

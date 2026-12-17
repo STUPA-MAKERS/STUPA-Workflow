@@ -193,3 +193,11 @@ export function useNoindex(): void {
   meta.updateTag({ name: 'robots', content: 'noindex' });
   inject(DestroyRef).onDestroy(() => meta.removeTag('name="robots"'));
 }
+
+/** The question of a public decision, or "Ohne Frage" for a vote without one. */
+export function decisionQuestion(
+  d: { readonly question: string | null },
+  t: (key: 'publicDecisions.noQuestion') => string,
+): string {
+  return d.question?.trim() || t('publicDecisions.noQuestion');
+}

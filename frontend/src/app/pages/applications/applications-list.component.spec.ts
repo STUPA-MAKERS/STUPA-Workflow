@@ -74,7 +74,7 @@ function row(over: Partial<ApplicationListItemWire> = {}): ApplicationListItemWi
     typeName: { de: 'Förderantrag' },
     title: 'Zuschuss Kennenlernwochenende',
     state: SUBMITTED,
-    gremiumId: null,
+    teamId: null,
     amount: '1250.00',
     currency: 'EUR',
     createdAt: '2026-09-26T12:00:00',
@@ -618,7 +618,7 @@ describe('ApplicationsListComponent', () => {
       const { http, router, cmp } = await start();
       await router.navigateByUrl(
         '/applications?state=s1&state=s2&type=t1&budget=b2&q=%20fest%20&amountMin=100&amountMax=500' +
-          '&createdFrom=2026-01-01&createdTo=2026-12-31&archived=all&committee=g1&mine=true&sort=amount&order=asc',
+          '&createdFrom=2026-01-01&createdTo=2026-12-31&archived=all&team=g1&mine=true&sort=amount&order=asc',
       );
       const req = http.expectOne(LIST);
       const p = req.request.params;
@@ -631,7 +631,7 @@ describe('ApplicationsListComponent', () => {
       expect(p.get('createdFrom')).toBe('2026-01-01');
       expect(p.get('createdTo')).toBe('2026-12-31');
       expect(p.get('archived')).toBe('all');
-      expect(p.get('gremium')).toBe('g1');
+      expect(p.get('team')).toBe('g1');
       expect(p.get('mine')).toBe('true');
       expect(p.get('sort')).toBe('amount');
       expect(p.get('order')).toBe('asc');
@@ -1259,7 +1259,7 @@ describe('ApplicationsListComponent', () => {
           label: 'x',
           color: null,
           addsToAgenda: false,
-          agendaGremiumId: null,
+          agendaTeamId: null,
         },
       });
       http.expectOne((r) => r.method === 'POST').flush({}, { status, statusText: 'x' });
@@ -1274,7 +1274,7 @@ describe('ApplicationsListComponent', () => {
         label: 'Bewilligen',
         color: null,
         addsToAgenda: false,
-        agendaGremiumId: null,
+        agendaTeamId: null,
         allowsDecision: true,
       };
       cmp.onRowAction(cmp.items()[0], { kind: 'transition', transition });
@@ -1311,7 +1311,7 @@ describe('ApplicationsListComponent', () => {
      */
     it('opens the agenda dialog for a transition onto the agenda and reloads after it', async () => {
       const { http, harness, router, cmp } = await start();
-      await openRowMenu(http, 'Zuschuss Kennenlernwochenende', [{ ...AGENDA, agendaGremiumId: 'g1' }], () =>
+      await openRowMenu(http, 'Zuschuss Kennenlernwochenende', [{ ...AGENDA, agendaTeamId: 'g1' }], () =>
         harness.detectChanges(),
       );
       await userEvent.click(screen.getByRole('menuitem', { name: 'Auf Tagesordnung setzen' }));
@@ -1320,7 +1320,7 @@ describe('ApplicationsListComponent', () => {
       expect(cmp.agendaOpen()).toBe(true);
       expect(cmp.agendaFor()?.item.id).toBe('app-1');
       http.expectNone((r) => r.url === '/api/applications/app-1/transition');
-      http.expectOne((r) => r.url === '/api/meetings' && r.params.get('gremiumId') === 'g1').flush([]);
+      http.expectOne((r) => r.url === '/api/meetings' && r.params.get('teamId') === 'g1').flush([]);
       harness.detectChanges();
       expect(screen.getByRole('dialog', { name: /Auf Tagesordnung setzen/ })).toBeInTheDocument();
 
@@ -1361,12 +1361,12 @@ describe('ApplicationsListComponent', () => {
       http.verify();
     });
 
-    /** (spec 003433): "Beschluss erfassen" reads the Antrag for its vote Gremium, then opens the dialog. */
+    /** (spec 003433): "Beschluss erfassen" reads the Antrag for its vote Team, then opens the dialog. */
     it('opens "Beschluss erfassen" for a row with the read Antrag and reloads after it', async () => {
       const { http, cmp, toast } = await start();
       cmp.onOutsideDone();
       cmp.onRowAction(cmp.items()[1], { kind: 'outside' });
-      http.expectOne((r) => r.method === 'GET' && r.url === '/api/applications/app-2').flush({ ...ROWS[1], voteGremiumId: 'g-vote' });
+      http.expectOne((r) => r.method === 'GET' && r.url === '/api/applications/app-2').flush({ ...ROWS[1], voteTeamId: 'g-vote' });
       expect(cmp.outsideOpen()).toBe(true);
       expect(cmp.outsideFor()?.id).toBe('app-2');
       expect(cmp.outsideTitle()).toBe('Flyer für die Hochschulgruppen-Messe');
@@ -1420,7 +1420,7 @@ describe('ApplicationsListComponent', () => {
       cmp.onRowAction(cmp.items()[1], { kind: 'archive' });
       cmp.onRowAction(cmp.items()[1], {
         kind: 'transition',
-        transition: { id: 't', fromStateId: 'a', toStateId: 'b', label: 'x', color: null, addsToAgenda: false, agendaGremiumId: null },
+        transition: { id: 't', fromStateId: 'a', toStateId: 'b', label: 'x', color: null, addsToAgenda: false, agendaTeamId: null },
       });
       http.expectOne((r) => r.url.endsWith('/archive')).flush({}, { status: 500, statusText: 'x' });
       expect(error).toHaveBeenCalled();

@@ -128,7 +128,7 @@ const DUE_TEXT: Record<BoardFilter['due'], TranslationKey> = {
 /**
  * "Boards" (`/todos`, `/todos/:boardId`): one board of the person.
  *
- * `/todos` opens the personal board "Meine To-Dos", else the board of the first own Gremium;
+ * `/todos` opens the personal board "Meine To-Dos", else the board of the first own Team;
  * a board in the URL wins. The header holds "Board | Liste" and, at its end, the board
  * settings (`todo.configure`); "+ To-Do" is the floating button at the bottom right on
  * every width. The bar below holds the board picker, the search and the chips Zuständig,
@@ -306,12 +306,12 @@ export class TodosComponent implements OnDestroy {
   readonly newColumn = signal<Uuid | null>(null);
   readonly settingsOpen = signal(false);
   readonly archiveOpen = signal(false);
-  /** "Neues Board" (spec 001061) and "Archivierte Boards" (spec 001068). */
+  /** "Neues Board" (spec 003586) and "Archivierte Boards" (spec 003585). */
   readonly newBoardOpen = signal(false);
   readonly archivedBoardsOpen = signal(false);
   /** The person reads an archived free board: the picker offers the list. */
   readonly hasArchivedBoards = signal(false);
-  readonly canCreateBoard = computed(() => this.auth.can('todo.create_board'));
+  readonly canCreateBoard = computed(() => this.auth.can('team.create'));
   readonly today = signal(isoDay(new Date()));
 
   private readonly drawer = viewChild<ElementRef<HTMLElement>>('drawer');
@@ -723,7 +723,7 @@ export class TodosComponent implements OnDestroy {
   private openDefault(boards: readonly TodoBoardSummary[]): void {
     const pick = defaultBoard(
       boards,
-      this.auth.gremien().map((g) => g.id),
+      this.auth.teams().map((g) => g.id),
     );
     if (!pick) {
       this.loading.set(false);

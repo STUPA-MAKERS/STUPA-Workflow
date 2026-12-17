@@ -588,9 +588,9 @@ class AdminCLI:
         def picked_role(role_id: str | None) -> None:
             if not role_id:
                 return
-            gremien = ops.list_gremien(db)
+            teams = ops.list_meeting_teams(db)
             values: Choices = [("", "(global)")]
-            values += [(views.fmt(g["id"]), views.fmt(g["name"])) for g in gremien]
+            values += [(views.fmt(g["id"]), views.fmt(g["name"])) for g in teams]
 
             def picked_scope(gremium_id: str | None) -> None:
                 if gremium_id is None:

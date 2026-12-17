@@ -2,12 +2,11 @@
 id: "003068"
 title: A board entry names a team or a person
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-12-02
-replaces:
-  - "001063"
-implementation: null
+updated: 2026-12-15
+replaced_by:
+  - "003585"
 scope:
   - backend/app/modules/todos
   - backend/migrations

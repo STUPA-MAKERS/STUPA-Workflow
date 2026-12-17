@@ -1,0 +1,95 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: block;
+}
+
+.pdb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-2);
+}
+.pdb__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+.pdb__question {
+  margin: 0;
+  font-weight: var(--fw-semibold);
+}
+.pdb__elected {
+  margin: 0;
+  font-weight: var(--fw-medium);
+  color: var(--color-accent-text);
+}
+.pdb__tally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-4);
+}
+.pdb__cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 4.5rem;
+}
+.pdb__cell--result {
+  align-items: flex-end;
+  margin-left: auto;
+}
+.pdb__cellLabel {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+.pdb__cellNo {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+.pdb__res {
+  line-height: 1.75rem;
+  color: var(--color-accent-text);
+  font-weight: var(--fw-semibold);
+}
+.pdb__res--no {
+  color: var(--color-danger);
+}
+.pdb__rule {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+.pdb__conds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+.pdb__condList {
+  margin: 0;
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+@include bp.phone {
+  .pdb {
+    padding: 14px;
+  }
+  .pdb__tally {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pdb__cell {
+    min-width: 0;
+  }
+  .pdb__cell--result {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    margin-left: 0;
+  }
+}

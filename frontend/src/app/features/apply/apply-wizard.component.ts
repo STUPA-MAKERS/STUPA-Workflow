@@ -2,11 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  TemplateRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -25,7 +28,6 @@ import { I18nService } from '@core/i18n/i18n.service';
 import type { TranslationKey } from '@core/i18n/translations';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type {
-  ApplicationListItem,
   ApplicationType,
   ApplicationTypeGroup,
   EffectiveForm,
@@ -52,10 +54,12 @@ import {
   IconComponent,
   InputComponent,
   ListDetailBarComponent,
+  ListDetailNav,
   ListDetailNavDirective,
   MEDIA,
   NoteComponent,
   mediaQuery,
+  PageFrame,
   SectionComponent,
   SkeletonComponent,
   type Step,
@@ -67,7 +71,6 @@ import { DraftAttachmentsService } from './draft-attachments.service';
 import { DraftFilesComponent } from './draft-files/draft-files.component';
 import { FormlyDraftFilesType } from './draft-files/formly-draft-files.type';
 import { provideFormly } from '@shared/formly/formly.providers';
-import { PredecessorFieldComponent } from './predecessor-field/predecessor-field.component';
 
 /** The steps of the wizard. `contact` drops out for a signed-in user without PII fields. */
 export type StepKey = 'type' | 'details' | 'contact' | 'review';
@@ -173,7 +176,6 @@ const STEP_LABEL: Record<StepKey, TranslationKey> = {
     StepperComponent,
     AltchaComponent,
     DraftFilesComponent,
-    PredecessorFieldComponent,
     ListDetailBarComponent,
     ListDetailNavDirective,
     TranslatePipe,
@@ -184,6 +186,7 @@ const STEP_LABEL: Record<StepKey, TranslationKey> = {
   ],
   templateUrl: './apply-wizard.component.html',
   styleUrl: './apply-wizard.component.scss',
+  host: { '[class.wz--fill]': '!phone()' },
 })
 export class ApplyWizardComponent {
   private readonly api = inject(ApiClient);
@@ -193,6 +196,7 @@ export class ApplyWizardComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly hostEl = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly drafts = inject(DraftAttachmentsService);
   protected readonly phone = mediaQuery(MEDIA.phone);
 
@@ -212,6 +216,8 @@ export class ApplyWizardComponent {
    * stack two bars; there the title stays in the page.
    */
   protected readonly bar = computed(() => this.phone() && this.loggedIn());
+  private readonly barNav = viewChild(ListDetailNavDirective, { read: ListDetailNav });
+  private readonly discardButton = viewChild.required<TemplateRef<unknown>>('discardButton');
 
   readonly types = signal<ApplicationType[]>([]);
   /** The groups of step 1 in their order (spec 001181). A failed load shows one list. */
@@ -233,12 +239,6 @@ export class ApplyWizardComponent {
   readonly saved = signal(false);
   /** Counts the failed submits: a new value draws a new ALTCHA widget. */
   readonly altchaRound = signal(0);
-  /**
-   * The Vorgänger of a Folgeantrag, picked on the type step by a signed-in user. The
-   * pick fills the form with the fitting answers of the Vorgänger; the submit links it.
-   */
-  readonly predecessor = signal<{ readonly id: Uuid; readonly title: string } | null>(null);
-
   /**
    * Shared Formly model of all steps.
    *
@@ -460,6 +460,7 @@ export class ApplyWizardComponent {
   private typesLoaded = false;
 
   constructor() {
+    this.fillWindow();
     this.auth.ensureLoaded().subscribe();
     this.router.events
       .pipe(
@@ -493,6 +494,15 @@ export class ApplyWizardComponent {
       this.activeIndex();
       untracked(() => this.scheduleAutosave());
     });
+    // On a phone "Entwurf verwerfen" is an action of the bar at the top
+    // (spec github.com/STUPA-MAKERS/ui-kit:003801).
+    effect((onCleanup) => {
+      const nav = this.barNav();
+      if (!nav || !this.effForm()) return;
+      const client = { actions: this.discardButton() };
+      nav.register(client);
+      onCleanup(() => nav.unregister(client));
+    });
     this.destroyRef.onDestroy(() => {
       if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
     });
@@ -501,7 +511,6 @@ export class ApplyWizardComponent {
   selectType(id: Uuid, pastTypeStep = false): void {
     if (this.typeId() === id) return;
     this.typeId.set(id);
-    this.predecessor.set(null);
     this.loadForm(id, pastTypeStep);
   }
 
@@ -577,35 +586,6 @@ export class ApplyWizardComponent {
   /** Go to `/apply/<slug>`, or to `/apply` without a slug. */
   private navigateToType(slug: string | null, replaceUrl: boolean): void {
     void this.router.navigate(slug ? ['/apply', slug] : ['/apply'], { replaceUrl });
-  }
-
-  /**
-   * A Vorgänger is picked: its fitting answers replace the answers of the form (the server
-   * leaves out files, the fields that the form lost and the values that no longer fit).
-   * The fields are built again, because Formly reads the model only when it builds them.
-   */
-  choosePredecessor(item: ApplicationListItem): void {
-    const title = item.title || this.i18n.translate('applications.predecessor.untitled');
-    this.predecessor.set({ id: item.id, title });
-    this.api.applicationPrefill(item.id).subscribe({
-      next: (prefill) => {
-        const eff = this.effForm();
-        if (!eff || prefill.typeId !== this.typeId()) return;
-        this.model = { ...this.model, ...prefill.data };
-        this.buildFields(eff);
-        this.syncFileFields();
-        this.toast.show(this.i18n.translate('applications.predecessor.prefilled'));
-      },
-      error: () => {
-        this.predecessor.set(null);
-        this.toast.show(this.i18n.translate('applications.predecessor.error'), 'error');
-      },
-    });
-  }
-
-  /** The Vorgänger goes; the answers stay, so the user keeps what was already changed. */
-  clearPredecessor(): void {
-    this.predecessor.set(null);
   }
 
   /**
@@ -765,6 +745,17 @@ export class ApplyWizardComponent {
   private goTo(index: number): void {
     this.activeIndex.set(index);
     window.scrollTo({ top: 0 });
+    this.hostEl.nativeElement.querySelector('.wz__body')?.scrollTo?.({ top: 0 });
+  }
+
+  /** On a desktop the page is one window high, and only the body of the step scrolls (spec 003497). */
+  private fillWindow(): void {
+    const frame = inject(PageFrame);
+    effect(() => {
+      const fill = !this.phone();
+      untracked(() => frame.fill.set(fill));
+    });
+    this.destroyRef.onDestroy(() => frame.fill.set(false));
   }
 
   onAltchaSolved(solution: string): void {
@@ -805,7 +796,6 @@ export class ApplyWizardComponent {
       altcha: this.loggedIn() ? null : altcha,
       attachmentIds: ids,
       draftToken: ids.length ? token : null,
-      predecessorId: this.loggedIn() ? (this.predecessor()?.id ?? null) : null,
     };
 
     this.submitting.set(true);
@@ -912,7 +902,6 @@ export class ApplyWizardComponent {
     this.model = {};
     this.contactForm.reset();
     this.altchaSolution.set(null);
-    this.predecessor.set(null);
     const eff = this.effForm();
     if (eff) this.buildFields(eff);
     this.activeIndex.set(0);

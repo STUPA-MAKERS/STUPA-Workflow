@@ -25,7 +25,14 @@ from app.modules.todos.socket import (
     get_todo_ws_principal,
     get_todo_ws_resolver,
 )
-from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests.integration.modules.todos.conftest import (
+    Api,
+    add_member,
+    add_person,
+    add_team,
+    resolve,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -63,11 +70,11 @@ async def test_pings_reach_the_readable_boards_only(
     A write on the unreadable board never reaches this socket, while a write on the readable
     one does. A read changes nothing and sends nothing, so the next ping is the next write.
     """
-    gid, gboard = await add_gremium(maker, "StuPa")
-    _hidden_gid, hidden = await add_gremium(maker, "AStA")
+    gid, gboard = await add_team(maker, "StuPa")
+    _hidden_gid, hidden = await add_team(maker, "AStA")
     me, me_id = await add_person(maker, "Mia")
     await add_member(maker, gid, me_id, "todo.write", "todo.configure", "team.manage")
-    _live(api, Principal(sub=me.sub))
+    _live(api, await resolve(maker, Principal(sub=me.sub)))
     board = str(gboard)
     with TestClient(api.app) as client, client.websocket_connect("/api/ws/todos") as ws:
         ws.send_json({"type": "subscribe", "boardIds": [board, str(hidden), str(uuid.uuid4())]})
@@ -80,7 +87,7 @@ async def test_pings_reach_the_readable_boards_only(
         assert ws.receive_json() == ping
         tile = _ok(client.get(f"/api/todos/cards/{card['id']}/tile"))
         assert tile["columnId"] == done["id"] and tile["completedAt"] is not None
-        _ok(client.patch(f"/api/todos/boards/{board}", json={"name": "StuPa-Board"}))
+        _ok(client.patch(f"/api/todos/boards/{board}", json={"archiveAfterDays": 5}))
         assert ws.receive_json() == {"type": "board", "boardId": board}
         _ok(client.delete(f"/api/todos/cards/{card['id']}"), 204)
         assert ws.receive_json() == {**ping, "type": "card_removed"}
@@ -93,10 +100,10 @@ async def test_pings_reach_the_readable_boards_only(
 async def test_a_transfer_pings_both_boards(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    gid, gboard = await add_gremium(maker, "StuPa")
+    gid, gboard = await add_team(maker, "StuPa")
     me, me_id = await add_person(maker, "Mia")
     await add_member(maker, gid, me_id, "todo.write")
-    _live(api, Principal(sub=me.sub))
+    _live(api, await resolve(maker, Principal(sub=me.sub)))
     board = str(gboard)
     with TestClient(api.app) as client:
         personal = _personal(client)
@@ -123,9 +130,11 @@ async def test_every_subscribe_resolves_the_session_again(
     When the admin role is gone, the next subscribe no longer keeps the board. When the
     session is gone, the socket closes with 4401.
     """
-    _gid, gboard = await add_gremium(maker, "StuPa")
+    _gid, gboard = await add_team(maker, "StuPa")
     admin, _admin_id = await add_person(maker, "Ada")
-    current = _live(api, Principal(sub=admin.sub, roles=["admin"]))
+    current = _live(
+        api, Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    )
     board = str(gboard)
     with TestClient(api.app) as client, client.websocket_connect("/api/ws/todos") as ws:
         ws.send_json({"type": "subscribe", "boardIds": [board]})

@@ -22,7 +22,7 @@ from app.shared.errors import ConflictError
 from tests.unit.modules.todos.fakes import ScriptedSession
 
 MEETING = uuid.uuid4()
-GREMIUM = uuid.uuid4()
+TEAM = uuid.uuid4()
 ITEM = uuid.uuid4()
 
 
@@ -113,7 +113,7 @@ def _app(calls: list[Any], *, can_write: bool = True) -> TestClient:
         async def get(self, _mid: uuid.UUID, _p: Principal) -> MeetingOut:
             return MeetingOut(
                 id=MEETING,
-                gremiumId=GREMIUM,
+                teamId=TEAM,
                 title="GV",
                 status="planned",
                 createdAt=datetime(2026, 6, 8, tzinfo=UTC),

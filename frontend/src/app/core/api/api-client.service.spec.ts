@@ -31,7 +31,7 @@ function appWire(): ApplicationOutWire {
     id: 'app-1',
     typeId: 't1',
     state: STATE,
-    gremiumId: null,
+    teamId: null,
     amount: '10.00',
     currency: 'EUR',
     data: { title: 'X' },
@@ -85,7 +85,7 @@ describe('ApiClient', () => {
           hasBudget: true,
           activeFormVersionId: 'v1',
           key: null,
-          gremiumId: null,
+          teamId: null,
           groupId: null,
           usable: true,
         },
@@ -463,7 +463,7 @@ describe('ApiClient', () => {
     api
       .listVotes({
         status: ['closed', 'cancelled'],
-        gremiumId: 'g1',
+        teamId: 'g1',
         q: 'Haus',
         cancelledReason: 'objection',
         limit: 30,
@@ -476,7 +476,7 @@ describe('ApiClient', () => {
     const req = http.expectOne((r) => r.url === '/api/votes');
     expect(req.request.method).toBe('GET');
     expect(req.request.params.getAll('status')).toEqual(['closed', 'cancelled']);
-    expect(req.request.params.get('gremiumId')).toBe('g1');
+    expect(req.request.params.get('teamId')).toBe('g1');
     expect(req.request.params.get('q')).toBe('Haus');
     expect(req.request.params.get('cancelledReason')).toBe('objection');
     expect(req.request.params.get('limit')).toBe('30');
@@ -820,32 +820,32 @@ describe('ApiClient', () => {
       expect(members).toEqual([{ principalId: 'p-1', displayName: 'Mia' }]);
       done();
     });
-    const req = http.expectOne('/api/committees/g-1/meeting-members');
+    const req = http.expectOne('/api/teams/g-1/meeting-members');
     expect(req.request.method).toBe('GET');
     req.flush([{ principalId: 'p-1', displayName: 'Mia' }]);
   });
 
-  it('lists meetings without a gremium filter and maps them', (done) => {
+  it('lists meetings without a team filter and maps them', (done) => {
     api.listMeetings().subscribe((ms) => {
       expect(ms).toHaveLength(1);
       done();
     });
     const req = http.expectOne((r) => r.url === '/api/meetings');
-    expect(req.request.params.has('gremiumId')).toBe(false);
+    expect(req.request.params.has('teamId')).toBe(false);
     req.flush([meetingWire()]);
   });
 
-  it('lists meetings with a gremium filter param', () => {
+  it('lists meetings with a team filter param', () => {
     api.listMeetings('g-9').subscribe();
     const req = http.expectOne((r) => r.url === '/api/meetings');
-    expect(req.request.params.get('gremiumId')).toBe('g-9');
+    expect(req.request.params.get('teamId')).toBe('g-9');
     req.flush([]);
   });
 
   it('lists the meetings of a date range for the calendar', () => {
     api.listMeetings(undefined, { from: '2026-08-31', to: '2026-10-04' }).subscribe();
     const req = http.expectOne((r) => r.url === '/api/meetings');
-    expect(req.request.params.has('gremiumId')).toBe(false);
+    expect(req.request.params.has('teamId')).toBe(false);
     expect(req.request.params.get('dateFrom')).toBe('2026-08-31');
     expect(req.request.params.get('dateTo')).toBe('2026-10-04');
     req.flush([]);
@@ -866,13 +866,13 @@ describe('ApiClient', () => {
 
   it('fetches the meetings timeline with all optional params', () => {
     api
-      .listMeetingsTimeline({ direction: 'past', cursor: 'c1', limit: 10, gremiumId: 'g-1', q: '  hi  ' })
+      .listMeetingsTimeline({ direction: 'past', cursor: 'c1', limit: 10, teamId: 'g-1', q: '  hi  ' })
       .subscribe();
     const req = http.expectOne((r) => r.url === '/api/meetings/timeline');
     expect(req.request.params.get('direction')).toBe('past');
     expect(req.request.params.get('cursor')).toBe('c1');
     expect(req.request.params.get('limit')).toBe('10');
-    expect(req.request.params.get('gremiumId')).toBe('g-1');
+    expect(req.request.params.get('teamId')).toBe('g-1');
     expect(req.request.params.get('q')).toBe('hi');
     req.flush({ items: [meetingWire()], nextCursor: 'c2' });
   });
@@ -884,12 +884,12 @@ describe('ApiClient', () => {
     req.flush({ items: [], nextCursor: null });
   });
 
-  it('lists the meeting-filter gremien (no mapping)', (done) => {
-    api.listMeetingFilterGremien().subscribe((g) => {
+  it('lists the meeting-filter teams (no mapping)', (done) => {
+    api.listMeetingFilterTeams().subscribe((g) => {
       expect(g).toEqual([{ id: 'g-1', name: 'STUPA' }]);
       done();
     });
-    const req = http.expectOne('/api/meetings/committees');
+    const req = http.expectOne('/api/meetings/teams');
     expect(req.request.method).toBe('GET');
     req.flush([{ id: 'g-1', name: 'STUPA' }]);
   });
@@ -1015,7 +1015,7 @@ describe('ApiClient', () => {
     req.flush([]);
   });
 
-  it('lists the plans that wait for the Gremium and puts one on the agenda', () => {
+  it('lists the plans that wait for the Team and puts one on the agenda', () => {
     api.listAssignablePlans('m-1').subscribe();
     const list = http.expectOne('/api/meetings/m-1/agenda/assignable-plans');
     expect(list.request.method).toBe('GET');
@@ -1286,7 +1286,7 @@ describe('ApiClient', () => {
   it('PATCHes the publication of a protocol', (done) => {
     api.setProtocolWithheld('p-1', false).subscribe((p) => {
       expect(p.publicWithheld).toBe(false);
-      expect(p.gremiumProtocolsPublic).toBe(true);
+      expect(p.teamProtocolsPublic).toBe(true);
       done();
     });
     const req = http.expectOne('/api/protocols/p-1');
@@ -1298,7 +1298,7 @@ describe('ApiClient', () => {
       markdown: '',
       status: 'final',
       publicWithheld: false,
-      gremiumProtocolsPublic: true,
+      teamProtocolsPublic: true,
     });
   });
 

@@ -28,7 +28,7 @@ function app(editAllowed: boolean, data: Record<string, unknown> = { title: 'Som
     typeId: 't1',
     typeName: 'Finanzantrag',
     state: { id: 's1', key: 'agenda', label: 'Auf Tagesordnung', color: '#72a384', editAllowed, kind: 'normal' },
-    gremiumId: null,
+    teamId: null,
     budgetId: null,
     fiscalYearId: null,
     amount: null,
@@ -174,7 +174,7 @@ function fakeApi(o: ApiOverrides = {}): Partial<ApiClient> {
     attachmentUrl: jest.fn(),
     applicationTypes: (() => of([{ id: 't1', name: 'Finanzantrag' }])) as unknown as ApiClient['applicationTypes'],
     applicationLinks: (o.applicationLinks ??
-      (() => of({ predecessor: null, successors: [], events: [] }))) as ApiClient['applicationLinks'],
+      (() => of({}))) as ApiClient['applicationLinks'],
     newVersion: (o.newVersion ?? jest.fn(() => of({ applicationId: 'new-1', linkSent: false }))) as unknown as ApiClient['newVersion'],
   };
 }
@@ -462,7 +462,7 @@ describe('StatusTimelineComponent', () => {
   });
 
 
-  /** The Gremium is named; an own comment stands right without a name. */
+  /** The Team is named; an own comment stands right without a name. */
   it('opens the comments in the chat and posts a public comment at once', async () => {
     const created = { ...COMMENTS[1], id: 'c3', body: 'Frage' };
     const addComment = jest.fn(() => of(created));
@@ -474,7 +474,7 @@ describe('StatusTimelineComponent', () => {
     expect(within(dialog).getByText('Bitte ergänzen.')).toBeInTheDocument();
     expect(within(dialog).getByText('Studierendenparlament')).toBeInTheDocument();
     expect(within(dialog).queryByText('Du')).not.toBeInTheDocument();
-    const box = within(dialog).getByRole('textbox', { name: 'Nachricht an das Gremium …' });
+    const box = within(dialog).getByRole('textbox', { name: 'Nachricht an das Team …' });
     fireEvent.input(box, { target: { value: 'Frage' } });
     fireEvent.keyDown(box, { key: 'Enter' });
     fixture.detectChanges();
@@ -489,7 +489,7 @@ describe('StatusTimelineComponent', () => {
     comp.commentsOpen.set(true);
     fixture.detectChanges();
     expect(await screen.findByText('Noch keine Nachrichten.')).toBeInTheDocument();
-    expect(comp.authorName({ ...COMMENTS[0], author: null })).toBe('Gremium');
+    expect(comp.authorName({ ...COMMENTS[0], author: null })).toBe('Team');
     expect(comp.authorName({ ...COMMENTS[0], author: null, authorKind: 'applicant' })).toBe('Antragsteller:in');
     expect(comp.authorName(COMMENTS[1])).toBe('Du');
   });
@@ -1013,7 +1013,7 @@ describe('StatusTimelineComponent', () => {
       ];
       await setup(
         fakeApi({
-          applicationLinks: () => of({ predecessor: null, successors: [], events: [], replacedBy }),
+          applicationLinks: () => of({ replacedBy }),
         }),
       );
       const line = await screen.findByTestId('replaced-by');

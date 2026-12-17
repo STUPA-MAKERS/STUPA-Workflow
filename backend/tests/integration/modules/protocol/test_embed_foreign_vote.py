@@ -1,6 +1,6 @@
 """The protocol embeds only the votes of its own meeting.
 
-A vote of another meeting, maybe of another gremium, or a vote without a meeting
+A vote of another meeting, maybe of another team, or a vote without a meeting
 gives 422 `vote_not_in_meeting`. Nothing is embedded then. A vote of the meeting
 embeds as before.
 """
@@ -34,7 +34,7 @@ async def test_embed_refuses_a_vote_of_another_meeting(
         loose = Vote(
             application_id=None,
             meeting_id=None,
-            eligible_group=str(own.gremium_id),
+            eligible_group=str(own.team_id),
             config=CONFIG,
             status="closed",
             result="passed",
@@ -45,9 +45,7 @@ async def test_embed_refuses_a_vote_of_another_meeting(
     before = await _refs(maker)
     with TestClient(api) as client:
         foreign = client.post(url, json={"voteIds": [str(other.vote_ids["closed"])]})
-        mixed = client.post(
-            url, json={"voteIds": [str(own.vote_ids["closed"]), str(loose.id)]}
-        )
+        mixed = client.post(url, json={"voteIds": [str(own.vote_ids["closed"]), str(loose.id)]})
         assert await _refs(maker) == before
         good = client.post(url, json={"voteIds": [str(own.vote_ids["closed"])]})
     for resp in (foreign, mixed):

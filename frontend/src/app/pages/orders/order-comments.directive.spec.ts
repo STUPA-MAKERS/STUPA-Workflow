@@ -68,7 +68,7 @@ describe('OrderCommentsDirective', () => {
     expect(messages.map((m: { author: { displayName: string } }) => m.author.displayName)).toEqual([
       'Finanzreferat',
       expect.any(String),
-      'Gremium',
+      'Team',
       expect.any(String),
     ]);
     expect(messages[0]).toMatchObject({ id: 'c-1', own: false, canEdit: true, visibility: 'public' });

@@ -4,7 +4,7 @@ title: An invited person gets a mail
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-11
+updated: 2026-12-16
 implementation:
   - backend/app/modules/calendar/mails.py
   - backend/app/modules/notifications/kinds.py
@@ -20,4 +20,4 @@ The mails must be one notification kind that a person can switch off. The creato
 
 Reason: An invitation that shows only in the Kalender is found too late.
 
-Test: A backend unit test invites a Gremium and counts one mail for each member, and none for a member who switched the kind off.
+Test: A backend unit test invites a team and counts one mail for each member, and none for a member who switched the kind off.

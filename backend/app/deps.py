@@ -244,7 +244,7 @@ def require_any_permission(*perms: str) -> Callable[..., Principal]:
 
 
 def require_group(group: str) -> Callable[..., Principal]:
-    """Return a dependency: 401 without a session, 403 if not in the (gremium) group."""
+    """Return a dependency: 401 without a session, 403 if not in the (team) group."""
 
     def dependency(
         principal: Annotated[Principal | None, Depends(get_current_principal)],

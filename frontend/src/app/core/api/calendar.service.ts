@@ -33,12 +33,12 @@ export interface CalendarEntry {
   readonly endTime: string | null;
   readonly place: string | null;
   /**
-   * The Gremium of a meeting, the board of a card, the first invited team of a Termin,
+   * The Team of a meeting, the board of a card, the first invited team of a Termin,
    * the name of an external calendar.
    */
   readonly source: string | null;
-  /** For the Gremium filter: the Gremium of a meeting, the Gremien of the inherent teams. */
-  readonly gremiumIds: readonly Uuid[];
+  /** For the Team filter: the Team of a meeting, the Teams of the inherent teams. */
+  readonly teamIds: readonly Uuid[];
   /** A card assigned to the caller, a Termin that the caller created or is invited to. */
   readonly mine: boolean;
   readonly myAnswer: AnswerKey | null;
@@ -49,16 +49,10 @@ export interface CalendarPerson {
   readonly name: string;
 }
 
-export interface CalendarGremium {
-  readonly id: Uuid;
-  readonly name: string;
-}
-
-/** An invited team; `gremiumId` marks the inherent team of a Gremium (spec 003069). */
+/** A team: an invited team of a Termin (spec 003069), or a team of the filter. */
 export interface CalendarTeam {
   readonly id: Uuid;
   readonly name: string;
-  readonly gremiumId?: Uuid | null;
 }
 
 export interface AppointmentAnswer {
@@ -223,7 +217,7 @@ export interface PublicMeeting {
   readonly day: string;
   readonly startTime: string | null;
   readonly endTime: string | null;
-  readonly gremium: string;
+  readonly team: string;
   readonly tops: readonly string[];
   /** The public protocol of the meeting, when it exists. */
   readonly protocolId: Uuid | null;
@@ -231,7 +225,7 @@ export interface PublicMeeting {
 
 /**
  * The public calendar (`/api/public/calendar`), without a sign-in: the public Termine
- * and the meetings of the Gremien with public protocols, and no other kind of entry.
+ * and the meetings of the Teams with public protocols, and no other kind of entry.
  */
 @Injectable({ providedIn: 'root' })
 export class PublicCalendarApiService {
@@ -257,9 +251,9 @@ export class PublicCalendarApiService {
       .pipe(map((page) => page.items));
   }
 
-  /** The Gremien whose meetings are public, for the filter. */
-  gremien(): Observable<readonly CalendarGremium[]> {
-    return this.http.get<readonly CalendarGremium[]>(`${this.base}/committees`, { context: skipLoading() });
+  /** The Teams whose meetings are public, for the filter. */
+  teams(): Observable<readonly CalendarTeam[]> {
+    return this.http.get<readonly CalendarTeam[]>(`${this.base}/teams`, { context: skipLoading() });
   }
 
   appointment(id: Uuid): Observable<PublicAppointment> {

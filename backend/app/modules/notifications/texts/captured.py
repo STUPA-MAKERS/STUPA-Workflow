@@ -20,7 +20,7 @@ APPLICATION_CAPTURED_BODY: dict[str, str] = {
     "für dich wurde ein Antrag"
     "{% if applicationTitle %} „{{ applicationTitle }}“{% endif %} "
     "bei {{ platformName }} erfasst"
-    "{% if gremiumName %} ({{ gremiumName }}){% endif %}."
+    "{% if teamName %} ({{ teamName }}){% endif %}."
     "{% if receivedOn %} Eingegangen am {{ receivedOn }}.{% endif %}"
     "{% if intake %} Eingang: {{ intake }}.{% endif %}\n\n"
     "Der Antrag gehört dir. Du kannst ihn hier ansehen und verfolgen:\n{{ link }}\n"
@@ -30,7 +30,7 @@ APPLICATION_CAPTURED_BODY: dict[str, str] = {
     "an application"
     '{% if applicationTitle %} "{{ applicationTitle }}"{% endif %} '
     "was entered for you on {{ platformName }}"
-    "{% if gremiumName %} ({{ gremiumName }}){% endif %}."
+    "{% if teamName %} ({{ teamName }}){% endif %}."
     "{% if receivedOn %} Received on {{ receivedOn }}.{% endif %}"
     "{% if intake %} Intake: {{ intake }}.{% endif %}\n\n"
     "The application is yours. You can view and follow it here:\n{{ link }}\n"
@@ -42,7 +42,7 @@ APPLICATION_CAPTURED_BODY: dict[str, str] = {
 APPLICATION_CAPTURED_PLACEHOLDERS: dict[str, str] = {
     "applicationTitle": "Titel des Antrags",
     "applicantName": "Name der antragstellenden Person",
-    "gremiumName": "Gremium des Antrags",
+    "teamName": "Team des Antrags",
     "receivedOn": "Eingangsdatum",
     "intake": "Eingang (zum Beispiel „per PDF“)",
     "link": "Link zum Antrag (Konto) oder Zugangslink (Gast)",

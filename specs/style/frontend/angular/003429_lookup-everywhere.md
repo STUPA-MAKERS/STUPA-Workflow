@@ -4,7 +4,7 @@ title: Each search for a record in a form uses the lookup field of the kit
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-10
+updated: 2026-12-16
 implementation: null
 scope:
   - frontend/src/app
@@ -16,7 +16,6 @@ A field of a form in which a person searches a record on the server and chooses 
 
 | Field | Place |
 | --- | --- |
-| Vorgänger of an Antrag | `features/apply/predecessor-field` |
 | Antrag of a Buchung | `pages/expenses/booking-form` |
 | Account of an Antrag captured for an applicant | `pages/applications/capture` |
 
@@ -24,4 +23,4 @@ A dialog that searches and lists records, for example `app-search-window`, is no
 
 Reason: Each of these fields has its own code for the query, the delay, the choice and the clear button. One kit field gives them the same behaviour and removes this code from the app.
 
-Test: A frontend unit test of each of the three fields finds an `app-lookup` and no `app-autocomplete`. A lint test finds no `app-autocomplete` in the app.
+Test: A frontend unit test of each of the two fields finds an `app-lookup` and no `app-autocomplete`. A lint test finds no `app-autocomplete` in the app.

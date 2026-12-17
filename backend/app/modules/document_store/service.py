@@ -321,7 +321,7 @@ class Element:
         id: The id of the element.
         type_id: The document type of the element (spec 003368).
         title: The name of the element as a list shows it (spec 003324).
-        correspondent: The name of the Gremium of the element, else None (spec 003325).
+        correspondent: The name of the Team of the element, else None (spec 003325).
         uri: The address of the element on the platform (spec 003337).
         variant: The variant of the document, else None (spec 003336).
     """

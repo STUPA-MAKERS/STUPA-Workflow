@@ -28,8 +28,8 @@ function delegation(over: Partial<Delegation> = {}): Delegation {
     meetingId: 'm-1',
     meetingTitle: 'Sitzung',
     meetingDate: '2026-06-12',
-    gremiumId: 'g-1',
-    gremiumName: 'StuPa',
+    teamId: 'g-1',
+    teamName: 'StuPa',
     delegatorId: 'p-1',
     delegatorName: 'Jonas Weber',
     delegateId: 'r-1',
@@ -46,7 +46,7 @@ function delegation(over: Partial<Delegation> = {}): Delegation {
 function ctx(over: Partial<MeetingDelegationContext> = {}): MeetingDelegationContext {
   return {
     meetingId: 'm-1',
-    gremiumId: 'g-1',
+    teamId: 'g-1',
     allowVoteDelegation: true,
     delegationAllowExternal: false,
     deadline: null,
@@ -88,7 +88,7 @@ async function setup(variant: 'section' | 'box' = 'section') {
 }
 
 describe('MeetingDelegationCardComponent', () => {
-  it('stays hidden while delegation is off in the gremium, and reports the context', async () => {
+  it('stays hidden while delegation is off in the team, and reports the context', async () => {
     const { flush, contextChange, http } = await setup();
     const c = ctx({ allowVoteDelegation: false });
     flush(c);

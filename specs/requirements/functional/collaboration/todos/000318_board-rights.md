@@ -4,9 +4,9 @@ title: Board rights depend on the board kind
 kind: functional
 status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-15
 replaced_by:
-  - "001078"
+  - "003587"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/features/todos

@@ -1,16 +1,16 @@
 ---
 id: "000345"
-title: Meeting rights are per Gremium
+title: Meeting rights are per team
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-16
 implementation:
   - backend/app/modules/livevote/service/permissions.py
 scope:
   - backend/app/modules/livevote
 ---
 
-# Meeting rights are per Gremium
+# Meeting rights are per team
 
-`session.manage` in the Gremium of the meeting must manage it. The assigned protokollant and `protocol.write` must be able to write status, agenda and protocol. `vote.manage` must add the votes.
+`session.manage` in the team of the meeting must manage it. The assigned protokollant and `protocol.write` must be able to write status, agenda and protocol. `vote.manage` must add the votes.

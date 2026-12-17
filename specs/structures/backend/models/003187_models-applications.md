@@ -12,7 +12,7 @@ implementation:
   - backend/app/modules/budget/tree_models.py
   - backend/app/modules/flow/models.py
   - backend/app/modules/forms/models.py
-  - backend/app/modules/gremien/models.py
+  - backend/app/modules/teams/models.py
   - backend/app/modules/voting/models.py
 scope:
   - backend/app/modules/applications
@@ -38,10 +38,10 @@ classDiagram
     +form_version_id: CHAR
     +flow_version_id: CHAR
     +current_state_id: CHAR NULL
-    +gremium_id: CHAR NULL
+    +team_id: CHAR NULL
     +budget_id: CHAR NULL
     +fiscal_year_id: CHAR NULL
-    +vote_gremium_id: CHAR NULL
+    +vote_team_id: CHAR NULL
     +amount: NUMERIC NULL
     +currency: CHAR NULL
     +approved_amount: NUMERIC NULL
@@ -80,21 +80,7 @@ classDiagram
     +previous_amount: NUMERIC NULL
     +previous_conditions: JSONB NULL
     +basis_date: DATE NULL
-    +basis_gremium_id: CHAR NULL
-    +id: CHAR PK
-  }
-  class ApplicationLink {
-    +application_id: CHAR PK
-    +predecessor_id: CHAR
-    +linked_by: TEXT NULL
-    +linked_at: DATETIME
-  }
-  class ApplicationLinkEvent {
-    +application_id: CHAR
-    +predecessor_id: CHAR NULL
-    +action: TEXT in set, removed
-    +actor: TEXT NULL
-    +at: DATETIME
+    +basis_team_id: CHAR NULL
     +id: CHAR PK
   }
   class ApplicationObserver {
@@ -170,8 +156,8 @@ classDiagram
   class FiscalYear
   class FlowVersion
   class FormVersion
-  class Gremium
   class State
+  class Team
   class Transition
   class Vote
   Applicant "1" --> "1" Application : application_id, CASCADE
@@ -181,17 +167,13 @@ classDiagram
   Application "*" --> "1" FiscalYear : fiscal_year_id, NO ACTION
   Application "*" --> "1" FlowVersion : flow_version_id, NO ACTION
   Application "*" --> "1" FormVersion : form_version_id, NO ACTION
-  Application "*" --> "1" Gremium : gremium_id, NO ACTION
-  Application "*" --> "1" Gremium : vote_gremium_id, SET NULL
   Application "*" --> "1" State : current_state_id, NO ACTION
+  Application "*" --> "1" Team : team_id, NO ACTION
+  Application "*" --> "1" Team : vote_team_id, SET NULL
   ApplicationBudgetSkip "*" --> "1" Application : application_id, CASCADE
   ApplicationDecision "*" --> "1" Application : application_id, CASCADE
   ApplicationDecision "*" --> "1" StatusEvent : status_event_id, SET NULL
   ApplicationDecision "*" --> "1" Vote : vote_id, SET NULL
-  ApplicationLink "*" --> "1" Application : predecessor_id, CASCADE
-  ApplicationLink "1" --> "1" Application : application_id, CASCADE
-  ApplicationLinkEvent "*" --> "1" Application : application_id, CASCADE
-  ApplicationLinkEvent "*" --> "1" Application : predecessor_id, SET NULL
   ApplicationObserver "*" --> "1" Application : application_id, CASCADE
   ApplicationOrderEvent "*" --> "1" Application : application_id, CASCADE
   Comment "*" --> "1" Application : application_id, CASCADE
@@ -215,8 +197,6 @@ classDiagram
 | `Application` | backend/app/modules/applications/models.py | One application. |
 | `ApplicationBudgetSkip` | backend/app/modules/applications/models.py | A cost-centre action of the Ablauf that assigned nothing (spec 003287). |
 | `ApplicationDecision` | backend/app/modules/applications/models.py | One decision on an application: approval with deviations. |
-| `ApplicationLink` | backend/app/modules/applications/models.py | The Vorgänger of an application (Folgeantrag link). |
-| `ApplicationLinkEvent` | backend/app/modules/applications/models.py | One change of the Vorgänger link, for the history of the application. |
 | `ApplicationObserver` | backend/app/modules/applications/models.py | One observer of an application: an e-mail address that reads it. |
 | `ApplicationOrderEvent` | backend/app/modules/applications/models.py | One timeline event of a Bestellung of an Antrag (F/finance/orders/002866). |
 | `Comment` | backend/app/modules/applications/models.py | Comment on an application. |
@@ -229,8 +209,8 @@ classDiagram
 | `FiscalYear` | backend/app/modules/budget/tree_models.py | The model of the table fiscal_year of the module budget. |
 | `FlowVersion` | backend/app/modules/flow/models.py | The model of the table flow_version of the module flow. |
 | `FormVersion` | backend/app/modules/forms/models.py | The model of the table form_version of the module forms. |
-| `Gremium` | backend/app/modules/gremien/models.py | The model of the table gremium of the module gremien. |
 | `State` | backend/app/modules/flow/models.py | The model of the table state of the module flow. |
+| `Team` | backend/app/modules/teams/models.py | The model of the table team of the module teams. |
 | `Transition` | backend/app/modules/flow/models.py | The model of the table transition of the module flow. |
 | `Vote` | backend/app/modules/voting/models.py | The model of the table vote of the module voting. |
 

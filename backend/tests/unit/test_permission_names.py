@@ -12,7 +12,7 @@ from pathlib import Path
 from app.shared.permissions import PERMISSION_CATALOGUE
 
 #: From tests/unit/, parents[3] is the repo root.
-_CATALOG = Path(__file__).resolve().parents[3] / "frontend/src/app/core/i18n/catalog"
+_CATALOG = Path(__file__).resolve().parents[2] / "app/modules/translations/catalog"
 
 
 def _texts(locale: str) -> dict[str, str]:

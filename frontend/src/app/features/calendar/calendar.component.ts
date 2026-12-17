@@ -20,8 +20,8 @@ import { ApiClient } from '@core/api/api-client.service';
 import {
   type Appointment,
   CalendarApiService,
-  type CalendarEntry,
-  type CalendarGremium,
+  type CalendarEntry as AppCalendarEntry,
+  type CalendarTeam,
   type ExternalEntry,
   PublicCalendarApiService,
 } from '@core/api/calendar.service';
@@ -54,7 +54,9 @@ import {
   ExternalEntryViewComponent,
   PublicEntryViewComponent,
   type PublicEntry,
+  type CalendarEntry,
 } from '@stupa-makers/ui-kit/views/calendar';
+import { kitPublicMeeting, toKit } from '@core/kit/kit-names';
 import {
   type CalendarView,
   type DayRange,
@@ -87,7 +89,7 @@ import {
  * with entries as a list from today on and loads earlier and later days on demand. A
  * meeting and a card open their own page, a Termin opens in a dialog.
  *
- * The filters by kind and by Gremium work in the browser on the loaded entries; "Nur
+ * The filters by kind and by Team work in the browser on the loaded entries; "Nur
  * meine" asks the server, because the rule of "mine" is a rule of each module. The
  * search asks the server and finds entries of every month: a hit shows its month and
  * picks its day (on a phone it opens the entry). `?appointment=<id>` opens a Termin,
@@ -95,7 +97,7 @@ import {
  *
  * The route `/public-calendar` (route data `public`, (spec 000731, 000732, 000733)) shows the same
  * views without a sign-in. It reads the public API, which gives only the public Termine
- * and the meetings of the Gremien with public protocols. It has the filter by Gremium
+ * and the meetings of the Teams with public protocols. It has the filter by Team
  * and no other filter, no button that creates a Termin, and an entry opens its public
  * fields in a dialog. "Kalender abonnieren" shows the address of the feed without a token.
  */
@@ -194,7 +196,7 @@ export class CalendarComponent implements OnDestroy {
   );
 
   readonly kinds = signal<readonly string[]>([]);
-  readonly gremium = signal('');
+  readonly team = signal('');
   readonly mine = signal('');
   readonly kindOptions = computed(() =>
     FILTER_KINDS.filter(
@@ -207,15 +209,15 @@ export class CalendarComponent implements OnDestroy {
     { value: '', label: this.i18n.translate('calendar.filter.all') },
     { value: 'mine', label: this.i18n.translate('calendar.filter.mine') },
   ]);
-  private readonly gremien = signal<readonly CalendarGremium[]>([]);
-  readonly gremiumOptions = computed(() => [
-    { value: '', label: this.i18n.translate('calendar.filter.allGremien') },
-    ...this.gremien().map((g) => ({ value: g.id, label: g.name })),
+  private readonly teams = signal<readonly CalendarTeam[]>([]);
+  readonly teamOptions = computed(() => [
+    { value: '', label: this.i18n.translate('calendar.filter.allTeams') },
+    ...this.teams().map((g) => ({ value: g.id, label: g.name })),
   ]);
   /** The chip text (spec github.com/STUPA-MAKERS/ui-kit:000663): the name, then name and value. */
-  readonly gremiumText = computed(() => {
-    const name = this.i18n.translate('calendar.filter.gremium');
-    const hit = this.gremium() ? this.gremien().find((g) => g.id === this.gremium()) : undefined;
+  readonly teamText = computed(() => {
+    const name = this.i18n.translate('calendar.filter.team');
+    const hit = this.team() ? this.teams().find((g) => g.id === this.team()) : undefined;
     return hit ? `${name}: ${hit.name}` : name;
   });
   readonly mineText = computed(() => {
@@ -230,7 +232,7 @@ export class CalendarComponent implements OnDestroy {
   readonly firstLoad = computed(() => this.loading() && !this.items().length);
   private seq = 0;
 
-  readonly visible = computed(() => visibleEntries(this.items(), this.kinds(), this.gremium()));
+  readonly visible = computed(() => visibleEntries(this.items(), this.kinds(), this.team()));
   readonly rows = computed(() => monthRows(this.visible(), this.weeks()));
   readonly dayEntries = computed(() => onDay(this.visible(), this.selectedDay()));
   /** "Mi, 11.11.2026 · Heute": the name of the cards column for a screen reader. */
@@ -250,7 +252,10 @@ export class CalendarComponent implements OnDestroy {
   readonly activeHit = signal(0);
   readonly searching = computed(() => this.query().trim().length >= 2);
   private readonly search = liveSearch<readonly CalendarEntry[]>({
-    run: (q) => (this.isPublic ? this.publicApi.search(q) : this.api.search(q)),
+    run: (q) =>
+      (this.isPublic ? this.publicApi.search(q) : this.api.search(q)).pipe(
+        map((rows) => toKit<readonly CalendarEntry[]>(rows)),
+      ),
     result: (hits) => {
       this.hits.set(hits);
       this.activeHit.set(0);
@@ -297,9 +302,9 @@ export class CalendarComponent implements OnDestroy {
     inject(DestroyRef).onDestroy(() => {
       if (this.midnightTimer !== null) clearTimeout(this.midnightTimer);
     });
-    (this.isPublic ? this.publicApi.gremien() : this.client.listMeetingFilterGremien()).subscribe({
-      next: (list) => this.gremien.set(list),
-      error: () => this.gremien.set([]),
+    (this.isPublic ? this.publicApi.teams() : this.client.listMeetingFilterTeams()).subscribe({
+      next: (list) => this.teams.set(list),
+      error: () => this.teams.set([]),
     });
 
     effect(() => this.frame.fill.set(this.wide()));
@@ -437,7 +442,7 @@ export class CalendarComponent implements OnDestroy {
   /** A saved Termin shows at once on its day, then the page reads the entries again. */
   onSaved(a: Appointment): void {
     this.formOpen.set(false);
-    this.items.update((list) => mergeEntries(list, [entryOf(a, a.teams, a.myAnswer)]));
+    this.items.update((list) => mergeEntries(list, [toKit<CalendarEntry>(entryOf(a, a.teams, a.myAnswer))]));
     if (!this.phone()) this.selectDay(a.startsOn);
     this.reload();
   }
@@ -514,7 +519,7 @@ export class CalendarComponent implements OnDestroy {
   private openPublic(e: CalendarEntry): void {
     const read =
       e.kind === 'meeting'
-        ? this.publicApi.meeting(e.id).pipe(map((data): PublicEntry => ({ kind: 'meeting', data })))
+        ? this.publicApi.meeting(e.id).pipe(map((data): PublicEntry => ({ kind: 'meeting', data: kitPublicMeeting(data) })))
         : this.publicApi.appointment(e.id).pipe(map((data): PublicEntry => ({ kind: 'appointment', data })));
     read.subscribe({
       next: (entry) => {
@@ -540,7 +545,9 @@ export class CalendarComponent implements OnDestroy {
     const seq = this.seq;
     this.loading.set(true);
     const read = (r: DayRange) =>
-      this.isPublic ? this.publicApi.entries(r.from, r.to) : this.api.entries(r.from, r.to, mine);
+      (this.isPublic ? this.publicApi.entries(r.from, r.to) : this.api.entries(r.from, r.to, mine)).pipe(
+        map((rows: readonly AppCalendarEntry[]) => toKit<readonly CalendarEntry[]>(rows)),
+      );
     forkJoin(ranges.map(read)).subscribe({
       next: (parts) => {
         if (seq !== this.seq) return;

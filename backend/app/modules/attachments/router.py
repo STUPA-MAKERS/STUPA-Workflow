@@ -132,7 +132,7 @@ async def _resolve_attachment_read(
     The check is `resolve_app_read`, the same as ``require_app_read``, not only the
     global ``application.read`` permission through ``resolve_access``. The accepted
     paths are ``application.read_all``, an applicant with ``view`` scope, a member of
-    the Gremium in read scope, and the logged-in creator.
+    the Team in read scope, and the logged-in creator.
 
     An application that a caller may read must also yield its attachments, so there is
     no availability gap. The router still maps a cross-object miss to 404, so the API
@@ -203,10 +203,10 @@ async def _assert_owner_reader(
     The rule is the rule of reading the message itself:
 
     * ``todo_comment``: a principal who reads the board of the card (``BoardAccess``:
-      the board rule with the token scope cap, ``todo.read_all`` included; archived
+      the board rule with the token scope cap, ``todo.read`` included; archived
       cards too); the comment must not be deleted.
     * ``comment``: read access to the application (``resolve_app_read``: principal,
-      Gremium read scope, logged-in creator, magic-link applicant); an internal
+      Team read scope, logged-in creator, magic-link applicant); an internal
       comment also needs ``can_see_internal``. An unconfirmed guest submission
       stays hidden unless the caller is its applicant.
     * ``order``: the member read of the Antrag of the Bestellung. An applicant and an
@@ -416,7 +416,7 @@ async def list_attachments(
     ``isPII`` fields.
 
     An unconfirmed guest submission stays invisible to a principal or a member of the
-    Gremium and gives 404. Only the owning magic-link applicant reads it. This mirrors
+    Team and gives 404. Only the owning magic-link applicant reads it. This mirrors
     the list semantics.
     """
     return await service.list_for_application(
@@ -446,11 +446,11 @@ async def get_attachment_url(
 
     The route fails closed before the database access: without an identity it answers 401,
     because a difference between 404 and 401 would reveal that the attachment exists. The
-    read check uses the same paths as ``require_app_read`` (read_all, creator and Gremium
+    read check uses the same paths as ``require_app_read`` (read_all, creator and Team
     read), not only the global ``application.read`` permission. A cross-tenant caller is
     authenticated but has no read access, and gets 404 instead of 403, so an outsider cannot
     learn that the attachment exists. An unconfirmed guest submission stays invisible to a
-    principal or a Gremium member and gives 404, as in the list and detail gates. Only the
+    principal or a Team member and gives 404, as in the list and detail gates. Only the
     owning magic-link applicant reads it.
     """
     if principal is None and applicant is None:
@@ -496,7 +496,7 @@ async def download_attachment(
     The file of a chat message or of a Bestellung needs the read rule of its owner
     (``_assert_owner_reader``), else 404. The same quarantine gates apply.
 
-    An unconfirmed guest submission gives 404 to a principal or a Gremium member, as in the
+    An unconfirmed guest submission gives 404 to a principal or a Team member, as in the
     list and detail gates. The quarantine gates (409/410/503) run in the service BEFORE the
     stream starts. A file outside the inline allowlist stays a forced download with the
     default API headers, which forbid framing. The security middleware sets its defaults

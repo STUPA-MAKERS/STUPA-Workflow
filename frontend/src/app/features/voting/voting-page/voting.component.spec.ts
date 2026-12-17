@@ -41,8 +41,8 @@ function item(id: string, over: Partial<VoteListItem> = {}): VoteListItem {
     meetingTitle: null,
     agendaItemId: null,
     agendaPosition: null,
-    gremiumId: 'g1',
-    gremiumName: 'Studierendenparlament',
+    teamId: 'g1',
+    teamName: 'Studierendenparlament',
     createdAt: '2026-09-01T10:00:00Z',
     openedAt: '2026-09-01T10:00:00Z',
     closedAt: null,
@@ -80,7 +80,7 @@ interface Opts {
   live?: Partial<Meeting>[];
   timelineError?: boolean;
   manager?: boolean;
-  gremien?: { id: string; name: string }[];
+  teams?: { id: string; name: string }[];
   /** `GET /votes/{id}` of a vote that opened on a channel (default: a ballot to cast). */
   fresh?: Partial<Vote> | 'error';
   /** The requests of the row menu (spec 003430). */
@@ -128,9 +128,9 @@ async function start(url: string, opts: Opts = {}) {
     }),
   };
   const auth = {
-    gremien: signal(opts.gremien ?? [{ id: 'g1', name: 'Studierendenparlament' }]),
+    teams: signal(opts.teams ?? [{ id: 'g1', name: 'Studierendenparlament' }]),
     isAdmin: signal(false),
-    canInAnyGremium: jest.fn((perm: string) => opts.manager === true && perm === 'vote.manage'),
+    canInAnyTeam: jest.fn((perm: string) => opts.manager === true && perm === 'vote.manage'),
   };
   TestBed.configureTestingModule({
     providers: [
@@ -313,12 +313,12 @@ describe('VotingComponent', () => {
     });
 
     /** An empty question falls back, and there is no ballot state without a voting right. */
-    it('names the meeting without a number, else the gremium; a cast ballot reads "Abgestimmt"', async () => {
+    it('names the meeting without a number, else the team; a cast ballot reads "Abgestimmt"', async () => {
       await start('/voting', {
         pages: [
           page([
             item('v1', { meetingTitle: 'Sitzung ohne TOP', myBallot: { cast: true, choice: 'yes' } }),
-            item('v2', { canCast: false, question: '  ', gremiumName: null }),
+            item('v2', { canCast: false, question: '  ', teamName: null }),
             item('v3', { closesAt: '2026-10-07T20:00:00Z' }),
           ]),
         ],
@@ -385,14 +385,14 @@ describe('VotingComponent', () => {
      * The poll is no decision, so its empty result reads no "Abgelehnt". The end is in the line
      * below the title, so the time is the start.
      */
-    it('reads "Umfrage offen" and "Umfrage beendet"; a Gremium poll names its Gremium and its end', async () => {
+    it('reads "Umfrage offen" and "Umfrage beendet"; a Team poll names its Team and its end', async () => {
       await start('/voting', {
         pages: [
           page([
             item('p1', {
               kind: 'poll',
               applicationId: null,
-              gremiumName: 'STUPA',
+              teamName: 'STUPA',
               closesAt: '2026-10-30T11:00:00Z',
               openedAt: today(9, 5),
             }),
@@ -417,14 +417,14 @@ describe('VotingComponent', () => {
       expect(screen.getByText('Stimme offen')).toBeInTheDocument();
     });
 
-    it('an Umlaufverfahren names its Gremium and its end (spec 000914)', async () => {
+    it('an Umlaufverfahren names its Team and its end (spec 000914)', async () => {
       await start('/voting', {
         pages: [
           page([
             item('c1', {
               kind: 'circular',
               applicationId: null,
-              gremiumName: 'AStA',
+              teamName: 'AStA',
               closesAt: '2026-10-30T11:00:00Z',
               openedAt: today(9, 5),
             }),
@@ -435,14 +435,14 @@ describe('VotingComponent', () => {
       expect(screen.getByText(/^AStA · bis Fr, 30\.10\., \d\d:00$/)).toBeInTheDocument();
     });
 
-    it('an ended Gremium poll names only its Gremium', async () => {
+    it('an ended Team poll names only its Team', async () => {
       await start('/voting', {
         pages: [
           page([
             item('p1', {
               kind: 'poll',
               status: 'closed',
-              gremiumName: 'STUPA',
+              teamName: 'STUPA',
               closesAt: '2026-09-30T11:00:00Z',
               closedAt: '2026-09-30T11:00:00Z',
             }),
@@ -581,19 +581,19 @@ describe('VotingComponent', () => {
   });
 
   describe('filters', () => {
-    /** A gremium that the person is not in shows its id until a row names it. */
+    /** A team that the person is not in shows its id until a row names it. */
     it('reads the filters from the URL and sends them', async () => {
-      const { listVotes, cmp } = await start('/voting?status=ended&committee=g2&q=Haushalt');
+      const { listVotes, cmp } = await start('/voting?status=ended&team=g2&q=Haushalt');
       expect(listVotes).toHaveBeenCalledWith({
         status: ['closed', 'cancelled'],
-        gremiumId: 'g2',
+        teamId: 'g2',
         q: 'Haushalt',
         cancelledReason: 'objection',
         limit: 30,
         offset: 0,
       });
       expect(cmp.activeFilterCount()).toBe(3);
-      expect(cmp.gremiumChipLabel()).toBe('Gremium: g2');
+      expect(cmp.teamChipLabel()).toBe('Team: g2');
     });
 
     it('ignores an unknown status and asks for the objections among the cancelled votes', async () => {
@@ -625,9 +625,9 @@ describe('VotingComponent', () => {
       }
     });
 
-    it('sets the status and the gremium through the URL and resets them', async () => {
+    it('sets the status and the team through the URL and resets them', async () => {
       const { cmp, router } = await start('/voting', {
-        gremien: [
+        teams: [
           { id: 'g2', name: 'Haushaltsausschuss' },
           { id: 'g1', name: 'Studierendenparlament' },
         ],
@@ -637,35 +637,35 @@ describe('VotingComponent', () => {
       expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { status: 'open' } }));
       cmp.setStatus('');
       expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { status: null } }));
-      cmp.setGremium('g2');
-      expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { committee: 'g2' } }));
-      cmp.setGremium('');
-      expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { committee: null } }));
+      cmp.setTeam('g2');
+      expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { team: 'g2' } }));
+      cmp.setTeam('');
+      expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { team: null } }));
       cmp.search.set('xy');
       cmp.reset();
       expect(navigate).toHaveBeenLastCalledWith(
         [],
-        expect.objectContaining({ queryParams: { q: null, status: null, committee: null, kind: null } }),
+        expect.objectContaining({ queryParams: { q: null, status: null, team: null, kind: null } }),
       );
       expect(cmp.search.text()).toBe('');
     });
 
-    it('offers the gremien of the person and of the rows, by name', async () => {
+    it('offers the teams of the person and of the rows, by name', async () => {
       const { cmp } = await start('/voting', {
-        pages: [page([item('v1', { gremiumId: 'g3', gremiumName: 'Fachschaft' }), item('v2')])],
+        pages: [page([item('v1', { teamId: 'g3', teamName: 'Fachschaft' }), item('v2')])],
       });
-      expect(cmp.gremiumOptions().map((o) => o.label)).toEqual([
+      expect(cmp.teamOptions().map((o) => o.label)).toEqual([
         'Alle',
         'Fachschaft',
         'Studierendenparlament',
       ]);
-      expect(cmp.showGremiumChip()).toBe(true);
-      expect(screen.getByRole('button', { name: /Gremium/ })).toBeInTheDocument();
+      expect(cmp.showTeamChip()).toBe(true);
+      expect(screen.getByRole('button', { name: /Team/ })).toBeInTheDocument();
     });
 
-    it('hides the gremium chip without a choice', async () => {
+    it('hides the team chip without a choice', async () => {
       const { cmp } = await start('/voting', { pages: [page([item('v1')])] });
-      expect(cmp.showGremiumChip()).toBe(false);
+      expect(cmp.showTeamChip()).toBe(false);
     });
 
     it('offers the drafts only to a manager', async () => {
@@ -698,8 +698,8 @@ describe('VotingComponent', () => {
       expect(cmp.statusChipLabel()).toBe('Status: draft');
       cmp.statusFilter.set('');
       expect(cmp.statusChipLabel()).toBe('Status');
-      cmp.gremiumId.set('');
-      expect(cmp.gremiumChipLabel()).toBe('Gremium');
+      cmp.teamId.set('');
+      expect(cmp.teamChipLabel()).toBe('Team');
     });
   });
 
@@ -1041,7 +1041,7 @@ describe('VotingComponent', () => {
     it('keeps a filtered list when a connect replays a vote that the filter hides', async () => {
       jest.useFakeTimers({ doNotFake: ['Date'] });
       try {
-        for (const url of ['/voting?status=ended', '/voting?committee=g2', '/voting?q=Mensa']) {
+        for (const url of ['/voting?status=ended', '/voting?team=g2', '/voting?q=Mensa']) {
           TestBed.resetTestingModule();
           const { sessions, harness, router } = await start(url, {
             live: [{ id: 'm1', status: 'live' }],
@@ -1113,7 +1113,7 @@ describe('VotingComponent', () => {
         }
       });
 
-      it('opens a poll of a Gremium that a refresh finds, once', async () => {
+      it('opens a poll of a Team that a refresh finds, once', async () => {
         const poll = item('p1', { kind: 'poll', applicationId: null });
         const { router, listVotes } = await start('/voting', {
           pages: [page([closed]), page([poll, closed])],
@@ -1267,7 +1267,7 @@ describe('VotingComponent', () => {
     const navigate = jest.spyOn(router, 'navigate');
     cmp.reset();
     expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({
-      queryParams: { q: null, status: null, committee: null, kind: null },
+      queryParams: { q: null, status: null, team: null, kind: null },
     }));
   });
 
@@ -1296,7 +1296,7 @@ describe('VotingComponent', () => {
         { provide: ApiClient, useValue: { listVotes: () => of(page([])), listMeetingsTimeline } },
         {
           provide: AuthService,
-          useValue: { gremien: signal([]), isAdmin: signal(false), canInAnyGremium: () => false },
+          useValue: { teams: signal([]), isAdmin: signal(false), canInAnyTeam: () => false },
         },
         { provide: LiveVoteService, useValue: live },
       ],

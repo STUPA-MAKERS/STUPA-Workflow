@@ -1,6 +1,6 @@
 """Integration helpers for applications without an account.
 
-The helpers seed a gremium, an application type with an active form and an active
+The helpers seed a team, an application type with an active form and an active
 flow `eingang` (edit allowed) -> `gesperrt` (edit locked). They create applications
 through the service, issue magic links and redeem them. The flow has no actions,
 so the helpers need no dispatcher.
@@ -26,16 +26,16 @@ from app.modules.applications.schemas import ApplicationCreate
 from app.modules.applications.service import ApplicationsService
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.settings import Settings, get_settings, load_settings
 from app.shared.config_schemas import FormFieldDef
+from tests._support.teams_db import add_meeting_team
 
 GUEST_EMAIL = "gast@example.org"
 
 
 @dataclass(frozen=True)
 class GuestSeed:
-    gremium_id: uuid.UUID
+    team_id: uuid.UUID
     type_id: uuid.UUID
     open_state_id: uuid.UUID
     locked_state_id: uuid.UUID
@@ -53,18 +53,15 @@ def guest_settings(db_url: str) -> Settings:
 
 
 async def seed_guest_flow(maker: async_sessionmaker[AsyncSession]) -> GuestSeed:
-    """Create a gremium, a type with a form, and the flow `eingang` -> `gesperrt`.
+    """Create a team, a type with a form, and the flow `eingang` -> `gesperrt`.
 
     The transition `eingang` -> `gesperrt` is manual and has no guard.
     """
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = Gremium(name="G", slug=f"g-{tag}")
-        session.add(gremium)
+        team = await add_meeting_team(session, name="G")
         await session.flush()
-        app_type = ApplicationType(
-            gremium_id=gremium.id, key=f"t-{tag}", name_i18n={}, has_budget=False
-        )
+        app_type = ApplicationType(team_id=team.id, key=f"t-{tag}", name_i18n={}, has_budget=False)
         session.add(app_type)
         await session.commit()
         await FormVersionWriter(session).create_form_version(
@@ -107,7 +104,7 @@ async def seed_guest_flow(maker: async_sessionmaker[AsyncSession]) -> GuestSeed:
         session.add(transition)
         await session.commit()
         return GuestSeed(
-            gremium_id=gremium.id,
+            team_id=team.id,
             type_id=app_type.id,
             open_state_id=open_state.id,
             locked_state_id=locked.id,

@@ -190,7 +190,6 @@ def test_schema_needs_exactly_one_applicant(body: dict[str, Any]) -> None:
         OnBehalfCreate.model_validate({"typeId": str(uuid4()), "data": {}, **body})
 
 
-
 class _Row:
     def __init__(self, **kw: Any) -> None:
         self.__dict__.update(kw)
@@ -334,9 +333,7 @@ async def test_received_date_older_than_a_year_answers_422() -> None:
     )
 
 
-async def test_search_route_has_a_rate_limit(
-    api: FastAPI, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_search_route_has_a_rate_limit(api: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.shared.antiabuse import get_rate_limiter
     from app.shared.ratelimit import RateLimitResult
 
@@ -363,7 +360,6 @@ async def test_applicant_search() -> None:
     assert len(session.statements) == 1
 
 
-
 def test_application_out_carries_the_capture() -> None:
     out = ApplicationOut.model_validate(
         {
@@ -374,7 +370,7 @@ def test_application_out_carries_the_capture() -> None:
             "createdAt": _NOW.isoformat(),
             "updatedAt": _NOW.isoformat(),
             "capture": {
-                "capturedBy": {"kind": "gremium", "displayName": "StuPa"},
+                "capturedBy": {"kind": "team", "displayName": "StuPa"},
                 "capturedAt": _NOW.isoformat(),
                 "receivedOn": "2026-10-01",
                 "intake": "per PDF",
@@ -383,8 +379,7 @@ def test_application_out_carries_the_capture() -> None:
     )
     dumped = out.model_dump(by_alias=True, mode="json")
     assert dumped["capture"]["receivedOn"] == "2026-10-01"
-    assert dumped["capture"]["capturedBy"]["kind"] == "gremium"
-
+    assert dumped["capture"]["capturedBy"]["kind"] == "team"
 
 
 def test_mail_template_is_in_the_catalogue() -> None:
@@ -424,8 +419,8 @@ class _MailSession:
     async def get(self, model: Any, _pk: Any) -> Any:
         return self.app if model.__name__ == "Application" else _Row(name="StuPa")
 
-    async def scalar(self, _stmt: Any) -> Any:
-        return None
+    async def scalar(self, stmt: Any) -> Any:
+        return _Row(name="StuPa") if str(stmt).startswith("SELECT team.") else None
 
     async def scalars(self, _stmt: Any) -> Any:
         return _ScalarsFirst()
@@ -457,7 +452,7 @@ async def test_mail_links(monkeypatch: pytest.MonkeyPatch, guest: bool) -> None:
 
     app = _Row(
         id=uuid4(),
-        gremium_id=uuid4(),
+        team_id=uuid4(),
         data={"title": "Papier"},
         received_on=date(2026, 10, 1),
         capture_intake=None,
@@ -518,7 +513,11 @@ async def test_deliver_capture_mail_wraps_the_notifier(monkeypatch: pytest.Monke
     monkeypatch.setattr(router_mod, "notify_application_captured", _notify)
     app_id = uuid4()
     await router_mod._deliver_capture_mail(
-        object(), "a@example.org", app_id, True, None  # type: ignore[arg-type]
+        object(),  # type: ignore[arg-type]
+        "a@example.org",
+        app_id,
+        True,
+        None,
     )
     assert calls[0]["application_id"] == app_id
     assert calls[0]["guest"] is True

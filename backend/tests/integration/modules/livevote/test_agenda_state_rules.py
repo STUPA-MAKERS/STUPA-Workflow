@@ -20,10 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.deps import get_current_principal
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.principal import Principal
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
+from tests._support.teams_db import add_membership, meeting_team_role, resolved
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -144,7 +143,7 @@ async def test_live_minutes_are_not_audited(
             .where(Meeting.id == s.meeting_id)
         )
     assert sub is not None
-    api.dependency_overrides[get_current_principal] = lambda: Principal(sub=sub)
+    api.dependency_overrides[get_current_principal] = resolved(sub)
     with TestClient(api) as client:
         resp = client.patch(
             f"/api/meetings/{s.meeting_id}/agenda/{s.item_ids[0]}", json={"body": "Notiz"}
@@ -186,22 +185,15 @@ async def test_body_after_close_with_locked_protocol_is_refused(
     assert resp.json()["code"] == "protocol_final"
 
 
-async def _protocol_writer(maker: async_sessionmaker[AsyncSession], gremium_id: uuid.UUID) -> str:
-    """Write a member whose gremium role holds only ``protocol.write``. Return its sub."""
+async def _protocol_writer(maker: async_sessionmaker[AsyncSession], team_id: uuid.UUID) -> str:
+    """Write a member whose team role holds only ``protocol.write``. Return its sub."""
     sub = f"pw-{uuid.uuid4().hex[:8]}"
     async with maker() as session:
         row = PrincipalRow(sub=sub, display_name="PW", email=f"{sub}@x.de")
-        role = GremiumRole(
-            gremium_id=gremium_id,
-            key=f"pw-{sub}",
-            name_i18n={"de": "Protokoll"},
-            permissions=["protocol.write"],
-        )
-        session.add_all([row, role])
+        role = await meeting_team_role(session, team_id, f"pw-{sub}", ["protocol.write"])
+        session.add_all([row])
         await session.flush()
-        session.add(
-            GremiumMembership(principal_id=row.id, gremium_id=gremium_id, gremium_role_id=role.id)
-        )
+        await add_membership(session, row.id, role)
         await session.commit()
     return sub
 
@@ -221,8 +213,8 @@ async def test_protocol_writer_cannot_remove_an_item_with_votes(
         session.add(VotedMarker(vote_id=s.vote_ids["cancelled"], voter_sub="voter"))
         session.add(SecretBallot(vote_id=s.vote_ids["cancelled"], choice="yes"))
         await session.commit()
-    sub = await _protocol_writer(maker, s.gremium_id)
-    api.dependency_overrides[get_current_principal] = lambda: Principal(sub=sub)
+    sub = await _protocol_writer(maker, s.team_id)
+    api.dependency_overrides[get_current_principal] = resolved(sub)
     base = f"/api/meetings/{s.meeting_id}/agenda"
     with TestClient(api) as client:
         refused = client.delete(f"{base}/{s.item_ids[0]}")

@@ -32,10 +32,11 @@ from app.modules.calendar.rules import Viewer
 from app.modules.calendar.schemas import EntryOut, TeamRefOut
 from app.modules.events.calendar import events_between
 from app.modules.events.models import Event
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.rules import MeetingRules
 from app.modules.site_config.features import Feature, feature_on
+from app.modules.teams.features import MEETINGS, on_clause
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.todos.models import TodoBoard, TodoCard
 from app.modules.todos.service import TodoService
 from app.shared.search import escape_like
@@ -45,7 +46,7 @@ PER_KIND = 20
 SEARCH_LIMIT = 30
 
 
-def meeting_entry(meeting: Meeting, gremium_name: str) -> EntryOut:
+def meeting_entry(meeting: Meeting, team_name: str) -> EntryOut:
     """A dated meeting as an entry. A meeting takes one day."""
     day = cast(date, meeting.date)
     return EntryOut(
@@ -56,13 +57,13 @@ def meeting_entry(meeting: Meeting, gremium_name: str) -> EntryOut:
         ends_on=day,
         start_time=meeting.start_time,
         end_time=meeting.end_time if meeting.start_time is not None else None,
-        source=gremium_name,
-        gremium_ids=(meeting.gremium_id,),
+        source=team_name,
+        team_ids=(meeting.team_id,),
     )
 
 
 def card_entry(
-    card: TodoCard, board: TodoBoard, mine: bool, gremium_of: Mapping[UUID, UUID]
+    card: TodoCard, board: TodoBoard, mine: bool, team_of: Mapping[UUID, UUID]
 ) -> EntryOut:
     """An open card as an entry on its due date."""
     due = cast(date, card.due_date)
@@ -73,12 +74,12 @@ def card_entry(
         starts_on=due,
         ends_on=due,
         source=board.name,
-        gremium_ids=_board_gremien(board, gremium_of),
+        team_ids=_board_teams(board, team_of),
         mine=mine,
     )
 
 
-def event_entry(event: Event, team: str, gremium_of: Mapping[UUID, UUID]) -> EntryOut:
+def event_entry(event: Event, team: str, team_of: Mapping[UUID, UUID]) -> EntryOut:
     """An Event as an entry from its start to its end, with its times (spec 003033).
 
     An Event without an end takes a day. An end time shows only with a start time. Each
@@ -95,7 +96,7 @@ def event_entry(event: Event, team: str, gremium_of: Mapping[UUID, UUID]) -> Ent
         end_time=event.end_time if event.start_time is not None else None,
         place=event.place,
         source=team,
-        gremium_ids=(gremium_of[event.team_id],) if event.team_id in gremium_of else (),
+        team_ids=(team_of[event.team_id],) if event.team_id in team_of else (),
         mine=True,
     )
 
@@ -103,7 +104,7 @@ def event_entry(event: Event, team: str, gremium_of: Mapping[UUID, UUID]) -> Ent
 def appointment_entry(viewer: Viewer, item: Loaded, teams: Mapping[UUID, TeamRefOut]) -> EntryOut:
     """A Termin as an entry. Its source is the first invited team by name.
 
-    Its ``gremiumIds`` are the Gremien of the invited inherent teams.
+    Its ``teamIds`` are the Teams of the invited inherent teams.
     """
     row = item.row
     invited = [teams[tid] for tid in item.targets.team_ids if tid in teams]
@@ -118,20 +119,16 @@ def appointment_entry(viewer: Viewer, item: Loaded, teams: Mapping[UUID, TeamRef
         end_time=row.end_time,
         place=row.place,
         source=names[0] if names else None,
-        gremium_ids=tuple(
-            sorted((t.gremium_id for t in invited if t.gremium_id is not None), key=str)
-        ),
+        team_ids=tuple(sorted((t.team_id for t in invited if t.team_id is not None), key=str)),
         mine=rules.is_creator(viewer, row.creator_id) or rules.is_invited(viewer, item.targets),
         my_answer=my_answer(viewer, item),
     )
 
 
-def _board_gremien(board: TodoBoard, gremium_of: Mapping[UUID, UUID]) -> tuple[UUID, ...]:
-    """The Gremium of the own team of a board, when that team is inherent."""
+def _board_teams(board: TodoBoard, team_of: Mapping[UUID, UUID]) -> tuple[UUID, ...]:
+    """The Team of the own team of a board, when that team is inherent."""
     return (
-        (gremium_of[board.team_id],)
-        if board.team_id is not None and board.team_id in gremium_of
-        else ()
+        (team_of[board.team_id],) if board.team_id is not None and board.team_id in team_of else ()
     )
 
 
@@ -183,18 +180,24 @@ class CalendarEntries:
         scope = (
             ()
             if visible is None
-            else (or_(Meeting.gremium_id.in_(visible), Meeting.id.in_(delegated)),)
+            else (or_(Meeting.team_id.in_(visible), Meeting.id.in_(delegated)),)
         )
         rows = (
             await self.session.execute(
-                select(Meeting, Gremium.name)
-                .join(Gremium, Gremium.id == Meeting.gremium_id)
-                .where(Meeting.date.is_not(None), *scope, *conditions)
+                select(Meeting, Team.name)
+                .join(Team, Team.id == Meeting.team_id)
+                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                .where(
+                    Meeting.date.is_not(None),
+                    on_clause(Meeting.team_id, MEETINGS),
+                    *scope,
+                    *conditions,
+                )
                 .order_by(Meeting.date.desc() if newest else Meeting.date, Meeting.id)
                 .limit(limit)
             )
         ).all()
-        return [meeting_entry(meeting, name) for meeting, name in rows]
+        return [meeting_entry(meeting, name or "") for meeting, name in rows]
 
     async def _appointment_entries(
         self, viewer: Viewer, loaded: Sequence[Loaded]
@@ -202,14 +205,14 @@ class CalendarEntries:
         teams = await self.appointments.invited_teams(loaded)
         return [appointment_entry(viewer, item, teams) for item in loaded]
 
-    async def _gremium_of(
+    async def _team_of(
         self,
         boards: Sequence[TodoBoard],
         calendars: Sequence[ExternalCalendar],
         events: Sequence[Event] = (),
     ) -> Mapping[UUID, UUID]:
-        """The Gremium of each inherent team of the boards, the calendars and the Events."""
-        return await self.appointments.gremium_of(
+        """The Team of each inherent team of the boards, the calendars and the Events."""
+        return await self.appointments.team_of(
             {
                 *(b.team_id for b in boards if b.team_id is not None),
                 *(c.team_id for c in calendars if c.team_id is not None),
@@ -243,16 +246,16 @@ class CalendarEntries:
         )
         termine = await self.appointments.between(viewer, start, end, only_mine=only_mine)
         external = await ExternalCalendarService(self.session).between(principal, start, end)
-        gremium_of = await self._gremium_of(
+        team_of = await self._team_of(
             [b for _c, b, _m in cards], [c for _e, c in external], [e for e, _t in events]
         )
         return by_day(
             [
                 *meetings,
-                *(card_entry(card, board, mine, gremium_of) for card, board, mine in cards),
-                *(event_entry(event, team, gremium_of) for event, team in events),
+                *(card_entry(card, board, mine, team_of) for card, board, mine in cards),
+                *(event_entry(event, team, team_of) for event, team in events),
                 *(await self._appointment_entries(viewer, termine)),
-                *(external_entry(entry, calendar, gremium_of) for entry, calendar in external),
+                *(external_entry(entry, calendar, team_of) for entry, calendar in external),
             ]
         )
 
@@ -286,16 +289,16 @@ class CalendarEntries:
         external = await ExternalCalendarService(self.session).matching(
             principal, pattern, PER_KIND
         )
-        gremium_of = await self._gremium_of(
+        team_of = await self._team_of(
             [b for _c, b, _m in cards], [c for _e, c in external], [e for e, _t in events]
         )
         return nearest(
             [
                 *meetings,
-                *(card_entry(card, board, mine, gremium_of) for card, board, mine in cards),
-                *(event_entry(event, team, gremium_of) for event, team in events),
+                *(card_entry(card, board, mine, team_of) for card, board, mine in cards),
+                *(event_entry(event, team, team_of) for event, team in events),
                 *(await self._appointment_entries(viewer, termine)),
-                *(external_entry(entry, calendar, gremium_of) for entry, calendar in external),
+                *(external_entry(entry, calendar, team_of) for entry, calendar in external),
             ],
             today,
             SEARCH_LIMIT,

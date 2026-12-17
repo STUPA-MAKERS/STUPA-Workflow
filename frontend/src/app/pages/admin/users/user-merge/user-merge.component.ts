@@ -224,7 +224,7 @@ export class UserMergeComponent {
   /** "session.manage (STUPA)", or the admin role as "Administration (alle Rechte)". */
   protected permissionLabel(p: MergePermission): string {
     const key = p.key === 'admin' ? this.i18n.translate('admin.users.merge.adminRole') : p.key;
-    return p.gremium ? `${key} (${p.gremium})` : key;
+    return p.team ? `${key} (${p.team})` : key;
   }
 
   protected areaKey(area: MergeArea): TranslationKey {

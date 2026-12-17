@@ -4,7 +4,7 @@ title: A CD variant in use is not deleted
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-16
 implementation:
   - backend/app/modules/admin/service/cd_variants.py
 scope:
@@ -14,4 +14,4 @@ scope:
 
 # A CD variant in use is not deleted
 
-A delete of a CD variant that a Gremium uses must answer 409.
+A delete of a CD variant that a team uses must answer 409.

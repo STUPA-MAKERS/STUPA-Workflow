@@ -9,15 +9,14 @@
   align-items: center;
   justify-content: center;
 }
+// The start page uses the full width, and its content stands in the middle of the window
+// height (spec 003498).
 .home {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-6);
-  width: min(55rem, 100%);
-}
-.home:has(.home__choices--three) {
-  width: min(67.5rem, 100%);
+  width: 100%;
   padding-block: var(--space-8);
 }
 .home__head {
@@ -29,8 +28,8 @@
 }
 .home__heading {
   margin: 0;
-  font-size: 2.75rem;
-  line-height: 3.25rem;
+  font-size: 3.25rem;
+  line-height: 1.1;
   letter-spacing: -0.01em;
 }
 .home__welcome {

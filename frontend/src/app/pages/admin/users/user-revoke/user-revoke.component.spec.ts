@@ -14,23 +14,23 @@ const PERSON: AdminPrincipal = {
   displayName: 'Tobias Kern',
   lastLogin: '2026-02-12T09:00:00+00:00',
   assignments: [],
-  oidcGroups: ['stupa-mitglieder', 'gremien-alle'],
+  oidcGroups: ['stupa-mitglieder', 'teams-alle'],
   hasAccess: true,
 };
 
 function preview(over: Partial<RevokePreview> = {}): RevokePreview {
   return {
     principal: { id: 'p-12', displayName: 'Tobias Kern', email: 'tobias@x.de', lastLogin: PERSON.lastLogin ?? null, active: true },
-    gremien: [
+    teams: [
       {
-        gremiumId: 'g-stupa',
+        teamId: 'g-stupa',
         name: 'StuPa',
         membership: { roleKey: 'mitglied', roleLabel: { de: 'Mitglied' }, groups: ['stupa-mitglieder'] },
-        groups: ['stupa-mitglieder', 'gremien-alle', 'stupa-sitzung'],
+        groups: ['stupa-mitglieder', 'teams-alle', 'stupa-sitzung'],
         poolEntries: [
-          { id: 'ds-1', asSubstitute: true, gremiumWide: false, memberName: 'Mia', substituteName: 'Tobias Kern' },
-          { id: 'ds-2', asSubstitute: true, gremiumWide: true, memberName: null, substituteName: 'Tobias Kern' },
-          { id: 'ds-3', asSubstitute: false, gremiumWide: false, memberName: 'Tobias Kern', substituteName: null },
+          { id: 'ds-1', asSubstitute: true, teamWide: false, memberName: 'Mia', substituteName: 'Tobias Kern' },
+          { id: 'ds-2', asSubstitute: true, teamWide: true, memberName: null, substituteName: 'Tobias Kern' },
+          { id: 'ds-3', asSubstitute: false, teamWide: false, memberName: 'Tobias Kern', substituteName: null },
         ],
         plannedDelegations: [
           {
@@ -57,10 +57,10 @@ function preview(over: Partial<RevokePreview> = {}): RevokePreview {
         openTasks: 2,
       },
       {
-        gremiumId: 'g-asta',
+        teamId: 'g-asta',
         name: 'AStA',
         membership: null,
-        groups: ['gremien-alle'],
+        groups: ['teams-alle'],
         poolEntries: [],
         plannedDelegations: [],
         liveDelegations: [],
@@ -94,9 +94,9 @@ function preview(over: Partial<RevokePreview> = {}): RevokePreview {
       },
     ],
     groups: [
-      { group: 'stupa-mitglieder', gremiumIds: ['g-stupa'], globalRoleIds: [] },
-      { group: 'gremien-alle', gremiumIds: ['g-stupa', 'g-asta'], globalRoleIds: [] },
-      { group: 'stupa-referate', gremiumIds: [], globalRoleIds: ['r-ref'] },
+      { group: 'stupa-mitglieder', teamIds: ['g-stupa'], globalRoleIds: [] },
+      { group: 'teams-alle', teamIds: ['g-stupa', 'g-asta'], globalRoleIds: [] },
+      { group: 'stupa-referate', teamIds: [], globalRoleIds: ['r-ref'] },
     ],
     isSelf: false,
     ...over,
@@ -104,7 +104,7 @@ function preview(over: Partial<RevokePreview> = {}): RevokePreview {
 }
 
 const RESULT: RevokeResult = {
-  gremiumIds: ['g-stupa', 'g-asta'],
+  teamIds: ['g-stupa', 'g-asta'],
   globalRoleIds: ['r-ref', 'r-x'],
   removedGroups: ['stupa-mitglieder'],
   deletedAssignments: 1,
@@ -159,21 +159,21 @@ describe('UserRevokeComponent', () => {
    * group ties StuPa and AStA together. The note names the effects and, without deactivation, the
    * next login.
    */
-  it('shows the person, the Gremien with their ties and the global roles', async () => {
+  it('shows the person, the Teams with their ties and the global roles', async () => {
     const { api } = await setup();
     expect(api.previewPrincipalRevoke).toHaveBeenCalledWith('p-12');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getAllByText('Tobias Kern').length).toBeGreaterThan(0);
     expect(screen.getByText(/^Letzte Anmeldung .+ \(vor \d+ Monaten\)$/)).toBeInTheDocument();
-    expect(screen.getByText('Gremien')).toBeInTheDocument();
+    expect(screen.getByText('Teams')).toBeInTheDocument();
     expect(screen.getByText('Globale Rollen')).toBeInTheDocument();
     expect(screen.getByText('Mitgliedschaft als Mitglied')).toBeInTheDocument();
     expect(screen.getByText('über die SSO-Gruppe stupa-mitglieder')).toBeInTheDocument();
-    expect(screen.getByText('SSO-Gruppen gremien-alle, stupa-sitzung')).toBeInTheDocument();
+    expect(screen.getByText('SSO-Gruppen teams-alle, stupa-sitzung')).toBeInTheDocument();
     expect(screen.getByText('Rolle extra, direkt vergeben')).toBeInTheDocument();
     expect(screen.getByText('vergeben von Alex Admin')).toBeInTheDocument();
     expect(screen.getByText('Vertretung für Mia')).toBeInTheDocument();
-    expect(screen.getByText('Vertretung für das ganze Gremium')).toBeInTheDocument();
+    expect(screen.getByText('Vertretung für das ganze Team')).toBeInTheDocument();
     expect(screen.getByText('Vertretung durch Konto ohne Namen')).toBeInTheDocument();
     expect(screen.getByText('Stimme an Mia in 5. Sitzung')).toBeInTheDocument();
     expect(screen.getByText('Stimme von Konto ohne Namen in der laufenden Sitzung 4. Sitzung')).toBeInTheDocument();
@@ -184,10 +184,10 @@ describe('UserRevokeComponent', () => {
     expect(screen.getByText('beim Einrichten der Plattform vergeben')).toBeInTheDocument();
     expect(screen.getByText('über die SSO-Gruppe stupa-referate')).toBeInTheDocument();
     expect(
-      screen.getByText('Die SSO-Gruppe gremien-alle gilt auch für AStA. Beides wird zusammen entzogen.'),
+      screen.getByText('Die SSO-Gruppe teams-alle gilt auch für AStA. Beides wird zusammen entzogen.'),
     ).toBeInTheDocument();
     expect(screen.getByText(/Sofort wirksam: Tobias Kern gehört keinem/)).toHaveTextContent(
-      'kommen nur die Gremien und Rollen zurück',
+      'kommen nur die Teams und Rollen zurück',
     );
   });
 
@@ -225,7 +225,7 @@ describe('UserRevokeComponent', () => {
   it('starts with everything checked and names the count on the danger button', async () => {
     const { settle } = await setup();
     expect(screen.getByLabelText('StuPa')).toBeChecked();
-    expect(screen.getByRole('button', { name: '2 Gremien und 2 Rollen entziehen' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '2 Teams und 2 Rollen entziehen' })).toBeEnabled();
     await userEvent.click(screen.getByLabelText('AStA'));
     await settle();
     expect(screen.getByLabelText('StuPa')).not.toBeChecked();
@@ -235,7 +235,7 @@ describe('UserRevokeComponent', () => {
     await userEvent.click(screen.getByLabelText('StuPa'));
     await settle();
     expect(screen.getByLabelText('AStA')).toBeChecked();
-    expect(screen.getByRole('button', { name: '2 Gremien und 1 Rolle entziehen' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '2 Teams und 1 Rolle entziehen' })).toBeEnabled();
   });
 
   it('"Keine auswählen" clears the selection; the switch alone deactivates', async () => {
@@ -252,9 +252,9 @@ describe('UserRevokeComponent', () => {
     const { api, revoked, closed, toast } = await setup();
     await userEvent.click(screen.getByLabelText('Referent'));
     await userEvent.click(screen.getByRole('switch', { name: /Konto zusätzlich deaktivieren/ }));
-    await userEvent.click(screen.getByRole('button', { name: '2 Gremien und 1 Rolle entziehen' }));
+    await userEvent.click(screen.getByRole('button', { name: '2 Teams und 1 Rolle entziehen' }));
     expect(api.revokePrincipal).toHaveBeenCalledWith('p-12', {
-      gremiumIds: ['g-stupa', 'g-asta'],
+      teamIds: ['g-stupa', 'g-asta'],
       globalRoleIds: ['r-x'],
       deactivate: true,
     });
@@ -299,18 +299,18 @@ describe('UserRevokeComponent', () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText('StuPa')).toBeDisabled();
     expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.getByRole('button', { name: '2 Gremien und 2 Rollen entziehen' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '2 Teams und 2 Rollen entziehen' })).toBeDisabled();
   });
 
   it('a person without ties shows "nothing"; a never-logged-in person says so', async () => {
     const empty = preview({
-      gremien: [],
+      teams: [],
       globalRoles: [],
       groups: [],
       principal: { id: 'p-12', displayName: null, email: null, lastLogin: null, active: true },
     });
     await setup(makeApi({ previewPrincipalRevoke: jest.fn(() => of(empty)) }));
-    expect(screen.getByText('Diese Person hat keine Gremien und keine globalen Rollen.')).toBeInTheDocument();
+    expect(screen.getByText('Diese Person hat keine Teams und keine globalen Rollen.')).toBeInTheDocument();
     expect(screen.getByText('Noch nie angemeldet')).toBeInTheDocument();
     expect(screen.queryByText(/behält das Konto/)).toBeNull();
   });
@@ -321,7 +321,7 @@ describe('UserRevokeComponent', () => {
     expect(loadErrorToast()).toBe('Die Rechte der Person konnten nicht geladen werden.');
     api.previewPrincipalRevoke.mockReturnValue(of(preview()));
     await userEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
-    expect(screen.getByText('Gremien')).toBeInTheDocument();
+    expect(screen.getByText('Teams')).toBeInTheDocument();
   });
 
   it('the retry reads nothing without a person', async () => {
@@ -340,18 +340,18 @@ describe('UserRevokeComponent', () => {
     expect(inst.age('2026-02-12T08:00:00Z', now)).toBe('vor 7 Monaten');
   });
 
-  it('names a single Gremium on the danger button and only the Gremien when no role is left', async () => {
+  it('names a single Team on the danger button and only the Teams when no role is left', async () => {
     const { settle } = await setup(
       makeApi({
         previewPrincipalRevoke: jest.fn(() =>
-          of(preview({ gremien: [preview().gremien[1]], groups: [], globalRoles: preview().globalRoles })),
+          of(preview({ teams: [preview().teams[1]], groups: [], globalRoles: preview().globalRoles })),
         ),
       }),
     );
     await userEvent.click(screen.getByLabelText('Referent'));
     await userEvent.click(screen.getByLabelText('extra'));
     await settle();
-    expect(screen.getByRole('button', { name: '1 Gremium entziehen' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '1 Team entziehen' })).toBeEnabled();
   });
 
   it('names the other side of a shared group: a role by its label or key, an unknown id as is', async () => {
@@ -362,7 +362,7 @@ describe('UserRevokeComponent', () => {
           of(
             preview({
               groups: [
-                { group: 'mixed', gremiumIds: ['g-asta', 'g-gone'], globalRoleIds: ['r-ref', 'r-x', 'r-gone'] },
+                { group: 'mixed', teamIds: ['g-asta', 'g-gone'], globalRoleIds: ['r-ref', 'r-x', 'r-gone'] },
               ],
               globalRoles: base.globalRoles,
             }),
@@ -377,12 +377,12 @@ describe('UserRevokeComponent', () => {
 
   it('describes the rarer ties: several groups, unnamed people, dated and reversed delegations', async () => {
     const { inst } = await setup();
-    const lines = inst.gremiumLines({
-      gremiumId: 'g-x',
+    const lines = inst.teamLines({
+      teamId: 'g-x',
       name: 'X',
       membership: { roleKey: 'mitglied', roleLabel: { de: 'Mitglied' }, groups: [] },
       groups: [],
-      poolEntries: [{ id: 'ds', asSubstitute: true, gremiumWide: false, memberName: null, substituteName: null }],
+      poolEntries: [{ id: 'ds', asSubstitute: true, teamWide: false, memberName: null, substituteName: null }],
       plannedDelegations: [
         {
           id: 'md-p',

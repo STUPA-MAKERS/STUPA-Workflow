@@ -66,7 +66,7 @@ async function setup(seed: readonly ExternalCalendar[] = [UNI, SENAT, RAUM], opt
   const team = (id: string, name: string, parentName: string | null = null) => ({
     id,
     name,
-    gremiumId: null,
+    teamId: null,
     parentId: null,
     parentName,
     boardId: null,

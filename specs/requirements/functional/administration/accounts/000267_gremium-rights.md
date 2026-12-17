@@ -2,12 +2,11 @@
 id: "000267"
 title: Gremium rights come only from the membership
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-06
-implementation:
-  - backend/app/modules/gremien/access.py
-  - backend/app/modules/auth/rbac.py
+updated: 2026-12-15
+replaced_by:
+  - "003538"
 scope:
   - backend/app/modules/auth
   - backend/app/deps.py

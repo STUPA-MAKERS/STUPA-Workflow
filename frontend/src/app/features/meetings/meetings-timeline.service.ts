@@ -36,23 +36,23 @@ export class MeetingsTimelineService {
 
   /**
    * The user may read the overview timeline. The server filters the result: admins and
-   * `meeting.view_all` readers get every Gremium, members and substitute-pool entries get
+   * `meeting.view` readers get every Team, members and substitute-pool entries get
    * their own. The page and `loadList()` use this one predicate, so a user who sees the
    * overview always gets its data.
    */
   readonly canReadTimeline = computed(
     () =>
       this.auth.isAdmin() ||
-      this.auth.can('meeting.view_all') ||
-      this.auth.can('meeting.edit_all') ||
-      this.auth.gremien().length > 0 ||
+      this.auth.can('meeting.view') ||
+      this.auth.can('agenda.write') ||
+      this.auth.teams().length > 0 ||
       this.auth.inSubstitutePool(),
   );
 
   /** The first load runs and nothing shows yet: the list draws its skeleton. */
   readonly loadingList = signal(false);
   /**
-   * The list loads again (the Gremium filter changed) while the old meetings show. They
+   * The list loads again (the Team filter changed) while the old meetings show. They
    * stay, dimmed and inert, until the new ones arrive.
    */
   readonly reloadingList = signal(false);
@@ -70,41 +70,41 @@ export class MeetingsTimelineService {
   readonly loadingPast = signal(false);
 
   /**
-   * Gremium filter of the overview ('' = all). `?committee=<id>` sets it when the list
+   * Team filter of the overview ('' = all). `?team=<id>` sets it when the list
    * opens, and the list writes it back into the URL (spec 001871). An id that is not among
-   * `filterGremien` drops, because no chip could show it.
+   * `filterTeams` drops, because no chip could show it.
    */
-  readonly gremiumFilter = signal<string>('');
-  /** Gremien with at least one readable meeting. The backend provides the list. */
-  readonly filterGremien = signal<{ id: string; name: string }[]>([]);
-  private readonly filterGremienLoaded = signal(false);
+  readonly teamFilter = signal<string>('');
+  /** Teams with at least one readable meeting. The backend provides the list. */
+  readonly filterTeams = signal<{ id: string; name: string }[]>([]);
+  private readonly filterTeamsLoaded = signal(false);
   /**
-   * The filter Gremien have not arrived yet, and the person probably gets the chip (more
-   * than one Gremium, or every meeting). The list then holds the place of the chip row, so
+   * The filter Teams have not arrived yet, and the person probably gets the chip (more
+   * than one Team, or every meeting). The list then holds the place of the chip row, so
    * the rows do not move down when the answer comes.
    */
   readonly filterPending = computed(
     () =>
-      !this.filterGremienLoaded() &&
+      !this.filterTeamsLoaded() &&
       (this.auth.isAdmin() ||
-        this.auth.can('meeting.view_all') ||
-        this.auth.can('meeting.edit_all') ||
-        this.auth.gremien().length > 1),
+        this.auth.can('meeting.view') ||
+        this.auth.can('agenda.write') ||
+        this.auth.teams().length > 1),
   );
-  readonly filterGremiumOptions = computed<SelectOption[]>(() => [
-    { value: '', label: this.i18n.translate('meetings.list.allCommittees') },
-    ...this.filterGremien().map((g) => ({ value: g.id, label: g.name })),
+  readonly filterTeamOptions = computed<SelectOption[]>(() => [
+    { value: '', label: this.i18n.translate('meetings.list.allTeams') },
+    ...this.filterTeams().map((g) => ({ value: g.id, label: g.name })),
   ]);
-  /** The Gremium chip shows only when there is more than one Gremium to pick. */
-  readonly showGremiumFilter = computed(() => this.filterGremien().length > 1);
+  /** The Team chip shows only when there is more than one Team to pick. */
+  readonly showTeamFilter = computed(() => this.filterTeams().length > 1);
   /**
-   * The text of the Gremium chip (spec github.com/STUPA-MAKERS/ui-kit:000663): "Gremium" without a choice, "Gremium: Name" with
-   * one. An unknown value (a Gremium that left the list) reads as no choice.
+   * The text of the Team chip (spec github.com/STUPA-MAKERS/ui-kit:000663): "Team" without a choice, "Team: Name" with
+   * one. An unknown value (a Team that left the list) reads as no choice.
    */
-  readonly gremiumFilterLabel = computed(() => {
-    const value = this.gremiumFilter();
-    const hit = value ? this.filterGremiumOptions().find((o) => o.value === value) : undefined;
-    return filterChipText(this.i18n.translate('meetings.list.committeeFilter'), hit?.label);
+  readonly teamFilterLabel = computed(() => {
+    const value = this.teamFilter();
+    const hit = value ? this.filterTeamOptions().find((o) => o.value === value) : undefined;
+    return filterChipText(this.i18n.translate('meetings.list.teamFilter'), hit?.label);
   });
 
   /** Active search query (empty = normal past/upcoming timeline). */
@@ -135,18 +135,18 @@ export class MeetingsTimelineService {
   /** This load has no permission gate, because every reader may filter. */
   constructor() {
     this.api
-      .listMeetingFilterGremien()
+      .listMeetingFilterTeams()
       .pipe(takeUntilDestroyed())
       .subscribe({
         next: (gs) => {
-          this.filterGremien.set(gs);
-          this.filterGremienLoaded.set(true);
-          const id = this.gremiumFilter();
-          if (id && !gs.some((g) => g.id === id)) this.selectGremiumFilter('');
+          this.filterTeams.set(gs);
+          this.filterTeamsLoaded.set(true);
+          const id = this.teamFilter();
+          if (id && !gs.some((g) => g.id === id)) this.selectTeamFilter('');
         },
         error: () => {
-          this.filterGremien.set([]);
-          this.filterGremienLoaded.set(true);
+          this.filterTeams.set([]);
+          this.filterTeamsLoaded.set(true);
         },
       });
   }
@@ -191,7 +191,7 @@ export class MeetingsTimelineService {
       direction: 'upcoming',
       cursor: this.searchCursor,
       limit: TIMELINE_PAGE,
-      gremiumId: this.gremiumFilter() || undefined,
+      teamId: this.teamFilter() || undefined,
       q,
     });
   }
@@ -215,9 +215,9 @@ export class MeetingsTimelineService {
     this.loadList();
   }
 
-  /** Switch the Gremium filter and reload the timeline or the search. */
-  selectGremiumFilter(id: string): void {
-    this.gremiumFilter.set(id);
+  /** Switch the Team filter and reload the timeline or the search. */
+  selectTeamFilter(id: string): void {
+    this.teamFilter.set(id);
     if (this.searchActive()) {
       this.search.refresh();
       return;
@@ -237,7 +237,7 @@ export class MeetingsTimelineService {
         direction: 'past',
         cursor: this.pastCursor,
         limit: TIMELINE_PAGE,
-        gremiumId: this.gremiumFilter() || undefined,
+        teamId: this.teamFilter() || undefined,
       })
       .subscribe({
         next: (page) => {
@@ -259,7 +259,7 @@ export class MeetingsTimelineService {
         direction: 'upcoming',
         cursor: this.upcomingCursor,
         limit: TIMELINE_PAGE,
-        gremiumId: this.gremiumFilter() || undefined,
+        teamId: this.teamFilter() || undefined,
       })
       .subscribe({
         next: (page) => {
@@ -318,12 +318,12 @@ export class MeetingsTimelineService {
       upcoming: this.api.listMeetingsTimeline({
         direction: 'upcoming',
         limit: TIMELINE_PAGE,
-        gremiumId: this.gremiumFilter() || undefined,
+        teamId: this.teamFilter() || undefined,
       }),
       past: this.api.listMeetingsTimeline({
         direction: 'past',
         limit: PAST_PREVIEW,
-        gremiumId: this.gremiumFilter() || undefined,
+        teamId: this.teamFilter() || undefined,
       }),
     }).subscribe({
       next: ({ upcoming, past }) => {

@@ -7,7 +7,7 @@ describe('permissionSections', () => {
       'application.read',
       'budget.view',
       'form.configure',
-      'meeting.view_all',
+      'meeting.view',
       'application.archive',
       'mcp.use',
       'webhook.manage',
@@ -19,10 +19,10 @@ describe('permissionSections', () => {
     expect(out[0].title).toBe('admin.roles.section.applications');
   });
 
-  it('puts gremium.view_all with the meetings', () => {
-    const out = permissionSections(['gremium.view_all', 'meeting.view_all']);
+  it('puts team.view with the meetings', () => {
+    const out = permissionSections(['team.view', 'meeting.view']);
     expect(out.map((s) => s.key)).toEqual(['meetings']);
-    expect(out[0].keys).toEqual(['gremium.view_all', 'meeting.view_all']);
+    expect(out[0].keys).toEqual(['team.view', 'meeting.view']);
   });
 
   it('puts an unknown prefix into "Weitere" and leaves out empty sections', () => {

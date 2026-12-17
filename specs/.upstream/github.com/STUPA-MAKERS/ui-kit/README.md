@@ -286,6 +286,7 @@ specs/
 | [003379](requirements/non-functional/usability/controls/003379_field-shown-by-row.md) | A field of a repeat row can depend on another field of the row | approved |
 | [003403](requirements/non-functional/usability/controls/003403_row-blocks-selection-action.md) | A selected row can disable an action of the selection bar | approved |
 | [003405](requirements/non-functional/usability/controls/003405_row-menu-detail-actions.md) | A list row has a ⋮ menu with the actions of its detail | approved |
+| [003501](requirements/non-functional/usability/controls/003501_path-button-group.md) | The button group has the variant path with arrow gaps | approved |
 | [000192](requirements/non-functional/usability/layout/000192_one-geometry.md) | All list and detail pages share one geometry | approved |
 | [000193](requirements/non-functional/usability/layout/000193_scroll-edges.md) | A scroll area cuts at the edge of a surface | approved |
 | [000194](requirements/non-functional/usability/layout/000194_phone-breakpoint.md) | The phone layout starts below 768 px | approved |
@@ -325,7 +326,7 @@ specs/
 | [000672](requirements/non-functional/usability/layout/000672_content-language-in-page-head.md) | The language of a content editor stands in the page head | approved |
 | [000673](requirements/non-functional/usability/layout/000673_phone-detail-tabs-packed.md) | The tabs of a phone detail are packed at the start | approved |
 | [000674](requirements/non-functional/usability/layout/000674_phone-vote-detail-bar.md) | The phone vote detail uses the bar of the other details | approved |
-| [000677](requirements/non-functional/usability/layout/000677_public-page-title-size.md) | A public page has a title of 28 px | approved |
+| [000677](requirements/non-functional/usability/layout/000677_public-page-title-size.md) | A public page has a title of 28 px | replaced |
 | [000743](requirements/non-functional/usability/layout/000743_week-day-lines-on-pull.md) | The day lines of the week grid stay when the hours are pulled | approved |
 | [000745](requirements/non-functional/usability/layout/000745_week-blocks-overlap.md) | A later entry lies on an earlier one in the week view | approved |
 | [001016](requirements/non-functional/usability/layout/001016_no-sticky-bar-in-tab-pager.md) | A search bar in a paged tab does not stick | approved |
@@ -350,11 +351,19 @@ specs/
 | [001946](requirements/non-functional/usability/layout/001946_calendar-chips-below-search.md) | The Kalender filter chips stand in a row of their own below the search | approved |
 | [002010](requirements/non-functional/usability/layout/002010_solid-bars.md) | Bars and heads are solid, and only floating boxes are glass | approved |
 | [002011](requirements/non-functional/usability/layout/002011_bar-edge-visible.md) | No resting surface at the edge of a bar has the colour of the bar | approved |
-| [002291](requirements/non-functional/usability/layout/002291_footer-on-request.md) | The shell shows the footer only on a screen that asks for it | approved |
+| [002291](requirements/non-functional/usability/layout/002291_footer-on-request.md) | The shell shows the footer only on a screen that asks for it | replaced |
 | [002420](requirements/non-functional/usability/layout/002420_head-opaque-before-script.md) | A head is opaque before the page notes that content scrolls under it | approved |
 | [003133](requirements/non-functional/usability/layout/003133_rail-short-labels.md) | A rail label never breaks inside a word, and a long one has a short rail name | approved |
 | [003244](requirements/non-functional/usability/layout/003244_dialog-body-round-frame.md) | The body of a dialog scrolls in a round frame | approved |
 | [003290](requirements/non-functional/usability/layout/003290_form-head-icon-corner.md) | The icon of a form head stands as far from the side as from the top | approved |
+| [003490](requirements/non-functional/usability/layout/003490_no-footer.md) | The shell shows no footer | approved |
+| [003491](requirements/non-functional/usability/layout/003491_info-menu.md) | The menu Info holds the copyright line and the legal links | approved |
+| [003492](requirements/non-functional/usability/layout/003492_public-screen-fills.md) | A public screen fills the window like a signed-in page | approved |
+| [003493](requirements/non-functional/usability/layout/003493_public-title-top-left.md) | A public page shows its title only to a screen reader | approved |
+| [003494](requirements/non-functional/usability/layout/003494_wizard-fills-window.md) | The wizard screen is one window high with a wide sheet | approved |
+| [003800](requirements/non-functional/usability/layout/003800_wizard-body-round-frame.md) | The body of the wizard scrolls in a round frame | approved |
+| [003801](requirements/non-functional/usability/layout/003801_wizard-discard-in-bar.md) | On a phone the wizard discards its draft from the bar | approved |
+| [003802](requirements/non-functional/usability/layout/003802_wizard-no-step-line.md) | Beside the stepper the wizard shows no step line | approved |
 | [002219](style/framework/actions/002219_action-model.md) | An action is data, and the screen places it | approved |
 | [002200](style/framework/architecture/002200_apps-fill-screens.md) | An app only fills the screens of the kit | approved |
 | [002201](style/framework/architecture/002201_screen-catalogue.md) | The kit has one screen for each page pattern | approved |
@@ -443,6 +452,7 @@ specs/
 | [003131](style/framework/views/003131_team-board-icon.md) | A team board shows the icon of the teams | approved |
 | [003295](style/framework/views/003295_editable-card-moves.md) | A card that the board marks as editable moves on a read-only board | approved |
 | [003323](style/framework/views/003323_form-editor-settings-lists.md) | The settings and lists of the form editor are row groups | approved |
+| [003455](style/framework/views/003455_form-editor-audience.md) | The tab Formular of the form editor sets the audience | approved |
 | [000074](style/frontend/angular/000074_production-build.md) | Run the production build after style changes | approved |
 | [000075](style/frontend/angular/000075_narrow-with-as.md) | A template narrows a signal with as | approved |
 | [000076](style/frontend/angular/000076_tailwind-borders.md) | A Tailwind border has a style | approved |

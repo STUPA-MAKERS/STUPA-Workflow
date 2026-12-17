@@ -3,7 +3,7 @@
 The code here is pure and needs no database, so unit tests cover it directly.
 `build_protocol_document` puts the YAML frontmatter in front of the Markdown
 body that the editor supplies. The frontmatter carries `typ: protokoll` plus
-the `gremium` name of the title page. `build_vote_snippet`
+the `team` name of the title page. `build_vote_snippet`
 renders one vote as a Markdown section. The embed step appends that section to
 the body.
 
@@ -21,10 +21,10 @@ a `..` path, except the canonical path of an uploaded image
 (`/api/media/images/<id>`). Normal Markdown survives. A stored body thus stays free of the
 known escape forms, whatever renderer reads it later.
 
-Variant per gremium: the render service knows the protocol variants
+Variant per team: the render service knows the protocol variants
 `protocol-stupa` and `protocol-asta`, which pick the default logos. The
-`cd_variant` value of the gremium selects one of them. For any other value
-the variant stays `None`, and the service reads the logos from the `gremium`
+`cd_variant` value of the team selects one of them. For any other value
+the variant stays `None`, and the service reads the logos from the `team`
 frontmatter key.
 """
 
@@ -185,7 +185,7 @@ def sanitize_user_markdown(markdown: str) -> str:
     return _UNSAFE_IMAGE_RE.sub(_neutralize_unsafe_image, _strip_until_clean(stripped, 3))
 
 
-#: Gremium `cd_variant` values that select a protocol render variant.
+#: Team `cd_variant` values that select a protocol render variant.
 _PROTOCOL_VARIANTS = frozenset({"stupa", "asta"})
 
 
@@ -235,7 +235,7 @@ class ProtocolDoc:
     """
 
     title: str
-    gremium_name: str | None
+    team_name: str | None
     cd_variant: str | None
     date: _date | None
     markdown: str
@@ -324,7 +324,7 @@ def _frontmatter(doc: ProtocolDoc) -> list[str]:
         "---",
         f"title: {_yaml_scalar(doc.title)}",
         "typ: protokoll",
-        *_yaml_entry("gremium", doc.gremium_name),
+        *_yaml_entry("team", doc.team_name),
         *_yaml_entry("cd", doc.cd_variant),
         *_yaml_entry("datum", _datum(doc)),
         *_yaml_entry("date", None if doc.date is None else doc.date.isoformat()),

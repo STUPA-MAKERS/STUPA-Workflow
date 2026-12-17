@@ -13,7 +13,8 @@ import pytest
 
 from app.modules.admin.service import ConfigService
 from app.modules.admin.service.rbac import _principal_out
-from app.modules.auth.models import Principal, RoleAssignment
+from app.modules.auth.models import Principal
+from app.modules.teams.models import Membership
 from app.shared.errors import ConflictError
 from app.shared.permissions import PERMISSION_CATALOGUE
 from tests._support.auth_fakes import fake_session, result
@@ -26,8 +27,8 @@ def _principal(pid: UUID, sub: str, email: str | None = None) -> Principal:
     return row
 
 
-def _assignment(pid: UUID) -> RoleAssignment:
-    a = RoleAssignment(
+def _assignment(pid: UUID) -> Membership:
+    a = Membership(
         principal_id=pid,
         role_id=uuid4(),
         granted_by="admin",
@@ -90,4 +91,3 @@ async def test_set_principal_active_allows_self_reactivation() -> None:
     db = fake_session(result(), result(), result(), gets=[_principal(pid, "me-sub")])
     out = await ConfigService(db).set_principal_active(pid, True, "me-sub")
     assert out.active is True
-

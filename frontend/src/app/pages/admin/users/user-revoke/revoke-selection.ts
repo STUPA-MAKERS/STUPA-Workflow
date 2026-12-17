@@ -1,8 +1,8 @@
 import type { RevokePreview } from '../../admin.models';
 
 /**
- * The selection of the dialog "Rechte entziehen": a set of entries, `g:<gremiumId>` for a
- * Gremium and `r:<roleId>` for a global role.
+ * The selection of the dialog "Rechte entziehen": a set of entries, `g:<teamId>` for a
+ * Team and `r:<roleId>` for a global role.
  *
  * An SSO group can lead to several entries. A revoke removes the group for all of them, so
  * the server refuses a selection that names only some (422 `revoke_incomplete`). The
@@ -11,7 +11,7 @@ import type { RevokePreview } from '../../admin.models';
  */
 export type RevokeEntry = `g:${string}` | `r:${string}`;
 
-export function gremiumEntry(id: string): RevokeEntry {
+export function teamEntry(id: string): RevokeEntry {
   return `g:${id}`;
 }
 
@@ -19,10 +19,10 @@ export function roleEntry(id: string): RevokeEntry {
   return `r:${id}`;
 }
 
-/** Every entry of the preview, Gremien first. */
+/** Every entry of the preview, Teams first. */
 export function allEntries(preview: RevokePreview): readonly RevokeEntry[] {
   return [
-    ...preview.gremien.map((g) => gremiumEntry(g.gremiumId)),
+    ...preview.teams.map((g) => teamEntry(g.teamId)),
     ...preview.globalRoles.map((r) => roleEntry(r.roleId)),
   ];
 }
@@ -32,7 +32,7 @@ function groupEntries(preview: RevokePreview): ReadonlyMap<string, readonly Revo
   return new Map(
     preview.groups.map((g) => [
       g.group,
-      [...g.gremiumIds.map(gremiumEntry), ...g.globalRoleIds.map(roleEntry)],
+      [...g.teamIds.map(teamEntry), ...g.globalRoleIds.map(roleEntry)],
     ]),
   );
 }
@@ -102,12 +102,12 @@ export function keptSelection(
 
 /** Split a selection into the ids of the request body. */
 export function selectionIds(selected: ReadonlySet<RevokeEntry>): {
-  readonly gremiumIds: readonly string[];
+  readonly teamIds: readonly string[];
   readonly globalRoleIds: readonly string[];
 } {
   const entries = [...selected];
   return {
-    gremiumIds: entries.filter((e) => e.startsWith('g:')).map((e) => e.slice(2)),
+    teamIds: entries.filter((e) => e.startsWith('g:')).map((e) => e.slice(2)),
     globalRoleIds: entries.filter((e) => !e.startsWith('g:')).map((e) => e.slice(2)),
   };
 }

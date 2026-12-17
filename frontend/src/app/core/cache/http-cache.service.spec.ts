@@ -31,7 +31,7 @@ describe('HttpCacheService', () => {
   describe('invalidate', () => {
     beforeEach(() => {
       cache.set('/api/budgets', 'tree');
-      cache.set('/api/budgets?gremium=g1', 'scoped');
+      cache.set('/api/budgets?team=g1', 'scoped');
       cache.set('/api/budgets/b1/fiscal-years', 'years');
       cache.set('/api/budget-transfers', 'transfers');
       cache.set('/api/applications', 'apps');
@@ -40,7 +40,7 @@ describe('HttpCacheService', () => {
     it('drops the collection and everything under it, query strings included', () => {
       cache.invalidate('/api/budgets');
       expect(cache.get('/api/budgets', 60_000)).toBeUndefined();
-      expect(cache.get('/api/budgets?gremium=g1', 60_000)).toBeUndefined();
+      expect(cache.get('/api/budgets?team=g1', 60_000)).toBeUndefined();
       expect(cache.get('/api/budgets/b1/fiscal-years', 60_000)).toBeUndefined();
     });
 

@@ -17,10 +17,10 @@ from app.deps import get_current_principal
 from app.modules.application_types.models import ApplicationType
 from app.modules.applications.models import Application
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.principal import Principal
 from app.modules.flow.models import FlowVersion
 from app.modules.forms.models import FormVersion
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
+from tests._support.teams_db import resolved
 from tests.integration.modules.livevote.conftest import admin, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -61,7 +61,7 @@ async def test_meeting_out_carries_the_agenda_summary(
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
         app_type = ApplicationType(
-            gremium_id=s.gremium_id, key=f"t-{tag}", name_i18n={}, has_budget=False
+            team_id=s.team_id, key=f"t-{tag}", name_i18n={}, has_budget=False
         )
         session.add(app_type)
         await session.flush()
@@ -95,7 +95,7 @@ async def test_meeting_out_carries_the_agenda_summary(
         assert detail["agendaItemCount"] == 4
         assert detail["currentAgendaItem"] == {"position": 2, "title": "TOP 2"}
 
-        api.dependency_overrides[get_current_principal] = lambda: Principal(sub=keeper_sub)
+        api.dependency_overrides[get_current_principal] = resolved(keeper_sub)
         moved = client.patch(
             f"/api/meetings/{s.meeting_id}", json={"currentAgendaItemId": str(app_item.id)}
         )
@@ -124,17 +124,17 @@ async def test_list_and_timeline_carry_the_agenda_count(
     with TestClient(api) as client:
         upcoming = client.get(
             "/api/meetings/timeline",
-            params={"direction": "upcoming", "gremiumId": str(live.gremium_id)},
+            params={"direction": "upcoming", "teamId": str(live.team_id)},
         ).json()["items"]
         assert [(m["id"], m["agendaItemCount"]) for m in upcoming] == [(str(live.meeting_id), 2)]
         past = client.get(
             "/api/meetings/timeline",
-            params={"direction": "past", "gremiumId": str(planned.gremium_id)},
+            params={"direction": "past", "teamId": str(planned.team_id)},
         ).json()["items"]
         assert [(m["id"], m["agendaItemCount"]) for m in past] == [(str(planned.meeting_id), 0)]
         hits = client.get(
             "/api/meetings/timeline",
-            params={"q": "GV", "gremiumId": str(live.gremium_id)},
+            params={"q": "GV", "teamId": str(live.team_id)},
         ).json()["items"]
         assert [m["agendaItemCount"] for m in hits] == [2]
 
@@ -144,11 +144,11 @@ async def test_list_filters_by_the_planned_date(
 ) -> None:
     """The calendar reads one month: ``dateFrom`` and ``dateTo`` include both ends."""
     s = await seed(maker, status="planned", items=3)
-    gid = str(s.gremium_id)
+    gid = str(s.team_id)
     with TestClient(api) as client:
 
         def ids(**params: str) -> list[str]:
-            res = client.get("/api/meetings", params={"gremiumId": gid, **params})
+            res = client.get("/api/meetings", params={"teamId": gid, **params})
             assert res.status_code == 200, res.text
             return [m["id"] for m in res.json()]
 
@@ -157,7 +157,7 @@ async def test_list_filters_by_the_planned_date(
         assert ids(dateFrom="2026-06-21") == []
         assert ids(dateTo="2026-06-19") == []
         listed = client.get(
-            "/api/meetings", params={"gremiumId": gid, "dateFrom": "2026-06-01"}
+            "/api/meetings", params={"teamId": gid, "dateFrom": "2026-06-01"}
         ).json()
         assert listed[0]["agendaItemCount"] == 3
         bad = client.get("/api/meetings", params={"dateFrom": "2026-07-01", "dateTo": "2026-06-01"})
@@ -189,7 +189,7 @@ async def test_a_move_to_a_top_records_its_time_once(
     """(spec 000870): the first move to a TOP sets its time, and a move back keeps it."""
     s = await seed(maker, status="live", items=3)
     keeper = await _keeper_sub(maker, s.meeting_id)
-    api.dependency_overrides[get_current_principal] = lambda: Principal(sub=keeper)
+    api.dependency_overrides[get_current_principal] = resolved(keeper)
     try:
         with TestClient(api) as client:
             for item_id in (s.item_ids[0], s.item_ids[1]):

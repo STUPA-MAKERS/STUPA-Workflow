@@ -41,8 +41,9 @@ from app.modules.budget.tree_schemas import (
 )
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.models import FormVersion
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team
 from app.shared.errors import ConflictError, ValidationProblem
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -56,9 +57,8 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
     await eng.dispose()
 
 
-async def _gremium(session: AsyncSession) -> Gremium:
-    g = Gremium(name="FS Informatik", slug=f"fs-{uuid.uuid4().hex[:8]}")
-    session.add(g)
+async def _team(session: AsyncSession) -> Team:
+    g = await add_meeting_team(session, name="FS Informatik")
     await session.commit()
     return g
 
@@ -72,17 +72,17 @@ def _suffix() -> str:
 
 
 async def test_path_composition_and_tree(session: AsyncSession) -> None:
-    """Child paths compose from the parent path, and a child inherits the Gremium."""
+    """Child paths compose from the parent path, and a child inherits the Team."""
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
+    g = await _team(session)
     top_key = f"VS{_suffix()}"
-    top = await svc.create_node(BudgetNodeCreate(key=top_key, name="VS-Mittel", gremiumId=g.id))
+    top = await svc.create_node(BudgetNodeCreate(key=top_key, name="VS-Mittel", teamId=g.id))
     child = await svc.create_node(BudgetNodeCreate(key="800", name="Dezentral", parentId=top.id))
     assert top.path_key == top_key
     assert child.path_key == f"{top_key}-800"
-    assert child.gremium_id == g.id
+    assert child.team_id == g.id
 
-    tree = await svc.get_tree(gremium_id=g.id)
+    tree = await svc.get_tree(team_id=g.id)
     roots = [n for n in tree if n.id == top.id]
     assert roots and roots[0].children[0].id == child.id
 
@@ -93,12 +93,12 @@ async def test_fiscal_year_unique_year(session: AsyncSession) -> None:
     The same year again gives 422, because a year is unique per top budget.
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
+    g = await _team(session)
     top = await svc.create_node(
         BudgetNodeCreate(
             key=f"HJ{_suffix()}",
             name="Top",
-            gremiumId=g.id,
+            teamId=g.id,
             fiscalStartMonth=7,
             fiscalStartDay=1,
         )
@@ -118,8 +118,8 @@ async def test_top_down_allocation_constraint(session: AsyncSession) -> None:
     passes. Lowering the parent below the sum of the children gives 422.
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"AL{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"AL{_suffix()}", name="Top", teamId=g.id))
     c1 = await svc.create_node(BudgetNodeCreate(key="01", name="K1", parentId=top.id))
     c2 = await svc.create_node(BudgetNodeCreate(key="02", name="K2", parentId=top.id))
     fy = await svc.create_fiscal_year(
@@ -143,8 +143,8 @@ async def test_rename_key_recomputes_descendant_paths(session: AsyncSession) -> 
     The key of a sibling gives 409. Rule: (spec 000246).
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"RK{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"RK{_suffix()}", name="Top", teamId=g.id))
     mid = await svc.create_node(BudgetNodeCreate(key="800", name="Mid", parentId=top.id))
     leaf = await svc.create_node(BudgetNodeCreate(key="04", name="Leaf", parentId=mid.id))
     assert leaf.path_key == f"{top.path_key}-80004"
@@ -167,8 +167,8 @@ async def test_a_path_key_that_another_cost_centre_has_is_refused(session: Async
     Rule: (spec 000878).
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"PK{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"PK{_suffix()}", name="Top", teamId=g.id))
     short = await svc.create_node(BudgetNodeCreate(key="80", name="Kurz", parentId=top.id))
     long = await svc.create_node(BudgetNodeCreate(key="801", name="Lang", parentId=top.id))
     leaf = await svc.create_node(BudgetNodeCreate(key="33", name="Blatt", parentId=long.id))
@@ -196,8 +196,8 @@ async def test_transfer(session: AsyncSession) -> None:
     Both bookings use the same fiscal year. A delete of one side removes both.
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"TR{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"TR{_suffix()}", name="Top", teamId=g.id))
     a = await svc.create_node(BudgetNodeCreate(key="01", name="A", parentId=top.id))
     b = await svc.create_node(BudgetNodeCreate(key="02", name="B", parentId=top.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
@@ -235,8 +235,8 @@ async def test_expense_actor_resolved_to_display_name(session: AsyncSession) -> 
     from app.modules.auth.models import Principal as PrincipalRow
 
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"AC{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"AC{_suffix()}", name="Top", teamId=g.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
 
     sub = str(uuid.uuid4())
@@ -268,8 +268,8 @@ async def test_committed_rollup(session: AsyncSession) -> None:
     An application counts as committed when its flow state is approved (spec 000572).
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"RU{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"RU{_suffix()}", name="Top", teamId=g.id))
     mid = await svc.create_node(BudgetNodeCreate(key="800", name="Mid", parentId=top.id))
     leaf = await svc.create_node(BudgetNodeCreate(key="04", name="Leaf", parentId=mid.id))
     fy = await svc.create_fiscal_year(
@@ -301,7 +301,7 @@ async def test_committed_rollup(session: AsyncSession) -> None:
     session.add(app)
     await session.commit()
 
-    tree = await svc.get_tree(gremium_id=g.id)
+    tree = await svc.get_tree(team_id=g.id)
     top_node = next(n for n in tree if n.id == top.id)
 
     def committed(node) -> Decimal:
@@ -316,8 +316,8 @@ async def test_committed_rollup(session: AsyncSession) -> None:
 
 async def test_delete_with_children_conflicts(session: AsyncSession) -> None:
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"DL{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"DL{_suffix()}", name="Top", teamId=g.id))
     await svc.create_node(BudgetNodeCreate(key="01", name="K", parentId=top.id))
     with pytest.raises(ConflictError):
         await svc.delete_node(top.id)
@@ -333,8 +333,8 @@ async def test_delete_leaf_with_allocation_succeeds(session: AsyncSession) -> No
     allocation cascades away.
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"DA{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"DA{_suffix()}", name="Top", teamId=g.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
     await svc.set_allocation(top.id, fy.id, AllocationSet(allocated=Decimal("500")))
 
@@ -354,8 +354,8 @@ async def test_list_expenses_fuzzy_search(session: AsyncSession) -> None:
     agree, so infinite scroll does not drift.
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"FZ{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"FZ{_suffix()}", name="Top", teamId=g.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
     for desc in ("Konferenzgebühr", "Druckerpapier", "Bahnticket Berlin"):
         await svc.book_expense(
@@ -390,8 +390,8 @@ async def test_list_expenses_exact_id_filter(session: AsyncSession) -> None:
     An unknown UUID gives an empty page, not 404, because the list stays a filter view.
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"ID{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"ID{_suffix()}", name="Top", teamId=g.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
     first = await svc.book_expense(
         ExpenseCreate(
@@ -511,8 +511,8 @@ async def test_a_new_booking_takes_only_a_year_that_is_not_past(session: AsyncSe
     Rule: (spec 000879).
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"BY{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"BY{_suffix()}", name="Top", teamId=g.id))
     this = date.today().year
     past = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=this - 1))
     now = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=this))
@@ -522,7 +522,8 @@ async def test_a_new_booking_takes_only_a_year_that_is_not_past(session: AsyncSe
 
     pairs = [p for p in await svc.choosable_pairs(None) if p.budget_id == top.id]
     assert [(p.fiscal_year_id, p.current, p.budget_name) for p in pairs] == [
-        (now.id, True, "Top"), (later.id, False, "Top"),
+        (now.id, True, "Top"),
+        (later.id, False, "Top"),
     ]
     assert [p for p in await svc.choosable_pairs(set()) if p.budget_id == top.id] == []
 
@@ -547,8 +548,8 @@ async def test_a_past_open_year_takes_a_booking_with_a_date_in_the_year(
     Rule: (spec 000990).
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"LB{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"LB{_suffix()}", name="Top", teamId=g.id))
     other = await svc.create_node(BudgetNodeCreate(key="01", name="Child", parentId=top.id))
     sibling = await svc.create_node(BudgetNodeCreate(key="02", name="Sibling", parentId=top.id))
     this = date.today().year
@@ -605,8 +606,8 @@ async def test_the_close_names_open_antraege_and_they_move_to_an_open_year(
     cleared. Rule: (spec 000991).
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"CC{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"CC{_suffix()}", name="Top", teamId=g.id))
     leaf = await svc.create_node(BudgetNodeCreate(key="01", name="Leaf", parentId=top.id))
     this = date.today().year
     old = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=this - 1))
@@ -620,9 +621,7 @@ async def test_the_close_names_open_antraege_and_they_move_to_an_open_year(
     session.add_all([fv, flv])
     await session.flush()
     running = State(flow_version_id=flv.id, key="review", label_i18n={}, kind="normal")
-    done = State(
-        flow_version_id=flv.id, key="done", label_i18n={}, kind="normal", is_terminal=True
-    )
+    done = State(flow_version_id=flv.id, key="done", label_i18n={}, kind="normal", is_terminal=True)
     session.add_all([running, done])
     await session.flush()
 
@@ -663,8 +662,8 @@ async def test_a_year_with_allocations_of_zero_is_deleted(session: AsyncSession)
     Rule: (spec 000141).
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"DZ{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"DZ{_suffix()}", name="Top", teamId=g.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=date.today().year))
     await svc.set_allocation(top.id, fy.id, AllocationSet(allocated=Decimal("100")))
     with pytest.raises(ConflictError) as blocked:
@@ -680,8 +679,8 @@ async def test_a_new_stichtag_moves_only_the_years_that_are_not_closed(
 ) -> None:
     """Rule: (spec 000992)."""
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"ST{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"ST{_suffix()}", name="Top", teamId=g.id))
     done = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2024))
     running = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2025))
     await svc.set_fiscal_year_closed(top.id, done.id, closed=True)
@@ -697,8 +696,8 @@ async def test_list_expenses_name_the_invoice_file(session: AsyncSession) -> Non
     The test stands last, because the invoice search test counts every invoice.
     """
     svc = BudgetTreeService(session)
-    g = await _gremium(session)
-    top = await svc.create_node(BudgetNodeCreate(key=f"IF{_suffix()}", name="Top", gremiumId=g.id))
+    g = await _team(session)
+    top = await svc.create_node(BudgetNodeCreate(key=f"IF{_suffix()}", name="Top", teamId=g.id))
     fy = await svc.create_fiscal_year(top.id, FiscalYearCreate(year=2026))
     with_file = await svc.create_invoice(InvoiceCreate(grossAmount=Decimal("10")), actor="tester")
     without_file = await svc.create_invoice(

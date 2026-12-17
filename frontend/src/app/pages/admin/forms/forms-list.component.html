@@ -89,8 +89,8 @@
         >{{ name($any(t)) }}</a
       >
     </ng-template>
-    <ng-template appCell="gremium" let-t>
-      <span class="fl__muted">{{ gremiumName($any(t).gremiumId) }}</span>
+    <ng-template appCell="team" let-t>
+      <span class="fl__muted">{{ teamName($any(t).teamId) }}</span>
     </ng-template>
     <ng-template appCell="budget" let-t>
       <span [class.fl__muted]="!$any(t).hasBudget">{{ ($any(t).hasBudget ? 'admin.forms.withBudget' : 'admin.forms.withoutBudget') | t }}</span>

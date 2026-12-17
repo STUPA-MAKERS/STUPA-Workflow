@@ -26,7 +26,7 @@ const APPLICATION = {
 const LIST: OrderList = { ...NO_ORDER_LIST, items: [], total: '212.50', approvedAmount: '200.00', overBy: '12.50', canManage: true };
 
 const transition = (over: Partial<Transition> = {}): Transition =>
-  ({ id: 't-1', fromStateId: 's1', toStateId: 's2', label: 'Als beschafft markieren', color: null, addsToAgenda: false, agendaGremiumId: null, ...over }) as Transition;
+  ({ id: 't-1', fromStateId: 's1', toStateId: 's2', label: 'Als beschafft markieren', color: null, addsToAgenda: false, agendaTeamId: null, ...over }) as Transition;
 
 const conflict = () => throwError(() => ({ error: { code: 'order_version_conflict' } }));
 const broken = () => throwError(() => ({ status: 500 }));

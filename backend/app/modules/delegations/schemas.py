@@ -1,7 +1,7 @@
 """Delegation DTOs with camelCase JSON.
 
 A delegation is meeting-bound. The client creates it with `meetingId` and
-`delegateId`. The gremium and the validity come from the meeting. The substitute
+`delegateId`. The team and the validity come from the meeting. The substitute
 pool and the meeting context have their own DTOs.
 """
 
@@ -26,7 +26,7 @@ class DelegationCreate(FrozenCamelModel, frozen=True):
     meeting is planned. With `delegatorId` the meeting lead (`can_manage`)
     enters a substitution for a missing member during a live meeting. The
     delegate must then be in the pool for that member: a personal entry for the
-    member or a gremium-wide entry.
+    member or a team-wide entry.
     """
 
     meeting_id: UUID = Field(alias="meetingId")
@@ -41,8 +41,8 @@ class DelegationOut(FrozenCamelModel, frozen=True):
     meeting_id: UUID = Field(serialization_alias="meetingId")
     meeting_title: str | None = Field(default=None, serialization_alias="meetingTitle")
     meeting_date: str | None = Field(default=None, serialization_alias="meetingDate")
-    gremium_id: UUID = Field(serialization_alias="gremiumId")
-    gremium_name: str | None = Field(default=None, serialization_alias="gremiumName")
+    team_id: UUID = Field(serialization_alias="teamId")
+    team_name: str | None = Field(default=None, serialization_alias="teamName")
     delegator_id: UUID = Field(serialization_alias="delegatorId")
     delegator_name: str | None = Field(default=None, serialization_alias="delegatorName")
     delegate_id: UUID = Field(serialization_alias="delegateId")
@@ -56,23 +56,11 @@ class DelegationOut(FrozenCamelModel, frozen=True):
     direction: str | None = None
 
 
-class SubstituteCreate(FrozenCamelModel, frozen=True):
-    """Pool entry that lets a substitute represent a member.
-
-    `substituteId` may represent `memberId` in the gremium with no lead-time
-    deadline. An unset `memberId` lets the substitute represent every member.
-    """
-
-    gremium_id: UUID = Field(alias="gremiumId")
-    member_id: UUID | None = Field(default=None, alias="memberId")
-    substitute_id: UUID = Field(alias="substituteId")
-
-
 class SubstituteOut(FrozenCamelModel, frozen=True):
     """A substitute pool entry, with the member name for a member-bound entry."""
 
     id: UUID
-    gremium_id: UUID = Field(serialization_alias="gremiumId")
+    team_id: UUID = Field(serialization_alias="teamId")
     member_id: UUID | None = Field(default=None, serialization_alias="memberId")
     member_name: str | None = Field(default=None, serialization_alias="memberName")
     substitute_id: UUID = Field(serialization_alias="substituteId")
@@ -86,7 +74,7 @@ class RecipientOut(FrozenCamelModel, frozen=True):
     display_name: str | None = Field(default=None, serialization_alias="displayName")
     #: True when the substitute pool legitimizes the recipient. No lead-time deadline.
     via_pool: bool = Field(serialization_alias="viaPool")
-    #: True for a gremium member. False marks an external recipient.
+    #: True for a team member. False marks an external recipient.
     is_member: bool = Field(serialization_alias="isMember")
 
 
@@ -94,8 +82,8 @@ class MeetingDelegationContext(FrozenCamelModel, frozen=True):
     """Data that the frontend needs for the set-up-delegation dialog."""
 
     meeting_id: UUID = Field(serialization_alias="meetingId")
-    gremium_id: UUID = Field(serialization_alias="gremiumId")
-    #: Feature gate: the gremium switch. Every delegation carries the vote.
+    team_id: UUID = Field(serialization_alias="teamId")
+    #: Feature gate: the team switch. Every delegation carries the vote.
     allow_vote_delegation: bool = Field(serialization_alias="allowVoteDelegation")
     delegation_allow_external: bool = Field(serialization_alias="delegationAllowExternal")
     #: Deadline in UTC for a delegation from outside the pool. None means the meeting

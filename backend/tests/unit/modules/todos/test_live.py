@@ -33,6 +33,7 @@ from app.modules.todos.socket import (
     get_todo_ws_principal,
     get_todo_ws_resolver,
 )
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.unit.modules.todos.fakes import ScriptedSession
 
 B1 = uuid.UUID(int=11)
@@ -273,7 +274,7 @@ async def test_every_subscribe_resolves_the_principal_again(
     access: type[_Access], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     session = _session(B1)
-    admin = Principal(sub="live-user", roles=["admin"])
+    admin = Principal(sub="live-user", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     current: list[Principal | None] = [admin]
     seen: list[Principal] = []
 

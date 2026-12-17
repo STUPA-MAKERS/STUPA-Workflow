@@ -61,7 +61,7 @@ describe('MeetingPeriodsSettingsComponent', () => {
     expect(field('Nachträgliche Entschuldigung bis').value).toBe('7');
     expect(field('Umlaufverfahren mindestens').value).toBe('3');
     expect(field('Unentschuldigte Abwesenheiten bis zum Mandatsverlust').value).toBe('3');
-    expect(screen.getByRole('combobox', { name: 'Beginn der Amtszeit neuer Gremien' })).toHaveTextContent('Oktober');
+    expect(screen.getByRole('combobox', { name: 'Beginn der Amtszeit neuer Teams' })).toHaveTextContent('Oktober');
     expect(c.dirty()).toBe(false);
     await userEvent.clear(field('Ladungsfrist ordentliche Sitzung'));
     await userEvent.type(field('Ladungsfrist ordentliche Sitzung'), '10');
@@ -78,11 +78,11 @@ describe('MeetingPeriodsSettingsComponent', () => {
     expect(screen.getByRole('combobox', { name: 'Mehrheit für Haushaltspläne und Nachträge' })).toHaveTextContent(
       'Mehrheit der Mitglieder',
     );
-    expect(screen.getByRole('switch', { name: 'Gäste von Gremien mit Quorum schauen nur zu' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Gäste von Teams mit Quorum schauen nur zu' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Ordentliche Sitzung' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Außerordentliche Sitzung' })).not.toBeChecked();
     await pickOption(screen.getByRole('combobox', { name: 'Mehrheit im Umlaufverfahren' }), 'Zweidrittelmehrheit der Mitglieder');
-    await userEvent.click(screen.getByRole('switch', { name: 'Gäste von Gremien mit Quorum schauen nur zu' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Gäste von Teams mit Quorum schauen nur zu' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Außerordentliche Sitzung' }));
     expect(c.dirty()).toBe(true);
     c.save();
@@ -114,7 +114,7 @@ describe('MeetingPeriodsSettingsComponent', () => {
 
   it('takes the month of the term by its name', async () => {
     const { api, c } = await setup();
-    await pickOption(screen.getByRole('combobox', { name: 'Beginn der Amtszeit neuer Gremien' }), 'April');
+    await pickOption(screen.getByRole('combobox', { name: 'Beginn der Amtszeit neuer Teams' }), 'April');
     c.save();
     expect(api.putMeetingPeriods).toHaveBeenCalledWith({ ...STORED, termStartMonth: 4 });
   });

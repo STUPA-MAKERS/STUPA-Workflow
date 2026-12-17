@@ -50,7 +50,6 @@ TEST = (
 )
 
 SHARED = ("app.shared", "app.db", "app.settings", "app.logging_config")
-SHARED_LAYER = 7
 IN_LIST = re.compile(r"^\s*\(?\s*(\w+)\s+IN\s*\((.*)\)\s*\)?\s*$", re.IGNORECASE | re.DOTALL)
 NUMBER = re.compile(r"^(\d{6})_")
 
@@ -147,7 +146,8 @@ def imports() -> tuple[dict[str, int], dict[str, str], Counter[tuple[str, str]]]
         for p in (BACKEND / "app" / "modules").iterdir()
         if p.is_dir() and (p / "__init__.py").exists()
     )
-    layer = {m: layer_of.get(m, 0) for m in modules} | {"shared": SHARED_LAYER}
+    shared_layer = max(layer_of.values())
+    layer = {m: layer_of.get(m, 0) for m in modules} | {"shared": shared_layer}
     path = {m: f"backend/app/modules/{m}" for m in modules} | {"shared": "backend/app/shared"}
     counts: Counter[tuple[str, str]] = Counter()
     for importer in graph.modules:
@@ -185,7 +185,7 @@ def component_structures() -> list[Structure]:
         Structure(
             folder=LAYERS,
             slug="layers",
-            title="The backend modules are in seven layers",
+            title="The backend modules are in eight layers",
             diagram="component",
             mermaid=overview,
             rows=[_layer_row(n, members[n]) for n in numbers],
@@ -292,9 +292,15 @@ def model_structures() -> list[Structure]:
     """Build one class spec for the database models of each module (spec 000682)."""
     _backend_on_path()
     import app.models  # noqa: F401  — fills Base.metadata
+    from sqlalchemy import Table as SaTable
+
     from app.db import Base
 
-    mappers = sorted(Base.registry.mappers, key=lambda m: m.class_.__name__)
+    # A class on a join (the read class Gremium, spec 003513) has no table of its own.
+    mappers = sorted(
+        (m for m in Base.registry.mappers if isinstance(m.local_table, SaTable)),
+        key=lambda m: m.class_.__name__,
+    )
     by_table = {m.local_table.name: m for m in mappers}
 
     def module(mapper: Mapper[Any]) -> str:

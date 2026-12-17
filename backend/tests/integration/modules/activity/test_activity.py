@@ -20,16 +20,17 @@ from app.modules.applications.models import Comment, StatusEvent, SubmissionVers
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.todos.models import TodoAssignee, TodoCard, TodoColumn, TodoComment, TodoEvent
 from app.shared.errors import ValidationProblem
+from tests._support.teams_db import add_meeting_team
 from tests.integration.modules.flow.agenda_support import make_application, seed_agenda_flow
 from tests.integration.modules.todos.conftest import (
     Api,
-    add_gremium,
     add_member,
     add_person,
+    add_team,
+    resolve,
 )
 
 pytestmark = pytest.mark.integration
@@ -60,8 +61,9 @@ async def test_a_card_shows_what_others_did(maker: async_sessionmaker[AsyncSessi
     """Spec 001271/001273: an assignee sees the events of others, own ones on request."""
     alice, alice_id = await add_person(maker, "Alice")
     _, bob_id = await add_person(maker, "Bob")
-    gremium_id, board_id = await add_gremium(maker)
-    await add_member(maker, gremium_id, alice_id, "todo.write")
+    team_id, board_id = await add_team(maker)
+    await add_member(maker, team_id, alice_id, "todo.write")
+    alice = await resolve(maker, alice)
     card_id = await _card(maker, board_id, bob_id)
     async with maker() as session:
         session.add(TodoAssignee(card_id=card_id, principal_id=alice_id))
@@ -121,8 +123,9 @@ async def test_the_archive_of_the_cron_is_no_activity(
     """Spec 001307: ``archived`` without an actor neither shows nor lights the dot."""
     alice, alice_id = await add_person(maker, "Alice")
     _, bob_id = await add_person(maker, "Bob")
-    gremium_id, board_id = await add_gremium(maker)
-    await add_member(maker, gremium_id, alice_id, "todo.write")
+    team_id, board_id = await add_team(maker)
+    await add_member(maker, team_id, alice_id, "todo.write")
+    alice = await resolve(maker, alice)
     card_id = await _card(maker, board_id, alice_id)
     async with maker() as session:
         session.add(TodoEvent(card_id=card_id, actor_id=None, kind="archived", created_at=_at(1)))
@@ -145,7 +148,7 @@ async def test_a_card_on_an_unreadable_board_leaves_the_page(
 ) -> None:
     """Spec 001272: without the read right the events go, even for the creator."""
     alice, alice_id = await add_person(maker, "Alice")
-    _, board_id = await add_gremium(maker)
+    _, board_id = await add_team(maker)
     card_id = await _card(maker, board_id, alice_id)
     async with maker() as session:
         session.add(TodoEvent(card_id=card_id, actor_id=None, kind="due", created_at=_at(1)))
@@ -202,8 +205,8 @@ async def test_the_applicant_view_hides_internal_rows_and_names(
         assert rows == [
             ("application.status", "applicant"),
             ("application.edited", "system"),
-            ("comment", "committee"),
-            ("application.status", "committee"),
+            ("comment", "team"),
+            ("application.status", "team"),
         ]
         assert page.entries[3].detail == "Prüfung"
         assert page.entries[0].url == f"/my-applications/{app_id}"
@@ -211,16 +214,15 @@ async def test_the_applicant_view_hides_internal_rows_and_names(
 
 
 async def test_a_meeting_shows_its_audit_entries(maker: async_sessionmaker[AsyncSession]) -> None:
-    """Spec 001270/001271: the meetings of my Gremien show up, not those of another."""
+    """Spec 001270/001271: the meetings of my Teams show up, not those of another."""
     alice, alice_id = await add_person(maker, "Alice")
     async with maker() as session:
-        gremium = Gremium(name="StuPa", slug=f"todo-{uuid.uuid4().hex[:8]}")
-        foreign = Gremium(name="AStA", slug=f"todo-{uuid.uuid4().hex[:8]}")
-        session.add_all([gremium, foreign])
+        team = await add_meeting_team(session, name="StuPa")
+        foreign = await add_meeting_team(session, name="AStA")
         await session.flush()
-        meeting = Meeting(gremium_id=gremium.id, title="Sitzung 1")
-        other = Meeting(gremium_id=foreign.id, title="Sitzung 2")
-        mine = Meeting(gremium_id=gremium.id, title="Sitzung 3")
+        meeting = Meeting(team_id=team.id, title="Sitzung 1")
+        other = Meeting(team_id=foreign.id, title="Sitzung 2")
+        mine = Meeting(team_id=team.id, title="Sitzung 3")
         session.add_all([meeting, other, mine])
         await session.flush()
         session.add(
@@ -269,8 +271,9 @@ async def test_a_meeting_shows_its_audit_entries(maker: async_sessionmaker[Async
             data={"changes": {"status": {"from": "planned", "to": "closed"}}},
         )
         await session.commit()
-        gremium_id = gremium.id
-    await add_member(maker, gremium_id, alice_id)
+        team_id = team.id
+    await add_member(maker, team_id, alice_id)
+    alice = await resolve(maker, alice)
 
     async with maker() as session:
         page = await ActivityService(session).page(alice, kinds=["meeting"])
@@ -288,8 +291,9 @@ async def test_the_cursor_pages_and_the_mark_counts(
     """Spec 001275/001276: steps without gaps, then the mark ends the dot."""
     alice, alice_id = await add_person(maker, "Alice")
     _, bob_id = await add_person(maker, "Bob")
-    gremium_id, board_id = await add_gremium(maker)
-    await add_member(maker, gremium_id, alice_id, "todo.write")
+    team_id, board_id = await add_team(maker)
+    await add_member(maker, team_id, alice_id, "todo.write")
+    alice = await resolve(maker, alice)
     card_id = await _card(maker, board_id, alice_id)
     async with maker() as session:
         session.add_all(
@@ -349,10 +353,9 @@ async def test_lost_rights_features_and_rounds(
     """
     alice, _ = await add_person(maker, "Alice")
     async with maker() as session:
-        gremium = Gremium(name="StuPa", slug=f"todo-{uuid.uuid4().hex[:8]}")
-        session.add(gremium)
+        team = await add_meeting_team(session, name="StuPa")
         await session.flush()
-        meeting = Meeting(gremium_id=gremium.id, title="Fremd", created_by=alice.sub)
+        meeting = Meeting(team_id=team.id, title="Fremd", created_by=alice.sub)
         session.add(meeting)
         await session.flush()
         for _ in range(3):
@@ -401,16 +404,17 @@ async def test_a_token_without_a_row_reads_nothing(
 async def test_the_navigation_marks_come_in_one_read(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Spec 002001: open to-dos, a live meeting of my Gremium and the activity dot, in one read."""
+    """Spec 002001: open to-dos, a live meeting of my Team and the activity dot, in one read."""
     alice, alice_id = await add_person(maker, "Alice")
     _, bob_id = await add_person(maker, "Bob")
-    gremium_id, board_id = await add_gremium(maker)
-    foreign_id, _ = await add_gremium(maker, "AStA")
-    await add_member(maker, gremium_id, alice_id, "todo.write")
+    team_id, board_id = await add_team(maker)
+    foreign_id, _ = await add_team(maker, "AStA")
+    await add_member(maker, team_id, alice_id, "todo.write")
+    alice = await resolve(maker, alice)
     card_id = await _card(maker, board_id, bob_id)
     async with maker() as session:
         session.add(TodoAssignee(card_id=card_id, principal_id=alice_id))
-        session.add(Meeting(gremium_id=foreign_id, title="Fremd", status="live"))
+        session.add(Meeting(team_id=foreign_id, title="Fremd", status="live"))
         await session.commit()
 
     api.login(alice)
@@ -419,7 +423,7 @@ async def test_the_navigation_marks_come_in_one_read(
     assert body == {"tasks": 1, "live": False, "activity": False}
 
     async with maker() as session:
-        session.add(Meeting(gremium_id=gremium_id, title="Sitzung", status="live"))
+        session.add(Meeting(team_id=team_id, title="Sitzung", status="live"))
         session.add(TodoComment(card_id=card_id, author_id=bob_id, body="neu", created_at=_at(1)))
         await session.commit()
     body = client.get("/api/navigation/status").json()

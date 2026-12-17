@@ -95,8 +95,8 @@ const cardRow = (card: TodoLinkedCard): LinkRow => ({
  * The TOP sheet puts the application of an application item there, "Antrag · Entwurf ·
  * 1.250,00 €", above the links of the TOP.
  *
- * `rows` adds linked objects that are no links: the Antrag page puts its Vorgänger and its
- * Folgeanträge there.
+ * `rows` adds linked objects that are no links: the Antrag page puts its older and newer
+ * versions and its Bestellungen there.
  *
  * A page that needs the cards itself passes them
  * as `items`; the list then reads nothing and shows only those cards.
@@ -104,7 +104,7 @@ const cardRow = (card: TodoLinkedCard): LinkRow => ({
  * `actions` adds the icon buttons "Verknüpfen" (one picker over every kind, spec 001408)
  * and "To-Do anlegen" to the head, also without a link. "Verknüpfen" shows for a person
  * who may change the element or writes a board, "To-Do anlegen" for a person who writes a
- * board. The new card links the element and starts on the board of `gremiumId`. A page
+ * board. The new card links the element and starts on the board of `teamId`. A page
  * with its own head for them (the sheet "Verknüpft" of a meeting, `headActions`) opens the two
  * through `newOpen` and `linkOpen`. A row that the person may take off has an ×
  * (spec 001404). `emptyHeading` shows an empty state when nothing is linked.
@@ -157,8 +157,8 @@ export class TodoLinkedListComponent {
   /** The row above the links. */
   readonly lead = input<LinkedLead | null>(null);
   /**
-   * More objects of the same kind linked to the object, such as the Vorgänger and the
-   * Folgeanträge of an Antrag. They stand above the links and open in the same tab.
+   * More objects linked to the object that are no links, such as the older and the newer
+   * versions of an Antrag. They stand above the links and open in the same tab.
    */
   readonly rows = input<readonly LinkedLead[]>([]);
   /** A button of the page in the head, before "Verknüpfen"; it shows without `actions` too. */
@@ -170,8 +170,8 @@ export class TodoLinkedListComponent {
    * and opens them through `newOpen` and `linkOpen`; `canAct` tells it when.
    */
   readonly headActions = input(false);
-  /** The new card starts on the board of this Gremium, when the person writes it. */
-  readonly gremiumId = input<Uuid | null>(null);
+  /** The new card starts on the board of this Team, when the person writes it. */
+  readonly teamId = input<Uuid | null>(null);
   /** The text of the element in the link chip of the new card. */
   readonly linkLabel = input('');
   /** Shown when nothing links the element; empty: the list shows nothing then. */

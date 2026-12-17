@@ -1,29 +1,29 @@
 ---
 id: "001850"
-title: A Gremium notifies its members
+title: A team notifies its members
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-20
+updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/gremien/test_gremium_notify.py:test_manager_notifies_every_active_member"
-  - "frontend/src/app/features/gremien/gremium-detail/gremium-detail.component.spec.ts:GremiumDetailComponent"
+  - "backend/tests/integration/modules/team_pages/test_team_notify.py:test_manager_notifies_every_active_member"
+  - "frontend/src/app/features/teams/team-detail/team-detail.component.spec.ts:TeamDetailComponent"
 implementation:
-  - backend/app/modules/gremien_overview/notify.py
-  - backend/app/modules/gremien_overview/router.py
-  - frontend/src/app/features/gremien/gremium-detail/gremium-detail.component.ts
-  - frontend/src/app/features/gremien/gremium-notify-dialog/gremium-notify-dialog.component.ts
-  - mcp/antragsplattform_mcp/tools/committees.py
+  - backend/app/modules/team_pages/notify.py
+  - backend/app/modules/team_pages/router.py
+  - frontend/src/app/features/teams/team-detail/team-detail.component.ts
+  - frontend/src/app/features/teams/team-notify-dialog/team-notify-dialog.component.ts
+  - mcp/antragsplattform_mcp/tools/teams.py
 scope:
-  - backend/app/modules/gremien
-  - backend/app/modules/gremien_overview
-  - frontend/src/app/features/gremien
+  - backend/app/modules/teams
+  - backend/app/modules/team_pages
+  - frontend/src/app/features/teams
 ---
 
-# A Gremium notifies its members
+# A team notifies its members
 
-The detail page of a Gremium must show the action "Mitglieder benachrichtigen" to a holder of `members.notify` in that Gremium, and to nobody else. The action must open a dialog with a subject and a message. A send must deliver one mail to each recipient of (spec 001852).
+The detail page of a team must show the action "Mitglieder benachrichtigen" to a holder of `members.notify` in that team, and to nobody else. The action must open a dialog with a subject and a message. A send must deliver one mail to each recipient of (spec 001852).
 
-Reason: The managers of a Gremium need one way to reach all members without a mailing list outside the platform.
+Reason: The managers of a team need one way to reach all members without a mailing list outside the platform.
 
 Test: A frontend test that the action shows only with `members.notify`, and a backend test that a send delivers one mail to each member.

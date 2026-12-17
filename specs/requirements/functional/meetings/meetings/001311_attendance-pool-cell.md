@@ -4,18 +4,18 @@ title: A pool cell counts the pool seats
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-19
+updated: 2026-12-16
 tests:
-  - "frontend/src/app/features/gremien/gremium-attendance/gremium-attendance.component.spec.ts:poolRows"
-  - "frontend/src/app/features/gremien/attendance-detail/attendance-detail.component.spec.ts:poolSeats"
-  - "backend/tests/integration/modules/gremien/test_gremien_tab.py:test_pool_attendance_detail"
+  - "frontend/src/app/features/teams/team-attendance/team-attendance.component.spec.ts:poolRows"
+  - "frontend/src/app/features/teams/attendance-detail/attendance-detail.component.spec.ts:poolSeats"
+  - "backend/tests/integration/modules/team_pages/test_team_tabs.py:test_pool_attendance_detail"
 implementation:
-  - frontend/src/app/features/gremien/gremium-attendance/gremium-attendance.component.html
-  - frontend/src/app/features/gremien/attendance-detail/attendance-detail.component.ts
-  - backend/app/modules/gremien_overview/service.py
+  - frontend/src/app/features/teams/team-attendance/team-attendance.component.html
+  - frontend/src/app/features/teams/attendance-detail/attendance-detail.component.ts
+  - backend/app/modules/team_pages/service.py
 scope:
-  - frontend/src/app/features/gremien
-  - backend/app/modules/gremien_overview
+  - frontend/src/app/features/teams
+  - backend/app/modules/team_pages
 ---
 
 # A pool cell counts the pool seats

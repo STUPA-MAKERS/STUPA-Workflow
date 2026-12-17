@@ -5,7 +5,8 @@ import { API_BASE_URL } from '@core/api/api.config';
 import { skipLoading } from '@stupa-makers/ui-kit';
 import type {
   PublicDecisionPage,
-  PublicGremium,
+  PublicDecisionRow,
+  PublicTeam,
   PublicProtocolDetail,
   PublicProtocolPage,
   PublicProtocolQuery,
@@ -16,7 +17,7 @@ import type {
 export function protocolParams(query: PublicProtocolQuery): HttpParams {
   const q = query.q?.trim();
   const entries: readonly (readonly [string, string])[] = [
-    ...(query.gremium ?? []).map((id) => ['gremium', id] as const),
+    ...(query.team ?? []).map((id) => ['teamId', id] as const),
     ...(query.semester ? [['semester', query.semester] as const] : []),
     ...(q ? [['q', q.slice(0, 100)] as const] : []),
     ...(query.limit !== undefined ? [['limit', String(query.limit)] as const] : []),
@@ -34,9 +35,9 @@ export class PublicProtocolsService {
   private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
 
-  /** GET /public/committees — the gremien that publish their protocols. */
-  gremien(): Observable<PublicGremium[]> {
-    return this.http.get<PublicGremium[]>(`${this.base}/public/committees`, {
+  /** GET /public/teams — the teams that publish their protocols. */
+  teams(): Observable<PublicTeam[]> {
+    return this.http.get<PublicTeam[]>(`${this.base}/public/teams`, {
       context: skipLoading(),
     });
   }
@@ -60,7 +61,14 @@ export class PublicProtocolsService {
   /** GET /public/protocols/semesters — the semesters with protocols for the filters. */
   semesters(query: PublicProtocolQuery = {}): Observable<PublicSemester[]> {
     return this.http.get<PublicSemester[]>(`${this.base}/public/protocols/semesters`, {
-      params: protocolParams({ gremium: query.gremium, q: query.q }),
+      params: protocolParams({ team: query.team, q: query.q }),
+      context: skipLoading(),
+    });
+  }
+
+  /** GET /public/decisions/{id} — one public decision (spec 003503). */
+  decision(id: string): Observable<PublicDecisionRow> {
+    return this.http.get<PublicDecisionRow>(`${this.base}/public/decisions/${encodeURIComponent(id)}`, {
       context: skipLoading(),
     });
   }

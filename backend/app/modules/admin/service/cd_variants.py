@@ -16,7 +16,7 @@ download path therefore forces an attachment disposition and never answers with
 The square slot is the exception. Its upload accepts PNG, JPEG and WebP only and
 checks the pixel size (`cd_logos.check_square_logo`). A variant holds at most one
 square logo, so a new upload replaces the old row and its object. Two routes serve
-it inline: the admin thumbnail and `GET /committees/{id}/logo`. Both go through
+it inline: the admin thumbnail and `GET /teams/{id}/logo`. Both go through
 `SquareLogoRef`, which only a square row with a raster type can produce.
 """
 
@@ -42,7 +42,6 @@ from app.modules.admin.service.service_base import ConfigServiceBase
 from app.modules.audit.actions import AuditAction
 from app.modules.files.scanner import scan_or_raise
 from app.modules.files.storage import ObjectStorage, StorageError
-from app.modules.gremien.models import Gremium
 from app.modules.site_config.cd_logos import (
     ALLOWED_CD_LOGO_MIME,
     ALLOWED_SQUARE_LOGO_MIME,
@@ -52,6 +51,7 @@ from app.modules.site_config.cd_logos import (
     sniff_cd_logo,
 )
 from app.modules.site_config.models import CdVariant, CdVariantLogo
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.settings import Settings, get_settings
 from app.shared.errors import (
     ConflictError,
@@ -192,7 +192,7 @@ class CdVariantService(ConfigServiceBase):
         ]
 
     async def list_variant_options(self) -> list[CdVariantOptionOut]:
-        """Slim list for the Gremium dropdown: id, key and display name."""
+        """Slim list for the Team dropdown: id, key and display name."""
         rows = (await self.session.scalars(select(CdVariant).order_by(CdVariant.name))).all()
         return [CdVariantOptionOut(id=r.id, key=r.key, name=r.name) for r in rows]
 
@@ -237,17 +237,17 @@ class CdVariantService(ConfigServiceBase):
 
         Raises:
             NotFoundError: No variant has this id (404).
-            ConflictError: A Gremium still references the variant (409). The FK
-                is RESTRICT, so this pre-check keeps the Gremium intact and
+            ConflictError: A team still references the variant (409). The FK
+                is RESTRICT, so this pre-check keeps the team intact and
                 writes no audit entry for a doomed delete.
         """
         row = await self._get_or_404(variant_id)
         in_use = await self.session.scalar(
-            select(Gremium.id).where(Gremium.cd_variant_id == variant_id).limit(1)
+            select(Team.id).where(Team.cd_variant_id == variant_id).limit(1)
         )
         if in_use is not None:
             raise ConflictError(
-                "cd variant is still referenced by a gremium",
+                "cd variant is still referenced by a team",
                 code="cd_variant_in_use",
             )
         keys = [
@@ -392,17 +392,19 @@ class CdVariantService(ConfigServiceBase):
             raise NotFoundError(f"square logo {logo_id} not found")
         return ref
 
-    async def gremium_square_logo(self, gremium_id: UUID) -> SquareLogoRef:
-        """Return the square logo of the CD variant of a Gremium.
+    async def team_square_logo(self, team_id: UUID) -> SquareLogoRef:
+        """Return the square logo of the CD variant of a Team.
 
-        The caller checks first that the principal may see the Gremium.
+        The caller checks first that the principal may see the Team.
 
         Raises:
-            NotFoundError: The Gremium does not exist, holds no variant, or the
+            NotFoundError: The Team does not exist, holds no variant, or the
                 variant holds no square logo (404).
         """
         variant_id = await self.session.scalar(
-            select(Gremium.cd_variant_id).where(Gremium.id == gremium_id)
+            select(Team.cd_variant_id)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id == team_id)
         )
         row = (
             await self.session.scalar(
@@ -415,7 +417,7 @@ class CdVariantService(ConfigServiceBase):
         )
         ref = _square_ref(row)
         if ref is None:
-            raise NotFoundError(f"gremium {gremium_id} has no logo")
+            raise NotFoundError(f"team {team_id} has no logo")
         return ref
 
     async def square_logo_bytes(self, ref: SquareLogoRef) -> bytes:

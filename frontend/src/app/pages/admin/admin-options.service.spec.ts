@@ -18,8 +18,8 @@ describe('AdminOptionsService — mock mode', () => {
     return TestBed.inject(AdminOptionsService);
   }
 
-  it('maps gremien to {value,label} options', async () => {
-    const opts = await firstValueFrom(svc().gremiumOptions());
+  it('maps teams to {value,label} options', async () => {
+    const opts = await firstValueFrom(svc().teamOptions());
     expect(opts.length).toBeGreaterThan(0);
     expect(opts[0]).toEqual(expect.objectContaining({ value: expect.any(String), label: expect.any(String) }));
   });

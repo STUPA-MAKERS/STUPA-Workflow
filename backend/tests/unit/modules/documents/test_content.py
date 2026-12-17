@@ -49,7 +49,7 @@ def _doc(**changes: Any) -> ApplicationDoc:
     base: dict[str, Any] = {
         "title": "Stifte für die Fachschaft",
         "type_name": "Finanzantrag",
-        "gremium_name": "StuPa",
+        "team_name": "StuPa",
         "state_label": "Eingang",
         "received_on": date(2026, 12, 8),
         "applicant": "Luis Meyer",
@@ -181,7 +181,7 @@ def test_the_decision_and_the_signature_rows() -> None:
         approved_amount=Decimal("8.5"),
         conditions=("Belege einreichen",),
         decided_at=datetime(2026, 12, 9, 10, tzinfo=UTC),
-        gremium_name="StuPa",
+        team_name="StuPa",
         result="passed",
     )
     data = application_data(

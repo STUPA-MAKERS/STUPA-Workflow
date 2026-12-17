@@ -1,0 +1,26 @@
+<app-settings-screen
+  [head]="{ title: heading() }"
+  [groups]="groups"
+  [state]="state()"
+  [notice]="notice()"
+  [save]="{ dirty: dirty(), busy: saving(), disabled: !named() }"
+  (save)="save()"
+  (discard)="discard()"
+>
+  <app-breadcrumbs back mode="back" />
+  <ng-template screenGroup="form">
+    <app-form [form]="form()" [value]="value()" [errors]="errors()" (valueChange)="change($event)" />
+  </ng-template>
+</app-settings-screen>
+
+@if (publicAsk(); as text) {
+  <app-confirm-dialog
+    [open]="true"
+    [title]="'admin.teams.publicConfirm.title' | t"
+    [body]="text"
+    [danger]="false"
+    [confirmLabel]="'admin.teams.publicConfirm.confirm' | t"
+    (confirm)="confirmPublic()"
+    (cancel)="publicAsk.set(null)"
+  />
+}

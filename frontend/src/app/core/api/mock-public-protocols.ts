@@ -1,18 +1,19 @@
 /**
- * Mock of the public protocol routes (`/public/committees`, `/public/protocols…`, `/public/decisions`) for the
- * dev mock mode. Two fictional protocols of one public gremium, and a second public gremium
+ * Mock of the public protocol routes (`/public/teams`, `/public/protocols…`, `/public/decisions`) for the
+ * dev mock mode. Two fictional protocols of one public team, and a second public team
  * for the overview of `/protocols` (its page shows the same protocols). The interceptor loads
  * this file on first use.
  */
 import type {
   PublicDecisionPage,
-  PublicGremium,
+  PublicDecisionRow,
+  PublicTeam,
   PublicProtocolDetail,
   PublicProtocolPage,
   PublicSemester,
 } from '../../features/public-protocols/public-protocols.models';
 
-const GREMIUM = { id: 'g-public-1', name: 'Studierendenparlament', slug: 'stupa' };
+const TEAM = { id: 'g-public-1', name: 'Studierendenparlament' };
 
 const PROTOCOLS: readonly PublicProtocolDetail[] = [
   {
@@ -21,7 +22,7 @@ const PROTOCOLS: readonly PublicProtocolDetail[] = [
     date: '2026-09-29',
     semester: 'ss-2026',
     finalizedAt: '2026-10-02T10:00:00Z',
-    gremium: GREMIUM,
+    team: TEAM,
     hasPdf: true,
     pdfSize: 217_000,
     attendance: { present: 23, excused: 6, absent: 2, guests: 0 },
@@ -53,7 +54,7 @@ const PROTOCOLS: readonly PublicProtocolDetail[] = [
     date: '2026-07-14',
     semester: 'ss-2026',
     finalizedAt: '2026-07-20T10:00:00Z',
-    gremium: GREMIUM,
+    team: TEAM,
     hasPdf: true,
     pdfSize: 241_000,
     attendance: { present: 25, excused: 4, absent: 2, guests: 0 },
@@ -68,10 +69,10 @@ export function mockPublicProtocols(
   path: string,
 ): { readonly body: unknown } | undefined {
   if (method !== 'GET') return undefined;
-  if (path.endsWith('/public/committees')) {
-    const body: PublicGremium[] = [
-      { id: 'g-public-2', name: 'AStA', slug: 'asta', protocolCount: 1, latestDate: '2026-06-30' },
-      { ...GREMIUM, protocolCount: PROTOCOLS.length, latestDate: PROTOCOLS[0]?.date ?? '2026-09-29' },
+  if (path.endsWith('/public/teams')) {
+    const body: PublicTeam[] = [
+      { id: 'g-public-2', name: 'AStA', protocolCount: 1, latestDate: '2026-06-30' },
+      { ...TEAM, protocolCount: PROTOCOLS.length, latestDate: PROTOCOLS[0]?.date ?? '2026-09-29' },
     ];
     return { body };
   }
@@ -91,12 +92,14 @@ export function mockPublicProtocols(
     };
     return { body };
   }
-  if (path.endsWith('/public/decisions')) {
-    const items = PROTOCOLS.flatMap((p) =>
-      p.tops.flatMap((top) =>
-        top.decisions.map((d) => ({
+  const items = (): PublicDecisionRow[] =>
+    PROTOCOLS.flatMap((p) =>
+      p.tops
+        .flatMap((top) => top.decisions)
+        .map((d, i) => ({
+          id: `${p.id}-${i + 1}`,
           protocolId: p.id,
-          gremium: p.gremium,
+          team: p.team,
           date: p.date,
           semester: p.semester,
           kind: 'motion' as const,
@@ -104,11 +107,18 @@ export function mockPublicProtocols(
           meetingTitle: p.title,
           result: d.result,
           counts: d.counts,
+          majorityRule: d.majorityRule,
         })),
-      ),
     );
-    const body: PublicDecisionPage = { items, total: items.length, limit: 20, offset: 0 };
+  if (path.endsWith('/public/decisions')) {
+    const rows = items();
+    const body: PublicDecisionPage = { items: rows, total: rows.length, limit: 20, offset: 0 };
     return { body };
+  }
+  const decisionId = /\/public\/decisions\/([^/]+)$/.exec(path)?.[1];
+  if (decisionId) {
+    const found = items().find((d) => d.id === decisionId);
+    return found ? { body: found } : undefined;
   }
   const id = /\/public\/protocols\/([^/]+)$/.exec(path)?.[1];
   const hit = PROTOCOLS.find((p) => p.id === id);

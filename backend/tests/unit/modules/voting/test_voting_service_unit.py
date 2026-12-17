@@ -32,11 +32,12 @@ from app.shared.errors import (
     ValidationProblem,
 )
 from tests._support.flow_fakes import fake_session, result
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.unit.conftest import Presence
 
 NOW = datetime(2026, 6, 6, 12, 0, tzinfo=UTC)
 OPTIONS = ["yes", "no", "abstain"]
-#: The gremium of the default vote. A vote names a gremium UUID as its eligible group.
+#: The team of the default vote. A vote names a team UUID as its eligible group.
 GID = UUID("00000000-0000-0000-0000-00000000a1b2")
 
 
@@ -94,12 +95,12 @@ def _create_body(**over: Any) -> VoteCreate:
 
 
 async def test_create_ok() -> None:
-    """The gremium exists and matches the application; the roster sets the count.
+    """The team exists and matches the application; the roster sets the count.
 
-    The scalar is the id of the existing gremium.
+    The scalar is the id of the existing team.
     """
-    app = SimpleNamespace(id=uuid4(), current_state_id=None, gremium_id=GID, vote_gremium_id=None)
-    roster = [(uuid4(), ["vote.cast"]), (uuid4(), ["vote.cast"]), (uuid4(), ["session.manage"])]
+    app = SimpleNamespace(id=uuid4(), current_state_id=None, team_id=GID, vote_team_id=None)
+    roster = [uuid4(), uuid4()]
     db = fake_session(result(app), result(*roster))
     db.scalar_results = [GID]
     out = await VotingService(db).create(app.id, _create_body(), Principal(sub="m"))
@@ -134,7 +135,7 @@ def test_votecreate_internal_percent_quorum_with_eligible_count_ok() -> None:
 
 
 async def test_create_unknown_application_404() -> None:
-    """An unknown application gives 404, even when the gremium exists."""
+    """An unknown application gives 404, even when the team exists."""
     db = fake_session(result())
     db.scalar_results = [GID]
     with pytest.raises(NotFoundError):
@@ -144,7 +145,7 @@ async def test_create_unknown_application_404() -> None:
 async def test_create_reads_only_a_confirmed_application() -> None:
     """The application query of `create` hides an unconfirmed guest application.
 
-    The scalar is the id of the existing gremium.
+    The scalar is the id of the existing team.
     """
     db = fake_session(result())
     db.scalar_results = [GID]
@@ -163,7 +164,7 @@ async def test_create_internal_unknown_application_404() -> None:
 
 
 async def test_open_sets_window_and_counts_the_roster(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The open sets the window and counts the roster of the Gremium again.
+    """The open sets the window and counts the roster of the Team again.
 
     (spec 000939): a vote without a meeting takes the roster count of its
     open, not the count of its draft. The count never comes from the logged-in users.
@@ -190,7 +191,7 @@ async def test_open_sets_window_and_counts_the_roster(monkeypatch: pytest.Monkey
 
 
 async def test_open_with_a_free_group_key_keeps_the_count() -> None:
-    """An old vote with a free group key has no Gremium to count."""
+    """An old vote with a free group key has no Team to count."""
     vote = _vote(status="draft", eligible_count=20, eligible_group="legacy-key")
     db = fake_session(result(vote))
     assert await VotingService(db)._roster_count(vote) is None  # type: ignore[arg-type]
@@ -198,7 +199,7 @@ async def test_open_with_a_free_group_key_keeps_the_count() -> None:
     assert out.tally.eligible == 20
 
 
-async def test_roster_count_reads_the_members_of_the_gremium() -> None:
+async def test_roster_count_reads_the_members_of_the_team() -> None:
     db = fake_session(result())
     assert await VotingService(db)._roster_count(_vote()) == 0  # type: ignore[arg-type]
 
@@ -421,9 +422,9 @@ def _election(gid: UUID) -> SimpleNamespace:
 
 
 async def test_cast_election_refuses_the_delegation_ballot_403() -> None:
-    """An election takes no delegation ballot without the gremium switch (spec 000910).
+    """An election takes no delegation ballot without the team switch (spec 000910).
 
-    The scalars are the gremium of the meeting and the switch.
+    The scalars are the team of the meeting and the switch.
     """
     gid = uuid4()
     vote = _election(gid)
@@ -437,7 +438,7 @@ async def test_cast_election_refuses_the_delegation_ballot_403() -> None:
 
 
 @pytest.mark.parametrize(("switch", "ballots"), [(False, 1), (True, 2)])
-async def test_cast_election_own_ballot_reads_the_gremium_switch(
+async def test_cast_election_own_ballot_reads_the_team_switch(
     marks: mock.AsyncMock, switch: bool, ballots: int
 ) -> None:
     """The own cast in an election writes the represented ballot only with the switch."""
@@ -1298,12 +1299,12 @@ async def test_delete_for_meeting_refuses_an_open_vote() -> None:
     assert _audits(db) == []
 
 
-async def test_lock_for_gremium_delete_locks_all_votes_in_one_statement() -> None:
+async def test_lock_for_team_delete_locks_all_votes_in_one_statement() -> None:
     """The meeting votes and the votes without a meeting, in id order, before any write."""
     gid, mid = uuid4(), uuid4()
     votes = [_vote(meeting_id=mid, status="closed"), _vote(status="cancelled")]
     db = fake_session(result(*votes))
-    out = await VotingService(db).lock_for_gremium_delete(gid, [mid])
+    out = await VotingService(db).lock_for_team_delete(gid, [mid])
     assert out == votes
     [lock] = db.statements
     sql = str(lock)
@@ -1314,12 +1315,12 @@ async def test_lock_for_gremium_delete_locks_all_votes_in_one_statement() -> Non
     assert _audits(db) == []
 
 
-async def test_lock_for_gremium_delete_refuses_an_open_vote() -> None:
+async def test_lock_for_team_delete_refuses_an_open_vote() -> None:
     db = fake_session(result(_vote(status="draft"), _vote()))
     with pytest.raises(ConflictError) as ei:
-        await VotingService(db).lock_for_gremium_delete(uuid4(), [])
+        await VotingService(db).lock_for_team_delete(uuid4(), [])
     assert ei.value.code == "open_vote"
-    assert "Gremium" in str(ei.value)
+    assert "Team" in str(ei.value)
     assert db.deleted == []
     assert _audits(db) == []
 
@@ -1337,7 +1338,7 @@ async def test_delete_locked_votes_deletes_with_the_reason() -> None:
     out = await VotingService(db).delete_locked_votes(
         votes,  # type: ignore[arg-type]
         actor="admin",
-        reason="gremium_deleted",
+        reason="team_deleted",
     )
     assert out == [v.id for v in votes]
     assert db.deleted == votes
@@ -1345,7 +1346,7 @@ async def test_delete_locked_votes_deletes_with_the_reason() -> None:
     assert getattr(getattr(db.statements[0], "table", None), "name", None) == ("protocol_vote_ref")
     entries = _audits(db)
     assert [e.action for e in entries] == ["vote_delete"] * 2
-    assert {e.data["reason"] for e in entries} == {"gremium_deleted"}
+    assert {e.data["reason"] for e in entries} == {"team_deleted"}
 
 
 async def test_delete_locked_votes_without_votes_writes_nothing() -> None:
@@ -1403,7 +1404,7 @@ async def test_assert_can_read_meeting_vote_goes_through_the_meeting_guard() -> 
             seen.append(meeting_id)
 
     svc = VotingService(fake_session())
-    admin = Principal(sub="a", roles=["admin"])
+    admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     meeting_id = uuid4()
     with mock.patch("app.modules.meetings.rules.MeetingRules", _Meetings):
         await svc.assert_can_read(_vote(meeting_id=meeting_id), admin)  # pyright: ignore[reportArgumentType]
@@ -1418,7 +1419,12 @@ async def test_assert_can_manage_denies_a_scope_capped_admin_token() -> None:
     raw role read does not.
     """
     svc = VotingService(fake_session())
-    capped = Principal(sub="a", roles=["admin"], scope_permissions=frozenset({"application.read"}))
+    capped = Principal(
+        sub="a",
+        roles=["admin"],
+        scope_permissions=frozenset({"application.read"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
+    )
     with pytest.raises(ForbiddenError):
         await svc.assert_can_manage_group("stupa", None, capped)
 
@@ -1426,7 +1432,9 @@ async def test_assert_can_manage_denies_a_scope_capped_admin_token() -> None:
 async def test_assert_can_manage_allows_an_admin_session() -> None:
     """The cookie session of an admin is uncapped and still manages votes."""
     svc = VotingService(fake_session())
-    await svc.assert_can_manage_group("stupa", None, Principal(sub="a", roles=["admin"]))
+    await svc.assert_can_manage_group(
+        "stupa", None, Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    )
 
 
 async def test_assert_can_read_sessionless_with_permission() -> None:
@@ -1565,47 +1573,47 @@ async def test_delete_standalone_cancelled_vote_ok() -> None:
     assert db.committed == 1
 
 
-async def test_vote_gremium_mismatch_rules() -> None:
-    """The vote of the snapshot Gremium matches. Another Gremium, or no snapshot, is a mismatch.
+async def test_vote_team_mismatch_rules() -> None:
+    """The vote of the snapshot Team matches. Another Team, or no snapshot, is a mismatch.
 
     Without an application row, or outside a vote state, there is nothing to compare.
     """
     svc = VotingService(fake_session())
-    assert await svc.vote_gremium_mismatch(_vote(application_id=None)) is False  # type: ignore[arg-type]
-    assert await VotingService(fake_session(result())).vote_gremium_mismatch(_vote()) is False  # type: ignore[arg-type]
+    assert await svc.vote_team_mismatch(_vote(application_id=None)) is False  # type: ignore[arg-type]
+    assert await VotingService(fake_session(result())).vote_team_mismatch(_vote()) is False  # type: ignore[arg-type]
     db = fake_session(result((GID, "normal")))
-    assert await VotingService(db).vote_gremium_mismatch(_vote()) is False  # type: ignore[arg-type]
+    assert await VotingService(db).vote_team_mismatch(_vote()) is False  # type: ignore[arg-type]
     db = fake_session(result((GID, "vote")))
-    assert await VotingService(db).vote_gremium_mismatch(_vote()) is False  # type: ignore[arg-type]
+    assert await VotingService(db).vote_team_mismatch(_vote()) is False  # type: ignore[arg-type]
     db = fake_session(result((uuid4(), "vote")))
-    assert await VotingService(db).vote_gremium_mismatch(_vote()) is True  # type: ignore[arg-type]
+    assert await VotingService(db).vote_team_mismatch(_vote()) is True  # type: ignore[arg-type]
     db = fake_session(result((None, "vote")))
-    assert await VotingService(db).vote_gremium_mismatch(_vote()) is True  # type: ignore[arg-type]
+    assert await VotingService(db).vote_team_mismatch(_vote()) is True  # type: ignore[arg-type]
 
 
-async def test_open_refuses_a_vote_of_another_gremium() -> None:
+async def test_open_refuses_a_vote_of_another_team() -> None:
     vote = _vote(status="draft")
     db = fake_session(result(vote), result((uuid4(), "vote")))
     with pytest.raises(ConflictError) as ei:
         await VotingService(db).open(vote.id, now=NOW)
-    assert ei.value.code == "vote_gremium_mismatch"
+    assert ei.value.code == "vote_team_mismatch"
     assert vote.status == "draft"
 
 
-async def test_close_blocks_the_branch_of_another_gremium(
+async def test_close_blocks_the_branch_of_another_team(
     _patch_flow: type[_FakeFlow], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A vote of another Gremium closes, but the flow never runs."""
+    """A vote of another Team closes, but the flow never runs."""
     _patch_flow.branch = TransitionOut(id=uuid4(), fromStateId=uuid4(), toStateId=uuid4(), label={})
 
     async def _mismatch(_self: object, _vote: object) -> bool:
         return True
 
-    monkeypatch.setattr(VotingService, "vote_gremium_mismatch", _mismatch)
+    monkeypatch.setattr(VotingService, "vote_team_mismatch", _mismatch)
     vote = _vote()
     db = fake_session(result(vote), result("yes", "yes", "no"))
     out = await VotingService(db).close(vote.id, _voter(), now=NOW)
     assert out.branch_fired is False
     assert _patch_flow.branch_calls == []
     blocked = [a for a in _audits(db) if a.action == "vote_branch_blocked"]
-    assert blocked[0].data["reason"] == "vote_gremium_mismatch"
+    assert blocked[0].data["reason"] == "vote_team_mismatch"

@@ -18,7 +18,6 @@ import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { BrandingService } from '@core/branding/branding.service';
 import { LanguageSelectComponent } from '../../layout/language-select/language-select.component';
-import { SiteFooterComponent } from '../../layout/site-footer/site-footer.component';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
 import { meetingStatus } from '@shared/status-kind.util';
@@ -41,7 +40,7 @@ export function normalizeJoinCode(raw: string): string {
  * form, "Warte auf Freigabe", "Anfrage abgelehnt" (a new request after three minutes),
  * "nicht mehr öffentlich", "beendet" and, after the admission, the participant view.
  *
- * No account and no app navigation: the public frame with its footer. A member logs in
+ * No account and no app navigation: the public frame. A member logs in
  * instead ("Mitglied? Mit Konto anmelden"); there is no duplicate check of names. The
  * login returns to this page. A logged-in principal who can read the meeting goes on to
  * the meeting in the app (`GET /meetings/join/{code}`); anyone else stays a guest and no
@@ -67,7 +66,6 @@ export function normalizeJoinCode(raw: string): string {
     RowMenuComponent,
     StatusTextComponent,
     GuestViewComponent,
-    SiteFooterComponent,
     LanguageSelectComponent,
   ],
   templateUrl: './public-meeting.component.html',
@@ -118,7 +116,7 @@ export class PublicMeetingComponent {
         : h.date
           ? [this.dateText(h.date, h.startTime)]
           : [];
-    return [...(h.gremiumName ? [h.gremiumName] : []), ...time].join(' · ');
+    return [...(h.teamName ? [h.teamName] : []), ...time].join(' · ');
   });
   /** The own name, or "Gast n". */
   protected readonly ownName = computed(() => {

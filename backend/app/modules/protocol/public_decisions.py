@@ -1,15 +1,16 @@
-"""The public decisions of the gremien that publish their protocols (spec 000926).
+"""The public decisions of the teams that publish their protocols (spec 000926).
 
 A decision of a meeting is public only as a part of a public protocol. The list reads
 the stored public version (`protocol.public_content`) of each visible protocol, so it
 holds only closed votes that are no poll, of a TOP that is not internal, of a protocol
 that is public (`visible_clause`). It never holds a name: a motion gives its question,
 its date, the title of its meeting, its result and the sums of the votes; an election
-gives its question and its date only, so the elected persons stay out. A TOP with more
-than one vote on the same question gives only the last one (spec 000945).
+gives its question, its date and the names of the elected persons only (spec 000926).
+A TOP with more than one vote on the same question gives only the last one
+(spec 000945).
 
 A circular vote stands in no protocol. The list reads each closed circular vote of a
-Gremium with `protocols_public` from its row, from the close of the vote on
+Team with `protocols_public` from its row, from the close of the vote on
 (spec 000949). Its result and its sums are read only for a vote of the
 returned page. A vote that an objection cancelled is not closed, so it
 stays out.
@@ -17,6 +18,7 @@ stays out.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from datetime import date as _date
 from typing import Literal
@@ -25,33 +27,45 @@ from zoneinfo import ZoneInfo
 
 from pydantic import Field
 
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.public import (
     CircularRow,
     PublicDecision,
     PublicFilter,
-    PublicGremiumRef,
     PublicProtocolService,
     PublicSnapshot,
+    PublicTeamRef,
     VoteResult,
     meeting_day,
     semester_of,
 )
+from app.modules.teams.models import Team
 from app.settings import get_settings
+from app.shared.config_schemas import MajorityRule
+from app.shared.errors import NotFoundError
 from app.shared.schemas import FrozenCamelModel
+
+#: The ID of a decision of a protocol: the protocol ID and the position, counted from 1.
+_PROTOCOL_DECISION = re.compile(
+    r"^(?P<protocol>[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})-(?P<position>[1-9][0-9]{0,3})$"
+)
 
 
 class PublicDecisionOut(FrozenCamelModel, frozen=True):
-    """One public decision. An election has no meeting title, result or sums.
+    """One public decision.
 
+    An election has no meeting title, result or sums, only the names of the elected
+    persons.
     A circular vote has no protocol and no meeting title, and its date is the day of
-    its close.
+    its close. The ID of a decision of a protocol is `<protocol id>-<position>`, the
+    position among the public decisions of the protocol, counted from 1; the ID of a
+    circular decision is the ID of its vote (spec 003503).
     """
 
+    id: str
     protocol_id: UUID | None = Field(default=None, alias="protocolId")
-    gremium: PublicGremiumRef
+    team: PublicTeamRef
     date: _date
     semester: str
     kind: Literal["motion", "election", "circular"] = "motion"
@@ -59,6 +73,8 @@ class PublicDecisionOut(FrozenCamelModel, frozen=True):
     meeting_title: str | None = Field(default=None, alias="meetingTitle")
     result: VoteResult | None = None
     counts: dict[str, int] = Field(default_factory=dict)
+    majority_rule: MajorityRule | None = Field(default=None, alias="majorityRule")
+    elected: list[str] = Field(default_factory=list)
 
 
 class PublicDecisionPage(FrozenCamelModel, frozen=True):
@@ -71,13 +87,14 @@ class PublicDecisionPage(FrozenCamelModel, frozen=True):
 
 
 def _decision_out(
-    decision: PublicDecision, protocol: Protocol, meeting: Meeting, gremium: Gremium
+    decision: PublicDecision, position: int, protocol: Protocol, meeting: Meeting, team: Team
 ) -> PublicDecisionOut:
     day = meeting_day(meeting)
     election = decision.kind == "election"
     return PublicDecisionOut(
+        id=f"{protocol.id}-{position}",
         protocolId=protocol.id,
-        gremium=PublicGremiumRef(id=gremium.id, name=gremium.name, slug=gremium.slug),
+        team=PublicTeamRef(id=team.id, name=team.name or ""),
         date=day,
         semester=semester_of(day),
         kind=decision.kind,
@@ -85,6 +102,8 @@ def _decision_out(
         meetingTitle=None if election else meeting.title,
         result=None if election else decision.result,
         counts={} if election else dict(decision.counts),
+        majorityRule=None if election else decision.majority_rule,
+        elected=list(decision.elected) if election else [],
     )
 
 
@@ -112,7 +131,7 @@ def last_results(decisions: Sequence[PublicDecision]) -> list[PublicDecision]:
 
 
 def decisions_of(
-    protocol: Protocol, meeting: Meeting, gremium: Gremium, *, q: str | None = None
+    protocol: Protocol, meeting: Meeting, team: Team, *, q: str | None = None
 ) -> list[PublicDecisionOut]:
     """Return the public decisions of one visible protocol, in the agenda order.
 
@@ -128,8 +147,8 @@ def decisions_of(
         for decision in last_results(top.decisions)
     ]
     return [
-        _decision_out(decision, protocol, meeting, gremium)
-        for decision in of_tops
+        _decision_out(decision, position, protocol, meeting, team)
+        for position, decision in enumerate(of_tops, start=1)
         if _matches(decision, needle)
     ]
 
@@ -155,9 +174,10 @@ def circular_out(row: CircularRow, tz: ZoneInfo) -> PublicDecisionOut | None:
     if row.closed_at is None:
         return None
     day = row.closed_at.astimezone(tz).date()
-    gremium = row.gremium
+    team = row.team
     return PublicDecisionOut(
-        gremium=PublicGremiumRef(id=gremium.id, name=gremium.name, slug=gremium.slug),
+        id=str(row.vote_id),
+        team=PublicTeamRef(id=team.id, name=team.name or ""),
         date=day,
         semester=semester_of(day),
         kind="circular",
@@ -188,7 +208,13 @@ async def with_tally(
     if vote_id is None:
         return out
     view = await service.circular_view(vote_id)
-    return out.model_copy(update={"result": view.result, "counts": dict(view.tally.counts)})
+    return out.model_copy(
+        update={
+            "result": view.result,
+            "counts": dict(view.tally.counts),
+            "majority_rule": view.majority_rule,
+        }
+    )
 
 
 async def list_public_decisions(
@@ -205,8 +231,8 @@ async def list_public_decisions(
     rows = await service.visible_rows(flt)
     of_meetings: list[tuple[PublicDecisionOut, UUID | None]] = [
         (out, None)
-        for protocol, meeting, gremium in rows
-        for out in decisions_of(protocol, meeting, gremium, q=flt.q)
+        for protocol, meeting, team in rows
+        for out in decisions_of(protocol, meeting, team, q=flt.q)
     ]
     circular = circular_decisions(
         await service.circular_rows(flt), flt, ZoneInfo(get_settings().local_timezone)
@@ -216,3 +242,29 @@ async def list_public_decisions(
         await with_tally(service, out, vote_id) for out, vote_id in found[offset : offset + limit]
     ]
     return PublicDecisionPage(items=items, total=len(found), limit=limit, offset=offset)
+
+
+async def get_public_decision(
+    service: PublicProtocolService, decision_id: str
+) -> PublicDecisionOut:
+    """Return one public decision by its ID (spec 003503), else 404.
+
+    `<protocol id>-<position>` names a decision of a visible protocol; a bare UUID names
+    a closed circular vote of a team with `protocols_public`. Every other ID, and a
+    decision that is not public, gives the same 404.
+    """
+    if match := _PROTOCOL_DECISION.match(decision_id):
+        protocol, meeting, team = await service.visible(UUID(match["protocol"]))
+        found = [d for d in decisions_of(protocol, meeting, team) if d.id == decision_id]
+        if found:
+            return found[0]
+        raise NotFoundError("decision not found")
+    try:
+        vote_id = UUID(decision_id)
+    except ValueError:
+        raise NotFoundError("decision not found") from None
+    row = await service.circular_row(vote_id)
+    out = circular_out(row, ZoneInfo(get_settings().local_timezone)) if row else None
+    if out is None:
+        raise NotFoundError("decision not found")
+    return await with_tally(service, out, vote_id)
