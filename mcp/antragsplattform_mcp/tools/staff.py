@@ -16,6 +16,7 @@ from __future__ import annotations
 from mcp.server.fastmcp import FastMCP
 
 from ._common import ToolGroup, api, params
+from .meetings import download_to
 
 group = ToolGroup()
 
@@ -129,6 +130,20 @@ async def staff_month_get(employment_id: str, year: int, month: int) -> dict:
 async def staff_month_close(employment_id: str, year: int, month: int) -> dict:
     """Close the own month, so a holder of `org.staff.approve` can sign it off."""
     return await api().post(f"/staff/employments/{employment_id}/months/{year}/{month}/close")
+
+
+@group.tool
+async def staff_year_export(
+    employment_id: str, year: int, target_path: str, overwrite: bool = False
+) -> dict:
+    """Save the own year as an `.xlsx` file: one sheet per month with the days and sums."""
+    return await download_to(
+        "GET",
+        f"/staff/employments/{employment_id}/export/{year}.xlsx",
+        target_path,
+        overwrite=overwrite,
+        fallback=f"staff-{year}.xlsx",
+    )
 
 
 @group.tool

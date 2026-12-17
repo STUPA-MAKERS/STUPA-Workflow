@@ -10,10 +10,12 @@ from __future__ import annotations
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field, replace
+from io import BytesIO
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from openpyxl import load_workbook
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -188,6 +190,14 @@ async def test_an_agent_token_acts_only_on_the_own_data(
             ).status_code
             == 404
         )
+
+        export = f"/api/staff/employments/{employment}/export/2026.xlsx"
+        book = client.get(export, params={"locale": "en"})
+        assert book.status_code == 200
+        sheets = load_workbook(BytesIO(book.content))
+        assert len(sheets.sheetnames) == 12
+        assert sheets["2026-01"].cell(row=1, column=1).value == "Date"
+        assert client.get(f"/api/staff/employments/{other}/export/2026.xlsx").status_code == 404
 
         api.login(_token(approver, "staff:use", "read", "admin:write"))
         absence = made.json()["id"]

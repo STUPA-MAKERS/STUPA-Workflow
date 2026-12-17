@@ -21,6 +21,7 @@ from app.deps import DbSession, SettingsDep, require_principal
 from app.modules.auth.principal import Principal
 from app.modules.notifications.provider import mail_queue_from_pool
 from app.modules.staff.absences import AbsenceService
+from app.modules.staff.export import year_export
 from app.modules.staff.mails import StaffMail, send_staff_mail
 from app.modules.staff.schemas import (
     AbsenceIn,
@@ -49,6 +50,7 @@ from app.modules.staff.schemas import (
 from app.modules.staff.service import StaffService
 from app.settings import Settings
 from app.shared.errors import ForbiddenError
+from app.shared.xlsx import XLSX_MEDIA_TYPE
 
 router = APIRouter(prefix="/staff", tags=["staff"])
 logger = logging.getLogger("app.staff")
@@ -432,6 +434,27 @@ async def sign_off_month(
     out = await service.sign_off_month(employment_id, year, month)
     await db.commit()
     return out
+
+
+@router.get("/employments/{employment_id}/export/{year}.xlsx", responses=_ERRORS)
+async def export_year(
+    db: DbSession,
+    service: ServiceDep,
+    employment_id: UUID,
+    year: Year,
+    locale: Annotated[str | None, Query(max_length=35)] = None,
+) -> Response:
+    """Return the year of an employee as an XLSX file (spec 003630).
+
+    ``locale`` is the UI language of the reader; the headings follow it.
+    """
+    content = await year_export(service, employment_id, year, locale)
+    await db.commit()
+    return Response(
+        content=content,
+        media_type=XLSX_MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="staff-{year}.xlsx"'},
+    )
 
 
 # ---------------------------------------------------------------- absences

@@ -134,7 +134,8 @@ TYPICAL FLOWS:
   `staff_me` gives the own employment, then `staff_clock_in`/`staff_clock_out`,
   `staff_entry_add`/`_update`/`_delete`, `staff_month_list`/`_get`/`_close`,
   `staff_kind_list`, `staff_absence_preview`/`_create`/`_list`/`_get`/`_withdraw`/
-  `_cancel`, `staff_employment_get` (the balances), `staff_hints` and `staff_absent_list`
+  `_cancel`, `staff_employment_get` (the balances), `staff_year_export` (the year as
+  `.xlsx`), `staff_hints` and `staff_absent_list`
   (who is absent; needs `org.staff.absence.view`). No tool decides on a request, signs a
   month off or reads the data of a different person.
 - Teams and Kalender: `teams_overview`, `team_members`, `team_decisions`,
