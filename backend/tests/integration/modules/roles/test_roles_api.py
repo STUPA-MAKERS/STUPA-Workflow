@@ -183,6 +183,35 @@ async def test_oidc_mapping_gives_and_ends_the_role(
         assert membership.valid_until == local_today() - timedelta(days=1)
 
 
+async def test_oidc_membership_of_today_goes_with_its_group(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """A membership with the source oidc that started today goes when its group goes."""
+    group = f"grp-{uuid.uuid4().hex[:8]}"
+    ada = await add_principal(maker, name="Ada", groups=[group])
+    async with maker() as session:
+        root = await root_team_id(session)
+    assert root is not None
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        role = _role(client, root, "heute", source="oidc", permissions=["budget.book"])
+        res = client.post("/api/admin/oidc-mappings", json={"oidcGroup": group, "roleId": role})
+        assert res.status_code == 201, res.text
+    async with maker() as session:
+        row = await session.get(PrincipalRow, ada)
+        assert row is not None
+        await sync_principal_memberships(session, row)
+        await session.commit()
+        today = await session.scalars(select(Membership).where(Membership.principal_id == ada))
+        assert [m.valid_from for m in today.all()] == [local_today()]
+        row.oidc_groups = []
+        await session.commit()
+        assert await sync_principal_memberships(session, row)
+        await session.commit()
+        left = await session.scalars(select(Membership).where(Membership.principal_id == ada))
+        assert left.all() == []
+
+
 async def _memberships(
     session: AsyncSession, person: uuid.UUID
 ) -> dict[str, tuple[str, date | None]]:
