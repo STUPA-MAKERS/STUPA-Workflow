@@ -1,5 +1,5 @@
 ---
-id: "003803"
+id: "003900"
 title: Only the author edits or deletes a comment
 kind: functional
 status: draft

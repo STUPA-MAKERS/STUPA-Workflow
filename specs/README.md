@@ -231,7 +231,7 @@ specs/
 | [003453](requirements/functional/applications/applications/003453_apply-tab.md) | The navigation has the tab Antrag stellen | approved |
 | [003456](requirements/functional/applications/applications/003456_application-type-name.md) | An Antrag carries the name of its Antragsart | approved |
 | [003497](requirements/functional/applications/applications/003497_apply-wide-sheet.md) | Antrag stellen is one window high with a wide sheet | approved |
-| [003803](requirements/functional/applications/applications/003803_only-author-changes-comment.md) | Only the author edits or deletes a comment | draft |
+| [003900](requirements/functional/applications/applications/003900_only-author-changes-comment.md) | Only the author edits or deletes a comment | draft |
 | [000421](requirements/functional/applications/dashboard/000421_dashboard.md) | The start page is a work list with a side sheet | replaced |
 | [000550](requirements/functional/applications/dashboard/000550_start-due-cards.md) | Start shows the due cards of the person | replaced |
 | [000650](requirements/functional/applications/dashboard/000650_start-apply-button-tab-line.md) | Antrag stellen stands in the tab line of the desktop start page | replaced |

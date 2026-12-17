@@ -358,7 +358,7 @@ class CommentOps(ApplicationsServiceBase):
         viewer_sub: str | None,
         viewer_is_applicant: bool,
     ) -> None:
-        """Gate the edit and the delete of one comment, server-side (spec 003803).
+        """Gate the edit and the delete of one comment, server-side (spec 003900).
 
         Only the author may fix or withdraw the own comment. No permission,
         ``application.manage`` included, lets a person change the comment of

@@ -1052,7 +1052,7 @@ def test_patch_comment_passes_session_identity(
 def test_patch_comment_passes_no_manage_right(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    """application.manage gives no right on the comment of another person (spec 003803)."""
+    """application.manage gives no right on the comment of another person (spec 003900)."""
     _as_principal(app, "application.read", "application.manage")
     r = client.patch(f"/api/applications/{uuid4()}/comments/{uuid4()}", json={"body": "x"})
     assert r.status_code == 200

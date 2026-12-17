@@ -1023,7 +1023,7 @@ async def update_comment(
 ) -> CommentOut:
     """Replace the body of a comment.
 
-    Only the AUTHOR of the comment may do this (spec 003803). The author comes
+    Only the AUTHOR of the comment may do this (spec 003900). The author comes
     from the session, never from the body. A
     comment keeps no version history, so the new text replaces the old one and
     the audit log records the change.
@@ -1071,7 +1071,7 @@ async def delete_comment(
 ) -> None:
     """Delete a comment.
 
-    Only the AUTHOR of the comment may do this (spec 003803). The delete is
+    Only the AUTHOR of the comment may do this (spec 003900). The delete is
     final and the audit log records it. Before this route existed, a comment
     posted with the wrong visibility could only be removed by anonymizing the
     whole application. The files of the comment go with it, objects included.

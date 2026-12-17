@@ -603,7 +603,7 @@ describe('ApplicationsDetailComponent — comments in app-chat', () => {
     http.verify();
   });
 
-  /** (spec 003803): application.manage gives no right on the comment of another person. */
+  /** (spec 003900): application.manage gives no right on the comment of another person. */
   it('offers no edit or delete on a comment of another person with application.manage', async () => {
     await loaded(undefined, [COMMENTS[0], OWN]);
     expect(screen.getAllByRole('button', { name: 'Nachricht bearbeiten' })).toHaveLength(1);

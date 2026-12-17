@@ -1706,7 +1706,7 @@ async def test_update_comment_by_author() -> None:
 
 
 async def test_update_comment_by_manager_of_foreign_comment_403() -> None:
-    """A manager may not change the comment of another person (spec 003803)."""
+    """A manager may not change the comment of another person (spec 003900)."""
     app = _app()
     c = _comment(application_id=app.id, author="other")
     session = _Session(get_results=[app], execute_results=[[c]])
