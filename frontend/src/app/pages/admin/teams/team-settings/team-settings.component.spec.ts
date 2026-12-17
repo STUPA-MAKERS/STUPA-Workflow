@@ -66,7 +66,9 @@ async function setup(id: string | null, over: Partial<Record<string, jest.Mock>>
     list: jest.fn(() => of(TEAMS.filter((t) => !t.archived))),
     meetingSettings: jest.fn(() => of(SETTINGS)),
     mailRecipients: jest.fn(() => of({ recipients: ['presse@example.org'] })),
-    create: jest.fn((body: Partial<Team>) => of({ team: team('new-id', body.name ?? '', body), subTeams: [] })),
+    create: jest.fn((body: Partial<Team>) =>
+      of({ team: team('new-id', body.name ?? '', body), subTeams: [] }),
+    ),
     patch: jest.fn((tid: string) => of({ team: TEAMS.find((x) => x.id === tid), subTeams: [] })),
     patchMeetingSettings: jest.fn(() => of(SETTINGS)),
     saveMailRecipients: jest.fn((_id: string, body: object) => of(body)),
@@ -85,14 +87,28 @@ async function setup(id: string | null, over: Partial<Record<string, jest.Mock>>
         delegationMaxPerDelegate: 3,
       }),
     ),
-    listTeamRoles: jest.fn(() => of([{ id: 'r-chair', teamId: 'stupa', key: 'vorsitz', name: { de: 'Vorsitz' }, forced: false, permissions: [] }])),
+    listTeamRoles: jest.fn(() =>
+      of([
+        {
+          id: 'r-chair',
+          teamId: 'stupa',
+          key: 'vorsitz',
+          name: { de: 'Vorsitz' },
+          forced: false,
+          permissions: [],
+        },
+      ]),
+    ),
   };
   const view = await render(TeamSettingsComponent, {
     providers: [
       provideRouter([]),
       { provide: TeamsApiService, useValue: api },
       { provide: AdminApiService, useValue: admin },
-      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id ? { id } : {}) } } },
+      {
+        provide: ActivatedRoute,
+        useValue: { snapshot: { paramMap: convertToParamMap(id ? { id } : {}) } },
+      },
     ],
   });
   const toast = jest.spyOn(view.fixture.debugElement.injector.get(ToastService), 'show');
@@ -146,7 +162,9 @@ describe('TeamSettingsComponent (spec 003598, 003599)', () => {
     const { cmp, api } = await setup('kultur');
     expect(fields(cmp)).toEqual({ team: EACH_TEAM });
     expect(api.meetingSettings).not.toHaveBeenCalled();
-    const parents = cmp.form().sections[0].fields.find((f: { key: string }) => f.key === 'parentId').options;
+    const parents = cmp
+      .form()
+      .sections[0].fields.find((f: { key: string }) => f.key === 'parentId').options;
     expect(parents.map((o: { value: string }) => o.value)).not.toContain('kultur');
   });
 
@@ -157,18 +175,26 @@ describe('TeamSettingsComponent (spec 003598, 003599)', () => {
 
   it('offers no team below a team as its parent', async () => {
     const { cmp } = await setup('stupa');
-    const parents = cmp.form().sections[0].fields.find((f: { key: string }) => f.key === 'parentId').options;
+    const parents = cmp
+      .form()
+      .sections[0].fields.find((f: { key: string }) => f.key === 'parentId').options;
     expect(parents.map((o: { value: string }) => o.value)).toEqual(['root', 'kultur']);
   });
 
   it('sends only the changed parts to the routes of /api/teams', async () => {
     const { cmp, api, type, toast } = await setup('stupa');
-    await type({ name: 'StuPa', quorumPercent: 60, mailRecipients: 'a@example.org; b@example.org' });
+    await type({
+      name: 'StuPa',
+      quorumPercent: 60,
+      mailRecipients: 'a@example.org; b@example.org',
+    });
     expect(cmp.dirty()).toBe(true);
     cmp.save();
     expect(api.patch).toHaveBeenCalledWith('stupa', { name: 'StuPa' });
     expect(api.patchMeetingSettings).toHaveBeenCalledWith('stupa', { quorumPercent: 60 });
-    expect(api.saveMailRecipients).toHaveBeenCalledWith('stupa', { recipients: ['a@example.org', 'b@example.org'] });
+    expect(api.saveMailRecipients).toHaveBeenCalledWith('stupa', {
+      recipients: ['a@example.org', 'b@example.org'],
+    });
     expect(toast).toHaveBeenCalledWith('Team gespeichert.', 'success');
     expect(api.detail).toHaveBeenCalledTimes(2);
   });
@@ -195,7 +221,10 @@ describe('TeamSettingsComponent (spec 003598, 003599)', () => {
   it('puts the field errors of a 422 at their fields', async () => {
     const { cmp, type } = await setup('stupa', {
       patch: jest.fn(() =>
-        throwError(() => ({ status: 422, error: { errors: [{ field: 'body.name', msg: 'Zu lang' }] } })),
+        throwError(() => ({
+          status: 422,
+          error: { errors: [{ field: 'body.name', msg: 'Zu lang' }] },
+        })),
       ),
     });
     await type({ name: 'x'.repeat(10) });
@@ -210,17 +239,32 @@ describe('TeamSettingsComponent (spec 003598, 003599)', () => {
   });
 
   it('shows a load error, and reads again', async () => {
-    const list = jest.fn().mockReturnValueOnce(throwError(() => ({ status: 500 }))).mockReturnValue(of(TEAMS));
+    const list = jest
+      .fn()
+      .mockReturnValueOnce(throwError(() => ({ status: 500 })))
+      .mockReturnValue(of(TEAMS));
     const { cmp } = await setup('stupa', { list });
-    expect(cmp.state()).toMatchObject({ state: 'error', message: 'Das Team konnte nicht geladen werden.' });
+    expect(cmp.state()).toMatchObject({
+      state: 'error',
+      message: 'Das Team konnte nicht geladen werden.',
+    });
     cmp.state().retry();
     expect(cmp.state()).toEqual({ state: 'ready' });
   });
 
   it('shows the settings of an archived team but does not change them', async () => {
     const { cmp, api } = await setup('wa');
-    expect(cmp.notice()).toEqual({ kind: 'warn', text: 'Das Team ist archiviert. Seine Einstellungen lassen sich nicht ändern.' });
-    expect(cmp.form().sections.every((s: { fields: { disabled?: boolean }[] }) => s.fields.every((f) => f.disabled))).toBe(true);
+    expect(cmp.notice()).toEqual({
+      kind: 'warn',
+      text: 'Das Team ist archiviert. Seine Einstellungen lassen sich nicht ändern.',
+    });
+    expect(
+      cmp
+        .form()
+        .sections.every((s: { fields: { disabled?: boolean }[] }) =>
+          s.fields.every((f) => f.disabled),
+        ),
+    ).toBe(true);
     expect(cmp.dirty()).toBe(false);
     cmp.save();
     expect(api.patch).not.toHaveBeenCalled();
@@ -242,14 +286,23 @@ describe('TeamSettingsComponent (spec 003598, 003599)', () => {
   it('turns meetings on for a team and sends its whole meeting settings', async () => {
     const { cmp, api, type } = await setup('kultur');
     await type({ features: ['meetings', 'board', 'info'] });
-    expect(fields(cmp)['meetings']).toEqual(['chairRoleId', 'termStartMonth', 'protocolsPublic', 'guestsMayVote']);
+    expect(fields(cmp)['meetings']).toEqual([
+      'chairRoleId',
+      'termStartMonth',
+      'protocolsPublic',
+      'guestsMayVote',
+    ]);
     expect(cmp.value()['quorumPercent']).toBe(40);
     await type({ guestsMayVote: true });
     cmp.save();
     expect(api.patch).toHaveBeenCalledWith('kultur', { features: ['meetings', 'board', 'info'] });
     expect(api.patchMeetingSettings).toHaveBeenCalledWith(
       'kultur',
-      expect.objectContaining({ quorumPercent: 40, guestsMayVote: false, delegationMaxPerDelegate: 3 }),
+      expect.objectContaining({
+        quorumPercent: 40,
+        guestsMayVote: false,
+        delegationMaxPerDelegate: 3,
+      }),
     );
     expect(api.saveMailRecipients).not.toHaveBeenCalled();
   });
@@ -262,7 +315,11 @@ describe('TeamSettingsComponent (spec 003598, 003599)', () => {
     expect(cmp.named()).toBe(false);
     cmp.save();
     expect(api.create).not.toHaveBeenCalled();
-    await type({ name: 'Finanzreferat', features: ['meetings'], mailRecipients: 'fin@example.org' });
+    await type({
+      name: 'Finanzreferat',
+      features: ['meetings'],
+      mailRecipients: 'fin@example.org',
+    });
     expect(fields(cmp)['meetings']).not.toContain('chairRoleId');
     cmp.save();
     expect(cmp.publicAsk()).toBeNull();
@@ -273,8 +330,13 @@ describe('TeamSettingsComponent (spec 003598, 003599)', () => {
       defaultLang: 'de',
       cdVariantId: null,
     });
-    expect(api.patchMeetingSettings).toHaveBeenCalledWith('new-id', expect.objectContaining({ quorumPercent: 40 }));
-    expect(api.saveMailRecipients).toHaveBeenCalledWith('new-id', { recipients: ['fin@example.org'] });
+    expect(api.patchMeetingSettings).toHaveBeenCalledWith(
+      'new-id',
+      expect.objectContaining({ quorumPercent: 40 }),
+    );
+    expect(api.saveMailRecipients).toHaveBeenCalledWith('new-id', {
+      recipients: ['fin@example.org'],
+    });
     expect(toast).toHaveBeenCalledWith('Team angelegt.', 'success');
     expect(navigate).toHaveBeenCalledWith(['/admin/teams', 'new-id'], { replaceUrl: true });
   });
@@ -291,9 +353,50 @@ describe('TeamSettingsComponent (spec 003598, 003599)', () => {
 
   it('keeps a quorum and the guest ballot apart', async () => {
     const { cmp, type } = await setup('stupa');
-    const guests = () => cmp.form().sections[1].fields.find((f: { key: string }) => f.key === 'guestsMayVote');
+    const guests = () =>
+      cmp.form().sections[1].fields.find((f: { key: string }) => f.key === 'guestsMayVote');
     expect(guests().disabled).toBe(true);
     await type({ quorumPercent: null });
     expect(guests().disabled).toBe(false);
+  });
+  it('asks without the missing part when each protocol has its public file', async () => {
+    const { cmp, type } = await setup('stupa', {
+      publicPreview: jest.fn(() => of({ finalCount: 3, missingCount: 0 })),
+    });
+    await type({ protocolsPublic: true });
+    cmp.save();
+    expect(cmp.publicAsk()).toContain('3 finalisierte Protokolle');
+    expect(cmp.publicAsk()).not.toContain('davon');
+  });
+
+  it('asks the generic question when the preview fails', async () => {
+    const { cmp, type } = await setup('stupa', {
+      publicPreview: jest.fn(() => throwError(() => ({ status: 500 }))),
+    });
+    await type({ protocolsPublic: true });
+    cmp.save();
+    expect(cmp.publicAsk()).toContain('alle finalisierten Protokolle von Studierendenparlament');
+  });
+
+  it('starts a team with the built-in values when the defaults fail to load', async () => {
+    const { cmp, admin, fixture } = await setup(null);
+    admin.getTeamDefaults.mockReturnValue(throwError(() => ({ status: 500 })));
+    cmp.load();
+    await fixture.whenStable();
+    expect(cmp.state()).toEqual({ state: 'ready' });
+    expect(cmp.heading()).toBe('Neues Team');
+  });
+
+  it('keeps the typed values when the create is refused', async () => {
+    const { cmp, api, type, navigate } = await setup(null, {
+      create: jest.fn(() => throwError(() => conflict('team_name_taken'))),
+    });
+    await type({ name: 'Doppelt' });
+    cmp.save();
+    expect(api.create).toHaveBeenCalled();
+    expect(cmp.saving()).toBe(false);
+    expect(cmp.cause()).toBeTruthy();
+    expect(cmp.value()['name']).toBe('Doppelt');
+    expect(navigate).not.toHaveBeenCalled();
   });
 });
