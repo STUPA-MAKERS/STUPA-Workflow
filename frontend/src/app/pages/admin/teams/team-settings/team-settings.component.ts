@@ -2,11 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ActivatedRoute, Router } from '@angular/router';
 import type { Uuid } from '@core/api/models';
 import { errorStatus, problemErrors } from '@core/api/problem';
-import {
-  type Team,
-  type TeamMeetingSettings,
-  TeamsApiService,
-} from '@core/api/teams.service';
+import { type Team, type TeamMeetingSettings, TeamsApiService } from '@core/api/teams.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
@@ -25,6 +21,7 @@ import {
 import { type Observable, catchError, concat, forkJoin, last, map, of, switchMap } from 'rxjs';
 import { AdminApiService } from '../../admin-api.service';
 import type { TeamDefaults, TeamRole } from '../../admin.models';
+import { BreadcrumbsComponent } from '../../../../layout/breadcrumbs.component';
 import { teamCause } from './team-cause';
 import { type TeamSettingsChoices, teamSettingsForm } from './team-settings.form';
 import {
@@ -60,7 +57,14 @@ interface Loaded {
   selector: 'app-team-settings',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ConfirmDialogComponent, FormComponent, ScreenGroupDirective, SettingsScreenComponent, TranslatePipe],
+  imports: [
+    BreadcrumbsComponent,
+    ConfirmDialogComponent,
+    FormComponent,
+    ScreenGroupDirective,
+    SettingsScreenComponent,
+    TranslatePipe,
+  ],
   templateUrl: './team-settings.component.html',
 })
 export class TeamSettingsComponent {
@@ -84,8 +88,10 @@ export class TeamSettingsComponent {
 
   protected readonly groups: readonly SettingsGroup[] = [{ key: 'form', rows: [] }];
 
-  private readonly translate = (key: TranslationKey, params?: Record<string, string | number>): string =>
-    this.i18n.translate(key, params);
+  private readonly translate = (
+    key: TranslationKey,
+    params?: Record<string, string | number>,
+  ): string => this.i18n.translate(key, params);
 
   protected readonly heading = computed(() => {
     const team = this.loaded()?.team;
@@ -98,35 +104,61 @@ export class TeamSettingsComponent {
   protected readonly state = computed<SettingsState>(() => {
     switch (this.failure()) {
       case 'notFound':
-        return { state: 'error', message: this.translate('admin.teams.notFound'), retry: () => this.load() };
+        return {
+          state: 'error',
+          message: this.translate('admin.teams.notFound'),
+          retry: () => this.load(),
+        };
       case 'failed':
-        return { state: 'error', message: this.translate('admin.teams.loadFailed'), retry: () => this.load() };
+        return {
+          state: 'error',
+          message: this.translate('admin.teams.loadFailed'),
+          retry: () => this.load(),
+        };
       default:
-        return this.loaded() ? { state: 'ready' } : { state: 'loading', skeleton: { variant: 'rows', count: 6 } };
+        return this.loaded()
+          ? { state: 'ready' }
+          : { state: 'loading', skeleton: { variant: 'rows', count: 6 } };
     }
   });
 
   protected readonly notice = computed<SettingsNotice | null>(() => {
     const cause = this.cause();
     if (cause) return { kind: 'error', text: cause };
-    return this.locked() ? { kind: 'warn', text: this.translate('admin.teams.archivedNote') } : null;
+    return this.locked()
+      ? { kind: 'warn', text: this.translate('admin.teams.archivedNote') }
+      : null;
   });
 
   private readonly choices = computed<TeamSettingsChoices>(() => {
     const l = this.loaded();
-    const parents = parentChoices(l?.teams ?? [], this.id).map((t) => ({ value: t.id, label: t.name }));
+    const parents = parentChoices(l?.teams ?? [], this.id).map((t) => ({
+      value: t.id,
+      label: t.name,
+    }));
     return {
       parents,
-      langs: this.i18n.locales().map((code) => ({ value: code, label: this.i18n.languageName(code) })),
+      langs: this.i18n
+        .locales()
+        .map((code) => ({ value: code, label: this.i18n.languageName(code) })),
       cdVariants: l?.cdVariants ?? [],
       roles:
-        l?.roles?.map((r) => ({ value: r.id, label: i18nLabel(r.name, this.i18n.uiLocale(), r.key) })) ?? null,
+        l?.roles?.map((r) => ({
+          value: r.id,
+          label: i18nLabel(r.name, this.i18n.uiLocale(), r.key),
+        })) ?? null,
       months: monthOptions(this.i18n.formatLocale()),
     };
   });
 
   protected readonly form = computed(() =>
-    teamSettingsForm(this.value(), this.choices(), !!this.loaded()?.team?.isRoot, this.locked(), this.translate),
+    teamSettingsForm(
+      this.value(),
+      this.choices(),
+      !!this.loaded()?.team?.isRoot,
+      this.locked(),
+      this.translate,
+    ),
   );
 
   protected readonly dirty = computed(
@@ -155,7 +187,12 @@ export class TeamSettingsComponent {
         switchMap((base) => {
           const team = base.team;
           if (!team?.features.includes('meetings')) {
-            return of({ ...base, roles: team ? [] : null, settings: null, recipients: [] as readonly string[] });
+            return of({
+              ...base,
+              roles: team ? [] : null,
+              settings: null,
+              recipients: [] as readonly string[],
+            });
           }
           return forkJoin({
             roles: this.admin.listTeamRoles(team.id, { quiet: true }),
@@ -170,7 +207,11 @@ export class TeamSettingsComponent {
       });
   }
 
-  private reset(loaded: Loaded, settings: TeamMeetingSettings | null, recipients: readonly string[]): void {
+  private reset(
+    loaded: Loaded,
+    settings: TeamMeetingSettings | null,
+    recipients: readonly string[],
+  ): void {
     const team = loaded.team;
     const root = loaded.teams.find((t) => t.isRoot);
     const value = teamValue(
@@ -206,7 +247,9 @@ export class TeamSettingsComponent {
     if (this.saving() || this.locked() || !this.named()) return;
     const v = this.value();
     const goesPublic =
-      meetingsOn(v) && v['protocolsPublic'] === true && !(meetingsOn(this.start()) && this.start()['protocolsPublic'] === true);
+      meetingsOn(v) &&
+      v['protocolsPublic'] === true &&
+      !(meetingsOn(this.start()) && this.start()['protocolsPublic'] === true);
     if (goesPublic) this.askPublic(v);
     else this.send();
   }
@@ -249,7 +292,13 @@ export class TeamSettingsComponent {
     const v = this.value();
     this.teamsApi
       .create(createBody(v))
-      .pipe(switchMap(({ team }) => this.meetingParts(team.id, v, settingsBody(v), parseRecipients(v['mailRecipients'])).pipe(map(() => team))))
+      .pipe(
+        switchMap(({ team }) =>
+          this.meetingParts(team.id, v, settingsBody(v), parseRecipients(v['mailRecipients'])).pipe(
+            map(() => team),
+          ),
+        ),
+      )
       .subscribe({
         next: (team) => {
           this.saving.set(false);
@@ -266,17 +315,17 @@ export class TeamSettingsComponent {
     const turnedOn = meetingsOn(v) && !meetingsOn(this.start());
     const settings = turnedOn ? settingsBody(v) : change.settings;
     const recipients = turnedOn ? parseRecipients(v['mailRecipients']) : change.recipients;
-    const team: Observable<unknown> = Object.keys(change.team).length ? this.teamsApi.patch(id, change.team) : of(null);
-    team
-      .pipe(switchMap(() => this.meetingParts(id, v, settings, recipients)))
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.toast.show(this.translate('admin.teams.toast.updated'), 'success');
-          this.load();
-        },
-        error: (err: unknown) => this.refused(err),
-      });
+    const team: Observable<unknown> = Object.keys(change.team).length
+      ? this.teamsApi.patch(id, change.team)
+      : of(null);
+    team.pipe(switchMap(() => this.meetingParts(id, v, settings, recipients))).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.toast.show(this.translate('admin.teams.toast.updated'), 'success');
+        this.load();
+      },
+      error: (err: unknown) => this.refused(err),
+    });
   }
 
   /** The meeting settings and the extra recipients, one after the other, when meetings is on. */
@@ -289,7 +338,9 @@ export class TeamSettingsComponent {
     if (!meetingsOn(v)) return of(null);
     const keep = !!recipients && (recipients.length > 0 || (!!this.id && meetingsOn(this.start())));
     const steps: readonly Observable<unknown>[] = [
-      ...(settings && Object.keys(settings).length ? [this.teamsApi.patchMeetingSettings(id, settings)] : []),
+      ...(settings && Object.keys(settings).length
+        ? [this.teamsApi.patchMeetingSettings(id, settings)]
+        : []),
       ...(keep && recipients ? [this.teamsApi.saveMailRecipients(id, { recipients })] : []),
     ];
     return steps.length ? concat(...steps).pipe(last()) : of(null);
@@ -300,7 +351,9 @@ export class TeamSettingsComponent {
     this.saving.set(false);
     const fields = problemErrors(err);
     if (fields.length) {
-      this.errors.set(Object.fromEntries(fields.map((p) => [p.field.replace(/^.*\./u, ''), p.msg])));
+      this.errors.set(
+        Object.fromEntries(fields.map((p) => [p.field.replace(/^.*\./u, ''), p.msg])),
+      );
     }
     this.cause.set(teamCause(err, this.translate, 'admin.teams.toast.failed'));
   }

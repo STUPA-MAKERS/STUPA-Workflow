@@ -419,7 +419,7 @@ describe('TeamDetailComponent', () => {
       restore = s.restore;
       const d = s.detail();
       expect(screen.getByRole('heading', { level: 2, name: 'Ersti-Woche' })).toBeTruthy();
-      expect(d.facts()).toEqual(['Deine Rolle: Mitglied', '3 Mitglieder', '↳ Studierendenparlament']);
+      expect(d.facts()).toEqual(['Deine Rolle: Mitglied', '3 Mitglieder', 'Studierendenparlament']);
       expect(d.tabs().map((t) => t.label)).toEqual(['Mitglieder', 'To-Dos', 'Sub-Teams']);
       expect(d.boardId()).toBe('b-t1');
       expect(s.teamsApi.meetingSettings).not.toHaveBeenCalled();

@@ -7,6 +7,7 @@
   (save)="save()"
   (discard)="discard()"
 >
+  <app-breadcrumbs back mode="back" />
   <ng-template screenGroup="form">
     <app-form [form]="form()" [value]="value()" [errors]="errors()" (valueChange)="change($event)" />
   </ng-template>
