@@ -11,28 +11,27 @@ deactivates or replaces an existing application type, form version or flow versi
 It creates:
 
 * The application type ``foerderantrag``. No migration seeds a type, so the seed
-  creates one and attaches it to a seeded Gremium (migration ``0002`` seeds StuPa with
-  the slug ``stupa`` and AStA with the slug ``asta``).
+  creates one and attaches it to a seeded team (migration ``0002`` seeds StuPa and AStA,
+  and the team migration keeps their ids).
 * An **active form version** for that type. Without it ``POST /applications`` fails in
   `get_effective_form`, so *every* E2E scenario depends on it. The server prepends the
   system field ``title`` to every effective form, so the seed does not define it.
 * The **active global flow version**. Since migration ``0019`` one graph serves all
   application types, so the flow has no per-type binding. Graph: ``entwurf`` (initial,
   editable) -> ``pruefung`` (locked) -> ``angenommen`` / ``abgelehnt`` (both terminal).
-* An **admin Principal** in the OIDC group ``role-admin``, a **group mapping** from
-  ``role-admin`` to the role ``admin``, and an **AuthSession**. Global roles come from
-  the OIDC groups only, so the seed writes no ``role_assignment``. It sets the group
-  cache ``principal.oidc_groups`` instead, which a real login would fill. The RBAC
-  resolver reads that cache at each request. The bootstrap admin works through the
-  OIDC login only (service.py), and the gating stack runs *no* Keycloak. This script
-  therefore mints a valid server session with the app function
+* An **admin Principal** in the OIDC group ``role-admin``, an **OIDC mapping** from
+  ``role-admin`` to the role ``admin`` of the root team, and an **AuthSession**. The
+  seed sets the group cache ``principal.oidc_groups``, which a real login would fill,
+  and writes the memberships from it with the same sync as the login. The bootstrap
+  admin works through the OIDC login only (service.py), and the gating stack runs *no*
+  Keycloak. This script therefore mints a valid server session with the app function
   ``create_principal_session``, which knows ``SESSION_SECRET``, and writes the
   ``ap_session`` cookie. This is NO production backdoor. Only a test seed calls the
   normal signing function, in the same way as the ``force_login`` of Django.
-* A **budget pot** for the ``/budget/pots`` view.
+* A role ``e2e-lead`` of the admin in the seeded team, for the meeting and card specs.
 
 Output: ``${E2E_ARTIFACTS}/e2e.json`` (bind-mounted) with the cookie name and value, the
-type, Gremium and pot IDs, the flow state keys and the form field keys. Playwright
+type and team IDs, the flow state keys and the form field keys. Playwright
 ``global-setup`` reads it.
 """
 
@@ -45,21 +44,21 @@ import pathlib
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.db import get_sessionmaker
 from app.modules.application_types.models import ApplicationType
-from app.modules.gremien.models import Gremium
 from app.modules.admin.schemas import ApplicationTypeCreate, FlowVersionCreate
 from app.modules.admin.service import ConfigService
-from app.modules.auth.models import GroupMapping, Principal, Role, RoleAssignment
+from app.modules.auth.membership_sync import sync_principal_memberships
+from app.modules.auth.models import Principal
 from app.modules.auth.sessions import create_principal_session
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.models import FormField
 from app.modules.forms.schemas import FormVersionCreate
 from app.modules.admin.service.forms import FormVersionWriter
-from app.modules.teams.models import Membership
+from app.modules.teams.models import Membership, OidcMapping, Team
 from app.modules.teams.models import Role as TeamRole
 from app.modules.teams.models import RolePermission as TeamRolePermission
 from app.settings import get_settings
@@ -72,8 +71,12 @@ ADMIN_ROLE_ID = uuid.UUID("00000000-0000-0000-0000-0000000000a1")  # 0002_seed
 # The OIDC group that gives the admin role. `qa_seed.py` uses the same name.
 ADMIN_GROUP = "role-admin"
 TYPE_KEY = "foerderantrag"
-# Preferred Gremium of the seeded type, in this order. Migration 0002 seeds both.
-GREMIUM_SLUGS = ("stupa", "asta")
+# Preferred team of the seeded type, in this order: the ids of the two teams that migration
+# 0002 seeds (the team migration keeps the ids).
+TEAM_IDS = (
+    uuid.UUID("00000000-0000-0000-0000-0000000060e1"),
+    uuid.UUID("00000000-0000-0000-0000-0000000060e3"),
+)
 INITIAL_STATE = "entwurf"
 LOCKED_STATE = "pruefung"
 
@@ -84,31 +87,29 @@ def _i18n(de: str, en: str) -> dict[str, str]:
     return {"de": de, "en": en}
 
 
-async def _seeded_gremium(session) -> Gremium:
-    """Return the StuPa Gremium, else AStA, else the oldest one.
+async def _seeded_team(session) -> Team:
+    """Return the first seeded team, else the oldest team that is not the root.
 
     Raises:
-        SystemExit: The database holds no Gremium at all.
+        SystemExit: The database holds no team besides the root.
     """
-    for slug in GREMIUM_SLUGS:
-        row = (
-            await session.execute(select(Gremium).where(Gremium.slug == slug))
-        ).scalar_one_or_none()
+    for team_id in TEAM_IDS:
+        row = (await session.execute(select(Team).where(Team.id == team_id))).scalar_one_or_none()
         if row is not None:
             return row
     row = (
-        await session.execute(select(Gremium).order_by(Gremium.created_at))
+        await session.execute(select(Team).where(Team.is_root.is_(False)).order_by(Team.created_at))
     ).scalars().first()
     if row is None:
-        raise SystemExit("seed: kein Gremium vorhanden — lief 0002?")
+        raise SystemExit("seed: kein Team vorhanden — lief 0002?")
     return row
 
 
-async def _ensure_type(session, gremium_id: uuid.UUID) -> ApplicationType:
+async def _ensure_type(session, team_id: uuid.UUID) -> ApplicationType:
     """Return the application type ``foerderantrag`` and create it when it is missing.
 
     No migration seeds an application type, so a fresh DB has none. An existing type
-    stays untouched, including a NULL ``gremium_id``: the seed must not rewrite the
+    stays untouched, including a NULL ``team_id``: the seed must not rewrite the
     config of a stack that already holds data.
     """
     row = (
@@ -126,7 +127,7 @@ async def _ensure_type(session, gremium_id: uuid.UUID) -> ApplicationType:
             {
                 "key": TYPE_KEY,
                 "nameI18n": _i18n("Förderantrag", "Funding application"),
-                "gremiumId": str(gremium_id),
+                "teamId": str(team_id),
                 "hasBudget": False,
             }
         ),
@@ -277,7 +278,7 @@ async def _ensure_flow(session) -> dict[str, str]:
 async def _ensure_admin_session(session, settings) -> str:
     """Make sure the admin Principal, its OIDC group and the group mapping exist.
 
-    Then mint a session.
+    Then sync the memberships from the groups, as a login does, and mint a session.
 
     Returns:
         The signed session cookie value.
@@ -292,36 +293,35 @@ async def _ensure_admin_session(session, settings) -> str:
     principal.oidc_groups = [ADMIN_GROUP]
     await session.flush()
 
-    # Migration 0002 creates the admin role. Check for it defensively.
+    # Migration 0002 creates the admin role; the team migration keeps it as a role of the
+    # root team with the same id. Check for it defensively.
     role = (
-        await session.execute(select(Role).where(Role.id == ADMIN_ROLE_ID))
+        await session.execute(select(TeamRole).where(TeamRole.id == ADMIN_ROLE_ID))
     ).scalar_one_or_none()
     if role is None:
         role = (
-            await session.execute(select(Role).where(Role.key == "admin"))
+            await session.execute(
+                select(TeamRole)
+                .join(Team, Team.id == TeamRole.team_id)
+                .where(Team.is_root.is_(True), TeamRole.key == "admin")
+            )
         ).scalar_one_or_none()
     if role is None:
         raise SystemExit("seed: admin-Rolle fehlt — lief 0002?")
 
     mapping = (
         await session.execute(
-            select(GroupMapping).where(
-                GroupMapping.oidc_group == ADMIN_GROUP,
-                GroupMapping.role_id == role.id,
+            select(OidcMapping).where(
+                OidcMapping.oidc_group == ADMIN_GROUP,
+                OidcMapping.role_id == role.id,
             )
         )
     ).scalar_one_or_none()
     if mapping is None:
-        session.add(GroupMapping(oidc_group=ADMIN_GROUP, role_id=role.id))
-
-    # An older seed wrote a role assignment by hand. Remove it, so that the role
-    # comes from the group only.
-    await session.execute(
-        delete(RoleAssignment).where(
-            RoleAssignment.principal_id == principal.id,
-            RoleAssignment.granted_by == ACTOR,
-        )
-    )
+        session.add(OidcMapping(oidc_group=ADMIN_GROUP, role_id=role.id))
+    await session.flush()
+    # The login writes the memberships from the groups; the seed does the same.
+    await sync_principal_memberships(session, principal)
     await session.flush()
 
     cookie = await create_principal_session(
@@ -335,9 +335,9 @@ async def _ensure_admin_session(session, settings) -> str:
     return cookie
 
 
-# The rights in the seeded Gremium that the specs need to make a meeting and a card. A
-# role of the root team acts only in its own scope (spec 003539), so the admin also
-# holds a role of the team of the Gremium.
+# The rights in the seeded team that the specs need to make a meeting and a card. A role
+# of the root team acts only in its own scope (spec 003539), so the admin also holds a
+# role of the seeded team.
 LEAD_ROLE_KEY = "e2e-lead"
 LEAD_PERMISSIONS = (
     "team.view",
@@ -349,19 +349,19 @@ LEAD_PERMISSIONS = (
 )
 
 
-async def _ensure_admin_team_role(session, gremium_id: uuid.UUID) -> None:
-    """Give the admin the role ``e2e-lead`` in the team of the Gremium, once."""
+async def _ensure_admin_team_role(session, team_id: uuid.UUID) -> None:
+    """Give the admin the role ``e2e-lead`` in the seeded team, once."""
     principal_id = (
         await session.execute(select(Principal.id).where(Principal.sub == ADMIN_SUB))
     ).scalar_one()
     role_id = (
         await session.execute(
-            select(TeamRole.id).where(TeamRole.team_id == gremium_id, TeamRole.key == LEAD_ROLE_KEY)
+            select(TeamRole.id).where(TeamRole.team_id == team_id, TeamRole.key == LEAD_ROLE_KEY)
         )
     ).scalar_one_or_none()
     if role_id is None:
         role = TeamRole(
-            team_id=gremium_id,
+            team_id=team_id,
             key=LEAD_ROLE_KEY,
             name_i18n=_i18n("E2E-Leitung", "E2E lead"),
             source="manual",
@@ -399,15 +399,15 @@ async def main() -> None:
     settings = get_settings()
     maker = get_sessionmaker()
     async with maker() as session:
-        gremium = await _seeded_gremium(session)
-        app_type = await _ensure_type(session, gremium.id)
+        team = await _seeded_team(session)
+        app_type = await _ensure_type(session, team.id)
         field_keys = await _ensure_form(session, app_type.id)
         states = await _ensure_flow(session)
-        # The pot needs a Gremium. An existing type may carry none, so fall back to the
+        # The specs need a team. An existing type may carry none, so fall back to the
         # seeded one instead of rewriting the type.
-        pot_gremium_id = app_type.gremium_id or gremium.id
+        team_id = app_type.team_id or team.id
         admin_cookie = await _ensure_admin_session(session, settings)
-        await _ensure_admin_team_role(session, pot_gremium_id)
+        await _ensure_admin_team_role(session, team_id)
         await session.commit()
 
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
@@ -416,7 +416,7 @@ async def main() -> None:
         "adminCookie": admin_cookie,
         "applicantEmail": "antragsteller@e2e.test",
         "typeId": str(app_type.id),
-        "gremiumId": str(pot_gremium_id),
+        "teamId": str(team_id),
         "states": states,
         "fieldKeys": field_keys,
     }
