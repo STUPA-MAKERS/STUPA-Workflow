@@ -174,8 +174,8 @@ specs/
 | [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | approved |
 | [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.erase deletes a document that an erasure names | approved |
 | [003584](requirements/functional/administration/privacy/003584_privacy-permissions.md) | privacy.erase, privacy.export and admin.privacy split the privacy rights | approved |
-| [003600](requirements/functional/administration/staff/003600_feature-switch.md) | Arbeitszeit has a feature switch | approved |
-| [003601](requirements/functional/administration/staff/003601_rights.md) | Four rights open the feature | approved |
+| [003600](requirements/functional/administration/staff/003600_feature-switch.md) | Arbeitszeit has a feature switch | draft |
+| [003601](requirements/functional/administration/staff/003601_rights.md) | Four rights open the feature | draft |
 | [003602](requirements/functional/administration/staff/003602_read-scope.md) | Each right reads only its part | draft |
 | [003603](requirements/functional/administration/staff/003603_no-own-decision.md) | Nobody decides on own data | draft |
 | [003604](requirements/functional/administration/staff/003604_employment.md) | An employment has values that are valid from a date | draft |
@@ -196,7 +196,7 @@ specs/
 | [003619](requirements/functional/administration/staff/003619_month-close.md) | The employee closes a month | draft |
 | [003620](requirements/functional/administration/staff/003620_month-sign-off.md) | The approver signs off or returns a month | draft |
 | [003621](requirements/functional/administration/staff/003621_month-correction.md) | A locked month changes only with a reason | draft |
-| [003622](requirements/functional/administration/staff/003622_mails.md) | Each step sends a mail | approved |
+| [003622](requirements/functional/administration/staff/003622_mails.md) | Each step sends a mail | draft |
 | [003623](requirements/functional/administration/staff/003623_document-assignments.md) | The feature has two assignments for documents | draft |
 | [003624](requirements/functional/administration/staff/003624_month-record.md) | The month record lists the days and has two signatures | draft |
 | [003625](requirements/functional/administration/staff/003625_document-rights.md) | The documents of the feature open only by the rules of the feature | draft |
@@ -1256,7 +1256,7 @@ specs/
 | [003534](requirements/functional/organisation/model/003534_feature-off-404.md) | A feature that is off answers 404 to each person | approved |
 | [003535](requirements/functional/organisation/model/003535_meetings-off-blocked.md) | A switch-off of meetings needs a team without running use | approved |
 | [003536](requirements/functional/organisation/model/003536_feature-off-hidden.md) | The data of a feature that is off shows in no place | approved |
-| [003537](requirements/functional/organisation/model/003537_permission-catalogue.md) | One permission catalogue gives each permission a scope | draft |
+| [003537](requirements/functional/organisation/model/003537_permission-catalogue.md) | One permission catalogue gives each permission a scope | approved |
 | [003538](requirements/functional/organisation/model/003538_permission-scope.md) | A permission of the scope team acts only in the team of its role | approved |
 | [003539](requirements/functional/organisation/model/003539_admin-role.md) | The role admin of the root team holds each organisation permission | approved |
 | [003540](requirements/functional/organisation/model/003540_implicit-member-role.md) | Each active account holds the role member of the root team without a membership | approved |

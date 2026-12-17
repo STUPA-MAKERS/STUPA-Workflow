@@ -4,7 +4,7 @@ title: "Old data is deleted after a time limit"
 kind: functional
 status: draft
 owner: frederikbeimgraben
-updated: 2026-12-14
+updated: 2026-12-17
 implementation: null
 scope:
   - backend/app/

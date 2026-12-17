@@ -4,7 +4,7 @@ title: One permission catalogue gives each permission a scope
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-17
+updated: 2026-12-16
 structures:
   - "003513"
 implementation: null
@@ -38,7 +38,7 @@ These 16 keys must have the scope `team`:
 | `todo.configure` | Change the columns, the labels and the settings of the board of the team (spec 003587). |
 | `delegation.substitute` | Be a substitute of the team (spec 003524). |
 
-These 59 keys must have the scope `organisation`:
+These 55 keys must have the scope `organisation`:
 
 | Group | Keys |
 | --- | --- |
@@ -46,7 +46,6 @@ These 59 keys must have the scope `organisation`:
 | Finanzen | `budget.view`, `budget.structure`, `budget.book`, `budget.plan.set_state`, `finance.export`, `order.manage`, `invoice.manage` |
 | Inhalte | `calendar.manage`, `calendar.publish`, `document.view`, `document.manage`, `graph.view`, `paperless.use`, `pretix.use`, `mcp.use` |
 | Verwaltung | `admin.site`, `admin.features`, `admin.translations`, `admin.teams`, `admin.roles`, `admin.offices`, `admin.users`, `admin.users.merge`, `admin.users.revoke_groups`, `admin.types`, `admin.types_delete`, `form.configure`, `flow.configure`, `admin.statuses`, `admin.deadlines`, `admin.cd_variants`, `admin.documents`, `admin.integrations`, `admin.notifications`, `webhook.manage` |
-| Personal | `staff.use`, `staff.view_absences`, `staff.approve`, `staff.manage` (spec 003601) |
 | Prüfung und Daten | `audit.read`, `audit.verify`, `audit.revert`, `privacy.erase`, `privacy.export`, `admin.privacy`, `backup.manage` |
 
 A new key must come into the catalogue only with a change of this rule. The catalogue must hold no key `team.create` and no key `team.manage`: only `admin.teams` makes a team and changes its settings (spec 003565, 003583).
