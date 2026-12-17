@@ -96,6 +96,19 @@ from app.modules.paperless.models import (
 from app.modules.pretix.models import PretixBooking, PretixEventLink, PretixSettings
 from app.modules.privacy.models import ErasureRequest, PrivacySettings
 from app.modules.site_config.models import SiteConfigVersion
+from app.modules.staff.models import (
+    StaffAbsence,
+    StaffAbsenceKind,
+    StaffCorrection,
+    StaffEmployment,
+    StaffEntitlement,
+    StaffFreeDay,
+    StaffMonth,
+    StaffSettings,
+    StaffStartValue,
+    StaffTimeEntry,
+    StaffValueSet,
+)
 from app.modules.statuses.models import StatusDef
 from app.modules.teams.models import Team, TeamInfo
 from app.modules.todos.models import (
@@ -200,6 +213,17 @@ __all__ = [
     "SecretBallot",
     "SiteConfigVersion",
     "State",
+    "StaffAbsence",
+    "StaffAbsenceKind",
+    "StaffCorrection",
+    "StaffEmployment",
+    "StaffEntitlement",
+    "StaffFreeDay",
+    "StaffMonth",
+    "StaffSettings",
+    "StaffStartValue",
+    "StaffTimeEntry",
+    "StaffValueSet",
     "StatusDef",
     "StatusEvent",
     "SubmissionVersion",
