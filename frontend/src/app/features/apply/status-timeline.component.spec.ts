@@ -595,7 +595,7 @@ describe('StatusTimelineComponent', () => {
   });
 
   it.each([
-    [403, 'Nur die verfassende Person oder eine Antragsverwaltung darf diesen Kommentar ändern.'],
+    [403, 'Nur die verfassende Person darf diesen Kommentar ändern.'],
     [404, 'Dieser Kommentar existiert nicht mehr.'],
     [500, 'Kommentar konnte nicht gespeichert werden.'],
   ])('explains a %s on a comment change', async (status, message) => {

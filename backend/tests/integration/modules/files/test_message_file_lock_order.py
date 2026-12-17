@@ -230,10 +230,9 @@ async def test_an_application_comment_delete_and_an_infected_verdict_both_finish
         await ApplicationsService(session).delete_comment(
             app_id,
             comment_id,
-            actor="admin",
-            viewer_sub="admin",
-            viewer_is_applicant=False,
-            can_manage=True,
+            actor="applicant",
+            viewer_sub=None,
+            viewer_is_applicant=True,
             files=FilesService(session),
         )
 

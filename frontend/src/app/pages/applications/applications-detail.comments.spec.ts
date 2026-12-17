@@ -554,10 +554,9 @@ describe('ApplicationsDetailComponent — comments in app-chat', () => {
     http.verify();
   });
 
-  /** A manager may change both comments; the second one is the own. */
   it('patches only the body of an own comment', async () => {
     const { http, detectChanges, cmp } = await loaded(undefined, [COMMENTS[0], OWN]);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Nachricht bearbeiten' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Nachricht bearbeiten' }));
     const box = screen.getByRole('textbox', { name: 'Nachricht bearbeiten' });
     fireEvent.input(box, { target: { value: '  Neuer Text  ' } });
     fireEvent.keyDown(box, { key: 'Enter' });
@@ -572,7 +571,7 @@ describe('ApplicationsDetailComponent — comments in app-chat', () => {
 
   /** The chat opens the edit again with the text, so nothing typed is lost. */
   it.each([
-    [403, 'Nur die verfassende Person oder eine Antragsverwaltung darf diesen Kommentar ändern.'],
+    [403, 'Nur die verfassende Person darf diesen Kommentar ändern.'],
     [404, 'Dieser Kommentar existiert nicht mehr.'],
     [500, 'Kommentar konnte nicht gespeichert werden.'],
   ])('explains a %s on the comment patch', async (status, message) => {
@@ -590,12 +589,12 @@ describe('ApplicationsDetailComponent — comments in app-chat', () => {
   });
 
   it('keeps the new text in the edit when the server refuses it', async () => {
-    const { http, detectChanges, fixture } = await loaded(undefined, [COMMENTS[0]]);
+    const { http, detectChanges, fixture } = await loaded(undefined, [OWN]);
     fireEvent.click(screen.getByRole('button', { name: 'Nachricht bearbeiten' }));
     const box = screen.getByRole('textbox', { name: 'Nachricht bearbeiten' });
     fireEvent.input(box, { target: { value: 'Lange neue Fassung' } });
     fireEvent.keyDown(box, { key: 'Enter' });
-    http.expectOne(url('/comments/c1')).flush({ title: 'e' }, { status: 500, statusText: 'x' });
+    http.expectOne(url('/comments/c2')).flush({ title: 'e' }, { status: 500, statusText: 'x' });
     detectChanges();
     await fixture.whenStable();
     expect(screen.getByRole('textbox', { name: 'Nachricht bearbeiten' })).toHaveValue(
@@ -604,27 +603,11 @@ describe('ApplicationsDetailComponent — comments in app-chat', () => {
     http.verify();
   });
 
-  it('lets a holder of application.manage edit and delete a comment of another person', async () => {
-    const { http, detectChanges, cmp } = await loaded(undefined, [COMMENTS[0]]);
-    fireEvent.click(screen.getByRole('button', { name: 'Nachricht bearbeiten' }));
-    const box = screen.getByRole('textbox', { name: 'Nachricht bearbeiten' });
-    fireEvent.input(box, { target: { value: 'Korrigiert' } });
-    fireEvent.keyDown(box, { key: 'Enter' });
-    const patch = http.expectOne(url('/comments/c1'));
-    expect(patch.request.method).toBe('PATCH');
-    patch.flush({ ...COMMENTS[0], body: 'Korrigiert' });
-    detectChanges();
-    expect(cmp.comments()[0].body).toBe('Korrigiert');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Nachricht löschen' }));
-    const dialog = screen.getByRole('dialog', { name: 'Nachricht löschen?' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Löschen' }));
-    const del = http.expectOne(url('/comments/c1'));
-    expect(del.request.method).toBe('DELETE');
-    del.flush(null, { status: 204, statusText: 'No Content' });
-    detectChanges();
-    expect(cmp.comments()).toEqual([]);
-    http.verify();
+  /** (spec 003900): application.manage gives no right on the comment of another person. */
+  it('offers no edit or delete on a comment of another person with application.manage', async () => {
+    await loaded(undefined, [COMMENTS[0], OWN]);
+    expect(screen.getAllByRole('button', { name: 'Nachricht bearbeiten' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Nachricht löschen' })).toHaveLength(1);
   });
 
   it('lists the to-dos linked to the application in the details', async () => {
@@ -658,7 +641,7 @@ describe('ApplicationsDetailComponent — comments in app-chat', () => {
     (cmp as any).deleteComment({ id: 'c2' });
     http.expectOne(url('/comments/c2')).flush({ title: 'e' }, { status: 403, statusText: 'x' });
     expect(error).toHaveBeenCalledWith(
-      'Nur die verfassende Person oder eine Antragsverwaltung darf diesen Kommentar ändern.',
+      'Nur die verfassende Person darf diesen Kommentar ändern.',
     );
     expect(cmp.comments()).toHaveLength(1);
     http.verify();

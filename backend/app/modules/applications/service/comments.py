@@ -357,21 +357,17 @@ class CommentOps(ApplicationsServiceBase):
         *,
         viewer_sub: str | None,
         viewer_is_applicant: bool,
-        can_manage: bool,
     ) -> None:
-        """Gate the edit and the delete of one comment, server-side.
+        """Gate the edit and the delete of one comment, server-side (spec 003900).
 
-        The author may fix or withdraw the own comment. A principal with
-        ``application.manage`` may do it for anybody, because an internal
-        comment posted as public needs a fast removal. The author identity
-        comes from the session, never from the request body.
+        Only the author may fix or withdraw the own comment. No permission,
+        ``application.manage`` included, lets a person change the comment of
+        another person. The author identity comes from the session, never from
+        the request body.
 
         Raises:
-            ForbiddenError: The caller neither wrote the comment nor manages
-                applications (403).
+            ForbiddenError: The caller did not write the comment (403).
         """
-        if can_manage:
-            return
         if is_comment_author(
             comment.author,
             comment.author_kind,
@@ -379,7 +375,7 @@ class CommentOps(ApplicationsServiceBase):
             viewer_is_applicant=viewer_is_applicant,
         ):
             return
-        raise ForbiddenError("Only the author or an application manager may change a comment.")
+        raise ForbiddenError("Only the author may change a comment.")
 
     async def _audit_comment(self, comment: Comment, action: AuditAction, *, actor: str) -> None:
         """Record a comment mutation. ``data`` holds no comment text, only metadata."""
@@ -405,7 +401,6 @@ class CommentOps(ApplicationsServiceBase):
         actor: str,
         viewer_sub: str | None,
         viewer_is_applicant: bool,
-        can_manage: bool,
         allow_unconfirmed: bool = True,
         mentions: Sequence[UUID] | None = None,
         may_mention: bool = False,
@@ -424,7 +419,7 @@ class CommentOps(ApplicationsServiceBase):
 
         Raises:
             NotFoundError: The application or the comment does not exist (404).
-            ForbiddenError: The caller is neither the author nor a manager (403).
+            ForbiddenError: The caller is not the author (403).
             ValidationProblem: A mention that the caller may not make (422,
                 ``mention_not_member``).
         """
@@ -434,7 +429,6 @@ class CommentOps(ApplicationsServiceBase):
             comment,
             viewer_sub=viewer_sub,
             viewer_is_applicant=viewer_is_applicant,
-            can_manage=can_manage,
         )
         before = mention_ids(comment.mentions) if mentions is not None else []
         wanted = (
@@ -483,7 +477,6 @@ class CommentOps(ApplicationsServiceBase):
         actor: str,
         viewer_sub: str | None,
         viewer_is_applicant: bool,
-        can_manage: bool,
         allow_unconfirmed: bool = True,
         files: FilesService | None = None,
     ) -> None:
@@ -496,7 +489,7 @@ class CommentOps(ApplicationsServiceBase):
 
         Raises:
             NotFoundError: The application or the comment does not exist (404).
-            ForbiddenError: The caller is neither the author nor a manager (403).
+            ForbiddenError: The caller is not the author (403).
         """
         await self._get_app(application_id, allow_unconfirmed=allow_unconfirmed)
         comment = await self._get_comment(application_id, comment_id)
@@ -504,7 +497,6 @@ class CommentOps(ApplicationsServiceBase):
             comment,
             viewer_sub=viewer_sub,
             viewer_is_applicant=viewer_is_applicant,
-            can_manage=can_manage,
         )
         files = files or FilesService(self.session)
         await files.lock_for_messages("comment", [comment.id])

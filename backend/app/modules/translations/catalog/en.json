@@ -854,7 +854,7 @@
   "actor.system.migration": "System · Migration",
   "actor.system.other": "System",
   "applications.comments.error": "Comment could not be saved.",
-  "applications.comments.forbidden": "Only the author or an application manager may change this comment.",
+  "applications.comments.forbidden": "Only the author may change this comment.",
   "applications.comments.gone": "This comment no longer exists.",
   "applications.transitions.title": "Transitions",
   "applications.transitions.fallback": "Transition",

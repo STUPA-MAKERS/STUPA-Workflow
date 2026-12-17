@@ -854,7 +854,7 @@
   "actor.system.migration": "System · Migration",
   "actor.system.other": "System",
   "applications.comments.error": "Kommentar konnte nicht gespeichert werden.",
-  "applications.comments.forbidden": "Nur die verfassende Person oder eine Antragsverwaltung darf diesen Kommentar ändern.",
+  "applications.comments.forbidden": "Nur die verfassende Person darf diesen Kommentar ändern.",
   "applications.comments.gone": "Dieser Kommentar existiert nicht mehr.",
   "applications.transitions.title": "Übergänge",
   "applications.transitions.fallback": "Übergang",
