@@ -19,7 +19,7 @@ that follow the keeper therefore move with the handover: the write access
 Rules of the handover route: the meeting is `live` (409 `meeting_not_live`). The
 caller manages the meeting (`can_manage`) or is the current keeper (403). The new
 keeper is an active member of the team (403) with the team permission
-`protocol.write` (422 `protokollant_needs_protocol_write`). Every handover,
+`team.protocol.edit` (422 `protokollant_needs_protocol_write`). Every handover,
 every discard and every start of a planned period writes `protokollant_handover`
 and sends `meeting_state`. The start of a planned period checks the new keeper
 again. When the check fails, the plan goes away (audit mode `cancel`) and
@@ -62,7 +62,7 @@ class HandoverOps(PermissionOps, VoteReadOps):
             NotFoundError: The principal does not exist.
             ForbiddenError: The principal is not an active member of the team.
             ValidationProblem: The team role of the principal does not grant
-                `protocol.write` (`protokollant_needs_protocol_write`).
+                `team.protocol.edit` (`protokollant_needs_protocol_write`).
         """
         row = await self.session.get(PrincipalRow, principal_id)
         if row is None:
@@ -88,7 +88,7 @@ class HandoverOps(PermissionOps, VoteReadOps):
         """Check who hands the minutes over: the meeting manager or the current keeper.
 
         The keeper path is scope-capped like every other keeper path: a token
-        without `protocol.write` in its scope cannot use it.
+        without `team.protocol.edit` in its scope cannot use it.
         """
         if await self.can_manage(meeting.team_id, principal):
             return True
@@ -301,7 +301,7 @@ class HandoverOps(PermissionOps, VoteReadOps):
                 has no next agenda item (`no_next_item`).
             ForbiddenError: The caller may not hand over, or the target is not an
                 active member of the team.
-            ValidationProblem: The target lacks `protocol.write`.
+            ValidationProblem: The target lacks `team.protocol.edit`.
         """
         meeting = await self._live_for_handover(meeting_id, principal)
         await self.check_keeper(meeting.team_id, target)

@@ -1,10 +1,10 @@
-"""Admin backup router (`/admin/backups`, gated by `backup.manage`).
+"""Admin backup router (`/admin/backups`, gated by `org.backup.manage`).
 
 The router lists the catalogue, creates a backup, exports one as a signed download,
 imports an uploaded archive, restores one, and deletes one. Every long operation is
 enqueued for the worker and the route answers 202 with the row to poll.
 
-`backup.manage` is deliberately its own permission and sits in `FORBIDDEN_PERMISSIONS`,
+`org.backup.manage` is deliberately its own permission and sits in `FORBIDDEN_PERMISSIONS`,
 so no OAuth agent token can reach any of this. Its holder can read the whole database
 and replace it, which stays with a human at a browser.
 
@@ -79,7 +79,7 @@ def get_backup_service(session: DbSession, settings: SettingsDep) -> BackupServi
 
 
 ServiceDep = Annotated[BackupService, Depends(get_backup_service)]
-AdminDep = Annotated[Principal, Depends(require_principal("backup.manage"))]
+AdminDep = Annotated[Principal, Depends(require_principal("org.backup.manage"))]
 
 
 def _require_enabled(service: BackupService) -> None:

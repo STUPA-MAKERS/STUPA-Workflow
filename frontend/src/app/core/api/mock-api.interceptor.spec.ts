@@ -281,7 +281,7 @@ describe('mockApiInterceptor', () => {
     it('GET /auth/me → mock principal', async () => {
       const me = await get<{ display_name: string; permissions: string[] }>('/api/auth/me');
       expect(me.display_name).toBe('Demo Mitglied');
-      expect(me.permissions).toContain('budget.book');
+      expect(me.permissions).toContain('org.finance.booking.manage');
     });
 
     it('GET /auth/me/profile → mock profile with claims', async () => {
@@ -1259,7 +1259,7 @@ describe('mockApiInterceptor', () => {
       expect(gs.map((g) => g.name)).toEqual(['Studierendenparlament', 'Haushaltsausschuss']);
     });
 
-    it('GET /teams/{id}/meeting-members → members, one without protocol.write', async () => {
+    it('GET /teams/{id}/meeting-members → members, one without team.protocol.edit', async () => {
       const ms = await get<{ canKeepProtocol: boolean }[]>('/api/teams/g1/meeting-members');
       expect(ms.length).toBe(9);
       expect(ms.filter((m) => !m.canKeepProtocol).length).toBe(4);
@@ -2118,7 +2118,7 @@ describe('mockApiInterceptor', () => {
         );
       });
 
-      it('refuses a handover to a member without protocol.write and to the keeper', async () => {
+      it('refuses a handover to a member without team.protocol.edit and to the keeper', async () => {
         await expect(handover('p-3', 'now')).rejects.toMatchObject({
           status: 422,
           error: { code: 'protokollant_needs_protocol_write' },

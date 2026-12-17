@@ -20,7 +20,7 @@ const MEMBER: Principal = {
   display_name: 'Mia Member',
   email: 'mia@stupa',
   roles: ['member'],
-  permissions: ['application.read'],
+  permissions: ['org.application.view'],
   groups: [],
 };
 
@@ -249,15 +249,15 @@ describe('ShellComponent', () => {
       }
     });
 
-    it('shows Sitzungen and Abstimmungen for session.manage in a team', async () => {
-      await setup({ ...MEMBER, team_permissions: { g1: ['session.manage'] } });
+    it('shows Sitzungen and Abstimmungen for team.meeting.run in a team', async () => {
+      await setup({ ...MEMBER, team_permissions: { g1: ['team.meeting.run'] } });
       const nav = within(mainNav() as HTMLElement);
       expect(nav.getByRole('link', { name: /^Sitzungen/ })).toHaveAttribute('href', '/meetings');
       expect(nav.getByRole('link', { name: /^Wahlen/ })).toHaveAttribute('href', '/voting');
     });
 
-    it('shows Abstimmungen for vote.cast in a team', async () => {
-      await setup({ ...MEMBER, team_permissions: { g1: ['vote.cast'] } });
+    it('shows Abstimmungen for team.vote.cast in a team', async () => {
+      await setup({ ...MEMBER, team_permissions: { g1: ['team.vote.cast'] } });
       expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Wahlen/ })).toBeInTheDocument();
     });
 

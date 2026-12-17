@@ -2,19 +2,19 @@
 
 The protocol write and read paths follow the Team roles, not global permissions. A
 global gate would lock out a protocol writer assigned per Team and the holder of a
-Team role with ``protocol.write``, who may edit the agenda item bodies in the live
+Team role with ``team.protocol.edit``, who may edit the agenda item bodies in the live
 stack. ``resolve_principal`` keeps the Team role permissions out of
 ``principal.permissions`` on purpose. The protocol service therefore delegates to
 ``MeetingService`` (``can_write`` and ``assert_can_read``).
 
 The tests run against the migrated schema.
 
-* A member with the Team role ``protocol.write`` may write the protocol of ITS OWN
+* A member with the Team role ``team.protocol.edit`` may write the protocol of ITS OWN
   meeting. The member may also read it. See ``authorize_write`` and ``authorize_read``.
 * The same principal gets 403 on the protocol of a FOREIGN meeting. There is no
   cross-tenant access.
-* ``authorize_finalize`` also needs ``protocol.finalize``, here through a Team role.
-  Plain ``protocol.write`` is NOT enough.
+* ``authorize_finalize`` also needs ``team.protocol.finalize``, here through a Team role.
+  Plain ``team.protocol.edit`` is NOT enough.
 """
 
 from __future__ import annotations
@@ -81,11 +81,13 @@ async def _team_with_protocol(
 async def test_team_protocol_write_role_can_write_and_read_own(
     session: AsyncSession,
 ) -> None:
-    """A Team role with protocol.write writes and reads the OWN protocol.
+    """A Team role with team.protocol.edit writes and reads the OWN protocol.
 
     The principal holds NO global permissions.
     """
-    _, meeting, protocol, member = await _team_with_protocol(session, role_perms=["protocol.write"])
+    _, meeting, protocol, member = await _team_with_protocol(
+        session, role_perms=["team.protocol.edit"]
+    )
     svc = ProtocolService(session)
     principal = await principal_of(session, member.sub)
 
@@ -99,9 +101,9 @@ async def test_team_protocol_write_role_forbidden_on_other_team(
     session: AsyncSession,
 ) -> None:
     """The same role is forbidden on the protocol of a second, FOREIGN Team."""
-    _, _, _, member = await _team_with_protocol(session, role_perms=["protocol.write"])
+    _, _, _, member = await _team_with_protocol(session, role_perms=["team.protocol.edit"])
     _, other_meeting, other_protocol, _ = await _team_with_protocol(
-        session, role_perms=["protocol.write"]
+        session, role_perms=["team.protocol.edit"]
     )
     svc = ProtocolService(session)
     principal = await principal_of(session, member.sub)
@@ -117,12 +119,12 @@ async def test_team_protocol_write_role_forbidden_on_other_team(
 async def test_finalize_requires_protocol_finalize_permission(
     session: AsyncSession,
 ) -> None:
-    """A member with only ``protocol.write`` writes but must NOT finalize.
+    """A member with only ``team.protocol.edit`` writes but must NOT finalize.
 
-    A Team role with ``protocol.finalize`` plus write may finalize.
+    A Team role with ``team.protocol.finalize`` plus write may finalize.
     """
     _, _, write_protocol, write_member = await _team_with_protocol(
-        session, role_perms=["protocol.write"]
+        session, role_perms=["team.protocol.edit"]
     )
     svc = ProtocolService(session)
     with pytest.raises(ForbiddenError):
@@ -131,26 +133,26 @@ async def test_finalize_requires_protocol_finalize_permission(
         )
 
     _, _, fin_protocol, fin_member = await _team_with_protocol(
-        session, role_perms=["protocol.write", "protocol.finalize"]
+        session, role_perms=["team.protocol.edit", "team.protocol.finalize"]
     )
     await svc.authorize_finalize(fin_protocol.id, await principal_of(session, fin_member.sub))
 
 
 async def test_former_global_keys_grant_nothing(session: AsyncSession) -> None:
-    """The global ``meeting.manage`` and ``protocol.finalize`` keys are gone.
+    """The global ``meeting.manage`` and ``team.protocol.finalize`` keys are gone.
 
     A stale grant of these keys opens neither the write nor the finalize path.
 
-    The global ``meeting.view`` still reads every team.
+    The global ``team.meeting.view`` still reads every team.
     """
     _, meeting, protocol, _ = await _team_with_protocol(session, role_perms=[])
     svc = ProtocolService(session)
-    stale = Principal(sub="org-mgr", permissions={"meeting.manage", "protocol.finalize"})
+    stale = Principal(sub="org-mgr", permissions={"meeting.manage", "team.protocol.finalize"})
     with pytest.raises(ForbiddenError):
         await svc.authorize_write_meeting(meeting.id, stale)
     with pytest.raises(ForbiddenError):
         await svc.authorize_finalize(protocol.id, stale)
-    viewer = Principal(sub="org-view", permissions={"meeting.view"})
+    viewer = Principal(sub="org-view", permissions={"team.meeting.view"})
     await svc.authorize_read(protocol.id, viewer)
 
 
@@ -166,7 +168,7 @@ async def test_admin_writes_and_finalizes_unless_scope_caps(
     read_token = Principal(
         sub="org-admin",
         roles=["admin"],
-        scope_permissions=frozenset({"application.read", "meeting.view"}),
+        scope_permissions=frozenset({"org.application.view", "team.meeting.view"}),
         permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     await svc.authorize_read(protocol.id, read_token)
@@ -177,12 +179,12 @@ async def test_admin_writes_and_finalizes_unless_scope_caps(
 
 
 async def test_scope_caps_team_finalize(session: AsyncSession) -> None:
-    """A token without ``protocol.finalize`` in its scope cannot finalize."""
+    """A token without ``team.protocol.finalize`` in its scope cannot finalize."""
     _, _, protocol, member = await _team_with_protocol(
-        session, role_perms=["protocol.write", "protocol.finalize"]
+        session, role_perms=["team.protocol.edit", "team.protocol.finalize"]
     )
     svc = ProtocolService(session)
-    token = await principal_of(session, member.sub, scope=frozenset({"protocol.write"}))
+    token = await principal_of(session, member.sub, scope=frozenset({"team.protocol.edit"}))
     await svc.authorize_write(protocol.id, token)
     with pytest.raises(ForbiddenError):
         await svc.authorize_finalize(protocol.id, token)

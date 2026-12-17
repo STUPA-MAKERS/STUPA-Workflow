@@ -702,7 +702,7 @@ def test_get_application_form_principal(
     """
     application, svc = apps_app
     application.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="reader", permissions={"application.read"}
+        sub="reader", permissions={"org.application.view"}
     )
     from app.deps import get_current_applicant
 
@@ -742,7 +742,7 @@ def test_request_erasure_202(
 
     application.dependency_overrides[get_session] = _fake_session
     application.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="staff", permissions={"application.read"}
+        sub="staff", permissions={"org.application.view"}
     )
     application.dependency_overrides[get_current_applicant] = lambda: None
 

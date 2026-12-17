@@ -153,7 +153,7 @@ export class AdminBudgetsComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** The backend stays authoritative; the gate only hides what the reader cannot do. */
-  readonly canStructure = computed(() => this.auth.can('budget.structure'));
+  readonly canStructure = computed(() => this.auth.can('org.finance.budget.configure'));
 
   readonly budgets = signal<readonly BudgetTreeNode[]>([]);
   readonly loading = signal(true);

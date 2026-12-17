@@ -111,7 +111,7 @@ async def _seed_meeting(
     absent_member = Principal(sub=f"abs-{uuid.uuid4()}", display_name=_ABSENT_NAME)
     session.add_all([protokollant, present_member, absent_member])
     await session.flush()
-    role = await meeting_team_role(session, team.id, f"r-{uuid.uuid4()}", ["vote.cast"])
+    role = await meeting_team_role(session, team.id, f"r-{uuid.uuid4()}", ["team.vote.cast"])
     await session.flush()
     await add_membership(session, present_member.id, role)
     await add_membership(session, absent_member.id, role)

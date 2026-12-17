@@ -3,7 +3,7 @@
 This module gives the first admins the role `admin` of the root team by a membership with
 the source `bootstrap` (spec 003518). It matches them by the OIDC `sub` or by email. It runs
 idempotently on OIDC login and in a startup sweep. Without it a fresh OIDC installation
-locks itself out. Nobody holds `admin.*`, so nobody can assign a role. `granted_by` holds
+locks itself out. Nobody holds `org.admin.*`, so nobody can assign a role. `granted_by` holds
 `"system"`. The logs carry no PII. They record only the fact of an assignment.
 
 All database reads go through `session.execute` and use no `get` or `scalar` helper. This

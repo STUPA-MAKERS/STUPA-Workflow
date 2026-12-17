@@ -9,7 +9,7 @@ Public (no login, because the login page and the public pages are translated too
   with a strong ``ETag`` and ``Cache-Control: no-cache``. A matching ``If-None-Match``
   gets ``304`` without a body. The overrides are not in it.
 
-Admin (``admin.translations``):
+Admin (``org.admin.translation.manage``):
 
 - ``GET|POST /admin/translations/languages``, ``PATCH|DELETE .../languages/{code}`` —
   the extra languages. A delete removes the overrides of the language too.
@@ -60,7 +60,7 @@ def get_translation_service(session: DbSession) -> TranslationService:
 
 
 ServiceDep = Annotated[TranslationService, Depends(get_translation_service)]
-TranslationsAdmin = Annotated[Principal, Depends(require_principal("admin.translations"))]
+TranslationsAdmin = Annotated[Principal, Depends(require_principal("org.admin.translation.manage"))]
 LocalePath = Annotated[str, Path(pattern=LANGUAGE_CODE_PATTERN, max_length=16)]
 
 
@@ -122,7 +122,7 @@ async def get_catalog(
 @router.get(
     "/languages",
     response_model=list[LanguageOut],
-    dependencies=[Depends(require_principal("admin.translations"))],
+    dependencies=[Depends(require_principal("org.admin.translation.manage"))],
     responses=_errors(401, 403),
 )
 async def list_languages(service: ServiceDep) -> list[LanguageOut]:
@@ -179,7 +179,7 @@ async def delete_language(
 @router.get(
     "/builtin",
     response_model=BuiltinTextsOut,
-    dependencies=[Depends(require_principal("admin.translations"))],
+    dependencies=[Depends(require_principal("org.admin.translation.manage"))],
     responses=_errors(401, 403, 404, 422),
 )
 async def get_builtin_texts(
@@ -205,7 +205,7 @@ async def get_builtin_texts(
 @router.get(
     "/texts/{locale}",
     response_model=TextsOut,
-    dependencies=[Depends(require_principal("admin.translations"))],
+    dependencies=[Depends(require_principal("org.admin.translation.manage"))],
     responses=_errors(401, 403, 404, 422),
 )
 async def get_texts(locale: LocalePath, service: ServiceDep) -> TextsOut:

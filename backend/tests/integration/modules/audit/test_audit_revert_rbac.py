@@ -1,7 +1,7 @@
 """Integration (real Postgres, testcontainers): granular permissions on an audit revert.
 
 The audit log revert re-asserts the *granular* permission of the original operation,
-not only `audit.revert`. The tests prove against a real schema that
+not only `org.audit.revert`. The tests prove against a real schema that
 `RevertService.revert` rejects a principal without the matching original permission
 with a 403 (`ForbiddenError`). With that permission the revert runs through. This holds
 for config, budget and status reverts. `principal=None` (internal callers and tests)
@@ -75,10 +75,10 @@ async def _audit_id(session: AsyncSession, action: AuditAction, target_id: str) 
 
 
 async def test_budget_revert_requires_budget_book(session: AsyncSession) -> None:
-    """Require budget.book for a budget revert.
+    """Require org.finance.booking.manage for a budget revert.
 
-    audit.revert alone is not enough. Without budget.book the booking still stands, so
-    no money moves. With budget.book the same revert runs through.
+    org.audit.revert alone is not enough. Without org.finance.booking.manage the booking still
+    stands, so no money moves. With org.finance.booking.manage the same revert runs through.
     """
     svc = BudgetTreeService(session, actor="tester")
     g = await add_meeting_team(session, name="FS")
@@ -92,16 +92,18 @@ async def test_budget_revert_requires_budget_book(session: AsyncSession) -> None
     audit_id = await _audit_id(session, AuditAction.BUDGET_EXPENSE_CREATE, str(booked.id))
 
     with pytest.raises(ForbiddenError):
-        await RevertService(session).revert(audit_id, "u", _principal("audit.revert"))
+        await RevertService(session).revert(audit_id, "u", _principal("org.audit.revert"))
     assert await session.get(Budget, top.id) is not None
 
-    await RevertService(session).revert(audit_id, "u", _principal("audit.revert", "budget.book"))
+    await RevertService(session).revert(
+        audit_id, "u", _principal("org.audit.revert", "org.finance.booking.manage")
+    )
 
 
 async def test_budget_node_revert_requires_budget_structure(
     session: AsyncSession,
 ) -> None:
-    """Require budget.structure for a node revert; a wrong permission is refused."""
+    """Require org.finance.budget.configure for a node revert; a wrong permission is refused."""
     svc = BudgetTreeService(session, actor="tester")
     g = await add_meeting_team(session, name="FS")
     await session.commit()
@@ -110,12 +112,12 @@ async def test_budget_node_revert_requires_budget_structure(
 
     with pytest.raises(ForbiddenError):
         await RevertService(session).revert(
-            audit_id, "u", _principal("audit.revert", "budget.book")
+            audit_id, "u", _principal("org.audit.revert", "org.finance.booking.manage")
         )
     assert await session.get(Budget, node.id) is not None
 
     await RevertService(session).revert(
-        audit_id, "u", _principal("audit.revert", "budget.structure")
+        audit_id, "u", _principal("org.audit.revert", "org.finance.budget.configure")
     )
     assert await session.get(Budget, node.id) is None
 
@@ -171,17 +173,19 @@ async def _seeded_form_change(
 
 
 async def test_config_revert_requires_form_configure(session: AsyncSession) -> None:
-    """Require form.configure for a config revert."""
+    """Require org.admin.form.manage for a config revert."""
     _, audit_id = await _seeded_form_change(session)
 
     with pytest.raises(ForbiddenError):
-        await RevertService(session).revert(audit_id, "u", _principal("audit.revert"))
+        await RevertService(session).revert(audit_id, "u", _principal("org.audit.revert"))
 
-    await RevertService(session).revert(audit_id, "u", _principal("audit.revert", "form.configure"))
+    await RevertService(session).revert(
+        audit_id, "u", _principal("org.audit.revert", "org.admin.form.manage")
+    )
 
 
 def _manager() -> Principal:
-    return Principal(sub="mgr-1", roles=["reviewer"], permissions={"application.manage"})
+    return Principal(sub="mgr-1", roles=["reviewer"], permissions={"org.application.edit"})
 
 
 async def test_status_revert_requires_application_transition(
@@ -249,12 +253,12 @@ async def test_status_revert_requires_application_transition(
     audit_id = await _audit_id(session, AuditAction.STATUS_CHANGE, str(app.id))
 
     with pytest.raises(ForbiddenError):
-        await RevertService(session).revert(audit_id, "u", _principal("audit.revert"))
+        await RevertService(session).revert(audit_id, "u", _principal("org.audit.revert"))
     after_block = await session.get(Application, app.id)
     assert after_block is not None and after_block.current_state_id == review.id
 
     await RevertService(session).revert(
-        audit_id, "u", _principal("audit.revert", "application.transition")
+        audit_id, "u", _principal("org.audit.revert", "org.application.status.change")
     )
     reverted = await session.get(Application, app.id)
     assert reverted is not None and reverted.current_state_id == draft.id

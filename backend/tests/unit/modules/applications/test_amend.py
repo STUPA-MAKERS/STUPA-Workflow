@@ -264,7 +264,7 @@ def app(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
 def test_route_needs_its_permission_and_mails(
     app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """(spec 001620): the route needs `application.amend_decision`."""
+    """(spec 001620): the route needs `org.application.decision.amend`."""
     delivered: list[object] = []
 
     async def _amend(*_a: object, **_kw: object) -> AmendOut:
@@ -293,11 +293,11 @@ def test_route_needs_its_permission_and_mails(
         "teamId": str(uuid.uuid4()),
     }
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="x", permissions={"application.transition"}
+        sub="x", permissions={"org.application.status.change"}
     )
     assert client.post(url, json=body).status_code == 403
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="x", permissions={"application.amend_decision"}
+        sub="x", permissions={"org.application.decision.amend"}
     )
     r = client.post(url, json=body)
     assert r.status_code == 200

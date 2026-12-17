@@ -28,7 +28,7 @@ import { problemCode, problemDetail } from '@core/api/problem';
  * meeting and names the number of its votes, because the server deletes all of them
  * with the meeting ("Mit der Sitzung werden n Abstimmungen gelöscht."). The server
  * refuses the delete while a vote is open (409 `open_vote`) and, for a final
- * protocol, without `meeting.delete_finalized` (403).
+ * protocol, without `team.meeting.delete_final` (403).
  */
 @Component({
   selector: 'app-delete-meeting-dialog',

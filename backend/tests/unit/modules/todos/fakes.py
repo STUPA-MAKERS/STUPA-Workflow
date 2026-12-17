@@ -36,7 +36,7 @@ from app.shared.errors import ConflictError
 ME = uuid.UUID(int=1)
 OTHER = uuid.UUID(int=2)
 NOW = datetime(2026, 10, 1, 12, tzinfo=UTC)
-USER = Principal(sub="me-sub", permissions={"todo.write"})
+USER = Principal(sub="me-sub", permissions={"team.board.edit"})
 
 
 class Rows:

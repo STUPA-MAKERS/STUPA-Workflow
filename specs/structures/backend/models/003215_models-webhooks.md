@@ -4,7 +4,7 @@ title: The database models of the module webhooks
 kind: structure
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-01
+updated: 2026-12-17
 diagram: class
 implementation:
   - backend/app/modules/webhooks/models.py
@@ -51,7 +51,7 @@ classDiagram
 
 | Element | Path | Meaning |
 | --- | --- | --- |
-| `Webhook` | backend/app/modules/webhooks/models.py | Outbound webhook config (`webhook.manage`). |
+| `Webhook` | backend/app/modules/webhooks/models.py | Outbound webhook config (`org.admin.webhook.manage`). |
 | `WebhookDelivery` | backend/app/modules/webhooks/models.py | Delivery attempt of a webhook. |
 
 Reason: The diagram shows the tables of the module and how they hang together with the tables of other modules.

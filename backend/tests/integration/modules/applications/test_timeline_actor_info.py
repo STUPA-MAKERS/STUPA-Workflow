@@ -126,7 +126,7 @@ async def test_member_view_resolves_every_actor(
     member_id = await _principal_id(maker, seed.member_sub)
 
     api = build_read_api(migrated[1], monkeypatch)
-    as_principal(api, Principal(sub="reader", permissions={"application.read"}))
+    as_principal(api, Principal(sub="reader", permissions={"org.application.view"}))
     timeline = get_json(api, f"/api/applications/{app_id}/timeline")
     versions = get_json(api, f"/api/applications/{app_id}/versions")
     assert isinstance(timeline, list) and isinstance(versions, list)
@@ -219,7 +219,7 @@ async def test_comment_of_an_unknown_author_shows_no_sub(
     assert created.author_info is not None and created.author_info.kind == "deleted"
 
     api = build_read_api(migrated[1], monkeypatch)
-    as_principal(api, Principal(sub="reader", permissions={"application.read"}))
+    as_principal(api, Principal(sub="reader", permissions={"org.application.view"}))
     comments = get_json(api, f"/api/applications/{app_id}/comments")
     assert isinstance(comments, list)
     assert [(c["author"], c["authorInfo"]["kind"]) for c in comments] == [

@@ -44,7 +44,7 @@ def test_a_member_comment_passes_the_mentions_and_mails_them(
     fake_service: _FakeService,
     mention_mails: list[tuple[object, ...]],
 ) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     ada = uuid4()
     r = client.post(
         f"/api/applications/{uuid4()}/comments",
@@ -64,7 +64,7 @@ def test_a_comment_without_mentions_queues_no_mention_mail(
     fake_service: _FakeService,
     mention_mails: list[tuple[object, ...]],
 ) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.post(f"/api/applications/{uuid4()}/comments", json={"body": "x"})
     assert r.status_code == 201
     assert fake_service.comment_mentions == ([], True)
@@ -87,7 +87,7 @@ def test_the_applicant_may_not_mention(
 
 
 def test_more_than_fifty_mentions_are_422(app: FastAPI, client: TestClient) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.post(
         f"/api/applications/{uuid4()}/comments",
         json={"body": "x", "mentions": [str(uuid4()) for _ in range(51)]},
@@ -101,7 +101,7 @@ def test_the_patch_keeps_or_replaces_the_mentions(
     fake_service: _FakeService,
     mention_mails: list[tuple[object, ...]],
 ) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     app_id, cid, ada = uuid4(), uuid4(), uuid4()
     r = client.patch(f"/api/applications/{app_id}/comments/{cid}", json={"body": "neu"})
     assert r.status_code == 200
@@ -125,7 +125,7 @@ def test_the_mentionable_route_is_for_members_only(
     r = client.get(f"/api/applications/{app_id}/mentionable")
     assert r.status_code == 403
     assert r.headers["content-type"].startswith("application/problem+json")
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.get(f"/api/applications/{app_id}/mentionable")
     assert r.status_code == 200
     assert [p["displayName"] for p in r.json()] == ["Ada"]

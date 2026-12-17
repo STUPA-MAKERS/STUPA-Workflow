@@ -10,7 +10,7 @@ import { NewPollDialogComponent } from './new-poll-dialog.component';
 /** A fixed local "now": 22 Oct 2026, 12:00. */
 const NOW = new Date(2026, 9, 22, 12, 0).getTime();
 
-/** The user has vote.manage in g1 and g2, not in g3. */
+/** The user has team.vote.run in g1 and g2, not in g3. */
 async function setup(
   opts: { teams?: { value: string; label: string }[]; fail?: boolean; optionsFail?: boolean; teamId?: string; rulesFail?: boolean } = {},
 ) {
@@ -67,7 +67,7 @@ describe('NewPollDialogComponent', () => {
   beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(NOW));
   afterEach(() => jest.restoreAllMocks());
 
-  it('offers the Teams with vote.manage and the fields of the spec', async () => {
+  it('offers the Teams with team.vote.run and the fields of the spec', async () => {
     const { cmp } = await setup();
     expect(cmp.teamOptions().map((o) => o.label)).toEqual(['STUPA', 'AStA']);
     expect(screen.getByRole('heading', { name: 'Abstimmung anlegen' })).toBeInTheDocument();

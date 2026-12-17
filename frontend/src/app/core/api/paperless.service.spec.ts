@@ -17,7 +17,7 @@ describe('PaperlessService', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { can: (p: string) => allowed && p === 'paperless.use' } },
+        { provide: AuthService, useValue: { can: (p: string) => allowed && p === 'org.integration.paperless.use' } },
       ],
     });
     http = TestBed.inject(HttpTestingController);

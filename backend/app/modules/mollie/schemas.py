@@ -43,7 +43,7 @@ class ReadErrorOut(FrozenCamelModel, frozen=True):
 class ConnectionOut(FrozenCamelModel, frozen=True):
     """The connection without its token (spec 003101).
 
-    The names of the cost centres let a reader without `budget.book` see the fields
+    The names of the cost centres let a reader without `org.finance.booking.manage` see the fields
     read-only (spec 003251).
     """
 

@@ -43,7 +43,7 @@ function sameTexts(a: Record<string, string>, b: Record<string, string>): boolea
 
 /**
  * Mail-template editor at `/admin/mail-templates`. Needs the
- * `admin.notifications` permission.
+ * `org.admin.notification.manage` permission.
  *
  * The page shows the template list on the left ("angepasst" marks an override; on a
  * phone a chip picks the template) and the editor on the right: DE/EN for subject, text

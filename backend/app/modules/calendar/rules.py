@@ -1,7 +1,7 @@
 """The pure rules of a Termin: who reads it, who is invited, who changes it.
 
 A Termin is readable by its creator, by its invited persons, by each signed-in person
-when its switch "Für alle" is on, and by a holder of ``calendar.manage``. An invited
+when its switch "Für alle" is on, and by a holder of ``org.calendar.manage``. An invited
 team stands for its members at the time of the read (F/collaboration/teams/003069), so
 the rules take the teams of the viewer and not a stored list of persons.
 
@@ -108,7 +108,7 @@ def forbidden_teams(
 ) -> frozenset[UUID]:
     """The teams that the creator must not invite (F/collaboration/teams/003069).
 
-    ``own`` holds the teams of the creator, or None for a holder of ``calendar.manage``,
+    ``own`` holds the teams of the creator, or None for a holder of ``org.calendar.manage``,
     who invites every team. A team that the Termin invites already stays, so a person
     who changes the title of a Termin does not lose an invitation that a manager made.
     """

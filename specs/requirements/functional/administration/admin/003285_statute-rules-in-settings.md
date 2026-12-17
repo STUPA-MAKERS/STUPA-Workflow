@@ -4,7 +4,7 @@ title: The meeting settings hold the rules of the statute
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 tests:
   - "backend/tests/integration/modules/livevote/test_meeting_periods.py:test_periods_start_values_update_bounds_and_audit"
   - "backend/tests/integration/modules/livevote/test_meeting_periods.py:test_the_attendance_counts_the_kinds_of_the_settings"
@@ -45,7 +45,7 @@ The meeting settings (spec 000917) must also hold these values with these start 
 | `guestsWatchWithQuorum` | on | guests of a meeting of a team with a quorum only watch (spec 000905) |
 | `attendanceKinds` | `ordinary` | the meeting kinds that the attendance counts and exports (spec 000920), (spec 000923) |
 
-A rule value must be one of the majorities of the votes. `attendanceKinds` must hold at least one meeting kind. The admin page "Sitzungen" must edit the values with the permission `admin.deadlines`. A change must write an audit entry.
+A rule value must be one of the majorities of the votes. `attendanceKinds` must hold at least one meeting kind. The admin page "Sitzungen" must edit the values with the permission `org.admin.deadline.manage`. A change must write an audit entry.
 
 Reason: These rules come from one statute. The start values keep the behaviour of today, and another student body sets its own rules without a release.
 

@@ -110,7 +110,7 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
         other = await add_meeting_team(s, name=f"AStA {tag}")
         await s.flush()
         vorstand = await meeting_team_role(s, g.id, "vorstand", name="Vorstand")
-        member = await meeting_team_role(s, g.id, "member", ("vote.cast",))
+        member = await meeting_team_role(s, g.id, "member", ("team.vote.cast",))
         other_member = await meeting_team_role(s, other.id, "member")
         people: dict[str, PrincipalRow] = {}
         for name in ("me", "alice", "bob", "sub", "outsider"):
@@ -265,7 +265,7 @@ async def test_overview_member_and_view_all(
 ) -> None:
     """List the team for a member and for view-all; it counts the voting members (003543).
 
-    Alice votes; me (Vorstand, no vote.cast) and the inactive Bob do not count.
+    Alice votes; me (Vorstand, no team.vote.cast) and the inactive Bob do not count.
     """
     w = await _world(maker)
     rows = [r for r in _client(app_for, w.me).get("/api/teams").json() if not r["isRoot"]]
@@ -298,9 +298,7 @@ async def test_overview_board_id_only_for_readers(
     assert rows[0]["boardId"] == str(board_id)
     viewer = Principal(sub="viewer-b", permissions={"team.view"})
     row = next(
-        r
-        for r in _client(app_for, viewer).get("/api/teams").json()
-        if r["id"] == str(w.team_id)
+        r for r in _client(app_for, viewer).get("/api/teams").json() if r["id"] == str(w.team_id)
     )
     assert row["boardId"] is None
 
@@ -405,15 +403,15 @@ async def test_meetings_rights(maker: async_sessionmaker[AsyncSession], app_for:
         return {r["id"]: (r["canEdit"], r["canDelete"]) for r in rows}
 
     assert rights(w.me)[m1] == (False, False)
-    edit_all = Principal(sub=w.me.sub, permissions={"agenda.write"})
+    edit_all = Principal(sub=w.me.sub, permissions={"team.meeting.edit"})
     assert rights(edit_all)[m3] == (True, False)
     async with maker() as s:
-        await meeting_team_role(s, w.team_id, "vorstand", ("session.manage",))
+        await meeting_team_role(s, w.team_id, "vorstand", ("team.meeting.run",))
         await s.commit()
     manager = rights(w.me)
     assert manager[m3] == (True, True)
     assert manager[m1] == (True, False)
-    final_ok = Principal(sub=w.me.sub, permissions={"meeting.delete_finalized"})
+    final_ok = Principal(sub=w.me.sub, permissions={"team.meeting.delete_final"})
     assert rights(final_ok)[m1] == (True, True)
     admin = Principal(sub="admin-x", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     assert rights(admin)[m1] == (True, True)

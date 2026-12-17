@@ -209,7 +209,7 @@ class AuditLogService(AuditService):
 
         The lookup runs in batches and is best effort. It resolves only a type that
         has a name source. A deleted target and a non-UUID id are absent from the
-        map. The method adds no PII beyond the read view. A holder of ``audit.read``
+        map. The method adds no PII beyond the read view. A holder of ``org.audit.view``
         can reach all of it through the admin views.
 
         A config target keeps the id of the entity it configures. ``form`` therefore

@@ -1,11 +1,12 @@
 """Routes of the page "Bestellungen" (F/finance/orders/002883).
 
 - ``GET /orders`` lists the Bestellungen that the caller reads (F/finance/orders/002863),
-  the newest change first. It needs ``order.manage`` or a read permission of the Haushalt.
+  the newest change first. It needs ``org.finance.order.manage`` or a read permission of the
+  Haushalt.
 - ``GET /orders/applications`` lists the approved Anträge that take a Bestellung, for the
   form (F/finance/orders/002937), with the same permissions.
 - ``GET /orders/export.xlsx`` gives the Bestellungen of the filter as a file and needs
-  ``finance.export`` (F/finance/orders/002886).
+  ``org.finance.export`` (F/finance/orders/002886).
 
 The app includes this router before the router of one Bestellung, because the path
 ``/orders/{order_id}`` would else take the fixed paths.

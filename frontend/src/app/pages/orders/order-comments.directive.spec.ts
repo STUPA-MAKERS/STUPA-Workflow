@@ -84,7 +84,7 @@ describe('OrderCommentsDirective', () => {
     expect(cmp.messages().map((m: { id: string }) => m.id)).toContain('c-9');
   });
 
-  it('posts a public comment without application.manage and lets only the author change one', async () => {
+  it('posts a public comment without org.application.edit and lets only the author change one', async () => {
     const { cmp, api } = await setup(false);
     expect(cmp.visibilities()).toEqual([]);
     expect(cmp.messages().map((m: { canEdit: boolean }) => m.canEdit)).toEqual([false, true, false, false]);

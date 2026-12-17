@@ -34,7 +34,7 @@ from app.modules.teams.models import (
 )
 
 #: The reads that the migration gives each role of the team of a Team (spec 003562).
-MEETING_TEAM_ROLE_READS = ("team.view", "meeting.view", "todo.read")
+MEETING_TEAM_ROLE_READS = ("team.view", "team.meeting.view", "team.board.view")
 
 #: The first day of a membership that a test makes.
 SINCE = date(2000, 1, 1)
@@ -98,7 +98,7 @@ async def meeting_team_role(
     """Return the role ``key`` of the team of a Team; make the team when missing.
 
     The team gets the meeting settings when it has none.
-    Each role also gets ``team.view``, ``meeting.view`` and ``todo.read``, as the
+    Each role also gets ``team.view``, ``team.meeting.view`` and ``team.board.view``, as the
     migration gives them to each role of the team of a Team (spec 003562).
     """
     await _meeting_team(session, team_id)
@@ -144,7 +144,7 @@ async def add_member(
     session: AsyncSession,
     team_id: uuid.UUID,
     principal_id: uuid.UUID,
-    permissions: Iterable[str] = ("vote.cast",),
+    permissions: Iterable[str] = ("team.vote.cast",),
     *,
     key: str = "member",
     valid_from: date = SINCE,
@@ -177,7 +177,7 @@ async def add_substitute(
         .values(features=Team.features + ["substitutes"])
         .where(literal("substitutes") != all_(Team.features))
     )
-    role_id = await meeting_team_role(session, team_id, "substitute", ("delegation.substitute",))
+    role_id = await meeting_team_role(session, team_id, "substitute", ("team.vote.substitute",))
     membership_id = await add_membership(session, principal_id, role_id, granted_by=granted_by)
     for member in represents:
         session.add(MembershipRepresents(membership_id=membership_id, principal_id=member))

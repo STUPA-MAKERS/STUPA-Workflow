@@ -66,7 +66,7 @@ class Budget(UUIDPkMixin, CreatedAtMixin, Base):
     #: Display color for the pie charts and the tree. NULL selects an auto color.
     color: Mapped[str | None] = mapped_column(Text, nullable=True)
     #: Visibility Team: its members see this cost center and its subtree as a
-    #: root in the budget tab without a global budget.* permission. This is
+    #: root in the budget tab without a global org.finance.* permission. This is
     #: independent of the top-level ``team_id`` classification.
     view_team_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("team.id", ondelete="SET NULL"), nullable=True
@@ -128,7 +128,7 @@ class FiscalYear(UUIDPkMixin, CreatedAtMixin, Base):
 
     ``closed_at`` set means the year is closed ("abgeschlossen"). A closed year
     is frozen: no booking, transfer, allocation or application assignment that
-    touches it can change until a ``budget.structure`` holder reopens it.
+    touches it can change until a ``org.finance.budget.configure`` holder reopens it.
     The audit entry ``budget_fiscal_year_close`` records who closed it.
     """
 

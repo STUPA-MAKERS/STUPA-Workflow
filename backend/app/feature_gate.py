@@ -4,7 +4,7 @@ The dependency reads the team from the path of the request: ``team_id`` or ``tea
 ``meeting_id``, ``protocol_id``, ``vote_id`` and ``delegation_id`` lead to it through
 their meeting or their Team. A route without one of these parameters is not checked
 here; its list filters the teams itself (spec 003536). The answer is the same for each
-person, also for a person with ``admin.teams``. A write to an archived team gets 409
+person, also for a person with ``org.admin.team.manage``. A write to an archived team gets 409
 ``team_archived`` (spec 003568).
 """
 

@@ -5,7 +5,7 @@ type Translate = (key: TranslationKey) => string;
 
 /** What decides the actions of an invoice, for its row and its detail (spec 003432). */
 export interface InvoiceActionFacts {
-  /** `invoice.manage` or `budget.book`. */
+  /** `org.finance.invoice.manage` or `org.finance.booking.manage`. */
   readonly canManage: boolean;
   readonly canBook: boolean;
   readonly isOpen: boolean;

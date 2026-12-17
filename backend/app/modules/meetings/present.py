@@ -23,7 +23,7 @@ from app.modules.delegations.models import MeetingDelegation
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.teams import holders
 
-VOTE_PERMISSION = "vote.cast"
+VOTE_PERMISSION = "team.vote.cast"
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +47,7 @@ NOBODY = Present()
 async def _present_voters(
     session: AsyncSession, meeting_ids: Sequence[UUID]
 ) -> dict[UUID, frozenset[UUID]]:
-    """Return per meeting the present members who hold `vote.cast` in its team."""
+    """Return per meeting the present members who hold `team.vote.cast` in its team."""
     rows = (
         await session.execute(
             select(

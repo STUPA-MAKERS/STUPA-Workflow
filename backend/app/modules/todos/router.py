@@ -1,14 +1,14 @@
 """To-dos API router (``/todos``).
 
 Every route needs a principal session (401). An OAuth token reads to-dos when its
-scope lets ``todo.write`` or ``todo.write`` (``todos:write``) or ``todo.read``
+scope lets ``team.board.edit`` or ``team.board.edit`` (``todos:write``) or ``team.board.view``
 (``read``) through: without one of them ``GET /todos/boards``, ``GET /todos/mine``,
 ``GET /todos/mine/boards`` and ``GET /todos/all/boards`` answer 403 and every board or
 card 404. The links of a card live under ``/links`` (``links_router``, spec 001409). A
-write needs ``todo.write`` or ``todo.write`` in the scope. A board or card that the caller
+write needs ``team.board.edit`` or ``team.board.edit`` in the scope. A board or card that the caller
 cannot read answers 404, never 403; a card write on a board that the caller reads but
 cannot write 403 ``todo_write_required``; a configuration change without
-``todo.configure`` 403 ``todo_configure_required``.
+``team.board.configure`` 403 ``todo_configure_required``.
 
 ``GET /todos/boards/{id}``, ``GET /todos/mine/boards`` and ``GET /todos/all/boards``
 carry a weak ``ETag`` over their body and answer 304 to a matching
@@ -213,7 +213,7 @@ async def get_board(
 async def patch_board(
     board_id: UUID, payload: BoardPatch, service: ServiceDep, principal: Member
 ) -> TodoBoardOut:
-    """Rename the board or change ``archiveAfterDays`` (todo.configure)."""
+    """Rename the board or change ``archiveAfterDays`` (team.board.configure)."""
     return await service.patch_board(board_id, payload, principal)
 
 
@@ -250,7 +250,7 @@ async def board_archive(
 async def add_column(
     board_id: UUID, payload: ColumnCreate, service: ServiceDep, principal: Member
 ) -> TodoBoardOut:
-    """Append a column (todo.configure)."""
+    """Append a column (team.board.configure)."""
     return await service.add_column(board_id, payload.name, principal)
 
 
@@ -262,7 +262,7 @@ async def add_column(
 async def order_columns(
     board_id: UUID, payload: ColumnOrder, service: ServiceDep, principal: Member
 ) -> TodoBoardOut:
-    """Order the columns; the list names every column once (todo.configure)."""
+    """Order the columns; the list names every column once (team.board.configure)."""
     return await service.order_columns(board_id, payload.column_ids, principal)
 
 
@@ -278,7 +278,7 @@ async def patch_column(
     service: ServiceDep,
     principal: Member,
 ) -> TodoBoardOut:
-    """Rename a column or make it the done column (todo.configure)."""
+    """Rename a column or make it the done column (team.board.configure)."""
     return await service.patch_column(board_id, column_id, payload, principal)
 
 
@@ -307,7 +307,7 @@ async def delete_column(
 async def add_label(
     board_id: UUID, payload: LabelCreate, service: ServiceDep, principal: Member
 ) -> TodoLabelOut:
-    """Add a label (todo.configure); a taken name gives 409 ``label_exists``."""
+    """Add a label (team.board.configure); a taken name gives 409 ``label_exists``."""
     return await service.add_label(board_id, payload, principal)
 
 
@@ -323,7 +323,7 @@ async def patch_label(
     service: ServiceDep,
     principal: Member,
 ) -> TodoLabelOut:
-    """Rename a label or change its color (todo.configure)."""
+    """Rename a label or change its color (team.board.configure)."""
     return await service.patch_label(board_id, label_id, payload, principal)
 
 
@@ -336,7 +336,7 @@ async def patch_label(
 async def delete_label(
     board_id: UUID, label_id: UUID, service: ServiceDep, principal: Member
 ) -> Response:
-    """Delete a label (todo.configure)."""
+    """Delete a label (team.board.configure)."""
     await service.delete_label(board_id, label_id, principal)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

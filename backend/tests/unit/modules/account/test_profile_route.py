@@ -75,7 +75,7 @@ async def test_profile_of_a_scoped_token_reads_no_session(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _sessions(monkeypatch, SimpleNamespace(principal_id=PID, id_token=TOKEN))
-    capped = Principal(sub="u1", scope_permissions=frozenset({"application.read"}))
+    capped = Principal(sub="u1", scope_permissions=frozenset({"org.application.view"}))
     out = await account_mod.my_profile(
         _request("c"), capped, fake_session(result(_row())), SETTINGS
     )

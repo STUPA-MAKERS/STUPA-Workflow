@@ -4,13 +4,14 @@
 grants of the caller only. That leaves no way to kill a leaked agent token of somebody
 else. These two routes close that gap.
 
-**Permission: `admin.users`.** The `/admin/users` page is the user and access
+**Permission: `org.admin.user.manage`.** The `/admin/users` page is the user and access
 management of the platform. Its holder can already deactivate a principal, which is a
 strictly stronger act than killing one of the agent tokens of that principal. So this
 route grants no new power, it only makes a finer cut possible. The other candidate keys
-do not fit: `mcp.use` is the self-service key that every agent owner holds, `admin.roles`
-covers the role DEFINITIONS and not the users, and `privacy.erase` is the GDPR area.
-A new permission key would leave the `admin.users` holder with a blind spot on the very
+do not fit: `org.integration.mcp.use` is the self-service key that every agent owner holds,
+`org.admin.role.manage`
+covers the role DEFINITIONS and not the users, and `org.privacy.erase` is the GDPR area.
+A new permission key would leave the `org.admin.user.manage` holder with a blind spot on the very
 page where the access of a user is managed.
 
 A response never carries a token or a token hash. The database holds SHA-256 hashes
@@ -48,7 +49,7 @@ def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
 
 
 #: The permission gate. It injects the principal, which the audit entry needs as actor.
-UsersAdmin = Annotated[Principal, Depends(require_principal("admin.users"))]
+UsersAdmin = Annotated[Principal, Depends(require_principal("org.admin.user.manage"))]
 
 
 class GrantListQuery(PageParams, frozen=True):
@@ -178,7 +179,7 @@ async def revoke_oauth_grant_admin(
     already revoked grant changes nothing and writes no second entry.
 
     The entry uses ``role_change``, the action for every access change that
-    ``admin.users`` covers, and the ``event`` key separates it in a query. The payload
+    ``org.admin.user.manage`` covers, and the ``event`` key separates it in a query. The payload
     holds id references and metadata, never a token or an email.
     """
     row = await oauth_service.load_grant(db, grant_id)

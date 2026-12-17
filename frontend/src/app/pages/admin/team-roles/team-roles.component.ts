@@ -12,7 +12,7 @@ import { TeamRoleMatrixComponent } from './team-role-matrix.component';
  * `teams.team_roles`).
  *
  * The teams page shows the same matrix inside the row of a team. This page serves a
- * principal with `teams.team_roles` but without `admin.teams`, and the "Rollen"
+ * principal with `teams.team_roles` but without `org.admin.team.manage`, and the "Rollen"
  * links of the admin home page. The team name comes from `GET /teams`, which every
  * signed-in principal may read.
  */

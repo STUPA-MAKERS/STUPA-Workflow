@@ -40,7 +40,7 @@ from app.modules.statuses.service import StatusReader, in_phase
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
 
 #: The permission that every write of a Bestellung needs (F/finance/orders/002862).
-MANAGE_PERMISSION = "order.manage"
+MANAGE_PERMISSION = "org.finance.order.manage"
 
 #: The fields that a change can set, as wire name and column name.
 _FIELDS: tuple[tuple[str, str], ...] = (

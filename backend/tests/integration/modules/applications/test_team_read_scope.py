@@ -1,7 +1,7 @@
 """Integration (real Postgres, testcontainers): Team read scope.
 
 The tests run against a real schema. A Team **member** without the global
-`application.read` permission reads the OWN applications. That member also reads an
+`org.application.view` permission reads the OWN applications. That member also reads an
 application in a cost center whose `view_team_id` names one of the Teams of that
 member. The cost center node itself OR an ancestor may carry that id.
 The member also reads an application in a `vote` state whose snapshot `vote_team_id` names
@@ -118,7 +118,7 @@ async def _seed(session: AsyncSession) -> _Scenario:
 
     principal = PrincipalRow(sub=sc.member_sub, display_name="Mitglied")
     substitute = PrincipalRow(sub=sc.substitute_sub, display_name="Vertretung")
-    role = await meeting_team_role(session, g_member.id, "member", ["vote.cast"])
+    role = await meeting_team_role(session, g_member.id, "member", ["team.vote.cast"])
     session.add_all([principal, substitute])
     await session.flush()
     await add_substitute(session, g_member.id, substitute.id, (principal.id,))
@@ -255,7 +255,7 @@ async def test_list_full_read_sees_all_confirmed(session: AsyncSession) -> None:
 
 
 async def test_detail_guard_grants_team_scope(session: AsyncSession) -> None:
-    """Grant the team scope in the detail guard without application.read."""
+    """Grant the team scope in the detail guard without org.application.view."""
     sc = await _seed(session)
     member = Principal(sub=sc.member_sub, permissions=set())
 

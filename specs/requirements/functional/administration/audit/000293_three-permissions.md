@@ -2,11 +2,11 @@
 id: "000293"
 title: Read, check and revert are separate permissions
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
 updated: 2026-11-06
-implementation:
-  - backend/app/modules/audit_log/router.py
+replaced_by:
+  - "003594"
 scope:
   - backend/app/modules/audit
 ---

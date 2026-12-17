@@ -81,7 +81,7 @@ async def delete_application_type(
 ) -> None:
     """Delete an application type.
 
-    The endpoint needs the own permission ``admin.types_delete``. It answers 409
+    The endpoint needs the own permission ``org.admin.type.delete``. It answers 409
     while applications of this type still exist.
     """
     await service.delete_application_type(type_id, principal.sub)
@@ -205,12 +205,12 @@ async def create_global_flow(
 ) -> FlowVersionOut:
     """Create the global flow as a new version (applies to ALL application types).
 
-    The gate accepts EITHER ``flow.configure`` OR ``admin.types``. It is an
-    any-of gate and not a switch to ``flow.configure`` alone, for two reasons.
+    The gate accepts EITHER ``org.admin.flow.manage`` OR ``org.admin.type.manage``. It is an
+    any-of gate and not a switch to ``org.admin.flow.manage`` alone, for two reasons.
 
-    1. ``flow.configure`` is the permission the flow editor route gates on. Without
+    1. ``org.admin.flow.manage`` is the permission the flow editor route gates on. Without
        it in this gate, the holder builds a graph and then gets a 403 on save.
-    2. A switch would REMOVE the save from every current ``admin.types`` holder.
+    2. A switch would REMOVE the save from every current ``org.admin.type.manage`` holder.
        An any-of gate only adds, so no installation loses a capability.
 
     ``_FLOW_READABLE`` already reads with either key, so the read and the write now

@@ -4,7 +4,7 @@ title: Each signed-in person creates a Termin
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-11
+updated: 2026-12-17
 implementation:
   - backend/app/modules/calendar/appointments.py
   - backend/app/modules/calendar/rules.py
@@ -16,7 +16,7 @@ scope:
 
 # Each signed-in person creates a Termin
 
-Each signed-in person must be able to create a Termin from the Kalender. Only the creator and a person with the permission `calendar.manage` must be able to change or delete it.
+Each signed-in person must be able to create a Termin from the Kalender. Only the creator and a person with the permission `org.calendar.manage` must be able to change or delete it.
 
 Reason: A Termin without invited persons is private, so the creation needs no permission.
 

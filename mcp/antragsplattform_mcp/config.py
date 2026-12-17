@@ -26,15 +26,15 @@ except Exception:
     _BAKED_URL = ""
 
 # Ask for the full curated set by default. The server caps the grant at the rights of the
-# user and never grants vote.cast, because only a human may cast a ballot. The scope also
-# caps the team rights: `meetings:write` lets session.manage, protocol.write and
-# protocol.finalize through, `votes:write` lets vote.manage through, `todos:write` lets
-# todo.write and todo.configure through, `read` lets todo.read through,
-# `teams:write` lets info.write and members.notify through (the Info tab of a
+# user and never grants team.vote.cast, because only a human may cast a ballot. The scope also
+# caps the team rights: `meetings:write` lets team.meeting.run, team.protocol.edit and
+# team.protocol.finalize through, `votes:write` lets team.vote.run through, `todos:write` lets
+# team.board.edit and team.board.configure through, `read` lets team.board.view through,
+# `teams:write` lets team.info.edit and team.member.notify through (the Info tab of a
 # Team and the message to its members). The set mirrors the platform's
 # `oauth.DEFAULT_SCOPE`. Narrow it with ANTRAGSPLATTFORM_SCOPE.
 # The opt-in scope `paperless:use` (the links with Paperless documents) is in the default
-# too: the consent page shows it only to a holder of paperless.use and starts it
+# too: the consent page shows it only to a holder of org.integration.paperless.use and starts it
 # unticked, so the person ticks it on purpose. The opt-in
 # scope `nextcloud:use` (links with Nextcloud files, read with the Nextcloud account of
 # the person) is in the default as well, and starts unticked for each person.

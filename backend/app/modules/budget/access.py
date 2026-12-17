@@ -1,6 +1,7 @@
 """The read gate of the budget lists: invoices, bookings and the full tree view.
 
-Each of ``budget.view``, ``budget.structure`` and ``budget.book`` reads every
+Each of ``org.finance.budget.view``, ``org.finance.budget.configure`` and
+``org.finance.booking.manage`` reads every
 invoice, every booking (``GET /api/invoices``, ``GET /api/expenses``) and every node
 of the tree. Without one of them only the team scope applies (`viewed_by`), and
 that scope covers the tree, not the invoice and booking lists.
@@ -29,13 +30,20 @@ if TYPE_CHECKING:
     from app.modules.auth.principal import Principal
 
 #: The permissions that read the invoice and booking lists (the full view).
-BUDGET_READ_PERMISSIONS: tuple[str, ...] = ("budget.view", "budget.structure", "budget.book")
+BUDGET_READ_PERMISSIONS: tuple[str, ...] = (
+    "org.finance.budget.view",
+    "org.finance.budget.configure",
+    "org.finance.booking.manage",
+)
 #: The permissions of which one writes an invoice (F/finance/invoices/003015). The second
 #: is the booking right, so that a role that books keeps the invoices.
-INVOICE_WRITE_PERMISSIONS: tuple[str, ...] = ("invoice.manage", "budget.book")
+INVOICE_WRITE_PERMISSIONS: tuple[str, ...] = (
+    "org.finance.invoice.manage",
+    "org.finance.booking.manage",
+)
 #: The permission of every file export of the finance pages: the Haushalt, the bookings
 #: and the Bestellungen (F/finance/budget/003016).
-EXPORT_PERMISSION = "finance.export"
+EXPORT_PERMISSION = "org.finance.export"
 
 
 def has_budget_read(principal: Principal) -> bool:

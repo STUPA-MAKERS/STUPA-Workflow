@@ -150,7 +150,7 @@ class OrdersOut(FrozenCamelModel, frozen=True):
             the applicant view.
         approved_amount: The approved amount of the Antrag. Null in the applicant view.
         over_by: By how much the sum is above the approved amount, else null.
-        can_manage: The reader holds ``order.manage``.
+        can_manage: The reader holds ``org.finance.order.manage``.
         can_create: The reader can create a Bestellung now: ``can_manage``, and the Antrag
             is approved and of a type with money.
     """

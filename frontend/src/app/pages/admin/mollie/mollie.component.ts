@@ -57,7 +57,7 @@ const PARTS: Readonly<Record<string, TranslationKey>> = {
 const NO_TEXTS = { textFees: '', textUnassigned: '', textRefund: '', textChargeback: '' };
 
 /**
- * "Mollie" (permission `admin.integrations`, spec 003092): the read-only access token of one
+ * "Mollie" (permission `org.admin.integration.manage`, spec 003092): the read-only access token of one
  * Mollie organization, the Kostenstelle of the fees (spec 003097) and the Kostenstelle of the
  * payments without an Event (spec 003103). The server never returns the token. "Verbindung
  * testen" shows the name of the organization. The group "Status" shows the time of the last
@@ -99,7 +99,7 @@ export class MollieComponent {
     MollieDraft,
     MollieConnectionIn
   >({
-    allowed: () => this.auth.can('admin.integrations'),
+    allowed: () => this.auth.can('org.admin.integration.manage'),
     load: () => this.api.getMollie(),
     put: (body) => this.api.putMollie(body),
     draftOf: (s) => ({
@@ -139,8 +139,8 @@ export class MollieComponent {
   protected readonly saving = this.form.saving;
   protected readonly dirty = this.form.dirty;
   protected readonly tokenSet = computed(() => !!this.form.saved()?.tokenSet);
-  /** Only a holder of `budget.book` changes the cost centres (spec 003251). */
-  protected readonly canBook = this.auth.can('budget.book');
+  /** Only a holder of `org.finance.booking.manage` changes the cost centres (spec 003251). */
+  protected readonly canBook = this.auth.can('org.finance.booking.manage');
   /** How the two cost centres apply in the fiscal year of today (spec 003287). */
   protected readonly stored = storedCostCentres(() =>
     this.canBook ? [this.draft().feeBudgetId, this.draft().unassignedBudgetId] : null,
@@ -204,12 +204,12 @@ export class MollieComponent {
   });
 
   constructor() {
-    if (!this.auth.can('admin.integrations')) return;
+    if (!this.auth.can('org.admin.integration.manage')) return;
     this.shared.loadFailed(this.api.mollieFailed());
     if (this.canBook) this.budgets.tree().subscribe({ next: (tree) => this.tree.set(tree), error: () => undefined });
   }
 
-  /** The cost centres as read-only rows for a reader without `budget.book` (spec 003251). */
+  /** The cost centres as read-only rows for a reader without `org.finance.booking.manage` (spec 003251). */
   private budgetRows(): SettingsRow[] {
     const s = this.form.saved();
     const name = (id: string | null | undefined, label: string | null | undefined): string =>

@@ -31,7 +31,7 @@ from app.modules.meetings.periods import counted_kind, term_end, term_start
 from app.modules.teams import holders
 from app.modules.teams.models import DEFAULT_TERM_START_MONTH, TeamMeetingSettings
 
-MANAGE_PERMISSION = "session.manage"
+MANAGE_PERMISSION = "team.meeting.run"
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,7 +133,7 @@ async def absence_notices(
 
 
 async def manager_emails(session: AsyncSession, team_id: UUID) -> list[str]:
-    """Return the addresses of the persons with ``session.manage`` in the Team."""
+    """Return the addresses of the persons with ``team.meeting.run`` in the Team."""
     rows = (
         await session.execute(
             select(PrincipalRow.email).where(

@@ -341,11 +341,11 @@ async def _ensure_admin_session(session, settings) -> str:
 LEAD_ROLE_KEY = "e2e-lead"
 LEAD_PERMISSIONS = (
     "team.view",
-    "meeting.view",
-    "session.manage",
-    "agenda.write",
-    "todo.read",
-    "todo.write",
+    "team.meeting.view",
+    "team.meeting.run",
+    "team.meeting.edit",
+    "team.board.view",
+    "team.board.edit",
 )
 
 

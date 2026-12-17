@@ -58,11 +58,11 @@ import { personLabel } from '@shared/person-label.util';
  * place and the form. A Wiederholungssitzung also asks for its first meeting (spec 000940).
  * Step 2 asks
  * for the title (prefilled from step 1) and the minute-taker. Only members with
- * `protocol.write` in the Team can keep the minutes, so the list offers only
+ * `team.protocol.edit` in the Team can keep the minutes, so the list offers only
  * them. The dialog creates the meeting and opens its page.
  *
  * The Team list holds every Team for an admin and the Teams with
- * `session.manage` for everybody else. The server refuses every other Team.
+ * `team.meeting.run` for everybody else. The server refuses every other Team.
  *
  * The time fields are always 24 h, because the native type="time" follows the browser locale
  * (AM/PM). One pair of buttons serves both steps, because a slot projects only direct children.
@@ -147,7 +147,7 @@ export class CreateMeetingDialogComponent {
   /** The last prefilled title. A title that the user changed stays. */
   private lastPrefill = '';
 
-  /** Only a member with `protocol.write` can keep the minutes (422 otherwise). */
+  /** Only a member with `team.protocol.edit` can keep the minutes (422 otherwise). */
   readonly keeperOptions = computed<SelectFieldOption[]>(() => {
     const none = this.i18n.translate('meetings.protokollant.none');
     return [
@@ -206,8 +206,8 @@ export class CreateMeetingDialogComponent {
       next: (opts) => {
         const managed = new Set(this.auth.sessionManageTeams());
         this.teamOptions.set(
-          // `agenda.write` creates a meeting in every Team (spec 003576).
-          this.auth.isAdmin() || this.auth.can('agenda.write')
+          // `team.meeting.edit` creates a meeting in every Team (spec 003576).
+          this.auth.isAdmin() || this.auth.can('team.meeting.edit')
             ? opts
             : opts.filter((o) => managed.has(o.value)),
         );

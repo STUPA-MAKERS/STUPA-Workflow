@@ -244,7 +244,7 @@ async def list_audit_actors() -> list:
 
 @group.tool
 async def run_audit_verification() -> dict:
-    """Verify the whole audit chain now and store the result (audit.verify).
+    """Verify the whole audit chain now and store the result (org.audit.view).
 
     Another running check gives 409; a manual check runs again only after 5 minutes.
     """
@@ -253,7 +253,7 @@ async def run_audit_verification() -> dict:
 
 @group.tool
 async def revert_audit_entry(entry_id: int) -> dict:
-    """Revert the change that an audit entry describes (audit.revert).
+    """Revert the change that an audit entry describes (org.audit.revert).
 
     404 for a missing entry, 409 when it is not revertable or stale. The revert writes
     its own entry, which can be reverted too. Ask the user before you call this.
@@ -269,7 +269,7 @@ async def webhook_delivery_status() -> list:
 
 @group.tool
 async def list_agent_grants(principal_id: str | None = None, q: str | None = None) -> dict:
-    """List the live agent tokens of every person, newest first (admin.users).
+    """List the live agent tokens of every person, newest first (org.admin.user.manage).
 
     `q` keeps the tokens whose owner name, owner e-mail, client or scope holds each word.
     """
@@ -278,7 +278,7 @@ async def list_agent_grants(principal_id: str | None = None, q: str | None = Non
 
 @group.tool
 async def revoke_agent_grant(grant_id: str) -> dict:
-    """Revoke the agent token of any person, for example after a leak (admin.users).
+    """Revoke the agent token of any person, for example after a leak (org.admin.user.manage).
 
     Ask the user before you call this.
     """
@@ -324,7 +324,7 @@ async def download_pdf_asset(
 async def upload_cd_variant_logo(
     variant_id: str, slot: Literal["title", "footer", "square"], file_path: str
 ) -> dict:
-    """Upload a local logo into a slot of a CD variant (admin.cd_variants).
+    """Upload a local logo into a slot of a CD variant (org.admin.cd_variant.manage).
 
     `title` and `footer` take PNG, JPEG, WebP, SVG and PDF. `square` takes PNG, JPEG or
     WebP only, square and at least 256 x 256 px, and replaces the square logo.

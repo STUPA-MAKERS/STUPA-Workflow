@@ -304,7 +304,7 @@ export class AdminApiService {
   /**
    * Teams master data as a dropdown source — GET `/teams`. Any logged-in principal
    * can call it. No admin right is necessary, so it also works for "create meeting" and for
-   * budget, where the actor only holds a team role or `budget.*`.
+   * budget, where the actor only holds a team role or `org.finance.*`.
    */
   listTeamsOptions(): Observable<Team[]> {
     if (this.mock) return of(structuredCopy(this.store.teams));
@@ -316,7 +316,7 @@ export class AdminApiService {
   /**
    * GET /admin/cd-variants — the variants with their title and footer logos.
    *
-   * Every `/admin/cd-variants` route needs P `admin.cd_variants`. The page shows its own
+   * Every `/admin/cd-variants` route needs P `org.admin.cd_variant.manage`. The page shows its own
    * loading indicator, so this GET opts out of the global overlay.
    */
   listCdVariants(): Observable<CdVariant[]> {
@@ -378,7 +378,7 @@ export class AdminApiService {
 
   /**
    * GET /cd-variants — slim list (id, key, name) as the source of the team
-   * dropdown. `admin.teams` is enough for it, `admin.cd_variants` is not needed.
+   * dropdown. `org.admin.team.manage` is enough for it, `org.admin.cd_variant.manage` is not needed.
    */
   listCdVariantOptions(): Observable<CdVariantOption[]> {
     if (this.mock) return of(mockTable(MOCK_CD_VARIANT_OPTIONS));
@@ -394,7 +394,7 @@ export class AdminApiService {
 
   /**
    * The OIDC mappings (`/admin/oidc-mappings`, spec 003704): one OIDC group to one role of
-   * any team. Only `admin.roles` reads and writes them. The backend answers 409
+   * any team. Only `org.admin.role.manage` reads and writes them. The backend answers 409
    * `oidc_mapping_exists` for a duplicate, 404 for an unknown role, and 422 for a role with
    * the source `manual` or a group with the reserved prefix.
    */
@@ -537,7 +537,7 @@ export class AdminApiService {
 
   /**
    * Application types (id + name) as a selection source for the form/flow builders.
-   * It uses the public `/application-types` page. A `form.configure` principal also
+   * It uses the public `/application-types` page. A `org.admin.form.manage` principal also
    * gets the inactive types there. Mock mode returns a small stub list.
    *
    * `lang` is mandatory. This route resolves the i18n map of the type name
@@ -624,7 +624,7 @@ export class AdminApiService {
 
   /**
    * What a merge of the (old) account `sourceId` into `targetId` would do —
-   * GET /admin/principals/{id}/merge-preview?targetId=. Needs `admin.users.merge`.
+   * GET /admin/principals/{id}/merge-preview?targetId=. Needs `org.admin.user.merge`.
    */
   previewPrincipalMerge(sourceId: Uuid, targetId: Uuid): Observable<MergePreview> {
     if (this.mock) {
@@ -736,7 +736,7 @@ export class AdminApiService {
 
   /**
    * What the person has, per Team and per global role — GET
-   * /admin/principals/{id}/revoke-preview. Needs `admin.users.revoke_groups`.
+   * /admin/principals/{id}/revoke-preview. Needs `org.admin.user.revoke_groups`.
    */
   previewPrincipalRevoke(principalId: Uuid): Observable<RevokePreview> {
     if (this.mock) {
@@ -762,7 +762,7 @@ export class AdminApiService {
   /**
    * GET /admin/oauth-grants — live (not revoked) grants, newest first.
    *
-   * The grants of ANY principal. Both routes need P(`admin.users`). The self-service twins
+   * The grants of ANY principal. Both routes need P(`org.admin.user.manage`). The self-service twins
    * under `/oauth/grants` reach the caller's own grants only, so a leaked agent token of
    * somebody else can be killed here and nowhere else.
    *
@@ -982,7 +982,7 @@ export class AdminApiService {
       .pipe(map(() => void 0));
   }
 
-  /** Delete an application type. It needs the dedicated permission `admin.types_delete`.
+  /** Delete an application type. It needs the dedicated permission `org.admin.type.delete`.
    *  The server answers 409 if applications of this type exist. */
   deleteApplicationType(id: Uuid): Observable<void> {
     if (this.mock) {
@@ -1076,7 +1076,7 @@ export class AdminApiService {
       : this.http.post<WebhookConfig>(`${this.base}/admin/webhooks`, hook);
   }
 
-  /** The webhook event catalog with the fields of each event. Needs P(`webhook.manage`). */
+  /** The webhook event catalog with the fields of each event. Needs P(`org.admin.webhook.manage`). */
   getWebhookCatalog(): Observable<WebhookCatalogEvent[]> {
     if (this.mock) return of(mockTable(MOCK_WEBHOOK_CATALOG));
     return this.http.get<WebhookCatalogEvent[]>(`${this.base}/admin/webhooks/catalog`);
@@ -1088,7 +1088,7 @@ export class AdminApiService {
     return this.http.post<{ deliveryId: Uuid }>(`${this.base}/admin/webhooks/${id}/test`, {});
   }
 
-  /** Delete a webhook and its delivery history. Needs P(`webhook.manage`). */
+  /** Delete a webhook and its delivery history. Needs P(`org.admin.webhook.manage`). */
   deleteWebhook(id: Uuid): Observable<void> {
     if (this.mock) {
       this.store.webhooks = this.store.webhooks.filter((h) => h.id !== id);
@@ -1097,7 +1097,7 @@ export class AdminApiService {
     return this.http.delete<void>(`${this.base}/admin/webhooks/${id}`);
   }
 
-  /** Latest delivery state per webhook. Needs P(`webhook.manage`). The overlay stays
+  /** Latest delivery state per webhook. Needs P(`org.admin.webhook.manage`). The overlay stays
    *  off, because the call only decorates the list. */
   listWebhookDeliveryStatus(): Observable<WebhookDeliveryStatus[]> {
     if (this.mock) return of(mockTable(MOCK_WEBHOOK_STATUS));
@@ -1184,7 +1184,7 @@ export class AdminApiService {
 
   /**
    * Keyset-paged audit log. `before` is the cursor (id). Filter by action, actor or time.
-   * Every audit-log endpoint needs P(audit.read).
+   * Every audit-log endpoint needs P(org.audit.view).
    */
   listAuditLog(
     opts: {
@@ -1250,7 +1250,7 @@ export class AdminApiService {
     return this.http.get<AuditActor[]>(`${this.base}/admin/audit/actors`);
   }
 
-  /** Revert a config change from the audit log (P `audit.revert`).
+  /** Revert a config change from the audit log (P `org.audit.revert`).
    *  Status 409 = a newer state exists or the change is not revertible.
    *  Status 404 = the entry or the revision is missing. */
   revertAuditEntry(entryId: number): Observable<AuditRevertResult> {
@@ -1271,7 +1271,7 @@ export class AdminApiService {
 
   /**
    * The newest stored check of the audit chain — GET /admin/audit/verify/latest
-   * (P `audit.read`). `null` before the first check. A cheap read for the tiles.
+   * (P `org.audit.view`). `null` before the first check. A cheap read for the tiles.
    */
   latestAuditVerification(): Observable<AuditVerification | null> {
     if (this.mock) return of(structuredCopy(this.store.auditVerification));
@@ -1282,7 +1282,7 @@ export class AdminApiService {
 
   /**
    * Check the whole chain now and store the result — POST /admin/audit/verify
-   * (P `audit.verify`). 409 while another check runs, 429 inside the cooldown.
+   * (P `org.audit.view`). 409 while another check runs, 429 inside the cooldown.
    */
   runAuditVerification(): Observable<AuditVerification> {
     if (this.mock) {
@@ -1306,7 +1306,7 @@ export class AdminApiService {
 
   /**
    * Check the whole chain live, without a stored result — GET /admin/audit/verify
-   * (P `audit.verify`). The tiles use it only while no stored check exists.
+   * (P `org.audit.view`). The tiles use it only while no stored check exists.
    */
   verifyAuditChain(): Observable<AuditChainCheck> {
     if (this.mock) {
@@ -1376,7 +1376,7 @@ export class AdminApiService {
     );
   }
 
-  /** The notification config. Every notification-config endpoint needs P(admin.notifications). */
+  /** The notification config. Every notification-config endpoint needs P(org.admin.notification.manage). */
   getNotificationSettings(): Observable<NotificationSettings> {
     if (this.mock) {
       return of({ taskReminderEnabled: true, taskReminderAfterDays: 5, taskReminderRepeatDays: 7 });
@@ -1405,7 +1405,7 @@ export class AdminApiService {
 
   /**
    * GET /admin/guest-settings — the confirm window and the link lifetime of guest
-   * applications. The GET and the PUT need P(admin.deadlines).
+   * applications. The GET and the PUT need P(org.admin.deadline.manage).
    */
   getGuestSettings(): Observable<GuestSettings> {
     if (this.mock) return of(structuredCopy(this.store.guestSettings));
@@ -1425,7 +1425,7 @@ export class AdminApiService {
 
   /**
    * GET /admin/meeting-settings — the earliest open and the end of the early window of
-   * meetings. The GET and the PUT need P(admin.deadlines).
+   * meetings. The GET and the PUT need P(org.admin.deadline.manage).
    */
   getMeetingSettings(): Observable<MeetingSettings> {
     if (this.mock) return of(structuredCopy(this.store.meetingSettings));
@@ -1443,7 +1443,7 @@ export class AdminApiService {
     return this.http.put<MeetingSettings>(`${this.base}/admin/meeting-settings`, body);
   }
 
-  /** GET /admin/meeting-periods — the periods of the Geschäftsordnung (P admin.deadlines, (spec 000917)). */
+  /** GET /admin/meeting-periods — the periods of the Geschäftsordnung (P org.admin.deadline.manage, (spec 000917)). */
   getMeetingPeriods(): Observable<MeetingPeriods> {
     if (this.mock) return of(structuredCopy(this.store.meetingPeriods));
     return this.http.get<MeetingPeriods>(`${this.base}/admin/meeting-periods`, { context: skipLoading() });
@@ -1503,7 +1503,7 @@ export class AdminApiService {
 
   /**
    * GET /admin/login-settings — the session lifetimes of a browser tab and of the installed app.
-   * The GET and the PUT need P(admin.users).
+   * The GET and the PUT need P(org.admin.user.manage).
    */
   getLoginSettings(): Observable<LoginSettings> {
     if (this.mock) return of(structuredCopy(this.store.loginSettings));
@@ -1527,7 +1527,7 @@ export class AdminApiService {
 
   /**
    * GET /admin/help — the handbook link and the address of "Problem melden" ("Hilfe").
-   * The GET and the PUT need P(admin.site).
+   * The GET and the PUT need P(org.admin.site.manage).
    */
   getHelp(): Observable<HelpSettings> {
     if (this.mock) return of(structuredCopy(this.store.help));
@@ -1546,7 +1546,7 @@ export class AdminApiService {
   /** The list of the page Link-Hosts in the mock mode. */
   private readonly mockLinkHosts = signal<LinkHostsSettings>({ hosts: ['*.example.org', 'wiki.example.net'] });
 
-  /** GET /admin/link-hosts — the hosts of web links (spec 003394, P(admin.integrations)). */
+  /** GET /admin/link-hosts — the hosts of web links (spec 003394, P(org.admin.integration.manage)). */
   getLinkHosts(): Observable<LinkHostsSettings> {
     if (this.mock) return of(structuredCopy(this.mockLinkHosts()));
     return this.http.get<LinkHostsSettings>(`${this.base}/admin/link-hosts`, { context: skipLoading() });
@@ -1566,7 +1566,7 @@ export class AdminApiService {
 
   /**
    * GET /admin/paperless — the Paperless connection and the switch of the insert, without
-   * the token. Every route of the page needs P(admin.integrations).
+   * the token. Every route of the page needs P(org.admin.integration.manage).
    */
   getPaperless(): Observable<PaperlessConnection> {
     if (this.mock) return of(this.mockPaperless());
@@ -1615,7 +1615,7 @@ export class AdminApiService {
 
   /**
    * GET /admin/features — the stored switch of each feature ("Funktionen"). The GET and
-   * the PUT need P(admin.features).
+   * the PUT need P(org.admin.feature.manage).
    */
   getFeatures(): Observable<FeatureSwitches> {
     if (this.mock) return of(this.mockFeatures());
@@ -1638,7 +1638,7 @@ export class AdminApiService {
 
   /**
    * The DSGVO erasure requests. `quiet` = the caller shows its own loading state (no
-   * overlay). Every DSGVO/privacy endpoint needs P(privacy.erase).
+   * overlay). Every DSGVO/privacy endpoint needs P(org.privacy.erase).
    */
   listErasures(
     status?: ErasureStatus,
@@ -1710,7 +1710,7 @@ export class AdminApiService {
    * GET /admin/backups — the catalogue plus what this installation can do.
    * `quiet` = the caller shows its own loading state (no overlay).
    *
-   * The backup calls need P backup.manage. The archive itself never passes through the
+   * The backup calls need P org.backup.manage. The archive itself never passes through the
    * browser except as a signed download; these calls move metadata only.
    */
   listBackups(opts: { quiet?: boolean } = {}): Observable<BackupList> {

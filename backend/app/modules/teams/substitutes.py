@@ -1,8 +1,8 @@
-"""The substitutes of a team: the holders of a role with ``delegation.substitute``.
+"""The substitutes of a team: the holders of a role with ``team.vote.substitute``.
 
 A substitute membership can name the voting members that it represents; an empty list
 represents each voting member of the team (spec 003563). A role of the root team never
-holds ``delegation.substitute`` (spec 003578), so only the roles of the team count.
+holds ``team.vote.substitute`` (spec 003578), so only the roles of the team count.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.teams import holders
 from app.modules.teams.models import Membership, MembershipRepresents, Role, RolePermission, Team
 
-SUBSTITUTE = "delegation.substitute"
+SUBSTITUTE = "team.vote.substitute"
 
 
 def substitute_memberships_stmt(

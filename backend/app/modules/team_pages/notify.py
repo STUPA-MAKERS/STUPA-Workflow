@@ -1,6 +1,6 @@
 """The message of a Team to its members (spec 001850, 001851, 001852, 001853, 001854).
 
-The send needs the team permission ``members.notify`` from the own team role,
+The send needs the team permission ``team.member.notify`` from the own team role,
 without the admin bypass, because a team right comes only from the membership. The
 message goes to each member of the Team and to each person in its substitute pool,
 with an active account and an address, the sender included. A former member has no
@@ -42,7 +42,7 @@ from app.modules.teams.models import Team, TeamMeetingSettings
 from app.settings import Settings
 from app.shared.errors import ForbiddenError
 
-MEMBERS_NOTIFY: Final = "members.notify"
+MEMBERS_NOTIFY: Final = "team.member.notify"
 
 
 async def member_addresses(db: AsyncSession, team_id: UUID) -> list[tuple[str, str]]:
@@ -74,7 +74,7 @@ async def notify_members(
     """Send the message to every member and write the audit entry, without a commit.
 
     Raises:
-        ForbiddenError: The caller does not hold ``members.notify`` in the Team (403).
+        ForbiddenError: The caller does not hold ``team.member.notify`` in the Team (403).
     """
     if not await holds_team_permission(db, principal, MEMBERS_NOTIFY, team_id):
         raise ForbiddenError("not allowed to notify the members of this team")

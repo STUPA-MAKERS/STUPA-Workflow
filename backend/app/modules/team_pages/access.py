@@ -1,7 +1,7 @@
 """Who reads a team: one rule for the list, the page and each tab (spec 003574, 003568).
 
 A person reads a team with ``team.view`` in it, by a role of the team or of the root
-team, or with ``admin.teams``. An archived team reads for ``admin.teams``, for
+team, or with ``org.admin.team.manage``. An archived team reads for ``org.admin.team.manage``, for
 ``team.view`` in a role of the root team, and for each person who held ``team.view``
 in it on the day before the archive. A hidden team and an unknown team give the same
 404 ``team_not_found``, so the API does not tell that a team exists.
@@ -25,7 +25,7 @@ from app.settings import get_settings
 from app.shared.errors import NotFoundError
 
 #: The organisation permission that manages each team (spec 003526).
-ADMIN_TEAMS = "admin.teams"
+ADMIN_TEAMS = "org.admin.team.manage"
 TEAM_VIEW = "team.view"
 TEAM_NOT_FOUND = "team_not_found"
 

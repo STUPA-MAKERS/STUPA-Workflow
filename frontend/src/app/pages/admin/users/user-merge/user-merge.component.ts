@@ -221,7 +221,7 @@ export class UserMergeComponent {
     return `admin.users.merge.error.${code}`;
   }
 
-  /** "session.manage (STUPA)", or the admin role as "Administration (alle Rechte)". */
+  /** "team.meeting.run (STUPA)", or the admin role as "Administration (alle Rechte)". */
   protected permissionLabel(p: MergePermission): string {
     const key = p.key === 'admin' ? this.i18n.translate('admin.users.merge.adminRole') : p.key;
     return p.team ? `${key} (${p.team})` : key;

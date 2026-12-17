@@ -104,14 +104,14 @@ function sameKinds(a: readonly MeetingKind[], b: readonly MeetingKind[]): boolea
  * "Sitzungsfristen" on the deadlines page: the periods of the Geschäftsordnung (spec 000917)
  * and the rules of the statute (spec 003285).
  *
- * The settings of `GET/PUT /admin/meeting-periods` (permission `admin.deadlines`): the
+ * The settings of `GET/PUT /admin/meeting-periods` (permission `org.admin.deadline.manage`): the
  * invitation periods of an ordinary and of every other meeting, the period of a late
  * excuse, the shortest window of an Umlaufbeschluss (all in days), the number of
  * unexcused absences that ends a Mandat, the month in which a term starts, the rule of a
  * plan vote and of an Umlaufverfahren, the guest mode of a Team with a quorum and the
  * meeting kinds that the attendance counts.
  *
- * The section shows nothing without `admin.deadlines` and nothing after a 403. It shares
+ * The section shows nothing without `org.admin.deadline.manage` and nothing after a 403. It shares
  * the section layout (the stylesheet) of the guest settings on this page.
  */
 @Component({
@@ -151,7 +151,7 @@ export class MeetingPeriodsSettingsComponent {
   protected readonly months = computed(() => monthOptions(this.i18n.formatLocale()));
 
   protected readonly form: SettingsForm<MeetingPeriods, Draft> = settingsForm<MeetingPeriods, Draft, MeetingPeriods>({
-    allowed: () => this.auth.can('admin.deadlines'),
+    allowed: () => this.auth.can('org.admin.deadline.manage'),
     load: () => this.api.getMeetingPeriods(),
     put: (body) => this.api.putMeetingPeriods(body),
     draftOf,

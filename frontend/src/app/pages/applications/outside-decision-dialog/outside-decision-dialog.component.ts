@@ -65,7 +65,7 @@ function countOf(text: string): number | null | undefined {
 
 /**
  * "Beschluss erfassen" (spec 001600): record a decision that a Team made in a meeting
- * without a vote on the platform. Needs `application.record_decision`, and the
+ * without a vote on the platform. Needs `org.application.decision.record`, and the
  * application must sit in a vote state.
  *
  * The dialog asks for the result, the meeting date (not after today) and the Team,

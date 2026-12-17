@@ -3,7 +3,7 @@
 - ``GET .../links`` shows the older and the newer versions of an application. A
   linked application shows only when the reader can open it.
 - ``POST .../new-version`` creates the new version of a denied or returned Antrag
-  ("Neue Fassung"). The applicant and a person with ``application.manage`` may.
+  ("Neue Fassung"). The applicant and a person with ``org.application.edit`` may.
 """
 
 from __future__ import annotations
@@ -108,7 +108,7 @@ async def _new_version_access(
     principal: Principal | None,
     applicant: Applicant | None,
 ) -> Access:
-    """The applicant, or else a person with ``application.manage`` and the edit right."""
+    """The applicant, or else a person with ``org.application.edit`` and the edit right."""
     manager = principal is not None and principal.has(MANAGE_PERMISSION)
     try:
         return await require_app_applicant(application_id, db, principal, applicant)
@@ -138,7 +138,7 @@ async def create_new_version(
     """Create the new version of a denied or returned Antrag (spec 001720).
 
     The applicant (the magic link, the e-mail login or the logged-in creator) and a
-    person with ``application.manage`` may. The new draft gets the answers of the old
+    person with ``org.application.edit`` may. The new draft gets the answers of the old
     Antrag that fit the current form, without files and without the ``isPII`` answers
     that the caller may not read. It names the old Antrag, and the submit of the draft
     closes the old one. A magic link of one Antrag does not reach the new draft, so a

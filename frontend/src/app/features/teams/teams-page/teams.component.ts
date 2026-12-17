@@ -242,7 +242,7 @@ export class TeamsComponent {
     const meetings = t.features.includes('meetings');
     return {
       teamId: t.id,
-      canNotify: (this.auth.teamPermissions()[t.id] ?? []).includes('members.notify'),
+      canNotify: (this.auth.teamPermissions()[t.id] ?? []).includes('team.member.notify'),
       boardId: this.features.isOn('todos') ? t.boardId : null,
       meetingsOn: meetings && this.features.isOn('meetings'),
       votingOn: meetings && this.features.isOn('voting'),

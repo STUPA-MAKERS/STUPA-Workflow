@@ -38,7 +38,7 @@ from app.settings import Settings, get_settings
 LINK_KIND = "nextcloud"
 #: The mark in the OAuth scope cap that lets a token use the accounts of its owner
 #: (spec 003263). No role holds it: a session cookie passes the cap anyway.
-NEXTCLOUD_USE = "nextcloud.use"
+NEXTCLOUD_USE = "org.integration.nextcloud.use"
 #: The time in seconds that the answer for one reader and one file may rest in the cache.
 CACHE_SECONDS = 300
 #: The high 32 bits of the id of a file row: the bytes of `nccf`.

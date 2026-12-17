@@ -3,7 +3,7 @@
 ``test_privacy`` calls the services directly. This module drives the wired
 ``/api/admin/privacy`` router through the real ASGI request cycle. The tests cover:
 
-* the ``privacy.erase`` gate. It answers 401 without a session and 403 without the
+* the ``org.privacy.erase`` gate. It answers 401 without a session and 403 without the
   permission.
 * the erasure request queue with the list and the ``?status`` filter. Execute and
   reject answer 409 on a request that is no longer open.
@@ -127,7 +127,7 @@ def _as(app: FastAPI, perms: set[str]) -> None:
 
 
 def _as_dpo(app: FastAPI) -> None:
-    _as(app, {"privacy.erase"})
+    _as(app, {"org.privacy.erase"})
 
 
 def test_erasures_requires_auth_401(client: TestClient) -> None:
@@ -135,8 +135,8 @@ def test_erasures_requires_auth_401(client: TestClient) -> None:
 
 
 def test_erasures_forbidden_without_privacy_manage_403(app: FastAPI, client: TestClient) -> None:
-    """Refuse a logged-in user without privacy.erase, also for a mutation."""
-    _as(app, {"admin.users"})
+    """Refuse a logged-in user without org.privacy.erase, also for a mutation."""
+    _as(app, {"org.admin.user.manage"})
     r = client.get("/api/admin/privacy/erasures")
     assert r.status_code == 403
     assert r.json()["code"] == "forbidden"
@@ -219,7 +219,7 @@ async def test_execute_applicant_erasure_anonymizes(
 async def test_the_three_privacy_rights_are_split(
     app: FastAPI, client: TestClient, session: AsyncSession
 ) -> None:
-    """(spec 003584): each of privacy.erase, privacy.export and admin.privacy opens its part."""
+    """(spec 003584): each of the three privacy keys opens its part."""
     app_type, _, _ = await _seed_type(session)
     application, _ = await ApplicationsService(session).create(_create_payload(app_type.id))
     req = ErasureRequest(subject_type="applicant", application_id=application.id, status="open")
@@ -228,17 +228,17 @@ async def test_the_three_privacy_rights_are_split(
     settings = {"defaultRetentionMonths": 24}
     export = "/api/admin/privacy/export?email=nobody@example.org"
 
-    _as(app, {"privacy.erase"})
+    _as(app, {"org.privacy.erase"})
     assert client.get(export).status_code == 403
     assert client.put("/api/admin/privacy/settings", json=settings).status_code == 403
     assert client.post(f"/api/admin/privacy/erasures/{req.id}/execute").status_code == 200
 
-    _as(app, {"privacy.export"})
+    _as(app, {"org.privacy.export"})
     assert client.get(export).status_code == 200
     assert client.get("/api/admin/privacy/erasures").status_code == 403
     assert client.post(f"/api/admin/privacy/erasures/{req.id}/reject", json={}).status_code == 403
 
-    _as(app, {"admin.privacy"})
+    _as(app, {"org.admin.privacy.manage"})
     assert client.put("/api/admin/privacy/settings", json=settings).status_code == 200
     assert client.get(export).status_code == 403
 
@@ -246,7 +246,7 @@ async def test_the_three_privacy_rights_are_split(
 def test_erase_email_requires_privacy_manage(app: FastAPI, client: TestClient) -> None:
     body = {"email": "gast@example.org"}
     assert client.post("/api/admin/privacy/erase-email", json=body).status_code == 401
-    _as(app, {"audit.read"})
+    _as(app, {"org.audit.view"})
     assert client.post("/api/admin/privacy/erase-email", json=body).status_code == 403
 
 
@@ -409,7 +409,7 @@ async def test_settings_get_put_and_validation(
 
     The schema rejects 0 because of ge=1 and answers 422 before the service runs.
     """
-    _as(app, {"admin.privacy"})
+    _as(app, {"org.admin.privacy.manage"})
     r = client.get("/api/admin/privacy/settings")
     assert r.status_code == 200
     assert "defaultRetentionMonths" in r.json()
@@ -441,7 +441,7 @@ async def test_auskunft_xlsx_and_audit_records_subject_email(
     svc = ApplicationsService(session)
     _, email = await svc.create(_create_payload(app_type.id))
 
-    _as(app, {"privacy.export"})
+    _as(app, {"org.privacy.export"})
     r = client.get("/api/admin/privacy/export", params={"email": email})
     assert r.status_code == 200, r.text
     assert r.headers["content-type"] == XLSX_MEDIA_TYPE

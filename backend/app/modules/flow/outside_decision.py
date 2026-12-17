@@ -1,7 +1,7 @@
 """A decision that a Team made outside the platform (spec 001600, 001601, 001602, 001603).
 
 A Team can decide an application in a meeting without a vote on the platform. A
-person with `application.record_decision` then records the decision on the application
+person with `org.application.decision.record` then records the decision on the application
 in its vote state: the result, the date of the meeting and the Team, and optionally
 the counts and a link to a meeting of the platform. The result fires the `pass` or the
 `fail` branch of the vote state with all of its actions and mails, as a vote close

@@ -111,7 +111,7 @@ def _rows_sql(perm: str) -> str:
 
 
 def test_rows_stmt_projects_identity_columns() -> None:
-    sql = _rows_sql("application.transition")
+    sql = _rows_sql("org.application.status.change")
     for col in (
         "principal.id",
         "principal.sub",

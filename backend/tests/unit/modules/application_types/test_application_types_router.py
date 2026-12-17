@@ -83,7 +83,7 @@ def app_client(app: FastAPI) -> TestClient:
 
 def _as_admin(app: FastAPI) -> None:
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="admin", permissions={"form.configure"}
+        sub="admin", permissions={"org.admin.form.manage"}
     )
 
 
@@ -231,7 +231,7 @@ def test_list_passes_the_audience_of_the_caller(
     assert fake_service.calls[-1]["teams"] == frozenset({"t1"})
     assert fake_service.calls[-1]["see_all"] is False
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="r", permissions={"application.read"}
+        sub="r", permissions={"org.application.view"}
     )
     assert app_client.get("/api/application-types").status_code == 200
     assert fake_service.calls[-1]["see_all"] is True

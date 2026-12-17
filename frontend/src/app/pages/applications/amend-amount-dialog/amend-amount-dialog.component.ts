@@ -54,7 +54,7 @@ function toNumber(value: string | null | undefined): number | null {
 /**
  * "Bewilligung bearbeiten" (spec 001620): change the approved amount and the conditions
  * of an approved application after a new decision of a Team. Needs
- * `application.amend_decision`.
+ * `org.application.decision.amend`.
  *
  * The dialog shows the amount and the conditions of the valid decision and asks for a
  * reason of at least 10 characters, the date of the decision (not after today) and the

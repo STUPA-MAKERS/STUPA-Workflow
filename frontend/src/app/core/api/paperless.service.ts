@@ -1,5 +1,5 @@
 /**
- * API of the Paperless integration for a person with `paperless.use` (`/api/paperless`):
+ * API of the Paperless integration for a person with `org.integration.paperless.use` (`/api/paperless`):
  * whether the links (spec 002762) and the insert (spec 002512) are on, and the search and
  * the copy of a picked document into a protocol text (spec 002527, 002528, 002529).
  */
@@ -27,7 +27,7 @@ export interface PaperlessCopy {
   readonly url: string;
 }
 
-/** The parts of the integration that a person with `paperless.use` uses. */
+/** The parts of the integration that a person with `org.integration.paperless.use` uses. */
 interface PartState {
   readonly enabled: boolean;
   readonly linkEnabled?: boolean;
@@ -50,7 +50,7 @@ export class PaperlessService {
    * (spec 002762). The server checks both again.
    */
   canUse(): boolean {
-    return this.features.isOn('paperless') && this.auth.can('paperless.use');
+    return this.features.isOn('paperless') && this.auth.can('org.integration.paperless.use');
   }
 
   /**

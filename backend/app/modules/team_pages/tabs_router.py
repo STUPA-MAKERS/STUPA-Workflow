@@ -1,7 +1,7 @@
 """Routes of the tabs of a team under ``/api/teams/{id}`` (spec 003074).
 
 Every route reads, except ``POST /teams/{id}/notify``, the message to the members
-(permission ``members.notify`` in the team, see ``notify``). The attendance export
+(permission ``team.member.notify`` in the team, see ``notify``). The attendance export
 writes one ``export`` audit entry and nothing else. The Info tab lives in ``router``.
 
 Every route first runs the gate ``access.require_team``: a person who reads the team
@@ -149,11 +149,11 @@ async def export_team_attendance(
     The file counts the closed meetings of the counted kinds from ``from`` to ``to`` (both days
     included): one row for each person with the number of meetings with the status
     present, and an own row for each pool substitute with the number of seats taken.
-    The caller needs ``session.manage`` in the team (403). A start after the end
+    The caller needs ``team.meeting.run`` in the team (403). A start after the end
     gives 422 ``invalid_date_range``. The export writes an ``export`` audit entry.
     """
     await require_team(db, principal, team_id)
-    if not await has_team_permission(db, principal, "session.manage", team_id):
+    if not await has_team_permission(db, principal, "team.meeting.run", team_id):
         raise ForbiddenError("not allowed to export the attendance of this team")
     if not _FIRST_DAY <= first <= last <= _LAST_DAY:
         raise ValidationProblem("from must not lie after to", code="invalid_date_range")
@@ -253,7 +253,7 @@ async def notify_team_members(
 ) -> TeamNotifyOut:
     """Send a message by mail to each member and pool substitute, the sender included.
 
-    The caller needs ``members.notify`` in the team (403). The subject holds 1 to 200
+    The caller needs ``team.member.notify`` in the team (403). The subject holds 1 to 200
     characters and the message 1 to 10000 characters (422). The answer tells the number
     of recipients only. The send writes a ``team_notify`` audit entry.
     """

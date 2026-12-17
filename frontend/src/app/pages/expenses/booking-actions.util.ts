@@ -7,7 +7,7 @@ type Translate = (key: TranslationKey) => string;
 export interface BookingActionFacts {
   readonly isSub: boolean;
   readonly canDuplicate: boolean;
-  /** `budget.book` and the fiscal year of the booking is not closed. */
+  /** `org.finance.booking.manage` and the fiscal year of the booking is not closed. */
   readonly canChange: boolean;
   readonly hasInvoiceFile: boolean;
 }

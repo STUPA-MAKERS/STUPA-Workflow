@@ -63,7 +63,7 @@ pytestmark = pytest.mark.integration
 ADMIN = Principal(
     sub="admin-flow-b",
     roles=["admin"],
-    permissions=set(ROOT_TEAM_PERMISSIONS) | {"application.transition"},
+    permissions=set(ROOT_TEAM_PERMISSIONS) | {"org.application.status.change"},
 )
 
 
@@ -100,14 +100,14 @@ async def maker(
 
 
 async def _member(session: AsyncSession, team: Team, tag: str) -> Principal:
-    """A member of `team` with `vote.cast` and the global transition right."""
+    """A member of `team` with `team.vote.cast` and the global transition right."""
     row = PrincipalRow(sub=f"m-{team.id.hex[:8]}-{tag}", display_name="M", email=f"{tag}@x.de")
     session.add(row)
     await session.flush()
     await add_member(session, team.id, row.id, key=f"r-{team.id.hex[:8]}"[:60])
     return Principal(
         sub=row.sub,
-        permissions={"application.transition"},
+        permissions={"org.application.status.change"},
         groups={vote_group_key(str(team.id))},
     )
 

@@ -20,9 +20,9 @@ import { AuthService } from './auth.service';
  * loads the real principal. It never rejects before it checks the permissions.
  *
  * A login that just came back without a session goes home, so the guard does not loop. A team
- * member may see the meetings of that team without session.manage or protocol.write; the server
+ * member may see the meetings of that team without team.meeting.run or team.protocol.edit; the server
  * also scopes and authorizes. A member of a team with an assigned cost center sees the budget
- * tab without global budget.* permissions; the server returns only the assigned subtrees. A
+ * tab without global org.finance.* permissions; the server returns only the assigned subtrees. A
  * delegation recipient can be an external user with no permission and no team, so some routes
  * let any authenticated user through; the server returns the content or a 403.
  */

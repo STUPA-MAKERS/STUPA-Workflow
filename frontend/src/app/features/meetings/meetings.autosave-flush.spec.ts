@@ -108,7 +108,7 @@ async function loaded() {
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: USE_MOCK_API, useValue: false },
-      { provide: AuthService, useValue: fakeAuth(['admin', 'protocol.write']) },
+      { provide: AuthService, useValue: fakeAuth(['admin', 'team.protocol.edit']) },
       { provide: WsService, useValue: new FakeWs() },
       { provide: Router, useValue: routerStub() },
       {

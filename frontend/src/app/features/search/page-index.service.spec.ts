@@ -38,7 +38,7 @@ describe('PageIndexService', () => {
   });
 
   it('offers a page whose permission the caller holds', () => {
-    const svc = setup({ canAny: (...p: string[]) => p.includes('admin.roles') });
+    const svc = setup({ canAny: (...p: string[]) => p.includes('org.admin.role.manage') });
     expect(svc.visible().map((e) => e.path)).toContain('/admin/roles');
   });
 
@@ -83,7 +83,7 @@ describe('PageIndexService', () => {
 
   /**
    * `/meetings` carries allowTeamMember: a member sees the meetings of their team without
-   * session.manage. The guard does the same.
+   * team.meeting.run. The guard does the same.
    */
   it('lets a team member through on a route that allows it', () => {
     const svc = setup({ teams: () => [{ id: 'g-1' }] });
@@ -102,7 +102,7 @@ describe('PageIndexService', () => {
   });
 
   it('offers a team-gated page for the team permission in any team', () => {
-    const svc = setup({ canInAnyTeam: (p: string) => p === 'session.manage' });
+    const svc = setup({ canInAnyTeam: (p: string) => p === 'team.meeting.run' });
     const paths = svc.visible().map((e) => e.path);
     expect(paths).toContain('/voting/projector');
     expect(paths).toContain('/meetings');

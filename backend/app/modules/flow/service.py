@@ -486,7 +486,7 @@ class FlowService:
         """Fire a transition as the applicant.
 
         Only a manual transition that `actorIsApplicant` opens may fire. Every other
-        transition gives 403. This path bypasses the `application.manage` gate on
+        transition gives 403. This path bypasses the `org.application.edit` gate on
         purpose, but only for the transitions that the admin opened.
         `allow_unconfirmed` works as in `_load_app`.
         """
@@ -549,7 +549,7 @@ class FlowService:
         return None
 
     _SYSTEM = Principal(
-        sub="system:confirmation", roles=["system"], permissions={"application.manage"}
+        sub="system:confirmation", roles=["system"], permissions={"org.application.edit"}
     )
 
     async def start_confirmed(self, application_id: UUID) -> TransitionResult | None:
@@ -1296,7 +1296,7 @@ class FlowService:
         The status event stores both and the mark `forced`; the audit entry holds the
         key and whether a note exists, never the text.
 
-        This is the `application.force_status` override. It uses no transition, no guard
+        This is the `org.application.status.force` override. It uses no transition, no guard
         and no `from_state` adjacency check. It mirrors the direct state flip of
         `revert_status`: an optimistic-locked `UPDATE`, a `StatusEvent` without a
         transition, and a `status_change` audit entry marked `forced`. That audit entry

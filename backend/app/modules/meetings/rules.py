@@ -1,10 +1,10 @@
 """The rules of a meeting: who reads it, who writes it and who runs its votes.
 
 The server scopes management, write access, vote management and finalization per
-team role (`session.manage`, `protocol.write`, `vote.manage`,
-`protocol.finalize`). The admin role bypasses the team check. The OAuth scope cap
-applies to all of these rights, the admin bypass included. The `meeting.view`
-permission is global, read-only, and purely additive. The root-team `agenda.write`
+team role (`team.meeting.run`, `team.protocol.edit`, `team.vote.run`,
+`team.protocol.finalize`). The admin role bypasses the team check. The OAuth scope cap
+applies to all of these rights, the admin bypass included. The `team.meeting.view`
+permission is global, read-only, and purely additive. The root-team `team.meeting.edit`
 creates meetings, changes their settings and agenda items and reads every meeting;
 it never runs a meeting (spec 003576).
 
@@ -34,13 +34,13 @@ from app.shared.errors import ForbiddenError, NotFoundError
 
 
 def _reads_all(principal: Principal) -> bool:
-    """Check for a read of every meeting: root-team `meeting.view` or `agenda.write`.
+    """Check for a read of every meeting: root-team `team.meeting.view` or `team.meeting.edit`.
 
-    The holder of `agenda.write` reads every meeting, because the right edits
+    The holder of `team.meeting.edit` reads every meeting, because the right edits
     them (spec 003576). Both go through `Principal.has`, so the OAuth scope
     cap applies.
     """
-    return principal.has("meeting.view") or principal.has("agenda.write")
+    return principal.has("team.meeting.view") or principal.has("team.meeting.edit")
 
 
 class MeetingReads:
@@ -80,12 +80,12 @@ class MeetingRuleOps(MeetingReads):
     """Per-principal permission checks and visibility scoping."""
 
     async def can_manage(self, team_id: UUID, principal: Principal) -> bool:
-        """Check for meeting management: team `session.manage` or the admin role.
+        """Check for meeting management: team `team.meeting.run` or the admin role.
 
-        The scope cap applies: a token without `session.manage` in its scope cannot
+        The scope cap applies: a token without `team.meeting.run` in its scope cannot
         manage, not even an admin token.
         """
-        return await has_team_permission(self.session, principal, "session.manage", team_id)
+        return await has_team_permission(self.session, principal, "team.meeting.run", team_id)
 
     async def meeting_team_id(self, meeting_id: UUID) -> UUID:
         """Return the team of a meeting.
@@ -104,29 +104,31 @@ class MeetingRuleOps(MeetingReads):
         """Check who runs the protocol, the agenda items, and the meeting status.
 
         The manager, the assigned protokollant, and a team role with
-        `protocol.write` all pass this check. The admin role bypasses the team
+        `team.protocol.edit` all pass this check. The admin role bypasses the team
         check. The scope cap applies to every path: a token without
-        `protocol.write` in its scope cannot write through the protokollant path,
+        `team.protocol.edit` in its scope cannot write through the protokollant path,
         the team role, or the admin bypass.
         """
         if await self.can_manage(meeting.team_id, principal):
             return True
-        if admin_bypass(principal, "protocol.write"):
+        if admin_bypass(principal, "team.protocol.edit"):
             return True
-        if principal.scope_allows("protocol.write") and await self._is_protokollant(
+        if principal.scope_allows("team.protocol.edit") and await self._is_protokollant(
             meeting, principal
         ):
             return True
-        return await has_team_permission(self.session, principal, "protocol.write", meeting.team_id)
+        return await has_team_permission(
+            self.session, principal, "team.protocol.edit", meeting.team_id
+        )
 
     async def can_edit_settings(self, team_id: UUID, principal: Principal) -> bool:
         """Check who creates a meeting of a Team and changes its settings.
 
         The meeting manager (`can_manage`) passes, and so does the holder of the root-team
-        `agenda.write` (spec 003576). That right goes through `Principal.has`, so the
+        `team.meeting.edit` (spec 003576). That right goes through `Principal.has`, so the
         OAuth scope cap applies.
         """
-        if principal.has("agenda.write"):
+        if principal.has("team.meeting.edit"):
             return True
         return await self.can_manage(team_id, principal)
 
@@ -134,11 +136,11 @@ class MeetingRuleOps(MeetingReads):
         """Check who adds, changes, moves and removes the agenda items of a meeting.
 
         A writer of the meeting (`can_write`) passes, and so does the holder of the
-        root-team `agenda.write` (spec 003576). That right goes through
+        root-team `team.meeting.edit` (spec 003576). That right goes through
         `Principal.has`, so the OAuth scope cap applies. The windows of the agenda and the
         live rule of the item text are separate checks.
         """
-        if principal.has("agenda.write"):
+        if principal.has("team.meeting.edit"):
             return True
         return await self.can_write(meeting, principal)
 
@@ -155,9 +157,9 @@ class MeetingRuleOps(MeetingReads):
 
         The session lead, a team role and the admin role do not pass, because the
         current item moves the beamer and every follower. The scope cap applies: a
-        token without `protocol.write` in its scope cannot set it.
+        token without `team.protocol.edit` in its scope cannot set it.
         """
-        return principal.scope_allows("protocol.write") and await self._is_protokollant(
+        return principal.scope_allows("team.protocol.edit") and await self._is_protokollant(
             meeting, principal
         )
 
@@ -177,12 +179,12 @@ class MeetingRuleOps(MeetingReads):
     async def can_run_votes(self, meeting: Meeting, principal: Principal) -> bool:
         """Check who opens and closes the votes of a meeting: the protokollant only.
 
-        The session lead, a team role with `vote.manage` and the admin role still
+        The session lead, a team role with `team.vote.run` and the admin role still
         prepare, cancel and delete votes (`can_manage_votes`), but the open and the
-        close follow the minutes. The scope cap applies: a token without `vote.manage`
+        close follow the minutes. The scope cap applies: a token without `team.vote.run`
         in its scope cannot open or close.
         """
-        return principal.scope_allows("vote.manage") and await self._is_protokollant(
+        return principal.scope_allows("team.vote.run") and await self._is_protokollant(
             meeting, principal
         )
 
@@ -201,14 +203,14 @@ class MeetingRuleOps(MeetingReads):
 
         The meeting rule adds the session lead (`can_manage`) and the protokollant to
         the team rule of vote management (`voting.service.manages_votes_in_team`:
-        the admin role or a team role with `vote.manage` or `session.manage`).
+        the admin role or a team role with `team.vote.run` or `team.meeting.run`).
         `VotingService.can_manage_group` asks this method for a meeting-bound vote, so
         the enforced right equals the advertised `canManageVotes` flag. The batched
         flags of the meeting list (`ListingOps`) compute the same union. The
         protokollant path, the team role, and the admin bypass are scope-capped:
-        through them, a token without `vote.manage` in its scope cannot manage votes.
+        through them, a token without `team.vote.run` in its scope cannot manage votes.
 
-        The manager path needs only `session.manage`. The meeting lead includes
+        The manager path needs only `team.meeting.run`. The meeting lead includes
         vote management and the agenda-item change, so a `meetings:write` token
         of a manager can manage votes without `votes:write`. Nobody manages a vote while
         `Abstimmungen` is off (spec 000757).
@@ -219,7 +221,7 @@ class MeetingRuleOps(MeetingReads):
             return True
         if await manages_votes_in_team(self.session, meeting.team_id, principal):
             return True
-        return principal.scope_allows("vote.manage") and await self._is_protokollant(
+        return principal.scope_allows("team.vote.run") and await self._is_protokollant(
             meeting, principal
         )
 
@@ -227,19 +229,19 @@ class MeetingRuleOps(MeetingReads):
         """Check who finalizes and sends the protocol of a meeting.
 
         The principal needs the write access (`can_write`) AND the team permission
-        `protocol.finalize` in the team of the meeting. The admin role bypasses the
+        `team.protocol.finalize` in the team of the meeting. The admin role bypasses the
         team check. The scope cap applies to both parts.
         """
         if not await self.can_write(meeting, principal):
             return False
         return await has_team_permission(
-            self.session, principal, "protocol.finalize", meeting.team_id
+            self.session, principal, "team.protocol.finalize", meeting.team_id
         )
 
     async def can_vote(self, meeting: Meeting, principal: Principal) -> bool:
         """Check if the principal can vote in this meeting.
 
-        A team role with `vote.cast` passes. A voting delegation of this meeting
+        A team role with `team.vote.cast` passes. A voting delegation of this meeting
         that names the principal also passes. The last case covers an external
         substitute.
 
@@ -249,7 +251,7 @@ class MeetingRuleOps(MeetingReads):
         that the API then refuses with 403. The quorum counts
         that admin as little as the gate admits them.
 
-        Voting also stays human. `vote.cast` sits in FORBIDDEN_PERMISSIONS, and the
+        Voting also stays human. `team.vote.cast` sits in FORBIDDEN_PERMISSIONS, and the
         cast gate refuses every scoped OAuth token.
 
         Nobody votes while `Abstimmungen` is off (spec 000757).
@@ -265,17 +267,17 @@ class MeetingRuleOps(MeetingReads):
 
         This is the roster side of the cast gate, and the same set that
         `vote_eligible_count` counts for the quorum. A scoped OAuth token gets the
-        empty set: `vote.cast` sits in FORBIDDEN_PERMISSIONS, and voting stays human.
+        empty set: `team.vote.cast` sits in FORBIDDEN_PERMISSIONS, and voting stays human.
         """
         if principal.scope_permissions is not None:
             return set()
-        return await team_ids_with_permission(self.session, principal.sub, "vote.cast")
+        return await team_ids_with_permission(self.session, principal.sub, "team.vote.cast")
 
     async def is_member(self, team_id: UUID, principal: Principal) -> bool:
         """Check for current membership in the team with any role.
 
         A member can follow the meeting live, and so can the holder of the global
-        `meeting.view` read right, which the admin role carries. That right goes
+        `team.meeting.view` read right, which the admin role carries. That right goes
         through `Principal.has`, so the OAuth scope cap applies: a raw `principal.roles`
         read would give a narrowly scoped token the cross-team roster, which carries
         names and email addresses.
@@ -289,8 +291,8 @@ class MeetingRuleOps(MeetingReads):
 
         Both can follow the meeting live. An external substitute is not a team
         member but still needs the live channel for the delegation. The
-        `meeting.view` permission opens the live read channel across all teams.
-        It stays read-only. The `can_vote` check and `vote.cast` still gate voting.
+        `team.meeting.view` permission opens the live read channel across all teams.
+        It stays read-only. The `can_vote` check and `team.vote.cast` still gate voting.
         """
         if await self.is_member(team_id, principal):
             return True
@@ -314,7 +316,7 @@ class MeetingRuleOps(MeetingReads):
     async def assert_can_read(self, meeting_id: UUID, principal: Principal) -> None:
         """Guard read access to the meeting detail, the roster, and the agenda.
 
-        An admin, a holder of `meeting.view`, a member or pool substitute of the
+        An admin, a holder of `team.meeting.view`, a member or pool substitute of the
         team, and a delegation recipient of this meeting can read. This matches
         the visibility of the timeline. The guard blocks cross-tenant reads, because
         the roster carries names and email addresses.
@@ -348,12 +350,12 @@ class MeetingRuleOps(MeetingReads):
     async def _visible_team_ids(self, principal: Principal) -> set[UUID] | None:
         """Return the teams whose meetings the principal can see.
 
-        An admin and a holder of `meeting.view` see everything. The admin path
-        needs `session.manage` or `meeting.view` in the token scope. Every other
+        An admin and a holder of `team.meeting.view` see everything. The admin path
+        needs `team.meeting.run` or `team.meeting.view` in the token scope. Every other
         principal sees the teams of membership with any role plus the
         substitute-pool teams. Pool standing grants timeline visibility only. The
         live channel needs a concrete delegation. See `is_participant`. The
-        `meeting.view` permission is global, read-only, and purely additive. The
+        `team.meeting.view` permission is global, read-only, and purely additive. The
         server gates management, write access, and voting separately.
 
         Both checks apply the OAuth scope cap. `Principal.has` grants the admin role every
@@ -363,7 +365,7 @@ class MeetingRuleOps(MeetingReads):
         Returns:
             The visible team ids, or `None` for all teams.
         """
-        if _reads_all(principal) or admin_bypass(principal, "session.manage"):
+        if _reads_all(principal) or admin_bypass(principal, "team.meeting.run"):
             return None
         member = await team_member_ids(self.session, principal.sub)
         pool = await self._substitute_pool_team_ids(principal.sub)
@@ -374,7 +376,7 @@ class MeetingRuleOps(MeetingReads):
         return await substitute_team_ids_for_sub(self.session, sub)
 
     async def vote_eligible_count(self, team_id: UUID) -> int:
-        """Return the roster size for the quorum: active members with a `vote.cast` role."""
+        """Return the roster size for the quorum: active members with a `team.vote.cast` role."""
         return len(
             set(
                 (await self.session.execute(holders.voting_member_ids_stmt(team_id)))

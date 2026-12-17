@@ -78,7 +78,7 @@ class VoteAccessOps(VotingServiceBase):
         """Tell whether the principal may cast an OWN ballot in this vote.
 
         Only the namespaced key ``vote:<team_id>`` decides. `resolve_principal`
-        writes it for an active membership whose team role carries ``vote.cast``,
+        writes it for an active membership whose team role carries ``team.vote.cast``,
         and for nothing else, so the key proves the right. A matching OIDC group claim
         cannot satisfy it. `MeetingRules.vote_eligible_count` builds the quorum
         denominator from exactly that roster, so both sides use the same rule.
@@ -94,7 +94,7 @@ class VoteAccessOps(VotingServiceBase):
         """Tell whether the principal may cast an own ballot (the ``canCast`` flag).
 
         The rule is the roster side of ``cast``: a human session (no OAuth token) and
-        ``vote.cast`` in the team of the vote. A delegated ballot has its own check.
+        ``team.vote.cast`` in the team of the vote. A delegated ballot has its own check.
         """
         return principal.scope_permissions is None and self._may_cast(
             principal, vote.eligible_group
@@ -121,8 +121,8 @@ class VoteAccessOps(VotingServiceBase):
         A meeting-bound vote follows the meeting visibility rules of
         ``MeetingRules.assert_can_read``: member, participant, or delegation
         recipient. A vote without a meeting (application vote) is readable with
-        ``application.read`` or ``application.read_all``, for an eligible voter of the
-        vote, and for a holder of ``vote.manage`` or ``session.manage`` in the team of
+        ``org.application.view`` or ``org.application.view_all``, for an eligible voter of the
+        vote, and for a holder of ``team.vote.run`` or ``team.meeting.run`` in the team of
         the vote or in the root team (spec 003538). Without this
         check any logged-in user could read the tally of another team through
         ``GET /api/votes/{id}``, including closed SECRET votes.
@@ -149,7 +149,7 @@ class VoteAccessOps(VotingServiceBase):
             return
         team_vote = poll_mod.is_poll(vote) or circular_mod.is_circular(vote)
         if not team_vote and (
-            principal.has("application.read") or principal.has("application.read_all")
+            principal.has("org.application.view") or principal.has("org.application.view_all")
         ):
             return
         if self._may_cast(principal, vote.eligible_group):
@@ -260,8 +260,8 @@ class VoteAccessOps(VotingServiceBase):
            (``PermissionOps.can_manage_votes``). It keeps the enforced right equal to
            the advertised ``canManageVotes`` flag, and it holds the team rule.
         2. The team rule (``manages_votes_in_team``) in the team of the vote:
-           the admin role or a team role with ``vote.manage`` or
-           ``session.manage``. This covers the application vote that no meeting holds,
+           the admin role or a team role with ``team.vote.run`` or
+           ``team.meeting.run``. This covers the application vote that no meeting holds,
            and a vote whose meeting is gone.
 
         A vote with a free group key resolves no team, so only the admin role
@@ -275,7 +275,7 @@ class VoteAccessOps(VotingServiceBase):
         if team_id is None:
             from app.modules.auth.policy import admin_bypass
 
-            return admin_bypass(principal, "vote.manage")
+            return admin_bypass(principal, "team.vote.run")
         return await manages_votes_in_team(self.session, team_id, principal)
 
     async def assert_can_manage_group(
@@ -293,8 +293,8 @@ class VoteAccessOps(VotingServiceBase):
         """Like ``can_manage_group`` but for an already-loaded vote.
 
         A poll and an Umlaufverfahren of a Team (no meeting) take the right that creates them
-        (``PollService.can_create``: ``vote.manage`` or the admin role), so
-        ``session.manage`` alone cannot edit, open, close, cancel or delete a poll
+        (``PollService.can_create``: ``team.vote.run`` or the admin role), so
+        ``team.meeting.run`` alone cannot edit, open, close, cancel or delete a poll
         that it cannot create.
         """
         if (poll_mod.is_poll(vote) or circular_mod.is_circular(vote)) and vote.meeting_id is None:
@@ -302,7 +302,7 @@ class VoteAccessOps(VotingServiceBase):
             if team_id is None:
                 from app.modules.auth.policy import admin_bypass
 
-                return admin_bypass(principal, "vote.manage")
+                return admin_bypass(principal, "team.vote.run")
             return await poll_mod.PollService(cast("VotingService", self)).can_create(
                 team_id, principal
             )

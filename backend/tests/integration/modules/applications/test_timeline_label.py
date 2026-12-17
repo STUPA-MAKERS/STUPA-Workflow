@@ -46,7 +46,7 @@ async def test_timeline_events_carry_the_transition_label(
     await fire(maker, app_id, seed.approve_id, staff(seed))
 
     api = build_read_api(migrated[1], monkeypatch)
-    as_principal(api, Principal(sub="reader", permissions={"application.read"}))
+    as_principal(api, Principal(sub="reader", permissions={"org.application.view"}))
     events = get_json(api, f"/api/applications/{app_id}/timeline")
     assert isinstance(events, list)
     assert [e["transitionLabel"] for e in events] == [

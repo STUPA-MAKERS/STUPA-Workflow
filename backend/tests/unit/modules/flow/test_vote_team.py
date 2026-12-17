@@ -137,7 +137,7 @@ async def test_fill_snapshot(effective: dict[str, UUID | None]) -> None:
 
 
 def _principal() -> Principal:
-    return Principal(sub="mgr", roles=["chair"], permissions={"application.transition"})
+    return Principal(sub="mgr", roles=["chair"], permissions={"org.application.status.change"})
 
 
 def _app(state_id: object, *, budget_id: UUID | None = None) -> Any:

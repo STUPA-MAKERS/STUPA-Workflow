@@ -212,8 +212,8 @@ export class ExpensesComponent implements OnDestroy {
   /** The list and the detail sit side by side. */
   readonly split = this.listDetail.split;
 
-  readonly canManage = computed(() => this.auth.can('budget.book'));
-  readonly canExport = computed(() => this.auth.can('finance.export'));
+  readonly canManage = computed(() => this.auth.can('org.finance.booking.manage'));
+  readonly canExport = computed(() => this.auth.can('org.finance.export'));
 
   readonly budgetTree = this.list.budgetTree;
   readonly items = this.list.items;
@@ -352,7 +352,7 @@ export class ExpensesComponent implements OnDestroy {
   readonly sheetSide = computed(() => (this.phone() ? 'bottom' : 'start'));
 
   /** The kinds of the "Art" chip. "Umschichtung" shows only for `canManage()`, because the
-   *  server lists transfers only for `budget.book`. */
+   *  server lists transfers only for `org.finance.booking.manage`. */
   readonly kindOptions = computed<FilterSelectOption[]>(() => [
     { value: '', label: this.i18n.translate('expenses.filter.all') },
     { value: 'expense', label: this.i18n.translate('expenses.kind.expense') },
@@ -493,8 +493,8 @@ export class ExpensesComponent implements OnDestroy {
 
   /**
    * The open tab. The transfers tab shows only when `canManage()` is true, because the
-   * route also admits `budget.view`, but the server lists, edits and deletes transfers only
-   * for `budget.book` (the create permission).
+   * route also admits `org.finance.budget.view`, but the server lists, edits and deletes transfers only
+   * for `org.finance.booking.manage` (the create permission).
    */
   readonly tab = signal<ExpensesTab>('bookings');
   readonly transferItems = this.transfers.items;
@@ -846,7 +846,7 @@ export class ExpensesComponent implements OnDestroy {
     return this.closedFys().has(id) ? this.i18n.translate('budget.fy.closedLabel', { year }) : year;
   }
 
-  /** Whether the reader may change a booking of this fiscal year: `budget.book`, and
+  /** Whether the reader may change a booking of this fiscal year: `org.finance.booking.manage`, and
    *  the year is not closed. */
   canChange(fyId: string): boolean {
     return this.canManage() && !this.closedFys().has(fyId);

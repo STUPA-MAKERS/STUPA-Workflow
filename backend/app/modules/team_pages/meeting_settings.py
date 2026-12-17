@@ -1,7 +1,7 @@
 """The meeting settings of a team with ``meetings`` on (spec 003598, 003526).
 
 The settings live in ``team_meeting_settings`` and, for the Vorsitz role, in
-``team.chair_role_id``. Only ``admin.teams`` changes them; the router checks it. No
+``team.chair_role_id``. Only ``org.admin.team.manage`` changes them; the router checks it. No
 method commits; the router commits.
 """
 

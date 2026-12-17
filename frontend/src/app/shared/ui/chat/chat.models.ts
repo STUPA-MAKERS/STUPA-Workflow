@@ -44,7 +44,7 @@ export interface ChatMessage {
   readonly own: boolean;
   /**
    * May the viewer edit and delete the message. Unset: only an own message. A
-   * moderator (`application.manage` on application comments) also changes others.
+   * moderator (`org.application.edit` on application comments) also changes others.
    */
   readonly canEdit?: boolean;
   readonly visibility?: ChatVisibility | null;

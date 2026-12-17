@@ -201,13 +201,13 @@ def _client(service: _FakeService, principal: Principal | None) -> TestClient:
 
 
 def test_settings_require_admin_notifications() -> None:
-    client = _client(_FakeService(), Principal(sub="u", permissions={"admin.site"}))
+    client = _client(_FakeService(), Principal(sub="u", permissions={"org.admin.site.manage"}))
     assert client.get("/api/admin/notification-settings").status_code == 403
 
 
 def test_settings_roundtrip() -> None:
     service = _FakeService()
-    client = _client(service, Principal(sub="u", permissions={"admin.notifications"}))
+    client = _client(service, Principal(sub="u", permissions={"org.admin.notification.manage"}))
     r = client.get("/api/admin/notification-settings")
     assert r.status_code == 200
     assert r.json() == {
@@ -227,7 +227,9 @@ def test_settings_roundtrip() -> None:
 
 
 def test_settings_reject_invalid_values() -> None:
-    client = _client(_FakeService(), Principal(sub="u", permissions={"admin.notifications"}))
+    client = _client(
+        _FakeService(), Principal(sub="u", permissions={"org.admin.notification.manage"})
+    )
     assert (
         client.put(
             "/api/admin/notification-settings", json={"taskReminderAfterDays": 0}

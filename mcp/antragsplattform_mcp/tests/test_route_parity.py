@@ -81,7 +81,7 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/paperless/search"),
         ("POST", "/meetings/{}/documents/paperless"),
         # pretix and Mollie: no OAuth scope carries `admin.pretix`, `admin.mollie` or
-        # `pretix.use`, and a token never calls pretix or Mollie (spec 003102).
+        # `org.integration.pretix.use`, and a token never calls pretix or Mollie (spec 003102).
         ("GET", "/admin/pretix"),
         ("PUT", "/admin/pretix"),
         ("POST", "/admin/pretix/test"),
@@ -98,7 +98,7 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/events/{}/sales/refresh"),
         ("GET", "/sales-sync"),
         ("POST", "/sales-sync"),
-        # The state of a Haushaltsplan by hand: no token carries `budget.plan.set_state`
+        # The state of a Haushaltsplan by hand: no token carries `org.finance.plan.manage`
         # (spec 000855).
         ("PUT", "/budget-plan-versions/{}/state"),
         # Login, logout, the OAuth flow and the MCP package: the MCP client does them.

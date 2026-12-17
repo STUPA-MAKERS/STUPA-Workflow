@@ -133,8 +133,8 @@ class GraphService:
         """Read one page of the graph, the newest nodes first.
 
         A kind of a feature that is off is no kind of the graph (spec 001432). The kind
-        of the Paperless documents is no kind for a person without ``paperless.use``, so
-        that person gets neither the node nor its lines
+        of the Paperless documents is no kind for a person without
+        ``org.integration.paperless.use``, so that person gets neither the node nor its lines
         (spec 002768). A Nextcloud file that the reader does not see is no node, and its
         lines do not show (spec 003264). A web address shows only beside an element that the
         reader reads (spec 003399).

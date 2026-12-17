@@ -41,7 +41,9 @@ pytestmark = pytest.mark.integration
 _PDF = b"%PDF-1.4\n%offer\n"
 _NAME = "Einführung €.pdf"
 _KEY_NAME = "Einfuhrung _.pdf"
-_MANAGER = Principal(sub="manager-sub", permissions={"application.read_all", "application.manage"})
+_MANAGER = Principal(
+    sub="manager-sub", permissions={"org.application.view_all", "org.application.edit"}
+)
 
 
 class _MemoryStorage:

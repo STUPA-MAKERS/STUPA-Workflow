@@ -2,7 +2,7 @@
 
 `GET /applications/tasks` once loaded every confirmed application. It kept a vote state
 for a voter of the application Team or for a plain member of the vote Team, and a
-firable transition for every holder of the global `application.transition`. It did not
+firable transition for every holder of the global `org.application.status.change`. It did not
 check the read access. A voter of Team A thus saw the title and the amount of an
 application in a vote of Team B, and a transition holder saw every application.
 
@@ -128,9 +128,9 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
 
     The team facts of a principal come from the database through `resolve_principal`; the
     global permissions are set on the object. voter_a votes in A without a global right.
-    plain_a is a member of A whose role holds no vote.cast. lead_b holds every team right
+    plain_a is a member of A whose role holds no team.vote.cast. lead_b holds every team right
     in B and the global transition right, but not the global read right. token is an OAuth
-    agent token with `application.transition` but without the read right.
+    agent token with `org.application.status.change` but without the read right.
 
     The flow has, out of the entry state, a transition open to every holder (a task), an
     optional one (never a task, but it fires), one open to the applicant only, an automatic
@@ -149,13 +149,13 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
         await session.flush()
 
         rows = {
-            "voter_a": await _member(session, f"voter-a-{tag}", g_a, ["vote.cast"], tag),
+            "voter_a": await _member(session, f"voter-a-{tag}", g_a, ["team.vote.cast"], tag),
             "plain_a": await _member(session, f"plain-a-{tag}", g_a, [], tag),
             "lead_b": await _member(
                 session,
                 f"lead-b-{tag}",
                 g_b,
-                ["session.manage", "vote.manage", "vote.cast", "protocol.write"],
+                ["team.meeting.run", "team.vote.run", "team.vote.cast", "team.protocol.edit"],
                 tag,
             ),
         }
@@ -301,19 +301,19 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
             world.principals[key] = Principal(
                 sub=resolved.sub,
                 roles=[],
-                permissions=({"application.transition"} if key == "lead_b" else set()),
+                permissions=({"org.application.status.change"} if key == "lead_b" else set()),
                 groups=resolved.groups,
             )
         world.principals["mitglied"] = Principal(
-            sub=rows["mitglied"].sub, roles=["member"], permissions={"application.read"}
+            sub=rows["mitglied"].sub, roles=["member"], permissions={"org.application.view"}
         )
         world.principals["admin"] = Principal(
             sub=rows["admin"].sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)
         )
         world.principals["token"] = Principal(
             sub=rows["token"].sub,
-            permissions={"application.transition"},
-            scope_permissions=frozenset({"application.transition"}),
+            permissions={"org.application.status.change"},
+            scope_permissions=frozenset({"org.application.status.change"}),
         )
     return world
 
@@ -378,7 +378,7 @@ async def test_tasks_per_principal(world: _World, api: FastAPI, db_engine: Async
 
     - voter_a: the ballot in Team A only. Not the idle vote state, and not the
       application of A in the vote of B (no read access, no vote right there).
-    - plain_a: none, because the member reads the vote state of A but lacks vote.cast.
+    - plain_a: none, because the member reads the vote state of A but lacks team.vote.cast.
     - lead_b: the ballots of B. The global transition right gives no task on the
       entry-state applications, because lead_b cannot read them.
     - mitglied: none; the member reads everything but has no vote and no transition.
@@ -457,7 +457,7 @@ async def test_tasks_agree_with_the_action_routes(
 async def test_transition_routes_refuse_an_unreadable_application(
     world: _World, api: FastAPI, db_engine: AsyncEngine
 ) -> None:
-    """A holder of `application.transition` cannot list or fire on what it cannot read.
+    """A holder of `org.application.status.change` cannot list or fire on what it cannot read.
 
     The admin reads the application, so the same call passes.
     """
@@ -492,7 +492,7 @@ async def test_transition_routes_refuse_an_unreadable_application(
 async def test_token_without_read_right_is_refused(
     world: _World, api: FastAPI, db_engine: AsyncEngine
 ) -> None:
-    """An agent token with `application.transition` alone gets no task and no transition."""
+    """An agent token with `org.application.status.change` alone gets no task and no transition."""
     token = world.principals["token"]
     assert await _tasks(api, db_engine, token) == set()
     for key in ("draft_a", "draft_b", "own"):

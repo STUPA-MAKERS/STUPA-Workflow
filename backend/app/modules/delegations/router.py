@@ -7,10 +7,10 @@ pool of a team.
 
 The server is authoritative for RBAC. Every route needs a session. The service
 checks the domain rules: gates, deadline, recipient circle and chains. A holder
-of `admin.offices` sees and revokes every delegation. During a live meeting
-the meeting lead (`session.manage` in the team) enters a substitution for a
-missing member and revokes a delegation. A holder of `admin.offices`
-or of the team role with `session.manage` manages the pool. The routes
+of `org.admin.office.assign` sees and revokes every delegation. During a live meeting
+the meeting lead (`team.meeting.run` in the team) enters a substitution for a
+missing member and revokes a delegation. A holder of `org.admin.office.assign`
+or of the team role with `team.meeting.run` manages the pool. The routes
 report errors as `ProblemDetail`.
 """
 

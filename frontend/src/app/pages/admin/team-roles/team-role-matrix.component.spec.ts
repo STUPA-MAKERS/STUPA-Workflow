@@ -9,7 +9,7 @@ import type { TeamRole } from '../admin.models';
 import { TeamRoleMatrixComponent } from './team-role-matrix.component';
 import { loadErrorToast, toastWith } from '../../../../testing/load-error';
 
-const ALL = ['session.manage', 'vote.manage', 'vote.cast', 'protocol.write', 'protocol.finalize', 'info.write', 'members.notify', 'team.manage'];
+const ALL = ['team.meeting.run', 'team.vote.run', 'team.vote.cast', 'team.protocol.edit', 'team.protocol.finalize', 'team.info.edit', 'team.member.notify', 'team.manage'];
 const ROLES: TeamRole[] = [
   {
     id: 'gr-p',
@@ -17,7 +17,7 @@ const ROLES: TeamRole[] = [
     key: 'protokoll',
     name: { de: 'Protokoll' },
     forced: false,
-    permissions: ['vote.cast', 'protocol.write'],
+    permissions: ['team.vote.cast', 'team.protocol.edit'],
   },
   {
     id: 'gr-m',
@@ -25,7 +25,7 @@ const ROLES: TeamRole[] = [
     key: 'member',
     name: { de: 'Mitglied' },
     forced: true,
-    permissions: ['vote.cast'],
+    permissions: ['team.vote.cast'],
   },
   {
     id: 'gr-v',
@@ -71,7 +71,7 @@ async function setup(
   } = {},
 ) {
   const api = opts.api ?? makeApi();
-  const perms = opts.perms ?? ['admin.roles', 'admin.roles'];
+  const perms = opts.perms ?? ['org.admin.role.manage', 'org.admin.role.manage'];
   const toast = { success: jest.fn(), error: jest.fn() };
   const view = await render(TeamRoleMatrixComponent, {
     providers: [
@@ -148,7 +148,7 @@ describe('TeamRoleMatrixComponent', () => {
     expect(box).not.toBeChecked();
     await userEvent.click(box);
     expect(api.updateTeamRole).toHaveBeenCalledWith('gr-p', {
-      permissions: ['vote.cast', 'protocol.write', 'protocol.finalize'],
+      permissions: ['team.vote.cast', 'team.protocol.edit', 'team.protocol.finalize'],
     });
     expect(screen.getByRole('checkbox', { name: 'Protokoll finalisieren & senden: Protokoll' })).toBeChecked();
 
@@ -289,7 +289,7 @@ describe('TeamRoleMatrixComponent', () => {
     const c = fixture.componentInstance as any;
     const role = ROLES[0];
     c.busy.set(new Set([role.id]));
-    c.toggle(role, 'vote.manage', { target: { checked: true } });
+    c.toggle(role, 'team.vote.run', { target: { checked: true } });
     expect(api.updateTeamRole).not.toHaveBeenCalled();
     c.askDelete(ROLES[1]);
     expect(c.confirmDelete()).toBeNull();

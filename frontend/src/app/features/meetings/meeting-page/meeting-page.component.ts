@@ -507,7 +507,7 @@ export class MeetingPageComponent {
    * of a planned or live meeting goes in here too; on a phone the header keeps only the title, so the opening (first)
    * and the close move in as well (the protocol action too). Above the phone width both are header buttons.
    *
-   * The beamer route and its stream need session.manage in the team.
+   * The beamer route and its stream need team.meeting.run in the team.
    */
   protected readonly menu = computed<readonly RowMenuSection[]>(() => {
     const m = this.meeting();

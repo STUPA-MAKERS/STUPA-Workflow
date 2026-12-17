@@ -289,7 +289,7 @@ def _as(app: FastAPI, *perms: str) -> None:
 def test_outside_route_needs_its_permission_and_commits(
     app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """(spec 001603): 403 without `application.record_decision`."""
+    """(spec 001603): 403 without `org.application.decision.record`."""
     calls: list[str] = []
 
     class _Tx:
@@ -314,9 +314,9 @@ def test_outside_route_needs_its_permission_and_commits(
     client = TestClient(app)
     body = {"result": "passed", "meetingDate": "2026-11-18", "teamId": str(uuid4())}
     url = f"/api/applications/{uuid4()}/outside-decision"
-    _as(app, "application.force_status")
+    _as(app, "org.application.status.force")
     assert client.post(url, json=body).status_code == 403
-    _as(app, "application.record_decision")
+    _as(app, "org.application.decision.record")
     assert client.post(url, json=body).status_code == 200
     assert calls == ["record", "commit", "after"]
 
@@ -324,7 +324,7 @@ def test_outside_route_needs_its_permission_and_commits(
 def test_forced_report_routes_need_audit_read(
     app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """(spec 001651): the report needs `audit.read`; a reversed period gives 422."""
+    """(spec 001651): the report needs `org.audit.view`; a reversed period gives 422."""
 
     async def _report(_db: object, start: date, end: date) -> Any:
         return summarize([], start, end)
@@ -335,9 +335,9 @@ def test_forced_report_routes_need_audit_read(
     monkeypatch.setattr(forced_router, "forced_report", _report)
     monkeypatch.setattr(forced_router, "forced_events", _events)
     client = TestClient(app)
-    _as(app, "application.force_status")
+    _as(app, "org.application.status.force")
     assert client.get("/api/admin/forced-status").status_code == 403
-    _as(app, "audit.read")
+    _as(app, "org.audit.view")
     ok = client.get("/api/admin/forced-status", params={"from": "2026-01-01", "to": "2026-02-01"})
     assert ok.status_code == 200
     assert ok.json()["from"] == "2026-01-01"

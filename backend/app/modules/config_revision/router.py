@@ -1,7 +1,8 @@
 """``config_revision`` API router: list, diff and restore.
 
 An audit reader can read, and so can a config editor. A restore needs the config
-permission of the entity: ``form.configure``, ``flow.configure`` or ``admin.site``.
+permission of the entity: ``org.admin.form.manage``, ``org.admin.flow.manage`` or
+``org.admin.site.manage``.
 """
 
 from __future__ import annotations
@@ -38,14 +39,16 @@ _AUTH_ERRORS: dict[int | str, dict[str, Any]] = {401: _PROBLEM, 403: _PROBLEM}
 
 #: Reads: an audit reader or a config editor. The sidebar lives in the editors.
 _READABLE = Depends(
-    require_any_permission("audit.read", "form.configure", "flow.configure", "admin.site")
+    require_any_permission(
+        "org.audit.view", "org.admin.form.manage", "org.admin.flow.manage", "org.admin.site.manage"
+    )
 )
 
 _RESTORE_PERM: dict[str, str] = {
-    ENTITY_FORM: "form.configure",
-    ENTITY_FLOW: "flow.configure",
-    ENTITY_SITE_CONFIG: "admin.site",
-    ENTITY_DOCUMENT_TYPE: "admin.documents",
+    ENTITY_FORM: "org.admin.form.manage",
+    ENTITY_FLOW: "org.admin.flow.manage",
+    ENTITY_SITE_CONFIG: "org.admin.site.manage",
+    ENTITY_DOCUMENT_TYPE: "org.admin.doc_template.manage",
 }
 
 

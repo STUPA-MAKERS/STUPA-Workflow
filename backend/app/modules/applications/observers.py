@@ -3,7 +3,7 @@
 The rules:
 
 - Only the applicant adds and removes an observer: the logged-in creator, an applicant
-  session of the application, and a holder of ``application.manage``
+  session of the application, and a holder of ``org.application.edit``
   (`can_manage_observers`). An observer never manages observers.
 - An application has at most `MAX_OBSERVERS` observers. An address is there once
   (case-insensitive, CITEXT). The applicant address is no observer, because the
@@ -49,7 +49,7 @@ def can_manage_observers(access: Access, *, is_creator: bool) -> bool:
     """Tell whether the caller adds and removes the observers of the application.
 
     The applicant session of the application, the logged-in creator and a holder of
-    ``application.manage`` do. An observer never does.
+    ``org.application.edit`` do. An observer never does.
     """
     if access.is_observer:
         return False

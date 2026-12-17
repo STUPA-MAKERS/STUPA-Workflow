@@ -297,7 +297,7 @@ describe('AgendaItemDialogComponent', () => {
     expect(submitButton()).toBeDisabled();
   });
 
-  /** The to-do kind is offered only with todo.write in the team. */
+  /** The to-do kind is offered only with team.board.edit in the team. */
   it('accepts only the known kinds', async () => {
     const { http, fixture, cmp } = await setup();
     flushApps(http, fixture);
@@ -476,11 +476,11 @@ describe('AgendaItemDialogComponent', () => {
     }
 
     /** Before the load there are no cards. */
-    it('is offered only with todo.write in the team of the meeting', async () => {
+    it('is offered only with team.board.edit in the team of the meeting', async () => {
       const { http, fixture, cmp, canInTeam } = await setup(true, 'freetext');
       flushApps(http, fixture);
       expect(screen.queryByRole('radio', { name: 'To-Do' })).toBeNull();
-      expect(canInTeam).toHaveBeenCalledWith('g-1', 'todo.write');
+      expect(canInTeam).toHaveBeenCalledWith('g-1', 'team.board.edit');
       expect(screen.getAllByRole('radio')).toHaveLength(2);
       expect(cmp.shownTodos()).toEqual([]);
     });

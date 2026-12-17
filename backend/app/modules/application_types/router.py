@@ -1,7 +1,7 @@
 """Application-types API router.
 
 `GET /api/application-types` returns a public, paged list of the types offered
-for submission. A principal with `form.configure` also gets the inactive types
+for submission. A principal with `org.admin.form.manage` also gets the inactive types
 and the admin-only fields.
 """
 
@@ -26,7 +26,7 @@ from app.shared.paging import Page
 router = APIRouter(tags=["application-types"])
 
 #: A principal with this permission sees the inactive types and the admin-only fields.
-_ADMIN_PERMISSION = "form.configure"
+_ADMIN_PERMISSION = "org.admin.form.manage"
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 
@@ -71,7 +71,7 @@ async def list_application_types(
     read_teams: TeamsReadDep,
     session: DbSession,
 ) -> Page[ApplicationTypeListItem]:
-    """List the application types (public, admin view with `form.configure`).
+    """List the application types (public, admin view with `org.admin.form.manage`).
 
     The list holds the types of the audience of the caller; a holder of a permission
     of ``SEE_ALL_PERMISSIONS`` gets every type with ``usable`` (spec 003451).

@@ -4,7 +4,7 @@ title: Only a person creates a Bestellung
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-24
+updated: 2026-12-17
 implementation:
   - backend/app/modules/orders/service.py
 scope:
@@ -14,7 +14,7 @@ scope:
 
 # Only a person creates a Bestellung
 
-Only the request of a person who holds `order.manage` must create a Bestellung. The platform must not create a Bestellung from a flow action, a cron, an import, a booking, an invoice or a to-do card. A migration must not create a Bestellung from older data.
+Only the request of a person who holds `org.finance.order.manage` must create a Bestellung. The platform must not create a Bestellung from a flow action, a cron, an import, a booking, an invoice or a to-do card. A migration must not create a Bestellung from older data.
 
 Reason: A Bestellung says that a person bought something. A Bestellung that the platform creates by itself says that for a purchase that nobody made.
 

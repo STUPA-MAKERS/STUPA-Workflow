@@ -337,7 +337,7 @@ def test_me_returns_principal() -> None:
         sub="u1",
         email="e@x.de",
         roles=["member"],
-        permissions={"application.read"},
+        permissions={"org.application.view"},
         groups={"stupa"},
     )
     client = TestClient(app)
@@ -347,7 +347,7 @@ def test_me_returns_principal() -> None:
         "email": "e@x.de",
         "display_name": None,
         "roles": ["member"],
-        "permissions": ["application.read"],
+        "permissions": ["org.application.view"],
         "groups": ["stupa"],
         "teams": [],
         "session_manage_teams": [],

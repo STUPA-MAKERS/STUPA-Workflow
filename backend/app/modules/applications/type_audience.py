@@ -24,7 +24,7 @@ TypeGate = Callable[[AsyncSession, "Principal | None", UUID], Awaitable[None]]
 
 #: These permissions read the form of every Antragsart: the admin preview and the
 #: capture on behalf of an applicant (spec 003451).
-FORM_OF_EVERY_TYPE: tuple[str, ...] = ("form.configure", "application.create_on_behalf")
+FORM_OF_EVERY_TYPE: tuple[str, ...] = ("org.admin.form.manage", "org.application.create_on_behalf")
 
 
 async def check_may_file(session: AsyncSession, principal: Principal | None, type_id: UUID) -> None:

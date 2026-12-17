@@ -1,6 +1,6 @@
 """A later change of the approval of an approved application (spec 001620).
 
-A person with `application.amend_decision` changes the approved amount and the
+A person with `org.application.decision.amend` changes the approved amount and the
 conditions of an application in an approved state. The change names a reason of at
 least 10 characters and the decision that allows it: the date and the Team, also
 when only the conditions change. It writes a new decision with the new amount and the

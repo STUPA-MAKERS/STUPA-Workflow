@@ -2,9 +2,9 @@
  * API of the pretix and Mollie integrations (spec 003080, 003081, 003082, 003083, 003084, 003085, 003086, 003088, 003089, 003090, 003091, 003092, 003093, 003094, 003095, 003096, 003097, 003098, 003099, 003100, 003101, 003102, 003103, 003104, 003243).
  *
  * - `/admin/pretix` and `/admin/mollie`: the connections, the tests and the bookings that
- *   failed (permissions `admin.integrations`, `admin.integrations`).
+ *   failed (permissions `org.admin.integration.manage`, `org.admin.integration.manage`).
  * - `/pretix/events` and `/pretix/links/{eventId}`: the picker and the link of an Event to a
- *   pretix event (`pretix.use`), and its field "Einnahmen-Kostenstelle" (`budget.book`).
+ *   pretix event (`org.integration.pretix.use`), and its field "Einnahmen-Kostenstelle" (`org.finance.booking.manage`).
  * - `/events/{id}/sales`: the section "Verkauf" of an Event and its action "Aktualisieren".
  * - `/sales-sync`: which integrations the action "Daten abrufen" reads, and the run itself.
  *
@@ -55,7 +55,7 @@ export interface MollieConnection {
   readonly organization: string | null;
   readonly feeBudgetId: Uuid | null;
   readonly unassignedBudgetId: Uuid | null;
-  /** The names of the cost centres, for a reader without `budget.book` (spec 003251). */
+  /** The names of the cost centres, for a reader without `org.finance.booking.manage` (spec 003251). */
   readonly feeBudgetName?: string | null;
   readonly unassignedBudgetName?: string | null;
   readonly readOkAt: IsoDateTime | null;
@@ -235,14 +235,14 @@ export class SalesApiService {
     );
   }
 
-  /** The events of the organizer for the picker "Pretix-Veranstaltung"; needs `pretix.use`. */
+  /** The events of the organizer for the picker "Pretix-Veranstaltung"; needs `org.integration.pretix.use`. */
   pretixEvents(): Observable<readonly PretixEventOption[]> {
     return this.http.get<readonly PretixEventOption[]>(`${this.base}/pretix/events`, {
       context: skipLoading(),
     });
   }
 
-  /** The dates of a series for the picker "Pretix-Termin", the newest first; needs `pretix.use`. */
+  /** The dates of a series for the picker "Pretix-Termin", the newest first; needs `org.integration.pretix.use`. */
   pretixDates(slug: string): Observable<readonly PretixDateOption[]> {
     return this.http.get<readonly PretixDateOption[]>(
       `${this.base}/pretix/events/${encodeURIComponent(slug)}/subevents`,

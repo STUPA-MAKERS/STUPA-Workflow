@@ -18,7 +18,7 @@ import {
 } from '@stupa-makers/ui-kit/screens';
 
 /**
- * The page "Dokumente" of the Verwaltung (`/admin/documents`, right `admin.documents`): the
+ * The page "Dokumente" of the Verwaltung (`/admin/documents`, right `org.admin.doc_template.manage`): the
  * document forms with their ID, edition and title, each opening its editor, and a row that
  * makes a new form (spec 003338); then the assignments of the Antragsarten, of the
  * protocol and, while `Budget` is on, of the Haushaltsplan, each with its ID beside its title

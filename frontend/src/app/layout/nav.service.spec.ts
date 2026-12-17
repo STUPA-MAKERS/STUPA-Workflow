@@ -41,7 +41,7 @@ describe('NavService', () => {
   });
 
   it('opens the budget areas with a global budget right', () => {
-    expect(keysFor({ ...BASE, permissions: ['budget.book'] })).toEqual([
+    expect(keysFor({ ...BASE, permissions: ['org.finance.booking.manage'] })).toEqual([
       'activity',
       'applications',
       'apply',
@@ -57,15 +57,15 @@ describe('NavService', () => {
     ]);
   });
 
-  /** (spec 002883): "Bestellungen" needs `order.manage` or a read permission of the Haushalt. */
+  /** (spec 002883): "Bestellungen" needs `org.finance.order.manage` or a read permission of the Haushalt. */
   it.each([
-    [['order.manage'], true],
-    [['budget.view'], true],
-    [['budget.structure'], true],
-    [['budget.book'], true],
-    [['finance.export'], false],
+    [['org.finance.order.manage'], true],
+    [['org.finance.budget.view'], true],
+    [['org.finance.budget.configure'], true],
+    [['org.finance.booking.manage'], true],
+    [['org.finance.export'], false],
     [[], false],
-  ])('opens the Bestellungen with order.manage or a budget read permission: %j', (permissions, open) => {
+  ])('opens the Bestellungen with org.finance.order.manage or a budget read permission: %j', (permissions, open) => {
     expect(keysFor({ ...BASE, permissions }).includes('orders')).toBe(open);
   });
 
@@ -74,7 +74,7 @@ describe('NavService', () => {
     expect(item).toMatchObject({ path: '/orders', labelKey: 'nav.orders', feature: 'orders', place: 'main' });
     expect(NAV_ITEMS.findIndex((i) => i.key === 'orders')).toBe(NAV_ITEMS.findIndex((i) => i.key === 'invoices') + 1);
     const route = routes.flatMap((r) => [r, ...(r.children ?? [])]).find((r) => r.path === 'orders');
-    expect(route?.data).toMatchObject({ title: 'nav.orders', permission: ['order.manage', 'budget.view', 'budget.structure', 'budget.book'] });
+    expect(route?.data).toMatchObject({ title: 'nav.orders', permission: ['org.finance.order.manage', 'org.finance.budget.view', 'org.finance.budget.configure', 'org.finance.booking.manage'] });
     expect(route?.children?.map((c) => c.path)).toEqual(['', 'new', ':id/edit', ':id']);
   });
 
@@ -88,14 +88,14 @@ describe('NavService', () => {
     expect(route?.children?.map((c) => c.path)).toEqual(['', 'new', ':id/edit', ':id']);
   });
 
-  /** (spec 001420) and 001421: the entry "Graph" needs `graph.view`. */
-  it('opens the graph with graph.view, after the Veranstaltungen', () => {
-    expect(keysFor({ ...BASE, permissions: ['graph.view'] })).toEqual(['activity', 'applications', 'apply', 'tasks', 'todos', 'calendar', 'events', 'graph', 'documents']);
+  /** (spec 001420) and 001421: the entry "Graph" needs `org.graph.view`. */
+  it('opens the graph with org.graph.view, after the Veranstaltungen', () => {
+    expect(keysFor({ ...BASE, permissions: ['org.graph.view'] })).toEqual(['activity', 'applications', 'apply', 'tasks', 'todos', 'calendar', 'events', 'graph', 'documents']);
     const item = NAV_ITEMS.find((i) => i.key === 'graph');
-    expect(item).toMatchObject({ path: '/graph', labelKey: 'nav.graph', permissions: ['graph.view'], place: 'main' });
+    expect(item).toMatchObject({ path: '/graph', labelKey: 'nav.graph', permissions: ['org.graph.view'], place: 'main' });
     expect(NAV_ITEMS.findIndex((i) => i.key === 'graph')).toBe(NAV_ITEMS.findIndex((i) => i.key === 'events') + 1);
     const route = routes.flatMap((r) => [r, ...(r.children ?? [])]).find((r) => r.path === 'graph');
-    expect(route?.data).toMatchObject({ title: 'nav.graph', permission: 'graph.view' });
+    expect(route?.data).toMatchObject({ title: 'nav.graph', permission: 'org.graph.view' });
   });
 
   it('shows the To-Dos to every session, after the tasks', () => {
@@ -120,7 +120,7 @@ describe('NavService', () => {
   });
 
   it('opens the administration with any area-admin right', () => {
-    expect(keysFor({ ...BASE, permissions: ['backup.manage'] })).toContain('admin');
+    expect(keysFor({ ...BASE, permissions: ['org.backup.manage'] })).toContain('admin');
   });
 
   /** An entry of the admin navigation must never sit behind a hidden "Verwaltung". */
@@ -128,18 +128,18 @@ describe('NavService', () => {
     for (const page of ADMIN_PAGES) {
       for (const p of page.permissions) expect(ADMIN_AREA_PERMISSIONS).toContain(p);
     }
-    expect(keysFor({ ...BASE, permissions: ['budget.structure'] })).toContain('admin');
+    expect(keysFor({ ...BASE, permissions: ['org.finance.budget.configure'] })).toContain('admin');
   });
 
-  it('opens "Hilfe" with admin.site (spec 003280)', () => {
+  it('opens "Hilfe" with org.admin.site.manage (spec 003280)', () => {
     const admin = routes[0].children?.find((r) => r.path === 'admin');
     const page = admin?.children?.find((r) => r.path === 'help');
-    expect(page?.data?.['permission']).toEqual('admin.site');
-    expect(ADMIN_PAGES.find((p) => p.link === 'help')?.permissions).toEqual(['admin.site']);
+    expect(page?.data?.['permission']).toEqual('org.admin.site.manage');
+    expect(ADMIN_PAGES.find((p) => p.link === 'help')?.permissions).toEqual(['org.admin.site.manage']);
   });
 
-  it('opens meetings for protocol.write in a team, without the voting area', () => {
-    const keys = keysFor({ ...BASE, team_permissions: { g1: ['protocol.write'] } });
+  it('opens meetings for team.protocol.edit in a team, without the voting area', () => {
+    const keys = keysFor({ ...BASE, team_permissions: { g1: ['team.protocol.edit'] } });
     expect(keys).toContain('meetings');
     expect(keys).not.toContain('voting');
   });
@@ -156,13 +156,9 @@ describe('NavService', () => {
     expect(keys).not.toContain('meetings');
   });
 
-  /** Spec 003076: the tab Teams also opens for a member of a free team and for team.create. */
+  /** Spec 003076: the tab Teams also opens for a member of a free team. */
   it('opens the teams for a member of a free team', () => {
     expect(keysFor({ ...BASE, in_any_team: true })).toContain('teams');
-  });
-
-  it('opens the teams with team.create', () => {
-    expect(keysFor({ ...BASE, permissions: ['team.create'] })).toContain('teams');
   });
 
   it('keeps the teams from a person in no team and without the rights', () => {
@@ -197,7 +193,7 @@ describe('NavService', () => {
   describe('with features off', () => {
     afterEach(() => localStorage.clear());
 
-    const ALL = { ...BASE, roles: ['admin'], permissions: ['budget.book', 'vote.manage', 'session.manage', 'graph.view'] };
+    const ALL = { ...BASE, roles: ['admin'], permissions: ['org.finance.booking.manage', 'team.vote.run', 'team.meeting.run', 'org.graph.view'] };
 
     it.each([
       ['activity', ['activity']],

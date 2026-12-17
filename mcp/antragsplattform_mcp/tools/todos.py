@@ -2,13 +2,13 @@
 
 A board is the board of a team (kind `team`) or the personal board of its owner. The
 rights on the board of a team come from the permissions of the caller in the team: a
-role of the team, or a role of the root team, which acts in each team. `todo.read`
-reads, `todo.write` changes the cards, `todo.configure` changes the columns, labels and
+role of the team, or a role of the root team, which acts in each team. `team.board.view`
+reads, `team.board.edit` changes the cards, `team.board.configure` changes the columns, labels and
 settings. The personal board is for its owner only. An unreadable board or card is
-404; a card write without `todo.write` is 403 `todo_write_required`; a change of the
-settings without `todo.configure` is 403 `todo_configure_required`. A write to the
+404; a card write without `team.board.edit` is 403 `todo_write_required`; a change of the
+settings without `team.board.configure` is 403 `todo_configure_required`. A write to the
 board of an archived team is 409 `team_archived`. A new board is a team with only the
-feature `board` (the team tools). The token reads with the scope `read` (`todo.read`)
+feature `board` (the team tools). The token reads with the scope `read` (`team.board.view`)
 or `todos:write` and writes with `todos:write`.
 """
 
@@ -326,7 +326,7 @@ async def todo_mine() -> dict:
 async def todo_board_update(board_id: str, archive_after_days: int | None = None) -> dict:
     """Change the days after which done cards go to the archive.
 
-    The name of a board is the name of its team. Requires `todo.configure` in the team
+    The name of a board is the name of its team. Requires `team.board.configure` in the team
     (403 `todo_configure_required`).
 
     Args:

@@ -6,7 +6,7 @@ Endpoints:
   definition.
 * ``GET  /api/admin/application-types/{type_id}/form-versions/latest`` and
   ``PATCH /api/admin/application-types/{type_id}/form-active`` — need the
-  ``form.configure`` permission.
+  ``org.admin.form.manage`` permission.
 
 The route that creates a form version is in `admin.forms_router`, because that write
 records a config revision (spec 000651).
@@ -111,7 +111,7 @@ async def get_effective_form(
 @router.get(
     "/admin/application-types/{type_id}/form-versions/latest",
     response_model=FormDraftOut,
-    dependencies=[Depends(require_principal("form.configure"))],
+    dependencies=[Depends(require_principal("org.admin.form.manage"))],
     responses=_errors(401, 403, 404),
 )
 async def get_form_draft(
@@ -125,7 +125,7 @@ async def get_form_draft(
 @router.patch(
     "/admin/application-types/{type_id}/form-active",
     response_model=FormDraftOut,
-    dependencies=[Depends(require_principal("form.configure"))],
+    dependencies=[Depends(require_principal("org.admin.form.manage"))],
     responses=_errors(401, 403, 404, 422),
 )
 async def set_form_active(

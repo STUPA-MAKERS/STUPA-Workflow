@@ -44,7 +44,7 @@ def admin() -> Principal:
     return Principal(
         sub="admin-agenda",
         roles=["admin"],
-        permissions=set(ROOT_TEAM_PERMISSIONS) | {"application.transition"},
+        permissions=set(ROOT_TEAM_PERMISSIONS) | {"org.application.status.change"},
     )
 
 

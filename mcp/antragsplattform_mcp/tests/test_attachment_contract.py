@@ -154,7 +154,7 @@ def _principal(scope: str) -> Principal:
     """A member with the rights of a manager, capped like an MCP token of `scope`."""
     return Principal(
         sub="agent-user",
-        permissions={"application.read", "application.manage"},
+        permissions={"org.application.view", "org.application.edit"},
         scope_permissions=oauth.scope_permissions(oauth.parse_scope(scope)),
     )
 
@@ -194,8 +194,8 @@ def pdf(tmp_path: Path) -> Path:
 
 def test_default_scope_grants_the_upload_right() -> None:
     perms = oauth.scope_permissions(oauth.parse_scope(DEFAULT_SCOPE))
-    assert "application.manage" in perms
-    assert "application.read" in perms
+    assert "org.application.edit" in perms
+    assert "org.application.view" in perms
     assert DEFAULT_SCOPE == oauth.DEFAULT_SCOPE
 
 

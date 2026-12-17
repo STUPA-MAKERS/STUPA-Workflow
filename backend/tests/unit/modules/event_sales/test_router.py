@@ -32,8 +32,10 @@ from app.shared.errors import (
 
 NOW = datetime(2026, 11, 28, 8, 0, tzinfo=UTC)
 EVENT_ID = uuid.uuid4()
-PERSON = Principal(sub="ada", permissions={"budget.book", "pretix.use"})
-TOKEN = Principal(sub="bot", scope_permissions=frozenset({"budget.book"}))
+PERSON = Principal(
+    sub="ada", permissions={"org.finance.booking.manage", "org.integration.pretix.use"}
+)
+TOKEN = Principal(sub="bot", scope_permissions=frozenset({"org.finance.booking.manage"}))
 SETTINGS = load_settings()
 FACTORIES = Factories()
 

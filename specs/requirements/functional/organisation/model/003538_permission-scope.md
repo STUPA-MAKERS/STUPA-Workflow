@@ -4,7 +4,7 @@ title: A permission of the scope team acts only in the team of its role
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-17
 replaces:
   - "000267"
 structures:
@@ -21,4 +21,4 @@ A role of the root team can hold permissions of both scopes, except the two of s
 
 Reason: A right in a team comes from a role of that team, or from a role of the organisation that an admin gave it to with intent. No other way gives a right in a team.
 
-Test: An integration test gets 422 for a permission of the scope `organisation` on a role of a team other than the root team. A person with `todo.write` from a role of team A does not have it in team B. A person with `session.manage` from a role of the root team has it in team A and in team B.
+Test: An integration test gets 422 for a permission of the scope `organisation` on a role of a team other than the root team. A person with `team.board.edit` from a role of team A does not have it in team B. A person with `team.meeting.run` from a role of the root team has it in team A and in team B.

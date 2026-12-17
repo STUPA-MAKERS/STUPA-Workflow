@@ -61,7 +61,7 @@ export const MEETING_TITLE_MAX = 200;
  * the meeting page. The title can change while the meeting is planned or live. A
  * closed meeting locks every field, the title too, because the protocol that goes out
  * names the meeting; a final protocol also locks the minute-taker. The server refuses
- * both with 409. Only a member with `protocol.write` can keep the minutes, so the
+ * both with 409. Only a member with `team.protocol.edit` can keep the minutes, so the
  * list offers those members plus the current minute-taker. While the meeting is live a
  * new minute-taker is a handover "now".
  */
@@ -166,7 +166,7 @@ export class MeetingSettingsDialogComponent {
   readonly locked = computed(() => this.closedMeeting() && this.protocolFinal());
   readonly keeperLocked = computed(() => this.closedMeeting() || this.protocolFinal());
 
-  /** Members with `protocol.write`, and the current minute-taker. */
+  /** Members with `team.protocol.edit`, and the current minute-taker. */
   readonly keeperOptions = computed<SelectFieldOption[]>(() => {
     const current = this.meeting()?.protokollantId ?? null;
     const none = this.i18n.translate('meetings.protokollant.none');
@@ -181,7 +181,7 @@ export class MeetingSettingsDialogComponent {
     ];
   });
 
-  /** The meeting lead and `agenda.write` (`canEdit`) change the public participation. */
+  /** The meeting lead and `team.meeting.edit` (`canEdit`) change the public participation. */
   readonly publicLocked = computed(
     () => this.closedMeeting() || !(this.meeting()?.canEdit ?? this.meeting()?.canManage),
   );

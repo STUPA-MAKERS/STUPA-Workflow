@@ -34,7 +34,7 @@ type Confirm = { readonly kind: 'one'; readonly grant: OAuthGrant } | { readonly
 /**
  * Account page "API-Zugang".
  *
- * - "MCP-Server" (only with `mcp.use`): the package download, the steps to install it,
+ * - "MCP-Server" (only with `org.integration.mcp.use`): the package download, the steps to install it,
  *   the `mcpServers` entry with "Kopieren", and the platform URL the package is wired to.
  * - "Aktive Zugriffe · n": the own OAuth grants (agent and MCP tokens), newest first. A
  *   row shows the scopes by their labels, "Erstellt" and "Läuft ab". Every token expires
@@ -91,8 +91,8 @@ export class AccountGrantsComponent {
   });
   readonly revoking = signal(false);
 
-  /** The MCP download and setup need `mcp.use`. An admin always holds it. */
-  readonly canUseMcp = computed(() => this.auth.canAny('mcp.use'));
+  /** The MCP download and setup need `org.integration.mcp.use`. An admin always holds it. */
+  readonly canUseMcp = computed(() => this.auth.canAny('org.integration.mcp.use'));
 
   /**
    * The install command without the shell comment the server adds ("pip install -e .").
@@ -108,7 +108,7 @@ export class AccountGrantsComponent {
 
 
   /**
-   * Loads the grants and, with `mcp.use`, the MCP setup. A failed setup load is ignored,
+   * Loads the grants and, with `org.integration.mcp.use`, the MCP setup. A failed setup load is ignored,
    * because without the snippet the card keeps the download.
    */
   protected readonly listState = computed<'error' | 'loading' | 'empty' | 'list'>(() =>

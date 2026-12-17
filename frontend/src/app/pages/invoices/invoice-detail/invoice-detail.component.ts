@@ -66,9 +66,9 @@ export class InvoiceDetailComponent {
 
   readonly invoice = input.required<Invoice>();
   readonly costCentres = input<ReadonlyMap<string, CostCentreLabel>>(new Map());
-  /** `invoice.manage` or `budget.book`: edit, delete, mark paid. */
+  /** `org.finance.invoice.manage` or `org.finance.booking.manage`: edit, delete, mark paid. */
   readonly canManage = input(false);
-  /** `budget.book`: add a booking. */
+  /** `org.finance.booking.manage`: add a booking. */
   readonly canBook = input(false);
   readonly split = input(false);
   readonly phone = input(false);

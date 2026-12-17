@@ -27,7 +27,7 @@ The kinds:
 - ``status_update_team``: a status change of an application that a flow ``notify``
   action sends to the team (every recipient kind except ``applicant``).
 - ``poll_started``: a poll of a Team of the user started (members with
-  ``vote.cast``).
+  ``team.vote.cast``).
 - ``poll_reminder``: 24 h before the end of a poll that the user has not answered.
 - ``draft_reminder``: an own draft had no change for 7 days and is not submitted yet
   (spec 001711).

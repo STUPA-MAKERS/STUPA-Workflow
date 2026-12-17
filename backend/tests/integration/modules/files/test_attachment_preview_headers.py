@@ -42,7 +42,7 @@ from tests._support.guest_apps import (
 
 pytestmark = pytest.mark.integration
 
-_READER = Principal(sub="reader-sub", permissions={"application.read_all"})
+_READER = Principal(sub="reader-sub", permissions={"org.application.view_all"})
 _DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 

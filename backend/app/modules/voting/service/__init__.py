@@ -12,8 +12,8 @@ application cannot fire, the close still commits, writes ``vote_branch_blocked``
 returns ``branchFired=false``.
 
 RBAC is fail-closed and team-scoped. ``vote.eligible_group`` holds the UUID of the
-team that votes. A ``cast`` needs the team permission ``vote.cast`` there: only an
-active team role with ``vote.cast`` writes the namespaced group key
+team that votes. A ``cast`` needs the team permission ``team.vote.cast`` there: only an
+active team role with ``team.vote.cast`` writes the namespaced group key
 ``vote:<team_id>``. No global permission grants a vote right. The quorum denominator
 (``MeetingRules.vote_eligible_count``) reads the same roster, and ``create`` stores it
 as ``eligible_count``, so the counted set and the admitted set stay equal. A vote with a

@@ -40,7 +40,7 @@ from tests._support.guest_apps import GuestSeed, guest_settings, seed_guest_flow
 pytestmark = pytest.mark.integration
 
 _PDF = b"%PDF-1.4\n%offer\n"
-_MANAGER = Principal(sub="mgr-forms", roles=[], permissions={"application.manage"})
+_MANAGER = Principal(sub="mgr-forms", roles=[], permissions={"org.application.edit"})
 
 
 class _MemoryStorage:

@@ -62,10 +62,8 @@
         [current]="boardId()"
         [compact]="phone()"
         [allId]="allId"
-        [canCreate]="canCreateBoard()"
         [hasArchived]="hasArchivedBoards()"
         (picked)="pickBoard($event)"
-        (create)="newBoardOpen.set(true)"
         (showArchived)="archivedBoardsOpen.set(true)"
       />
       @if (phone() && !board() && loading()) {
@@ -348,9 +346,6 @@
     />
   }
   <app-todo-archive-sheet [(open)]="archiveOpen" [boardId]="b.id" (openCard)="openCard($event)" (restored)="onRestored($event)" />
-}
-@if (canCreateBoard()) {
-  <app-todo-new-board-dialog [(open)]="newBoardOpen" (created)="onBoardCreated($event)" />
 }
 <app-todo-archived-boards
   [(open)]="archivedBoardsOpen"

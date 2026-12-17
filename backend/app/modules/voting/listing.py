@@ -3,11 +3,11 @@
 The list applies the read rule of ``VotingService.assert_can_read`` in SQL:
 
 * A meeting vote follows the meeting: the teams of the meeting read scope
-  (membership with any role, the substitute pool, ``meeting.view``, the admin
+  (membership with any role, the substitute pool, ``team.meeting.view``, the admin
   role), or a meeting in which the caller receives a delegation.
-* A vote without a meeting is readable with ``application.read`` or
-  ``application.read_all``, for an eligible voter (the group key ``vote:<team>``),
-  and for a holder of the team permission ``vote.manage`` or ``session.manage`` in
+* A vote without a meeting is readable with ``org.application.view`` or
+  ``org.application.view_all``, for an eligible voter (the group key ``vote:<team>``),
+  and for a holder of the team permission ``team.vote.run`` or ``team.meeting.run`` in
   the team of the vote.
 
 The open votes come first, then the drafts, then the ended votes (closed and
@@ -60,12 +60,12 @@ def _team_text() -> ColumnElement[Any]:
 
 
 def reads_every_team_vote(principal: Principal) -> bool:
-    """Tell whether a root role gives ``vote.manage`` or ``session.manage`` (spec 003538).
+    """Tell whether a root role gives ``team.vote.run`` or ``team.meeting.run`` (spec 003538).
 
     Such a role acts in every team, so it reads every vote without a meeting, the
     polls and the Umlaufverfahren included. The OAuth scope cap applies.
     """
-    return any(admin_bypass(principal, perm) for perm in ("vote.manage", "session.manage"))
+    return any(admin_bypass(principal, perm) for perm in ("team.vote.run", "team.meeting.run"))
 
 
 async def read_scope(session: AsyncSession, principal: Principal) -> ColumnElement[bool]:
@@ -78,7 +78,7 @@ async def read_scope(session: AsyncSession, principal: Principal) -> ColumnEleme
     voting service. A poll of a Team is no application vote, so the global
     application rights do not reach it, only the Team clause. The eligible voter
     holds ``vote:<team>``, which ``resolve_principal`` writes for a team role with
-    ``vote.cast``. The manager holds ``vote.manage`` or ``session.manage``,
+    ``team.vote.cast``. The manager holds ``team.vote.run`` or ``team.meeting.run``,
     scope-capped.
     """
     from app.modules.meetings.rules import MeetingRules
@@ -115,16 +115,17 @@ async def _standalone_scope(
     """Build the clauses of the read scope for the votes without a meeting.
 
     The global application rights reach the application votes. The ``vote:<team>``
-    groups and the teams with ``vote.manage`` or ``session.manage`` reach every vote of
+    groups and the teams with ``team.vote.run`` or ``team.meeting.run`` reach every vote of
     their Team.
     """
     global_ok: ColumnElement[bool] = (
         and_(Vote.meeting_id.is_(None), Vote.kind.not_in(("poll", "circular")))
-        if principal.has("application.read") or principal.has("application.read_all")
+        if principal.has("org.application.view") or principal.has("org.application.view_all")
         else false()
     )
     held = [
-        await held_team_ids(session, principal, perm) for perm in ("vote.manage", "session.manage")
+        await held_team_ids(session, principal, perm)
+        for perm in ("team.vote.run", "team.meeting.run")
     ]
     keys = frozenset(
         g.removeprefix(VOTE_GROUP_PREFIX)

@@ -51,7 +51,7 @@ const MEMBER: Principal = {
   display_name: 'Mia Member',
   email: 'mia@stupa',
   roles: ['member'],
-  permissions: ['application.read', 'vote.cast'],
+  permissions: ['org.application.view', 'team.vote.cast'],
   groups: [],
 };
 
@@ -429,7 +429,7 @@ describe('Kern-Views a11y (axe)', () => {
         id: 'r-admin',
         key: 'admin',
         label: { de: 'administrator', en: 'administrator' },
-        permissions: ['admin.roles'],
+        permissions: ['org.admin.role.manage'],
       };
       const principal = {
         id: 'p-1',
@@ -442,7 +442,7 @@ describe('Kern-Views a11y (axe)', () => {
       };
       return {
         listRoles: jest.fn(() => of([role])),
-        listPermissions: jest.fn(() => of(['admin.roles', 'application.read'])),
+        listPermissions: jest.fn(() => of(['org.admin.role.manage', 'org.application.view'])),
         listPrincipals: jest.fn(() => of([principal])),
         listTeamsOptions: jest.fn(() => of([{ id: 'g-1', name: 'StuPa' }])),
         listGroupMappings: jest.fn(() => of([])),

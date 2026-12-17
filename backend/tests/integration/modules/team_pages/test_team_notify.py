@@ -2,7 +2,7 @@
 
 Specs: (spec 001850, 001851, 001852, 001853, 001854).
 
-The send needs ``members.notify`` from the own team role: no admin bypass, and the OAuth
+The send needs ``team.member.notify`` from the own team role: no admin bypass, and the OAuth
 scope caps it. Each active member and pool substitute with an address gets one mail with
 the Reply-To of the sender; a deactivated account gets none, a member in the pool one. Each send
 writes one audit entry without addresses and without the text.
@@ -101,8 +101,8 @@ async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
     async with maker() as s:
         g = await add_meeting_team(s, name=f"STUPA {tag}")
         await s.flush()
-        manager_role = await meeting_team_role(s, g.id, "manager", ("members.notify",))
-        member_role = await meeting_team_role(s, g.id, "member", ("vote.cast",))
+        manager_role = await meeting_team_role(s, g.id, "manager", ("team.member.notify",))
+        member_role = await meeting_team_role(s, g.id, "member", ("team.vote.cast",))
         manager = PrincipalRow(sub=f"mgr-{tag}", display_name="Mara Keller", email=f"m-{tag}@x.de")
         member = PrincipalRow(sub=f"mem-{tag}", display_name="Jonas", email=f"j-{tag}@x.de")
         gone = PrincipalRow(
@@ -186,14 +186,16 @@ async def test_only_members_notify_sends(
     """(spec 001851): a member, an admin without membership and a capped token get 403."""
     w = await _world(maker)
     admin = Principal(sub=f"admin-{w.tag}", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
-    capped = Principal(sub=w.manager.sub, scope_permissions=frozenset({"team.view", "info.write"}))
+    capped = Principal(
+        sub=w.manager.sub, scope_permissions=frozenset({"team.view", "team.info.edit"})
+    )
     for principal in (w.member, admin, capped):
         resp = _client(app_for, principal).post(f"/api/teams/{w.team_id}/notify", json=_body())
         assert resp.status_code == 403, principal.sub
         assert resp.headers["content-type"].startswith("application/problem+json")
     assert _mine(w.tag) == []
     scoped = Principal(
-        sub=w.manager.sub, scope_permissions=frozenset({"members.notify", "team.view"})
+        sub=w.manager.sub, scope_permissions=frozenset({"team.member.notify", "team.view"})
     )
     resp = _client(app_for, scoped).post(f"/api/teams/{w.team_id}/notify", json=_body())
     assert resp.status_code == 200

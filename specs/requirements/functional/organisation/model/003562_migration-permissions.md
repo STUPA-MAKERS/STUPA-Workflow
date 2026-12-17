@@ -4,7 +4,7 @@ title: The migration renames, joins and splits the permissions of the old model
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 structures:
   - "003513"
 implementation: null
@@ -16,6 +16,8 @@ scope:
 # The migration renames, joins and splits the permissions of the old model
 
 The migration must change the permissions of each role as follows:
+
+The keys in this rule are the names before the rename of spec 003596, which a later migration gives their new names.
 
 | Old permission | New permissions of the same role |
 | --- | --- |

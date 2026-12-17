@@ -1,6 +1,6 @@
 """UI text overrides and extra UI languages: the admin routes and the public bundle.
 
-* `admin.translations` gates every admin route; the public bundle needs no login.
+* `org.admin.translation.manage` gates every admin route; the public bundle needs no login.
 * A save sets and clears overrides, refuses unknown keys and lost placeholders as a
   whole, and writes a `config_change` audit entry with the keys only.
 * The built-in texts come by key with the override of a locale, and `untranslated`
@@ -27,8 +27,8 @@ from tests._support.guest_apps import build_api, guest_settings
 
 pytestmark = pytest.mark.integration
 
-_ADMIN = Principal(sub="text-admin", roles=[], permissions={"admin.translations"})
-_OTHER = Principal(sub="site-admin", roles=[], permissions={"admin.site"})
+_ADMIN = Principal(sub="text-admin", roles=[], permissions={"org.admin.translation.manage"})
+_OTHER = Principal(sub="site-admin", roles=[], permissions={"org.admin.site.manage"})
 
 
 @pytest.fixture
@@ -255,7 +255,7 @@ _ADMIN_CALLS: list[tuple[str, str, dict[str, object] | None]] = [
 def test_routes_need_the_permission(
     migrated: tuple[str, str], settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Every admin route is 401 without a session and 403 without admin.translations."""
+    """Every admin route is 401 without a session and 403 without org.admin.translation.manage."""
     for principal, expected in ((None, 401), (_OTHER, 403)):
         with _client(migrated, settings, monkeypatch, principal) as client:
             for method, path, body in _ADMIN_CALLS:

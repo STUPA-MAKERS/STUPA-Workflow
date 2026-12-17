@@ -22,7 +22,7 @@ from app.modules.auth.principal import Principal
 from app.modules.flow import bulk
 from app.shared.errors import ConflictError
 
-_PRINCIPAL = Principal(sub="mgr", roles=["member"], permissions={"application.manage"})
+_PRINCIPAL = Principal(sub="mgr", roles=["member"], permissions={"org.application.edit"})
 
 
 def _t(to: UUID, *, approves: bool = False, agenda: bool = False) -> SimpleNamespace:

@@ -40,7 +40,7 @@ export { canChangeAgenda, canEditTop, type AgendaMove } from '@stupa-makers/ui-k
 /**
  * The Tagesordnung of a meeting: the kit view `app-agenda-pane-view` (S/framework/views/002275)
  * with the to-do parts of the app. The view emits "To-Do anlegen" and "Verknüpfen"; this
- * component checks `todo.write` and opens the to-do dialog and the link picker.
+ * component checks `team.board.edit` and opens the to-do dialog and the link picker.
  */
 @Component({
   selector: 'app-agenda-pane',
@@ -88,7 +88,7 @@ export class AgendaPaneComponent {
   /** The person may write To-Dos on the board of the team of the meeting. */
   protected readonly canTodo = computed(() => {
     const teamId = this.meeting().teamId;
-    return !!teamId && this.auth.canInTeam(teamId, 'todo.write');
+    return !!teamId && this.auth.canInTeam(teamId, 'team.board.edit');
   });
 
   protected readonly todoOpen = signal(false);

@@ -16,7 +16,7 @@ async function setup(m: Meeting, attendance: Attendance[] = ATTENDANCE, inSheet 
 }
 
 describe('KeeperMenuViewComponent', () => {
-  it('lists the members with protocol.write, the current one marked', async () => {
+  it('lists the members with team.protocol.edit, the current one marked', async () => {
     const { pick } = await setup(meeting(), WITH_VOTER);
     expect(screen.getByText('Protokollführung übergeben an')).toBeInTheDocument();
     expect(screen.queryByText('Vera Votum')).toBeNull();

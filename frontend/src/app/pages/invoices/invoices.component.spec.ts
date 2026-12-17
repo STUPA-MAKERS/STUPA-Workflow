@@ -79,8 +79,8 @@ const FILE_RES: InvoiceFileResult = {
 };
 
 /**
- * Fake auth with a switch. The component maps `canManage()` to `invoice.manage` or
- * `budget.book` and `canBook()` to `budget.book`. `only` names the permissions that a
+ * Fake auth with a switch. The component maps `canManage()` to `org.finance.invoice.manage` or
+ * `org.finance.booking.manage` and `canBook()` to `org.finance.booking.manage`. `only` names the permissions that a
  * person holds; without it the switch answers for every permission.
  */
 class FakeAuth {
@@ -1589,9 +1589,9 @@ describe('InvoicesComponent (list/detail)', () => {
     navigate.mockRestore();
   });
 
-  /** (spec 003582): `invoice.manage` keeps the invoices and books nothing. */
-  it('gives a person with invoice.manage the invoice actions without "Buchung anlegen"', async () => {
-    const { c } = await setup({ only: ['invoice.manage'] });
+  /** (spec 003582): `org.finance.invoice.manage` keeps the invoices and books nothing. */
+  it('gives a person with org.finance.invoice.manage the invoice actions without "Buchung anlegen"', async () => {
+    const { c } = await setup({ only: ['org.finance.invoice.manage'] });
     expect(c.canManage()).toBe(true);
     expect(c.canBook()).toBe(false);
     expect(c.rowMenu(inv()).flatMap((s: { items: { id: string }[] }) => s.items.map((i) => i.id))).toEqual([
@@ -1744,7 +1744,7 @@ describe('InvoicesComponent (row swipe)', () => {
     expect(c.swipeRight(menu)?.leaves).toBe(false);
   });
 
-  it('gives a reader without "budget.book" no swipe', async () => {
+  it('gives a reader without "org.finance.booking.manage" no swipe', async () => {
     const { c } = await setup({ canManage: false });
     const none = c.rowMenu(inv());
     expect(c.swipeRight(none)).toBeNull();

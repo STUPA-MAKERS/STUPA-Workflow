@@ -1,6 +1,6 @@
 """``LinkRights``: the change right of each link kind (spec 001404).
 
-(spec 003317) a protocol follows its Sitzung, a plan version needs ``budget.structure``.
+(spec 003317) a protocol follows its Sitzung, a plan version needs ``org.finance.budget.configure``.
 """
 
 from __future__ import annotations
@@ -32,13 +32,13 @@ def _rights(session: ScriptedSession, **kw: Any) -> LinkRights:
 @pytest.mark.parametrize(
     ("kind", "perm"),
     [
-        ("team", "admin.teams"),
-        ("invoice", "budget.book"),
-        ("invoice", "invoice.manage"),
-        ("expense", "budget.book"),
-        ("order", "order.manage"),
-        ("budget", "budget.structure"),
-        ("plan_version", "budget.structure"),
+        ("team", "org.admin.team.manage"),
+        ("invoice", "org.finance.booking.manage"),
+        ("invoice", "org.finance.invoice.manage"),
+        ("expense", "org.finance.booking.manage"),
+        ("order", "org.finance.order.manage"),
+        ("budget", "org.finance.budget.configure"),
+        ("plan_version", "org.finance.budget.configure"),
     ],
 )
 async def test_global_rights(kind: str, perm: str) -> None:
@@ -92,13 +92,13 @@ async def test_meeting_item_and_vote_use_the_team_rights(
     ends = (("meeting", meeting.id), ("agenda_item", item.id), ("protocol", protocol.id))
     for kind, target in ends:
         assert await rights.can_change(kind, target, who) is False
-    held.add("session.manage")
+    held.add("team.meeting.run")
     for kind, target in ends:
         assert await rights.can_change(kind, target, who) is True
     assert await rights.can_change("protocol", uuid.uuid4(), who) is False
     assert await rights.can_change("agenda_item", uuid.uuid4(), who) is False
     held.clear()
-    held.add("vote.manage")
+    held.add("team.vote.run")
     assert await rights.can_change("vote", in_meeting.id, who) is True
     assert await rights.can_change("vote", standalone.id, who) is True
     assert await rights.can_change("vote", broken.id, who) is False
@@ -108,7 +108,7 @@ async def test_meeting_item_and_vote_use_the_team_rights(
 
 async def test_appointment_creator_or_manager(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _viewer(_self: Any, principal: Principal) -> Viewer:
-        return Viewer(id=ME, manages=principal.has("calendar.manage"))
+        return Viewer(id=ME, manages=principal.has("org.calendar.manage"))
 
     monkeypatch.setattr(link_rights.AppointmentService, "viewer", _viewer)
     session = ScriptedSession()
@@ -118,7 +118,7 @@ async def test_appointment_creator_or_manager(monkeypatch: pytest.MonkeyPatch) -
     rights = _rights(session)
     assert await rights.can_change("appointment", mine.id, Principal(sub="a")) is True
     assert await rights.can_change("appointment", theirs.id, Principal(sub="a")) is False
-    manager = Principal(sub="a", permissions={"calendar.manage"})
+    manager = Principal(sub="a", permissions={"org.calendar.manage"})
     assert await rights.can_change("appointment", theirs.id, manager) is True
     assert await rights.can_change("appointment", uuid.uuid4(), manager) is False
 

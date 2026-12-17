@@ -74,11 +74,11 @@ _IID = uuid.uuid4()
 _FROM = uuid.uuid4()
 _TO = uuid.uuid4()
 _ALL_PERMS = (
-    "budget.structure",
-    "budget.book",
-    "budget.view",
-    "finance.export",
-    "application.manage",
+    "org.finance.budget.configure",
+    "org.finance.booking.manage",
+    "org.finance.budget.view",
+    "org.finance.export",
+    "org.application.edit",
 )
 
 
@@ -371,7 +371,9 @@ def test_get_budget_tree_service_factory_with_storage() -> None:
 
 def test_list_tree_full_view(fake: _FakeService) -> None:
     """A full view calls get_tree without visible_team_ids, so the scope stays None."""
-    resp = _client(fake, ("budget.view",)).get("/api/budgets", params={"teamId": str(_GID)})
+    resp = _client(fake, ("org.finance.budget.view",)).get(
+        "/api/budgets", params={"teamId": str(_GID)}
+    )
     assert resp.status_code == 200
     assert resp.json()[0]["pathKey"] == "VS"
     assert fake.calls["tree"] == _GID
@@ -479,7 +481,7 @@ def test_move_fiscal_year(fake: _FakeService) -> None:
 
 
 def test_list_invoices_paged(fake: _FakeService) -> None:
-    resp = _client(fake, ("budget.view",)).get("/api/invoices?q=Acme&status=open")
+    resp = _client(fake, ("org.finance.budget.view",)).get("/api/invoices?q=Acme&status=open")
     assert resp.status_code == 200
     assert resp.json()["items"][0]["number"] == "R-2026-1"
     assert fake.calls["list_invoices_paged"]["q"] == "Acme"
@@ -492,11 +494,11 @@ def test_create_invoice(fake: _FakeService) -> None:
 
 
 def test_list_applications_full_view(fake: _FakeService) -> None:
-    """A full view (budget.view) makes `_require_node_view` return at once.
+    """A full view (org.finance.budget.view) makes `_require_node_view` return at once.
 
     The full view skips the Team scope check.
     """
-    resp = _client(fake, ("budget.view",)).get(
+    resp = _client(fake, ("org.finance.budget.view",)).get(
         f"/api/budgets/{_BID}/applications", params={"fiscalYear": str(_FYID)}
     )
     assert resp.status_code == 200
@@ -584,7 +586,7 @@ def test_find_subtree_direct() -> None:
 
 def test_export_without_node_filter(fake: _FakeService) -> None:
     """Without `node` the router sets `node_id` to None and exports the whole filtered tree."""
-    resp = _client(fake, ("finance.export",)).get(
+    resp = _client(fake, ("org.finance.export",)).get(
         "/api/budget/export.xlsx", params={"teamId": str(_GID)}
     )
     assert resp.status_code == 200
@@ -595,7 +597,7 @@ def test_export_without_node_filter(fake: _FakeService) -> None:
 
 
 def test_export_with_node_filter_found(fake: _FakeService) -> None:
-    resp = _client(fake, ("finance.export",)).get(
+    resp = _client(fake, ("org.finance.export",)).get(
         "/api/budget/export.xlsx", params={"node": str(_BID), "fiscalYear": str(_FYID)}
     )
     assert resp.status_code == 200
@@ -609,7 +611,7 @@ def test_export_with_node_filter_found(fake: _FakeService) -> None:
 def test_export_with_node_filter_missing(fake: _FakeService) -> None:
     """A `node` without a match gives an empty export, not a 500."""
     other_node = uuid.uuid4()
-    resp = _client(fake, ("finance.export",)).get(
+    resp = _client(fake, ("org.finance.export",)).get(
         "/api/budget/export.xlsx", params={"node": str(other_node)}
     )
     assert resp.status_code == 200
@@ -650,7 +652,7 @@ def test_create_transfer(fake: _FakeService) -> None:
 
 def test_export_expenses_xlsx(fake: _FakeService) -> None:
     """The router calls list_expenses_paged with limit 10_000."""
-    resp = _client(fake, ("finance.export",)).get(
+    resp = _client(fake, ("org.finance.export",)).get(
         "/api/expenses/export.xlsx",
         params={
             "budget": str(_BID),
@@ -679,7 +681,7 @@ def test_export_expenses_ids_filter(fake: _FakeService) -> None:
     A matching id keeps the booking, so the export has one row. A foreign id leaves no
     row.
     """
-    client = _client(fake, ("finance.export",))
+    client = _client(fake, ("org.finance.export",))
     resp = client.get("/api/expenses/export.xlsx", params={"ids": str(_EID)})
     assert resp.status_code == 200
     assert fake.session.entries[-1].data["rows"] == 1
@@ -689,7 +691,7 @@ def test_export_expenses_ids_filter(fake: _FakeService) -> None:
 
 
 def test_export_expenses_requires_permission(fake: _FakeService) -> None:
-    resp = _client(fake, ("budget.view",)).get("/api/expenses/export.xlsx")
+    resp = _client(fake, ("org.finance.budget.view",)).get("/api/expenses/export.xlsx")
     assert resp.status_code == 403
 
 
@@ -708,8 +710,8 @@ def test_list_expenses_paged_sort_passthrough(fake: _FakeService) -> None:
 
 
 def test_get_invoice(fake: _FakeService) -> None:
-    """budget.view is the full view: the linked bookings carry no team filter."""
-    resp = _client(fake, ("budget.view",)).get(f"/api/invoices/{_IID}")
+    """org.finance.budget.view is the full view: the linked bookings carry no team filter."""
+    resp = _client(fake, ("org.finance.budget.view",)).get(f"/api/invoices/{_IID}")
     assert resp.status_code == 200
     assert resp.json()["number"] == "R-2026-1"
     assert resp.json()["linkedBookings"] == []
@@ -718,7 +720,7 @@ def test_get_invoice(fake: _FakeService) -> None:
 
 
 def test_list_invoices_passes_the_full_view_scope(fake: _FakeService) -> None:
-    resp = _client(fake, ("budget.book",)).get("/api/invoices")
+    resp = _client(fake, ("org.finance.booking.manage",)).get("/api/invoices")
     assert resp.status_code == 200
     assert fake.calls["list_invoices_paged"]["visible_team_ids"] is None
 
@@ -763,7 +765,7 @@ async def test_budget_years_follow_the_view_of_the_reader(
 
     monkeypatch.setattr(tree_router, "_member_team_ids", _members)
     service = cast(Any, _Pairs())
-    full = Principal(sub="kasse", permissions={"budget.view"})
+    full = Principal(sub="kasse", permissions={"org.finance.budget.view"})
     member = Principal(sub="member-1", permissions=set())
     assert await tree_router.list_budget_years(service, full) == []
     assert await tree_router.list_budget_years(service, member) == []
@@ -777,7 +779,9 @@ def test_update_invoice(fake: _FakeService) -> None:
 
 
 def test_update_invoice_requires_book(fake: _FakeService) -> None:
-    resp = _client(fake, ("budget.view",)).patch(f"/api/invoices/{_IID}", json={"status": "paid"})
+    resp = _client(fake, ("org.finance.budget.view",)).patch(
+        f"/api/invoices/{_IID}", json={"status": "paid"}
+    )
     assert resp.status_code == 403
 
 
@@ -795,16 +799,19 @@ _INVOICE_WRITES: tuple[tuple[str, str, dict[str, Any]], ...] = (
 def test_invoice_write_needs_invoice_manage_or_book(
     fake: _FakeService, method: str, url: str, body: dict[str, Any]
 ) -> None:
-    """(spec 003582): `invoice.manage` or `budget.book` writes an invoice, no other permission."""
-    for perms in (("invoice.manage",), ("budget.book",)):
+    """(spec 003582): the invoice key or the booking key writes an invoice, no other key."""
+    for perms in (("org.finance.invoice.manage",), ("org.finance.booking.manage",)):
         assert _client(fake, perms).request(method, url, **body).status_code < 300
-    denied = _client(fake, ("budget.view", "budget.structure", "order.manage"))
+    denied = _client(
+        fake,
+        ("org.finance.budget.view", "org.finance.budget.configure", "org.finance.order.manage"),
+    )
     assert denied.request(method, url, **body).status_code == 403
 
 
 def test_invoice_manage_gives_no_booking_and_no_read(fake: _FakeService) -> None:
     """(spec 003582): the permission moves no money and reads no invoice."""
-    keeper = _client(fake, ("invoice.manage",))
+    keeper = _client(fake, ("org.finance.invoice.manage",))
     booked = keeper.post(
         "/api/expenses",
         json={"budgetId": str(_BID), "fiscalYearId": str(_FYID), "amount": "1.00"},
@@ -872,7 +879,7 @@ def test_get_invoice_file_sanitises_filename(fake: _FakeService) -> None:
     The header helper drops CR and LF and keeps quotes and backslashes out of the quoted
     fallback. The exact name goes percent-encoded into ``filename*``.
     """
-    resp = _client(fake, ("budget.view",)).get(f"/api/invoices/{_IID}/file")
+    resp = _client(fake, ("org.finance.budget.view",)).get(f"/api/invoices/{_IID}/file")
     assert resp.status_code == 200
     cd = resp.headers["content-disposition"]
     assert resp.headers["content-type"] == "application/pdf"

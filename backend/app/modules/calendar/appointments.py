@@ -6,7 +6,7 @@ returns (`Written.mails`).
 
 An invited team stands for its members at the time of the read (`team_person_ids`,
 F/collaboration/teams/003069). The team of a Team holds the members and the substitute
-pool of the Team. A holder of ``meeting.view`` is not invited by that, because the
+pool of the Team. A holder of ``team.meeting.view`` is not invited by that, because the
 permission is a view and no membership.
 """
 
@@ -42,8 +42,8 @@ from app.modules.teams.models import Team
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 from app.shared.search import escape_like
 
-CALENDAR_MANAGE = "calendar.manage"
-CALENDAR_PUBLISH = "calendar.publish"
+CALENDAR_MANAGE = "org.calendar.manage"
+CALENDAR_PUBLISH = "org.calendar.publish"
 
 #: The times of a Termin are local values of this zone, like the times of a meeting.
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -439,7 +439,7 @@ class AppointmentService:
 
         Raises:
             ForbiddenError: A scoped token, the switches "Für alle" and "Öffentlich" without
-                ``calendar.publish``, or a team that the caller must not invite.
+                ``org.calendar.publish``, or a team that the caller must not invite.
             ValidationProblem: An unknown team or person.
         """
         viewer = await self.viewer(principal)
@@ -491,7 +491,7 @@ class AppointmentService:
         Raises:
             NotFoundError: The Termin is unknown or not readable by the caller.
             ForbiddenError: The caller is neither the creator nor a manager, changes the
-                switch "Für alle" without ``calendar.publish`` or invites a team that
+                switch "Für alle" without ``org.calendar.publish`` or invites a team that
                 the caller must not invite.
             ValidationProblem: An unknown team or person.
         """

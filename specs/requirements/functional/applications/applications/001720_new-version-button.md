@@ -4,7 +4,7 @@ title: A closed Antrag offers "Erneut beantragen"
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 implementation:
   - backend/app/modules/applications/service/new_version.py
   - backend/app/modules/applications/links_router.py
@@ -18,7 +18,7 @@ scope:
 
 # A closed Antrag offers "Erneut beantragen"
 
-An Antrag in a terminal state must offer the entry `Erneut beantragen` (`Apply again`) to its applicant and to a person with the permission `application.manage`. A person who only observes the Antrag does not get the entry. A state that is not terminal must not offer the entry. The flags `Abgelehnt` and `editAllowed` do not change this.
+An Antrag in a terminal state must offer the entry `Erneut beantragen` (`Apply again`) to its applicant and to a person with the permission `org.application.edit`. A person who only observes the Antrag does not get the entry. A state that is not terminal must not offer the entry. The flags `Abgelehnt` and `editAllowed` do not change this.
 
 The entry must be in the ⋮ menu of the head of the Antrag: in the detail on the page Anträge and on the page of the applicant. It must not be a button in the group of the transitions. The entry has the icon `copy`. It acts at once, without a dialog.
 

@@ -57,7 +57,7 @@ export class PrefetchService {
 
   private canSeeBudgets(): boolean {
     return (
-      this.auth.canAny('budget.view', 'budget.structure', 'budget.book') ||
+      this.auth.canAny('org.finance.budget.view', 'org.finance.budget.configure', 'org.finance.booking.manage') ||
       this.auth.hasScopedBudgetView()
     );
   }

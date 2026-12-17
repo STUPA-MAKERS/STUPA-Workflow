@@ -547,11 +547,11 @@ def _audit_capture(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 async def test_service_delete_finalized_requires_special_permission(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Only `meeting.delete_finalized` deletes a meeting with a final protocol.
+    """Only `team.meeting.delete_final` deletes a meeting with a final protocol.
 
     Without the permission the service returns 403 and deletes nothing.
 
-    The manager holds `session.manage` through a team role of the meeting.
+    The manager holds `team.meeting.run` through a team role of the meeting.
     """
     from app.modules.auth.principal import Principal
     from app.shared.errors import ForbiddenError
@@ -569,7 +569,7 @@ async def test_service_delete_finalized_requires_special_permission(
     from app.modules.teams import held_roles as team_roles_mod
 
     async def _manages(_s, _sub, perm, _now=None):
-        return {meeting.team_id} if perm == "session.manage" else set()
+        return {meeting.team_id} if perm == "team.meeting.run" else set()
 
     monkeypatch.setattr(team_roles_mod, "team_ids_with_permission", _manages)
 
@@ -580,7 +580,7 @@ async def test_service_delete_finalized_requires_special_permission(
     assert session.deleted == []
     assert calls == []
 
-    privileged = Principal(sub="archiv", permissions={"meeting.delete_finalized"})
+    privileged = Principal(sub="archiv", permissions={"team.meeting.delete_final"})
     await svc.delete(meeting.id, privileged)
     assert session.deleted == [meeting]
     assert calls[0]["action"].value == "meeting_delete"
@@ -721,7 +721,9 @@ async def test_view_all_sees_every_team() -> None:
     from tests._support.auth_fakes import fake_session
 
     svc = MeetingService(fake_session())
-    visible = await svc._visible_team_ids(Principal(sub="viewer", permissions={"meeting.view"}))
+    visible = await svc._visible_team_ids(
+        Principal(sub="viewer", permissions={"team.meeting.view"})
+    )
     assert visible is None
 
 
@@ -733,7 +735,7 @@ async def test_view_all_is_live_participant_without_membership(
     The holder needs no membership and no delegation. The channel stays read only. A
     separate gate still controls the right to vote.
 
-    `meeting.view` short-circuits before any query.
+    `team.meeting.view` short-circuits before any query.
     """
     from app.modules.auth.principal import Principal
     from app.modules.meetings import rules as mod
@@ -745,7 +747,7 @@ async def test_view_all_is_live_participant_without_membership(
     monkeypatch.setattr(mod, "team_member_ids", _none)
     svc = MeetingService(fake_session())
     is_part = await svc.is_participant(
-        uuid4(), uuid4(), Principal(sub="viewer", permissions={"meeting.view"})
+        uuid4(), uuid4(), Principal(sub="viewer", permissions={"team.meeting.view"})
     )
     assert is_part is True
 
@@ -757,7 +759,7 @@ async def test_view_all_can_read_foreign_meeting(
 
     The holder is neither a member nor a delegate of that Team and gets no 403.
 
-    `_get` returns the meeting. `meeting.view` short-circuits `_visible`, so no pool
+    `_get` returns the meeting. `team.meeting.view` short-circuits `_visible`, so no pool
     query runs.
     """
     from app.modules.auth.principal import Principal
@@ -772,4 +774,6 @@ async def test_view_all_can_read_foreign_meeting(
 
     monkeypatch.setattr(mod, "team_member_ids", _none)
     svc = MeetingService(fake_session(result(meeting)))
-    await svc.assert_can_read(meeting.id, Principal(sub="viewer", permissions={"meeting.view"}))
+    await svc.assert_can_read(
+        meeting.id, Principal(sub="viewer", permissions={"team.meeting.view"})
+    )

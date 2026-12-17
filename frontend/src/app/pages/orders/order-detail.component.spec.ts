@@ -39,7 +39,7 @@ interface Options {
 
 async function setup(options: Options = {}) {
   localStorage.setItem('ap.locale', 'de');
-  const permissions = options.permissions ?? ['order.manage', 'budget.view', 'budget.book'];
+  const permissions = options.permissions ?? ['org.finance.order.manage', 'org.finance.budget.view', 'org.finance.booking.manage'];
   const first = options.first ?? order({ positionIds: ['p-1', 'gone'] });
   const api = {
     get: jest.fn(() => of(first)),
@@ -194,7 +194,7 @@ describe('OrderDetailComponent', () => {
     const { cmp, api } = await setup({
       first: order({ applicationTitle: '' }),
       list: { ...LIST, approvedAmount: null, overBy: null },
-      permissions: ['order.manage'],
+      permissions: ['org.finance.order.manage'],
     });
     expect(cmp.sumLine()).toMatch(/^212,50\s€$/);
     expect(cmp.linked()[0].title).toBe('Ohne Titel');
@@ -275,12 +275,12 @@ describe('OrderDetailComponent', () => {
   });
 
   it('fits the menu to the invoice and the rights', async () => {
-    const delivered = await setup({ first: order({ status: 'delivered', invoiceId: 'i-1' }), permissions: ['order.manage'] });
+    const delivered = await setup({ first: order({ status: 'delivered', invoiceId: 'i-1' }), permissions: ['org.finance.order.manage'] });
     expect(delivered.keys()).toEqual(['invoiceUnlink', 'edit', 'delete']);
   });
 
   it('offers the invoice link for a reader of the budget', async () => {
-    const cancelled = await setup({ first: order({ status: 'cancelled' }), permissions: ['order.manage', 'budget.view'] });
+    const cancelled = await setup({ first: order({ status: 'cancelled' }), permissions: ['org.finance.order.manage', 'org.finance.budget.view'] });
     expect(cancelled.keys()).toEqual(['invoiceLink', 'edit', 'delete']);
   });
 

@@ -64,9 +64,9 @@ async def test_a_card_moves_to_another_team_board_and_back(
     aid, aboard = await add_team(maker, "AStA")
     me, me_id = await add_person(maker, "Mia")
     _other, other_id = await add_person(maker, "Otto")
-    await add_member(maker, gid, me_id, "todo.write", "todo.configure", "team.manage")
-    await add_member(maker, aid, me_id, "todo.write", "todo.configure", "team.manage")
-    await add_member(maker, gid, other_id, "todo.write")
+    await add_member(maker, gid, me_id, "team.board.edit", "team.board.configure", "team.manage")
+    await add_member(maker, aid, me_id, "team.board.edit", "team.board.configure", "team.manage")
+    await add_member(maker, gid, other_id, "team.board.edit")
     api.login(me)
     with TestClient(api.app) as client:
         pboard = str(aboard)
@@ -175,7 +175,7 @@ async def test_a_shared_card_never_moves_into_a_personal_board(
     gid, gboard = await add_team(maker)
     me, me_id = await add_person(maker, "Mia")
     team = await add_team_board(maker, me_id)
-    await add_member(maker, gid, me_id, "todo.write")
+    await add_member(maker, gid, me_id, "team.board.edit")
     api.login(me)
     with TestClient(api.app) as client:
         personal = _ok(client.get("/api/todos/boards"))[0]["id"]
@@ -195,7 +195,7 @@ async def test_a_card_of_my_personal_board_stays_mine(
     """
     gid, gboard = await add_team(maker)
     me, me_id = await add_person(maker, "Mia")
-    await add_member(maker, gid, me_id, "todo.write")
+    await add_member(maker, gid, me_id, "team.board.edit")
     admin, _admin_id = await add_person(maker, "Admin")
     api.login(me)
     with TestClient(api.app) as client:
@@ -224,7 +224,7 @@ async def test_the_transfer_errors(api: Api, maker: async_sessionmaker[AsyncSess
     gid, gboard = await add_team(maker)
     me, me_id = await add_person(maker, "Mia")
     other, _ = await add_person(maker, "Otto")
-    await add_member(maker, gid, me_id, "todo.write")
+    await add_member(maker, gid, me_id, "team.board.edit")
     api.login(other)
     with TestClient(api.app) as client:
         foreign = _ok(client.get("/api/todos/boards"))[0]["id"]

@@ -61,8 +61,8 @@ async def test_the_rows_hold_only_my_live_cards_on_boards_i_read(
     team_board = await add_team_board(maker, me_id)
     other, other_id = await add_person(maker, "Olaf")
     for gid in (stupa, asta):
-        await add_member(maker, gid, me_id, "todo.write")
-        await add_member(maker, gid, other_id, "todo.write")
+        await add_member(maker, gid, me_id, "team.board.edit")
+        await add_member(maker, gid, other_id, "team.board.edit")
     viewer = Principal(sub=me.sub, email=me.email)
     with TestClient(api.app) as client:
         api.login(viewer)
@@ -121,14 +121,14 @@ async def test_the_rows_hold_only_my_live_cards_on_boards_i_read(
     async with maker() as session:
         await drop_memberships(session, me_id)
         await session.commit()
-    await add_member(maker, stupa, me_id, "todo.write")
+    await add_member(maker, stupa, me_id, "team.board.edit")
     with TestClient(api.app) as client:
         api.login(me)
         rows = _ok(client.get(ROWS))
         assert [b["name"] for b in rows] == ["StuPa"]
         assert all(c["boardId"] == str(stupa_board) for c in rows[0]["cards"])
         assert str(fsi_board) not in {b["id"] for b in rows}
-        api.login(Principal(sub=me.sub, scope_permissions=frozenset({"vote.cast"})))
+        api.login(Principal(sub=me.sub, scope_permissions=frozenset({"team.vote.cast"})))
         denied = client.get(ROWS)
         assert denied.status_code == 403
         assert denied.headers["content-type"].startswith("application/problem+json")

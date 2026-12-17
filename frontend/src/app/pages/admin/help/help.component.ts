@@ -31,7 +31,7 @@ export function isReportUrl(text: string): boolean {
 }
 
 /**
- * "Hilfe" (permission `admin.site`): where the help menu leads.
+ * "Hilfe" (permission `org.admin.site.manage`): where the help menu leads.
  *
  * `GET/PUT /admin/help` saves directly, without the draft of the branding:
  *
@@ -56,7 +56,7 @@ export class HelpComponent {
     HelpSettings,
     HelpSettings
   >({
-    allowed: () => this.auth.can('admin.site'),
+    allowed: () => this.auth.can('org.admin.site.manage'),
     load: () => this.api.getHelp(),
     put: (body) => this.api.putHelp(body),
     draftOf: (s) => ({ ...s }),

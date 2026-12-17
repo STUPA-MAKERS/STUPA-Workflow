@@ -302,7 +302,7 @@ export class BeamerComponent implements OnDestroy {
     });
   }
 
-  /** The join link of a public meeting; the beamer route already needs `session.manage`. */
+  /** The join link of a public meeting; the beamer route already needs `team.meeting.run`. */
   private loadLink(id: string): void {
     this.api.getJoinLink(id).subscribe({
       next: (l) => this.link.set(l),

@@ -95,7 +95,7 @@ class TodoServiceBase:
         await self.access.require_active(board)
         if not await self.access.can_write(board, principal):
             raise ForbiddenError(
-                "Changing the cards of this board needs todo.write.",
+                "Changing the cards of this board needs team.board.edit.",
                 code="todo_write_required",
             )
 
@@ -107,7 +107,7 @@ class TodoServiceBase:
         await self.access.require_active(board)
         if not await self.access.can_edit_card(board, card.id, principal):
             raise ForbiddenError(
-                "Changing this card needs todo.write or an assignment.",
+                "Changing this card needs team.board.edit or an assignment.",
                 code="todo_write_required",
             )
 
@@ -132,7 +132,7 @@ class TodoServiceBase:
         await self.access.require_active(board)
         if not await self.access.can_configure(board, principal):
             raise ForbiddenError(
-                "Changing this board needs todo.configure.", code="todo_configure_required"
+                "Changing this board needs team.board.configure.", code="todo_configure_required"
             )
         return board
 

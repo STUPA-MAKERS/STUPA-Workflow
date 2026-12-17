@@ -1,6 +1,6 @@
 """Self-service endpoints for the MCP server: setup config and package download.
 
-Both endpoints need the `mcp.use` permission. `/config` returns a ready `mcpServers`
+Both endpoints need the `org.integration.mcp.use` permission. `/config` returns a ready `mcpServers`
 snippet that holds the URL of this platform. `/package` streams the `mcp/` source package
 as a `.tar.gz` archive for a local installation.
 """
@@ -71,7 +71,7 @@ def _package_dir(settings: Settings) -> Path | None:
 @router.get("/config", responses=_errors(401, 403))
 def mcp_config(
     settings: SettingsDep,
-    _principal: Annotated[Principal, Depends(require_principal("mcp.use"))],
+    _principal: Annotated[Principal, Depends(require_principal("org.integration.mcp.use"))],
 ) -> dict[str, Any]:
     """Return a ready-made `mcpServers` entry to paste into the MCP client.
 
@@ -99,7 +99,7 @@ def mcp_config(
 @router.get("/package", responses=_errors(401, 403, 404))
 def mcp_package(
     settings: SettingsDep,
-    _principal: Annotated[Principal, Depends(require_principal("mcp.use"))],
+    _principal: Annotated[Principal, Depends(require_principal("org.integration.mcp.use"))],
 ) -> StreamingResponse:
     """Stream the `mcp/` source package as `workflow-mcp.tar.gz`.
 

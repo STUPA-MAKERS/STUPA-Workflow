@@ -187,7 +187,7 @@ export class EventsApiService {
     return this.http.post<EventOption>(`${this.base}/events/series`, { name });
   }
 
-  /** The Events of a filter as an XLSX file; needs `finance.export`. */
+  /** The Events of a filter as an XLSX file; needs `org.finance.export`. */
   exportXlsx(query: EventQuery = {}): Observable<Blob> {
     return this.http.get(`${this.base}/events/export.xlsx`, {
       params: httpParams({ ...query, limit: undefined, offset: undefined }),

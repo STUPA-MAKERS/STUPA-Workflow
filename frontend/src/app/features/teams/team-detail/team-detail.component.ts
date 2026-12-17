@@ -76,9 +76,9 @@ export type TeamTab = (typeof TEAM_TABS)[number];
  * deletes it for a manager.
  *
  * The header holds the kicker "Team · Deine Rolle: X", the calendar subscription, "In
- * der Verwaltung öffnen" (only with `admin.teams`) and the ⋮ menu; then the logo, the
+ * der Verwaltung öffnen" (only with `org.admin.team.manage`) and the ⋮ menu; then the logo, the
  * name and the facts that are true ("N Mitglieder · Quorum X % · Protokolle öffentlich ·
- * Vertretung erlaubt"). "Sitzung planen" (only with `session.manage` in the team) opens
+ * Vertretung erlaubt"). "Sitzung planen" (only with `team.meeting.run` in the team) opens
  * the create dialog of the meetings with the team chosen; "Nächste Sitzung öffnen"
  * opens the live or the next meeting.
  *
@@ -88,7 +88,7 @@ export type TeamTab = (typeof TEAM_TABS)[number];
  * the team, because an empty Info hides its tab from a reader (spec 001015).
  *
  * On a phone the header holds the title and one action; the rest moves into the ⋮ menu.
- * The ⋮ menu holds "Mitglieder benachrichtigen" for a holder of `members.notify` from the
+ * The ⋮ menu holds "Mitglieder benachrichtigen" for a holder of `team.member.notify` from the
  * own team role (spec 001850); the admin role does not pass, like on the server.
  */
 @Component({
@@ -268,16 +268,16 @@ export class TeamDetailComponent {
     ];
   });
 
-  /** "Sitzung planen": `session.manage` in this team (the admin passes). */
+  /** "Sitzung planen": `team.meeting.run` in this team (the admin passes). */
   readonly canPlan = computed(() => {
     const id = this.id();
-    return !!id && this.has('meetings') && this.features.isOn('meetings') && this.auth.canInTeam(id, 'session.manage');
+    return !!id && this.has('meetings') && this.features.isOn('meetings') && this.auth.canInTeam(id, 'team.meeting.run');
   });
-  readonly canAdmin = computed(() => this.auth.can('admin.teams'));
-  /** "Mitglieder benachrichtigen": `members.notify` from the own team role, no bypass. */
+  readonly canAdmin = computed(() => this.auth.can('org.admin.team.manage'));
+  /** "Mitglieder benachrichtigen": `team.member.notify` from the own team role, no bypass. */
   readonly canNotify = computed(() => {
     const id = this.id();
-    return !!id && (this.auth.teamPermissions()[id] ?? []).includes('members.notify');
+    return !!id && (this.auth.teamPermissions()[id] ?? []).includes('team.member.notify');
   });
   readonly notifyOpen = signal(false);
   /** The phone shows one main action: "Sitzung planen", else "Nächste Sitzung öffnen". */

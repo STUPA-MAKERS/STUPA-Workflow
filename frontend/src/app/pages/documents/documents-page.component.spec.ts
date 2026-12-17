@@ -11,7 +11,7 @@ import { DocumentsRefresh } from './documents-refresh';
 const query = (filters: Record<string, unknown> = {}, search = ''): ListQuery =>
   ({ search, filters, sort: null }) as unknown as ListQuery;
 
-async function setup(permissions: readonly string[] = ['document.manage']) {
+async function setup(permissions: readonly string[] = ['org.document.manage']) {
   localStorage.setItem('ap.locale', 'de');
   const api = {
     page: jest.fn(() => of({ items: [documentItem()], total: 2 })),
@@ -99,12 +99,12 @@ describe('DocumentsPageComponent', () => {
     expect(cmp.phase()).toBe('ready');
   });
 
-  it('offers make and upload with document.manage', async () => {
+  it('offers make and upload with org.document.manage', async () => {
     expect((await setup()).cmp.actions().map((a: { key: string }) => a.key)).toEqual(['new', 'upload']);
   });
 
   /** (spec 003479): each other signed-in person checks a file. */
-  it('offers only the check without document.manage', async () => {
+  it('offers only the check without org.document.manage', async () => {
     const actions = (await setup([])).cmp.actions();
     expect(actions.map((a: { key: string; label: string }) => [a.key, a.label])).toEqual([
       ['upload', 'Datei prüfen'],
@@ -220,7 +220,7 @@ describe('DocumentsPageComponent', () => {
   });
 
   /** (spec 003284): a document that the person cannot delete blocks the bulk delete. */
-  it('offers the delete only with document.manage and blocks it for a kept document', async () => {
+  it('offers the delete only with org.document.manage and blocks it for a kept document', async () => {
     const { cmp, rows } = await setup();
     cmp.documents.set([documentItem({ id: 'd-1', canDelete: true }), documentItem({ id: 'd-2', canDelete: false })]);
     const data = (rows() as { data: readonly ListRow[] }).data;
@@ -228,8 +228,8 @@ describe('DocumentsPageComponent', () => {
     expect(cmp.selection().actions.map((a: { key: string }) => a.key)).toEqual(['bulkDownload', 'bulkDelete']);
   });
 
-  it('offers only the download without document.manage', async () => {
-    const { cmp } = await setup(['document.view']);
+  it('offers only the download without org.document.manage', async () => {
+    const { cmp } = await setup(['org.document.view']);
     expect(cmp.selection().actions.map((a: { key: string }) => a.key)).toEqual(['bulkDownload']);
   });
 

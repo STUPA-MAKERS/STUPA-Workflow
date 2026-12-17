@@ -34,23 +34,23 @@ def test_parse_scope_rejects_unknown() -> None:
 def test_scope_permissions_union() -> None:
     """Unite the scope permissions; votes:write grants vote management, never a cast."""
     perms = oauth.scope_permissions(["read", "votes:write"])
-    assert "application.read" in perms
-    assert "vote.manage" in perms
-    assert "vote.cast" not in perms
+    assert "org.application.view" in perms
+    assert "team.vote.run" in perms
+    assert "team.vote.cast" not in perms
     assert "budget.manage" not in perms
 
 
 def test_vote_cast_never_grantable() -> None:
-    """Never grant `vote.cast`, also across the full default scope set.
+    """Never grant `team.vote.cast`, also across the full default scope set.
 
     It is in no scope and is stripped even if a scope lists it.
     """
     from app.modules.auth.oauth import DEFAULT_SCOPE
 
-    assert "vote.cast" in oauth.FORBIDDEN_PERMISSIONS
+    assert "team.vote.cast" in oauth.FORBIDDEN_PERMISSIONS
     all_perms = oauth.scope_permissions(oauth.parse_scope(DEFAULT_SCOPE))
-    assert "vote.cast" not in all_perms
-    assert all("vote.cast" not in p for p in oauth.SCOPES.values())
+    assert "team.vote.cast" not in all_perms
+    assert all("team.vote.cast" not in p for p in oauth.SCOPES.values())
 
 
 def test_verify_pkce_s256_roundtrip() -> None:
@@ -70,20 +70,20 @@ def test_token_prefixes_and_hash() -> None:
 
 def test_unscoped_principal_unrestricted() -> None:
     """Apply the admin bypass in full for an unscoped principal."""
-    p = Principal(sub="u", permissions={"application.read"})
-    assert p.has("application.read") is True
+    p = Principal(sub="u", permissions={"org.application.view"})
+    assert p.has("org.application.view") is True
     admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
-    assert admin.has("budget.book") is True
+    assert admin.has("org.finance.booking.manage") is True
 
 
 def test_scoped_principal_caps_permissions() -> None:
     """Cap a permission that the principal holds but the scope does not."""
     p = Principal(
         sub="u",
-        permissions={"application.read", "budget.manage"},
-        scope_permissions=frozenset({"application.read"}),
+        permissions={"org.application.view", "budget.manage"},
+        scope_permissions=frozenset({"org.application.view"}),
     )
-    assert p.has("application.read") is True
+    assert p.has("org.application.view") is True
     assert p.has("budget.manage") is False
 
 
@@ -92,10 +92,10 @@ def test_scope_caps_admin_bypass() -> None:
     admin = Principal(
         sub="a",
         roles=["admin"],
-        scope_permissions=frozenset({"application.read"}),
+        scope_permissions=frozenset({"org.application.view"}),
         permissions=set(ROOT_TEAM_PERMISSIONS),
     )
-    assert admin.has("application.read") is True
+    assert admin.has("org.application.view") is True
     assert admin.has("budget.manage") is False
     assert admin.has("admin.config") is False
 

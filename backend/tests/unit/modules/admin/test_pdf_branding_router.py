@@ -55,7 +55,7 @@ def _client(fake: _FakePdfBranding, *permissions: str) -> TestClient:
 def test_the_pdf_branding_routes() -> None:
     """Rule: (spec 000891). Upload and remove on the branding page; no reset to a default."""
     fake = _FakePdfBranding()
-    client = _client(fake, "admin.site")
+    client = _client(fake, "org.admin.site.manage")
     assert client.get("/api/admin/pdf-assets/logo").json() is None
     resp = client.put(
         "/api/admin/pdf-assets/footer", files={"file": ("logo.svg", SVG, "image/svg+xml")}
@@ -80,7 +80,9 @@ def test_the_pdf_branding_routes() -> None:
 
 def test_the_pdf_asset_downloads_only_as_an_attachment() -> None:
     """A stored SVG never comes back inline: octet-stream and an attachment."""
-    resp = _client(_FakePdfBranding(), "admin.site").get("/api/admin/pdf-assets/logo/file")
+    resp = _client(_FakePdfBranding(), "org.admin.site.manage").get(
+        "/api/admin/pdf-assets/logo/file"
+    )
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "application/octet-stream"
     assert resp.headers["content-disposition"].startswith("attachment")

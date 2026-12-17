@@ -1,7 +1,7 @@
 """Login settings: `GET/PUT /admin/login-settings` and the session renewal on Postgres.
 
 * The defaults are 90 days in a browser tab and 180 days in the installed app.
-* The PUT needs `admin.users`, validates the range 1..400 and writes a
+* The PUT needs `org.admin.user.manage`, validates the range 1..400 and writes a
   `config_change` audit entry that the audit log cannot revert.
 * The renewal locks the session row (`FOR UPDATE SKIP LOCKED`), slides `expires_at`
   with the lifetime of the client, and deletes the session when the IdP refuses.
@@ -32,8 +32,8 @@ from tests.integration.conftest import clear_privacy_tables
 
 pytestmark = pytest.mark.integration
 
-_ADMIN = Principal(sub="users-admin", roles=[], permissions={"admin.users"})
-_OTHER = Principal(sub="site-admin", roles=[], permissions={"admin.site"})
+_ADMIN = Principal(sub="users-admin", roles=[], permissions={"org.admin.user.manage"})
+_OTHER = Principal(sub="site-admin", roles=[], permissions={"org.admin.site.manage"})
 
 
 @pytest.fixture
@@ -144,8 +144,8 @@ async def test_agent_token_cannot_change_lifetimes(
     token = Principal(
         sub="users-admin",
         roles=[],
-        permissions={"admin.users"},
-        scope_permissions=frozenset({"admin.users"}),
+        permissions={"org.admin.user.manage"},
+        scope_permissions=frozenset({"org.admin.user.manage"}),
     )
     with _client(migrated, settings, monkeypatch, token) as client:
         put = client.put(

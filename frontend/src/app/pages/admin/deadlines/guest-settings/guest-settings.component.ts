@@ -46,14 +46,14 @@ function draftOf(s: GuestSettings): Draft {
 /**
  * "Anträge ohne Konto" on the deadlines page.
  *
- * Two settings of `GET/PUT /admin/guest-settings` (permission `admin.deadlines`):
+ * Two settings of `GET/PUT /admin/guest-settings` (permission `org.admin.deadline.manage`):
  *
  * - `confirmTtlHours` (1 to 720): the time after which the platform discards a guest
  *   application whose e-mail address nobody confirmed, with its attachments.
  * - `linkTtlDays` (1 to 3650, or `null`): the lifetime of a new personal link.
  *   "Unbegrenzt" sends `null`. A change applies to the links requested from now on.
  *
- * The section shows nothing without `admin.deadlines` and nothing after a 403, so a
+ * The section shows nothing without `org.admin.deadline.manage` and nothing after a 403, so a
  * person without the right never sees a form that the server refuses.
  */
 @Component({
@@ -70,7 +70,7 @@ export class GuestSettingsComponent {
   private readonly i18n = inject(I18nService);
 
   protected readonly form: SettingsForm<GuestSettings, Draft> = settingsForm<GuestSettings, Draft, Body>({
-    allowed: () => this.auth.can('admin.deadlines'),
+    allowed: () => this.auth.can('org.admin.deadline.manage'),
     load: () => this.api.getGuestSettings(),
     put: (body) => this.api.putGuestSettings(body),
     draftOf,

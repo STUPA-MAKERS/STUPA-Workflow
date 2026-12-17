@@ -1,8 +1,8 @@
-"""Unit: the `mcp.use` kill switch in the OAuth access-token path (`app.deps`).
+"""Unit: the `org.integration.mcp.use` kill switch in the OAuth access-token path (`app.deps`).
 
 Access tokens come only from the OAuth grant flow. That flow gates the consent step on
-`mcp.use`. If the permission goes away later, every token that is already issued must
-stop working at once. The check runs against the UNSCOPED permission set, before the
+`org.integration.mcp.use`. If the permission goes away later, every token that is already issued
+must stop working at once. The check runs against the UNSCOPED permission set, before the
 scope narrows it. The suite uses fakes and needs no database.
 """
 
@@ -44,8 +44,8 @@ def _patch(monkeypatch: pytest.MonkeyPatch, principal: Principal) -> None:
 async def test_killswitch_rejects_principal_without_mcp_use(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Reject the token of a principal that does not hold `mcp.use`."""
-    _patch(monkeypatch, Principal(sub="agent", permissions={"application.read"}))
+    """Reject the token of a principal that does not hold `org.integration.mcp.use`."""
+    _patch(monkeypatch, Principal(sub="agent", permissions={"org.application.view"}))
     out = await deps._principal_from_access_token(
         _DB(),  # type: ignore[arg-type]
         "apat_x",
@@ -57,14 +57,14 @@ async def test_killswitch_rejects_principal_without_mcp_use(
 async def test_killswitch_allows_principal_with_mcp_use(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Allow the token of a principal that holds `mcp.use` explicitly.
+    """Allow the token of a principal that holds `org.integration.mcp.use` explicitly.
 
     The token stays valid and the scope caps it. The recheck runs against the unscoped
     set, and the scope is set afterwards.
     """
     _patch(
         monkeypatch,
-        Principal(sub="agent", permissions={"mcp.use", "application.read"}),
+        Principal(sub="agent", permissions={"org.integration.mcp.use", "org.application.view"}),
     )
     out = await deps._principal_from_access_token(
         _DB(),  # type: ignore[arg-type]
@@ -78,7 +78,7 @@ async def test_killswitch_allows_principal_with_mcp_use(
 async def test_killswitch_admin_passes_via_bypass(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Allow an admin token, because the unscoped admin bypass holds `mcp.use`."""
+    """Allow an admin token, because the unscoped admin bypass holds `org.integration.mcp.use`."""
     _patch(
         monkeypatch, Principal(sub="root", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     )

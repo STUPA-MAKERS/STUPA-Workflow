@@ -1,10 +1,10 @@
-"""Integration: the keys ``todo.read`` and ``todo.write`` in the root team (real Postgres).
+"""Integration: the board keys ``view`` and ``edit`` in the root team (real Postgres).
 
-A ``todo.read`` holder reads every board of a team, never a foreign personal board, gets
+A ``team.board.view`` holder reads every board of a team, never a foreign personal board, gets
 ``canWrite: false`` and 403 ``todo_write_required`` on every card write; a comment stays
-open to a reader (spec 003293). A holder of ``todo.read`` and ``todo.write`` writes there,
-still cannot configure a board and is no member (not assignable, not mentionable). The
-OAuth scope ``read`` carries ``todo.read``; the role ``admin`` keeps both keys.
+open to a reader (spec 003293). A holder of ``team.board.view`` and ``team.board.edit`` writes
+there, still cannot configure a board and is no member (not assignable, not mentionable). The
+OAuth scope ``read`` carries ``team.board.view``; the role ``admin`` keeps both keys.
 """
 
 from __future__ import annotations
@@ -73,9 +73,11 @@ async def _world(api: Api, maker: async_sessionmaker[AsyncSession]) -> _World:
     w.gboard = str(gboard)
     writer, w.writer_id = await add_person(maker, "Wanda")
     w.team = str(await add_team_board(maker, w.writer_id))
-    await add_member(maker, w.team_id, w.writer_id, "todo.write", "todo.configure", "team.manage")
+    await add_member(
+        maker, w.team_id, w.writer_id, "team.board.edit", "team.board.configure", "team.manage"
+    )
     reader, w.reader_id = await add_person(maker, "Rita")
-    w.reader = Principal(sub=reader.sub, permissions={"todo.read"})
+    w.reader = Principal(sub=reader.sub, permissions={"team.board.view"})
     api.login(writer)
     with TestClient(api.app) as client:
         w.personal = next(
@@ -121,10 +123,10 @@ async def _world(api: Api, maker: async_sessionmaker[AsyncSession]) -> _World:
 async def test_a_read_all_holder_reads_every_shared_board_but_no_foreign_personal_one(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Let a ``todo.read`` holder read every shared board, but no foreign personal one.
+    """Let a ``team.board.view`` holder read every shared board, but no foreign personal one.
 
     The holder is no member. The cross-board reads see the shared card too. The personal
-    board of the writer and its card stay 404. Configuration needs ``todo.configure``.
+    board of the writer and its card stay 404. Configuration needs ``team.board.configure``.
     """
     w = await _world(api, maker)
     api.login(w.reader)
@@ -272,16 +274,16 @@ async def test_the_agenda_coupling_needs_the_write_right(
 async def test_an_all_holder_writes_every_shared_board_but_configures_none(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """Let a holder of ``todo.read`` and ``todo.write`` write every shared board.
+    """Let a holder of ``team.board.view`` and ``team.board.edit`` write every shared board.
 
     The holder configures none of them.
 
     The holder is no member, so not assignable and not mentionable. Configuration stays
-    ``todo.configure``. The personal board of the writer stays 404.
+    ``team.board.configure``. The personal board of the writer stays 404.
     """
     w = await _world(api, maker)
     holder, holder_id = await add_person(maker, "Alma")
-    api.login(Principal(sub=holder.sub, permissions={"todo.read", "todo.write"}))
+    api.login(Principal(sub=holder.sub, permissions={"team.board.view", "team.board.edit"}))
     with TestClient(api.app) as client:
         boards = {b["id"]: b for b in _ok(client.get("/api/todos/boards"))}
         assert w.personal not in boards
@@ -332,13 +334,13 @@ async def test_the_token_scope_decides_reads_and_writes(
 ) -> None:
     """Let the token scope decide the reads and writes.
 
-    The personal board needs ``todo.write`` in the scope. A token with ``read`` reads the
+    The personal board needs ``team.board.edit`` in the scope. A token with ``read`` reads the
     shared boards, the team board "Plattform" too, and writes none.
     """
     w = await _world(api, maker)
     read_token = Principal(
         sub=w.reader.sub,
-        permissions={"todo.read"},
+        permissions={"team.board.view"},
         scope_permissions=scope_permissions(["read"]),
     )
     api.login(read_token)
@@ -356,7 +358,7 @@ async def test_the_token_scope_decides_reads_and_writes(
     api.login(
         Principal(
             sub=w.reader.sub,
-            permissions={"todo.read"},
+            permissions={"team.board.view"},
             scope_permissions=scope_permissions(["votes:write"]),
         )
     )
@@ -391,14 +393,14 @@ def _admin_board_keys(engine: Engine) -> list[str]:
                     "JOIN team_role r ON r.id = rp.role_id "
                     "JOIN team t ON t.id = r.team_id "
                     "WHERE r.key = 'admin' AND t.parent_id IS NULL "
-                    "AND rp.permission LIKE 'todo.%'"
+                    "AND rp.permission LIKE 'team.board.%'"
                 )
             ).scalars()
         )
 
 
 def test_the_admin_role_keeps_both_board_keys(alembic_cfg: Config, engine: Engine) -> None:
-    """Keep the old ``todo.all`` of the role ``admin`` as ``todo.read`` and ``todo.write``.
+    """Keep the old ``todo.all`` of the role ``admin`` as the board keys ``view`` and ``edit``.
 
     The keys sit on the role ``admin`` of the root team, so no person loses a right
     (spec 003539, 003562). The test runs the migration itself: an earlier migration test
@@ -415,4 +417,4 @@ def test_the_admin_role_keeps_both_board_keys(alembic_cfg: Config, engine: Engin
             )
     finally:
         command.upgrade(alembic_cfg, "head")
-    assert _admin_board_keys(engine) == ["todo.read", "todo.write"]
+    assert _admin_board_keys(engine) == ["team.board.edit", "team.board.view"]

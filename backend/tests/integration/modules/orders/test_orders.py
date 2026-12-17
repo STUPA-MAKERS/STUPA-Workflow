@@ -3,8 +3,8 @@
 (spec 002850) a Bestellung belongs to one Antrag and goes with it. (spec 002858) the
 create needs an approved Antrag of a type with money. (spec 002853) each status from each other
 status, with the dates. (spec 002860) a position belongs to at most one Bestellung that is not
-cancelled. (spec 002862) only ``order.manage`` writes. (spec 002863) the read follows the Antrag
-or a read permission of the Haushalt.
+cancelled. (spec 002862) only ``org.finance.order.manage`` writes. (spec 002863) the read follows
+the Antrag or a read permission of the Haushalt.
 (spec 002864) the applicant view. (spec 002865) the audit entries and the revert. (spec 002866) the
 timeline. (spec 002867) the version. (spec 002868) the sum. (spec 002930) no migration creates a
 Bestellung.
@@ -53,21 +53,28 @@ from tests._support.memory_storage import MemoryStorage, wire_storage
 
 pytestmark = pytest.mark.integration
 
-_READ = {"application.read"}
-_MANAGER = Principal(sub="orders-sub", roles=["member"], permissions={*_READ, "order.manage"})
+_READ = {"org.application.view"}
+_MANAGER = Principal(
+    sub="orders-sub", roles=["member"], permissions={*_READ, "org.finance.order.manage"}
+)
 _READER = Principal(sub="reader-sub", roles=["member"], permissions=_READ)
 _BOOKER = Principal(
     sub="booker-sub",
     roles=["member"],
-    permissions={*_READ, "application.manage", "budget.book"},
+    permissions={*_READ, "org.application.edit", "org.finance.booking.manage"},
 )
 _FINANCE = Principal(
     sub="finance-sub",
     roles=["member"],
-    permissions={*_READ, "order.manage", "budget.book", "finance.export"},
+    permissions={
+        *_READ,
+        "org.finance.order.manage",
+        "org.finance.booking.manage",
+        "org.finance.export",
+    },
 )
-_LEDGER = Principal(sub="ledger-sub", roles=["member"], permissions={"budget.view"})
-_BLIND = Principal(sub="blind-sub", roles=["member"], permissions={"order.manage"})
+_LEDGER = Principal(sub="ledger-sub", roles=["member"], permissions={"org.finance.budget.view"})
+_BLIND = Principal(sub="blind-sub", roles=["member"], permissions={"org.finance.order.manage"})
 _POSITIONS = [
     {"id": "p1", "label": "Regal", "offers": [{"label": "A", "value": 60}]},
     {"id": "p2", "label": "Drucker", "offers": [{"label": "B", "value": 500}]},
@@ -701,7 +708,11 @@ async def test_the_invoice_of_a_bestellung(
     ledger = _client(migrated, settings, monkeypatch, _LEDGER)
     seen = ledger.get(f"/api/invoices/{invoice_id}/orders").json()
     assert [item["title"] for item in seen["items"]] == ["Regal", "Stuhl"]
-    for permission in ("budget.view", "budget.structure", "budget.book"):
+    for permission in (
+        "org.finance.budget.view",
+        "org.finance.budget.configure",
+        "org.finance.booking.manage",
+    ):
         holder = _client(
             migrated,
             settings,

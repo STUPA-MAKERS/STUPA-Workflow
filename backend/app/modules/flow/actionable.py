@@ -48,7 +48,7 @@ async def _candidates_with_transition_permission(
     the teams the teams of which the candidate is a member.
     """
     rows = (
-        await session.execute(principal_rows_with_permission_stmt("application.transition"))
+        await session.execute(principal_rows_with_permission_stmt("org.application.status.change"))
     ).all()
     seeds = [
         (pid, sub, email, {str(g) for g in (groups or [])})

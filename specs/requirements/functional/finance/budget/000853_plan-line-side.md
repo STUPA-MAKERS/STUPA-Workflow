@@ -4,7 +4,7 @@ title: The side of a Titel is a part of its plan line
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-13
+updated: 2026-12-17
 replaces:
   - "000790"
   - "000817"
@@ -36,7 +36,7 @@ scope:
 
 A line of a plan version for a Titel (a node directly below the Haushalt) must hold the side `income` or `expense`, or none while the version is a draft. A line of a Kostenstelle below a Titel must have the side of the line of its Titel in the same version. A node of the tree must hold no side, and the tree must answer none.
 
-A person with `budget.structure` must set the side on the plan page, in a draft version only: in the dialog that adds a Titel to the draft or creates a Titel in it (required field "Seite"), and in the detail of the line of a Titel (select "Seite").
+A person with `org.finance.budget.configure` must set the side on the plan page, in a draft version only: in the dialog that adds a Titel to the draft or creates a Titel in it (required field "Seite"), and in the detail of the line of a Titel (select "Seite").
 `PUT /budget-plan-versions/{id}/lines/{budgetId}` must take `side` for a Titel and must answer 422 `side_not_settable` for a line below a Titel. When the new side is income, the platform must take the Vermerke and the gesperrt amount off the lines of the Titel and of each Kostenstelle below it (spec 000816). A version that left the draft must keep its sides:
 409 `plan_version_locked`. A closed fiscal year must keep them too (spec 000801).
 

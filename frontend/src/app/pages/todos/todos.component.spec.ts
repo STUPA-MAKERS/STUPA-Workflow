@@ -211,12 +211,10 @@ describe('TodosComponent', () => {
     expect(router.url).toBe('/todos/b-2');
   });
 
-  /** (spec 003586), 001068: a new board opens, an archived one leaves the picker, a restored one joins it. */
-  it('opens a new free board, drops an archived one and reads the boards after a restore', async () => {
+  /** 001068: an archived board leaves the picker, a restored one joins it. */
+  it('drops an archived board and reads the boards after a restore', async () => {
     const { cmp, router, api, settle } = await start('/todos/b-2');
-    cmp.onBoardCreated(board({ id: 'b-9', name: 'Ersti-Woche' }));
     await settle();
-    expect(router.url).toBe('/todos/b-9');
     const reads = api.boards.mock.calls.length;
     await router.navigateByUrl('/todos/b-2');
     await settle();

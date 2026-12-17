@@ -5,7 +5,7 @@
  * money, or without an Antrag for a purchase from the time before the platform. Only a
  * person creates one. A person who reads the Antrag reads its Bestellungen;
  * the applicant reads the number, the Bezeichnung, the kind, the status and the two dates
- * only. Each write needs `order.manage`. The client only binds the data; the server
+ * only. Each write needs `org.finance.order.manage`. The client only binds the data; the server
  * stays authoritative.
  */
 import { HttpClient } from '@angular/common/http';
@@ -160,7 +160,7 @@ export class OrdersApiService {
     });
   }
 
-  /** The Bestellungen that the person reads; `order.manage` or a read permission of the Haushalt. */
+  /** The Bestellungen that the person reads; `org.finance.order.manage` or a read permission of the Haushalt. */
   page(query: OrderQuery = {}): Observable<OrderPage> {
     return this.http.get<OrderPage>(`${this.base}/orders`, {
       params: httpParams({ ...query }),
@@ -176,7 +176,7 @@ export class OrdersApiService {
     });
   }
 
-  /** The Bestellungen of a filter as an XLSX file; needs `finance.export`. */
+  /** The Bestellungen of a filter as an XLSX file; needs `org.finance.export`. */
   exportXlsx(query: OrderQuery = {}): Observable<Blob> {
     return this.http.get(`${this.base}/orders/export.xlsx`, {
       params: httpParams({ ...query, limit: undefined, offset: undefined }),

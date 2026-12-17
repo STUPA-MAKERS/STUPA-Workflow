@@ -73,7 +73,7 @@ async def test_pings_reach_the_readable_boards_only(
     gid, gboard = await add_team(maker, "StuPa")
     _hidden_gid, hidden = await add_team(maker, "AStA")
     me, me_id = await add_person(maker, "Mia")
-    await add_member(maker, gid, me_id, "todo.write", "todo.configure", "team.manage")
+    await add_member(maker, gid, me_id, "team.board.edit", "team.board.configure", "team.manage")
     _live(api, await resolve(maker, Principal(sub=me.sub)))
     board = str(gboard)
     with TestClient(api.app) as client, client.websocket_connect("/api/ws/todos") as ws:
@@ -102,7 +102,7 @@ async def test_a_transfer_pings_both_boards(
 ) -> None:
     gid, gboard = await add_team(maker, "StuPa")
     me, me_id = await add_person(maker, "Mia")
-    await add_member(maker, gid, me_id, "todo.write")
+    await add_member(maker, gid, me_id, "team.board.edit")
     _live(api, await resolve(maker, Principal(sub=me.sub)))
     board = str(gboard)
     with TestClient(api.app) as client:

@@ -1,7 +1,7 @@
 /**
  * API of the tab "Teams" (`/api/teams`). Every call reads, except `saveInfo`, the
- * save of the Info tab (team permission `info.write`), and `notify`, the message to the
- * members (team permission `members.notify`).
+ * save of the Info tab (team permission `team.info.edit`), and `notify`, the message to the
+ * members (team permission `team.member.notify`).
  *
  * The server shows a team to an active member, to `team.view` and to the admin
  * role. Any other caller gets 404 for a team, so a hidden team looks like a missing
@@ -211,7 +211,7 @@ export interface TeamInfo {
   readonly version: number;
   readonly updatedAt: IsoDateTime | null;
   readonly updatedByName: string | null;
-  /** The caller holds `info.write` in the team. */
+  /** The caller holds `team.info.edit` in the team. */
   readonly canEdit: boolean;
 }
 
@@ -280,7 +280,7 @@ export class TeamTabsApiService {
   /**
    * GET /teams/{id}/attendance/export.xlsx — one row per person with the number of
    * closed ordinary meetings with `present`, for the days `from` to `to` (`YYYY-MM-DD`).
-   * Needs `session.manage` in the Team (spec 000923).
+   * Needs `team.meeting.run` in the Team (spec 000923).
    */
   attendanceExport(teamId: Uuid, from: string, to: string): Observable<Blob> {
     return this.http.get(`${this.base}/teams/${teamId}/attendance/export.xlsx`, {
@@ -325,7 +325,7 @@ export class TeamTabsApiService {
     return this.http.put<TeamInfo>(`${this.base}/teams/${teamId}/info`, body);
   }
 
-  /** Mail a message to the members and the pool of the team (`members.notify`). */
+  /** Mail a message to the members and the pool of the team (`team.member.notify`). */
   notify(teamId: Uuid, body: TeamNotify): Observable<TeamNotifyResult> {
     return this.http.post<TeamNotifyResult>(`${this.base}/teams/${teamId}/notify`, body);
   }

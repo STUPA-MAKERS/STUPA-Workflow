@@ -154,11 +154,11 @@ export interface Principal {
   readonly groups: readonly string[];
   /** Teams the principal belongs to. This drives the "My teams" view. */
   readonly teams?: TeamRef[];
-  /** Teams the principal manages through a team role with `session.manage`. */
+  /** Teams the principal manages through a team role with `team.meeting.run`. */
   readonly session_manage_teams?: readonly Uuid[];
   /** Team id to the team permissions of the active role in that team
-   *  (`session.manage`, `protocol.write`, `protocol.finalize`, `vote.manage`,
-   *  `vote.cast`). */
+   *  (`team.meeting.run`, `team.protocol.edit`, `team.protocol.finalize`, `team.vote.run`,
+   *  `team.vote.cast`). */
   readonly team_permissions?: Readonly<Record<Uuid, readonly string[]>>;
   /** At least one cost center belongs to a team of this principal. */
   readonly has_scoped_budget_view?: boolean;
@@ -200,7 +200,7 @@ export interface ApplicationListQuery {
    *  shows. */
   readonly sort?: 'createdAt' | 'amount' | 'stateSince';
   readonly order?: 'asc' | 'desc';
-  /** Own applications only. It forces the owner filter even with `application.read`. */
+  /** Own applications only. It forces the owner filter even with `org.application.view`. */
   readonly mine?: boolean;
   /**
    * Archived rows. `'false'` (the server default) hides them, `'true'` shows only those,
@@ -410,7 +410,7 @@ export interface MeetingMember {
   readonly principalId: Uuid;
   readonly displayName: string | null;
   readonly email: string | null;
-  /** The member holds `protocol.write` in the team and can keep the minutes. */
+  /** The member holds `team.protocol.edit` in the team and can keep the minutes. */
   readonly canKeepProtocol?: boolean;
 }
 
@@ -430,10 +430,10 @@ export interface Attendance {
   readonly note: string | null;
   /** True if this row is the requesting user. It enables self-marking. */
   readonly isSelf: boolean;
-  /** The member holds `protocol.write` in the team and can keep the minutes. */
+  /** The member holds `team.protocol.edit` in the team and can keep the minutes. */
   readonly canKeepProtocol?: boolean;
   /**
-   * The member has an own vote now (team permission `vote.cast`). Only such a member
+   * The member has an own vote now (team permission `team.vote.cast`). Only such a member
    * can be substituted. An older server leaves the flag out.
    */
   readonly canVote?: boolean;
@@ -987,9 +987,9 @@ export interface Application {
   readonly updatedAt: IsoDateTime;
   readonly applicant: Applicant | null;
   /** True if the requester may edit or delete. A manager, a holder of
-   *  `application.edit_any` or the creator may. */
+   *  `org.application.edit_locked` or the creator may. */
   readonly canEdit: boolean;
-  /** True if the requester holds `application.edit_any`: a state with `editAllowed`
+  /** True if the requester holds `org.application.edit_locked`: a state with `editAllowed`
    *  false does not lock the edit for this requester. */
   readonly canEditLocked: boolean;
   /** True if the requester is the creator, that is the applicant. It gates the
@@ -1813,10 +1813,10 @@ export interface Vote extends ElectionFields {
    *  sets it. */
   readonly representedCast?: boolean;
   /** The caller may open, close, cancel and delete the vote: the admin role, or the
-   *  team permission `vote.manage` or `session.manage` in the team of the vote.
+   *  team permission `team.vote.run` or `team.meeting.run` in the team of the vote.
    *  Only `GET /votes/{id}` sets it. */
   readonly canManage?: boolean;
-  /** The caller may cast an own ballot: the team permission `vote.cast` in the
+  /** The caller may cast an own ballot: the team permission `team.vote.cast` in the
    *  team of the vote, in a browser session. A delegated ballot has its own check.
    *  Only `GET /votes/{id}` sets it. */
   readonly canCast?: boolean;
@@ -2012,16 +2012,16 @@ export interface MeetingOutWire {
   /** Write the protocol and the agenda. The assigned protokollant or a manager may. */
   readonly canWrite?: boolean;
   /** Change the settings and the agenda items: `canManage` or the global
-   *  `agenda.write` (spec 003576). */
+   *  `team.meeting.edit` (spec 003576). */
   readonly canEdit?: boolean;
   /** Open and close motions. */
   readonly canManageVotes?: boolean;
-  /** Eligible to vote in this meeting. The user needs a role with `vote.cast`. */
+  /** Eligible to vote in this meeting. The user needs a role with `team.vote.cast`. */
   readonly canVote?: boolean;
   /** Finalize and send the protocol: write access plus the team permission
-   *  `protocol.finalize`. */
+   *  `team.protocol.finalize`. */
   readonly canFinalize?: boolean;
-  /** Delete the meeting: `canManage`, and `meeting.delete_finalized` for a final protocol. */
+  /** Delete the meeting: `canManage`, and `team.meeting.delete_final` for a final protocol. */
   readonly canDelete?: boolean;
   /** The protocol is final: a closed meeting locks every setting (spec 000982, 003417). */
   readonly protocolFinal?: boolean;
@@ -2251,16 +2251,16 @@ export interface Meeting {
   /** Write the protocol and the agenda. The assigned protokollant or a manager may. */
   readonly canWrite: boolean;
   /** Change the settings and the agenda items: `canManage` or the global
-   *  `agenda.write` (spec 003576). The mapper fills it; a mock may leave it out. */
+   *  `team.meeting.edit` (spec 003576). The mapper fills it; a mock may leave it out. */
   readonly canEdit?: boolean;
   /** Open and close motions. */
   readonly canManageVotes: boolean;
   /** Eligible to vote in this meeting. */
   readonly canVote: boolean;
   /** Finalize and send the protocol: write access plus the team permission
-   *  `protocol.finalize`. */
+   *  `team.protocol.finalize`. */
   readonly canFinalize: boolean;
-  /** Delete the meeting: `canManage`, and `meeting.delete_finalized` for a final protocol.
+  /** Delete the meeting: `canManage`, and `team.meeting.delete_final` for a final protocol.
    *  The server sets it, because the client does not know the protocol status. */
   readonly canDelete: boolean;
   /** The protocol is final: a closed meeting locks every setting (spec 000982, 003417).

@@ -125,13 +125,14 @@ specs/
 | [003381](requirements/functional/administration/admin/003381_gremium-chair-role.md) | A team can name its Vorsitz role | approved |
 | [003394](requirements/functional/administration/admin/003394_link-hosts-page.md) | The admin page Link-Hosts holds the allowed hosts of web links | approved |
 | [003440](requirements/functional/administration/admin/003440_status-chip.md) | The chip Status of a list shows the statuses of its status list | approved |
-| [003580](requirements/functional/administration/admin/003580_admin-statuses.md) | admin.statuses edits each status list | approved |
-| [003581](requirements/functional/administration/admin/003581_admin-integrations.md) | admin.integrations opens each page of a connection to a different system | approved |
+| [003580](requirements/functional/administration/admin/003580_admin-statuses.md) | org.admin.status.manage edits each status list | approved |
+| [003581](requirements/functional/administration/admin/003581_admin-integrations.md) | org.admin.integration.manage opens each page of a connection to a different system | approved |
 | [003591](requirements/functional/administration/admin/003591_team-permission-names.md) | Every team permission has a German and an English name | approved |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
-| [000293](requirements/functional/administration/audit/000293_three-permissions.md) | Read, check and revert are separate permissions | approved |
+| [000293](requirements/functional/administration/audit/000293_three-permissions.md) | Read, check and revert are separate permissions | replaced |
 | [000294](requirements/functional/administration/audit/000294_resolved-names.md) | The audit log shows names | approved |
+| [003594](requirements/functional/administration/audit/003594_audit-view.md) | org.audit.view reads the audit log and starts a chain check | approved |
 | [000300](requirements/functional/administration/backups/000300_web-ui.md) | Backups run from the web UI | approved |
 | [000301](requirements/functional/administration/backups/000301_archive-content.md) | A backup holds the database and the attachments, encrypted | approved |
 | [000302](requirements/functional/administration/backups/000302_pre-restore.md) | A restore first saves the current state | approved |
@@ -147,7 +148,7 @@ specs/
 | [000464](requirements/functional/administration/files/000464_draft-caps.md) | Wizard drafts are capped and expire | approved |
 | [003504](requirements/functional/administration/offices/003504_role-source.md) | A role has the source oidc or manual | approved |
 | [003505](requirements/functional/administration/offices/003505_holder-limit.md) | A manual role can have a holder limit | approved |
-| [003506](requirements/functional/administration/offices/003506_assign-office.md) | admin.offices and team.roles assign a manual role | approved |
+| [003506](requirements/functional/administration/offices/003506_assign-office.md) | org.admin.office.assign and team.role.manage assign a manual role | approved |
 | [003507](requirements/functional/administration/offices/003507_office-term.md) | A membership has a term | approved |
 | [003508](requirements/functional/administration/offices/003508_manual-role-equal.md) | A manual role acts like a role from an OIDC group | replaced |
 | [003509](requirements/functional/administration/offices/003509_office-effect.md) | A change of a membership acts without a new login | approved |
@@ -156,8 +157,8 @@ specs/
 | [003512](requirements/functional/administration/offices/003512_default-term-end.md) | A manual role can have a default end of the term | approved |
 | [003541](requirements/functional/administration/offices/003541_role-delete-memberships.md) | A role with a membership is not deleted | approved |
 | [003544](requirements/functional/administration/offices/003544_role-delete-references.md) | A role that a configuration names is not deleted | approved |
-| [003547](requirements/functional/administration/offices/003547_admin-role-assign.md) | Only admin.roles assigns a role with an admin permission | approved |
-| [003548](requirements/functional/administration/offices/003548_no-own-office.md) | A person with admin.offices does not assign a role to the own account | approved |
+| [003547](requirements/functional/administration/offices/003547_admin-role-assign.md) | Only org.admin.role.manage assigns a role with an admin permission | approved |
+| [003548](requirements/functional/administration/offices/003548_no-own-office.md) | A person with org.admin.office.assign does not assign a role to the own account | approved |
 | [003549](requirements/functional/administration/offices/003549_holders-section.md) | The page of a role has a section of its holders | approved |
 | [003550](requirements/functional/administration/offices/003550_membership-overlap.md) | Two memberships of one person in one role do not overlap | approved |
 | [003551](requirements/functional/administration/offices/003551_membership-audit.md) | Each change of a membership by hand is in the audit log and can be reverted | approved |
@@ -172,8 +173,8 @@ specs/
 | [002747](requirements/functional/administration/privacy/002747_erasure-lists-ticket-mails.md) | An erasure names the mails that stay on the mail server | removed |
 | [002748](requirements/functional/administration/privacy/002748_export-holds-mail-tickets.md) | The data export holds the mail tickets of the addresses of the person | removed |
 | [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | approved |
-| [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.erase deletes a document that an erasure names | approved |
-| [003584](requirements/functional/administration/privacy/003584_privacy-permissions.md) | privacy.erase, privacy.export and admin.privacy split the privacy rights | approved |
+| [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with org.privacy.erase deletes a document that an erasure names | approved |
+| [003584](requirements/functional/administration/privacy/003584_privacy-permissions.md) | org.privacy.erase, org.privacy.export and org.admin.privacy.manage split the privacy rights | approved |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | replaced |
 | [000337](requirements/functional/administration/translations/000337_language-lifecycle.md) | A new language starts inactive | approved |
@@ -188,7 +189,7 @@ specs/
 | [000127](requirements/functional/applications/applications/000127_applicant-view.md) | The applicant sees the team as actor | approved |
 | [000128](requirements/functional/applications/applications/000128_timeline-vote-link.md) | The timeline links the deciding vote | approved |
 | [000129](requirements/functional/applications/applications/000129_keep-open-after-transition.md) | An Antrag stays open after a transition in Aufgaben | approved |
-| [000130](requirements/functional/applications/applications/000130_pii-fields.md) | PII fields need application.read | approved |
+| [000130](requirements/functional/applications/applications/000130_pii-fields.md) | PII fields need org.application.view | approved |
 | [000132](requirements/functional/applications/applications/000132_approval-with-deviation.md) | An approval can deviate | approved |
 | [000374](requirements/functional/applications/applications/000374_pinned-validation.md) | Antrag data is checked against its pinned form | approved |
 | [000375](requirements/functional/applications/applications/000375_versioned-edit.md) | An edit is versioned and audited without values | approved |
@@ -349,13 +350,13 @@ specs/
 | [001302](requirements/functional/collaboration/activity/001302_live-meeting-on-activity.md) | The activity page shows a running meeting above the list | approved |
 | [001307](requirements/functional/collaboration/activity/001307_no-system-archive.md) | The automatic archive of a to-do card is not an activity | approved |
 | [001010](requirements/functional/collaboration/committees/001010_info-tab.md) | The Info tab is the first tab of a team | approved |
-| [001011](requirements/functional/collaboration/committees/001011_info-edit-permission.md) | Only info.write edits the Info of a team | approved |
+| [001011](requirements/functional/collaboration/committees/001011_info-edit-permission.md) | Only team.info.edit edits the Info of a team | approved |
 | [001012](requirements/functional/collaboration/committees/001012_info-links.md) | An Info link has a label and a web address | approved |
 | [001013](requirements/functional/collaboration/committees/001013_info-markdown.md) | The Info text is sanitized Markdown | approved |
 | [001014](requirements/functional/collaboration/committees/001014_info-save.md) | An Info save is versioned and audited | approved |
 | [001015](requirements/functional/collaboration/committees/001015_info-empty.md) | An empty Info tab shows only to its editors | approved |
 | [001850](requirements/functional/collaboration/committees/001850_notify-members.md) | A team notifies its members | approved |
-| [001851](requirements/functional/collaboration/committees/001851_notify-permission.md) | Only members.notify sends a message to the members | approved |
+| [001851](requirements/functional/collaboration/committees/001851_notify-permission.md) | Only team.member.notify sends a message to the members | approved |
 | [001852](requirements/functional/collaboration/committees/001852_notify-recipients.md) | The message goes to the voting members | approved |
 | [001853](requirements/functional/collaboration/committees/001853_notify-template.md) | The members message is a mail template | approved |
 | [001854](requirements/functional/collaboration/committees/001854_notify-checks.md) | A members message is checked and audited | approved |
@@ -590,7 +591,7 @@ specs/
 | [000797](requirements/functional/finance/budget/000797_allocation-from-plan.md) | The plan in force sets the allocations | approved |
 | [000798](requirements/functional/finance/budget/000798_allocation-locked-by-plan.md) | A year with a plan in force refuses a direct allocation change | approved |
 | [000799](requirements/functional/finance/budget/000799_nachtrag-from-in-force.md) | A Nachtrag starts as a copy of the version in force | approved |
-| [000800](requirements/functional/finance/budget/000800_plan-permission.md) | A plan write needs budget.structure | approved |
+| [000800](requirements/functional/finance/budget/000800_plan-permission.md) | A plan write needs org.finance.budget.configure | approved |
 | [000801](requirements/functional/finance/budget/000801_plan-closed-year.md) | A closed fiscal year refuses plan changes | approved |
 | [000802](requirements/functional/finance/budget/000802_plan-audit.md) | Each plan state change is audited | approved |
 | [000803](requirements/functional/finance/budget/000803_plan-switch-creates-stammplan.md) | A new fiscal year of a Haushalt with the plan switch gets its draft at once | approved |
@@ -679,7 +680,7 @@ specs/
 | [001874](requirements/functional/finance/budget/001874_bookings-fiscal-year-filter.md) | The bookings list filters by Haushaltsjahr | approved |
 | [003011](requirements/functional/finance/budget/003011_internal-cost-centre.md) | A Kostenstelle can be marked Intern, and the Kostenstellen below it are Intern too | approved |
 | [003012](requirements/functional/finance/budget/003012_internal-cost-centre-not-in-form.md) | The form does not offer an internal Kostenstelle | approved |
-| [003016](requirements/functional/finance/budget/003016_finance-export-permission.md) | The export of finance data needs finance.export | approved |
+| [003016](requirements/functional/finance/budget/003016_finance-export-permission.md) | The export of finance data needs org.finance.export | approved |
 | [003287](requirements/functional/finance/budget/003287_stored-cost-centre-year.md) | A stored cost centre follows its successor in a new fiscal year | approved |
 | [003385](requirements/functional/finance/budget/003385_income-titel-booking-card.md) | The Kostenstelle card of a booking shows only the Ist of an income Titel | approved |
 | [003386](requirements/functional/finance/budget/003386_income-titel-picker-amount.md) | The Kostenstelle picker shows the Ist of an income Titel | approved |
@@ -693,7 +694,7 @@ specs/
 | [001292](requirements/functional/finance/invoices/001292_invoice-menu-books.md) | The head menu of an invoice has "Buchung anlegen" | approved |
 | [003015](requirements/functional/finance/invoices/003015_invoice-permission.md) | The write of an invoice needs invoice.manage or budget.book | replaced |
 | [003021](requirements/functional/finance/invoices/003021_month-groups-sort-key.md) | A row without the date of its list goes to its own group, not to its entry month | approved |
-| [003582](requirements/functional/finance/invoices/003582_invoice-manage-only.md) | The write of an invoice needs invoice.manage | approved |
+| [003582](requirements/functional/finance/invoices/003582_invoice-manage-only.md) | The write of an invoice needs org.finance.invoice.manage | approved |
 | [002850](requirements/functional/finance/orders/002850_order-belongs-to-antrag.md) | A Bestellung belongs to at most one Antrag | approved |
 | [002851](requirements/functional/finance/orders/002851_order-fields.md) | A Bestellung holds these fields | approved |
 | [002852](requirements/functional/finance/orders/002852_order-kind.md) | A Bestellung is an order or an Auslage | approved |
@@ -704,7 +705,7 @@ specs/
 | [002858](requirements/functional/finance/orders/002858_order-needs-approved-antrag.md) | A Bestellung of an Antrag needs an approved Antrag of a type with money | approved |
 | [002860](requirements/functional/finance/orders/002860_order-positions.md) | A Bestellung can name positions of the Kostenaufstellung | approved |
 | [002861](requirements/functional/finance/orders/002861_order-planned-amount-prefill.md) | The form fills the planned price and the link from the preferred offers | approved |
-| [002862](requirements/functional/finance/orders/002862_order-permission.md) | The write of a Bestellung needs order.manage | approved |
+| [002862](requirements/functional/finance/orders/002862_order-permission.md) | The write of a Bestellung needs org.finance.order.manage | approved |
 | [002863](requirements/functional/finance/orders/002863_order-read.md) | A person who reads the Haushalt or the Antrag reads the Bestellungen | approved |
 | [002864](requirements/functional/finance/orders/002864_order-applicant-view.md) | The applicant reads the Bezeichnung and the status only | approved |
 | [002865](requirements/functional/finance/orders/002865_order-audit.md) | Each write of a Bestellung has an audit entry | approved |
@@ -799,7 +800,7 @@ specs/
 | [003355](requirements/functional/integrations/documents/003355_plan-content.md) | The document of a Haushaltsplan is built from the plan | approved |
 | [003356](requirements/functional/integrations/documents/003356_not-configured-503.md) | A PDF action answers 503 without the document service | approved |
 | [003357](requirements/functional/integrations/documents/003357_protocol-render-fails.md) | A protocol stays a draft when its render fails | approved |
-| [003359](requirements/functional/integrations/documents/003359_delete-form-document.md) | A person with document.manage deletes a document without an element | approved |
+| [003359](requirements/functional/integrations/documents/003359_delete-form-document.md) | A person with org.document.manage deletes a document without an element | approved |
 | [003361](requirements/functional/integrations/documents/003361_rerender-migration.md) | A migration marks the documents of elements for a new render | approved |
 | [003362](requirements/functional/integrations/documents/003362_rerender-worker.md) | The worker renders each marked document again | approved |
 | [003363](requirements/functional/integrations/documents/003363_text-catalog-labels.md) | The fixed labels of a document come from the text catalog | approved |
@@ -848,13 +849,14 @@ specs/
 | [001200](requirements/functional/integrations/mcp/001200_mcp-parity.md) | The MCP server has a tool for every app function | approved |
 | [001201](requirements/functional/integrations/mcp/001201_mcp-exclusions.md) | The MCP leaves out a closed list of functions | approved |
 | [001232](requirements/functional/integrations/mcp/001232_mcp-name.md) | The MCP server presents itself as workflow | approved |
-| [002920](requirements/functional/integrations/mcp/002920_paperless-scope.md) | The scope paperless:use carries only paperless.use | approved |
+| [002920](requirements/functional/integrations/mcp/002920_paperless-scope.md) | The scope paperless:use carries only org.integration.paperless.use | approved |
 | [002921](requirements/functional/integrations/mcp/002921_no-paperless-copy-by-token.md) | A token does not copy documents into or out of Paperless | approved |
 | [002922](requirements/functional/integrations/mcp/002922_paperless-link-end-by-number.md) | An MCP link tool names a Paperless end by its document number | approved |
 | [003102](requirements/functional/integrations/mcp/003102_pretix-mollie-read-only.md) | A token reads the pretix and Mollie sums only through the Event | approved |
 | [003263](requirements/functional/integrations/mcp/003263_nextcloud-scope.md) | The scope nextcloud:use reaches Nextcloud links | approved |
-| [003431](requirements/functional/integrations/mcp/003431_admin-scope-features.md) | The scope admin:write holds admin.features | approved |
+| [003431](requirements/functional/integrations/mcp/003431_admin-scope-features.md) | The scope admin:write holds org.admin.feature.manage | approved |
 | [003590](requirements/functional/integrations/mcp/003590_oauth-scopes-new-keys.md) | The OAuth scopes carry the keys of the new catalogue | approved |
+| [003595](requirements/functional/integrations/mcp/003595_scope-teams-write.md) | The OAuth scope of the team rights has the name teams:write | approved |
 | [003092](requirements/functional/integrations/mollie/003092_connection-page.md) | An admin connects one Mollie account | approved |
 | [003093](requirements/functional/integrations/mollie/003093_feature-switch.md) | Mollie has a feature switch | approved |
 | [003094](requirements/functional/integrations/mollie/003094_read-payments.md) | The worker reads the Mollie payments | approved |
@@ -868,7 +870,7 @@ specs/
 | [003241](requirements/functional/integrations/mollie/003241_only-euro.md) | The pretix and Mollie bookings take only amounts in euro | approved |
 | [003242](requirements/functional/integrations/mollie/003242_event-chargebacks.md) | A chargeback of a payment of an Event is booked once, through pretix | approved |
 | [003250](requirements/functional/integrations/mollie/003250_live-mode-only.md) | The platform reads only live Mollie payments | approved |
-| [003251](requirements/functional/integrations/mollie/003251_cost-centres-need-booking-right.md) | The cost centres of the page Mollie need budget.book | approved |
+| [003251](requirements/functional/integrations/mollie/003251_cost-centres-need-booking-right.md) | The cost centres of the page Mollie need org.finance.booking.manage | approved |
 | [003253](requirements/functional/integrations/nextcloud/003253_feature-switch.md) | Nextcloud has a feature switch | approved |
 | [003254](requirements/functional/integrations/nextcloud/003254_link-account.md) | A person links a Nextcloud account with OAuth2 | approved |
 | [003255](requirements/functional/integrations/nextcloud/003255_tokens-stay-on-server.md) | The Nextcloud tokens of a person stay on the server | approved |
@@ -1044,7 +1046,7 @@ specs/
 | [003150](requirements/functional/meetings/delegations/003150_delegates-in-attendance-list.md) | The attendance list of a meeting shows the delegates | approved |
 | [003151](requirements/functional/meetings/delegations/003151_present-delegate-counts.md) | A present delegate counts as present | approved |
 | [003152](requirements/functional/meetings/delegations/003152_delegate-present-by-seat-or-ballot.md) | A pool seat or a ballot marks a delegate present | approved |
-| [003579](requirements/functional/meetings/delegations/003579_offices-read-delegations.md) | admin.offices reads and revokes each delegation | approved |
+| [003579](requirements/functional/meetings/delegations/003579_offices-read-delegations.md) | org.admin.office.assign reads and revokes each delegation | approved |
 | [000092](requirements/functional/meetings/meetings/000092_open-window.md) | A meeting opens in a configured window | approved |
 | [000093](requirements/functional/meetings/meetings/000093_state-order.md) | Meeting states move only forward | approved |
 | [000094](requirements/functional/meetings/meetings/000094_close-with-open-vote.md) | A meeting with an open vote does not close | approved |
@@ -1108,9 +1110,9 @@ specs/
 | [002980](requirements/functional/meetings/meetings/002980_member-reads-meeting-page.md) | A member reads the meeting on the meeting page | approved |
 | [003318](requirements/functional/meetings/meetings/003318_edit-all.md) | A global right edits every meeting | replaced |
 | [003417](requirements/functional/meetings/meetings/003417_meeting-list-row-menu.md) | Each row of the Sitzungen has the menu of its meeting page | approved |
-| [003576](requirements/functional/meetings/meetings/003576_meeting-view-agenda-write.md) | meeting.view reads and agenda.write prepares the meetings of a team | approved |
-| [000115](requirements/functional/meetings/protocols/000115_keeper-permission.md) | The keeper holds protocol.write | approved |
-| [000116](requirements/functional/meetings/protocols/000116_finalize.md) | Finalize needs a closed meeting and protocol.finalize | approved |
+| [003576](requirements/functional/meetings/meetings/003576_meeting-view-agenda-write.md) | team.meeting.view reads and team.meeting.edit prepares the meetings of a team | approved |
+| [000115](requirements/functional/meetings/protocols/000115_keeper-permission.md) | The keeper holds team.protocol.edit | approved |
+| [000116](requirements/functional/meetings/protocols/000116_finalize.md) | Finalize needs a closed meeting and team.protocol.finalize | approved |
 | [000117](requirements/functional/meetings/protocols/000117_delete-draft-only.md) | Only a draft protocol is deleted | approved |
 | [000118](requirements/functional/meetings/protocols/000118_pdf-name.md) | The PDF is named after the meeting | approved |
 | [000119](requirements/functional/meetings/protocols/000119_signatures-one-page.md) | The signature block stays on one page | approved |
@@ -1210,9 +1212,9 @@ specs/
 | [003518](requirements/functional/organisation/model/003518_membership.md) | A person holds a role through a membership | approved |
 | [003519](requirements/functional/organisation/model/003519_team-member.md) | A member of a team holds a valid role of it | approved |
 | [003520](requirements/functional/organisation/model/003520_role-acts-by-permissions.md) | A role acts only through its permissions | approved |
-| [003524](requirements/functional/organisation/model/003524_substitute-role.md) | A substitute holds a role with delegation.substitute | approved |
+| [003524](requirements/functional/organisation/model/003524_substitute-role.md) | A substitute holds a role with team.vote.substitute | approved |
 | [003525](requirements/functional/organisation/model/003525_migration-keeps-ids.md) | The migration to teams keeps the ids | approved |
-| [003526](requirements/functional/organisation/model/003526_admin-teams.md) | admin.teams manages the teams | approved |
+| [003526](requirements/functional/organisation/model/003526_admin-teams.md) | org.admin.team.manage manages the teams | approved |
 | [003527](requirements/functional/organisation/model/003527_teams-page.md) | The page Teams lists the teams and each team has one page | approved |
 | [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen holds the roles and the OIDC mappings | approved |
 | [003529](requirements/functional/organisation/model/003529_root-team.md) | Exactly one team is the root team | approved |
@@ -1228,9 +1230,9 @@ specs/
 | [003539](requirements/functional/organisation/model/003539_admin-role.md) | The role admin of the root team holds each organisation permission | approved |
 | [003540](requirements/functional/organisation/model/003540_implicit-member-role.md) | Each active account holds the role member of the root team without a membership | approved |
 | [003542](requirements/functional/organisation/model/003542_roles-add-up.md) | The permissions of the roles of a person add up | approved |
-| [003543](requirements/functional/organisation/model/003543_voting-member.md) | A voting member holds vote.cast in the team | approved |
+| [003543](requirements/functional/organisation/model/003543_voting-member.md) | A voting member holds team.vote.cast in the team | approved |
 | [003545](requirements/functional/organisation/model/003545_new-team-roles.md) | A new team gets the roles Leitung and Mitglied | approved |
-| [003546](requirements/functional/organisation/model/003546_role-edit-rights.md) | admin.roles edits each role and team.roles edits the roles of its team | approved |
+| [003546](requirements/functional/organisation/model/003546_role-edit-rights.md) | org.admin.role.manage edits each role and team.role.manage edits the roles of its team | approved |
 | [003555](requirements/functional/organisation/model/003555_oidc-sync.md) | The OIDC sync starts and ends the memberships with the source oidc | approved |
 | [003556](requirements/functional/organisation/model/003556_oidc-sync-triggers.md) | The OIDC sync runs at each event that can change a role from the IdP | approved |
 | [003557](requirements/functional/organisation/model/003557_holder-query-date.md) | The holder query answers today without inactive accounts and the past with them | approved |
@@ -1240,20 +1242,22 @@ specs/
 | [003562](requirements/functional/organisation/model/003562_migration-permissions.md) | The migration renames, joins and splits the permissions of the old model | approved |
 | [003563](requirements/functional/organisation/model/003563_represented-members.md) | A substitute membership can name the voting members that it represents | approved |
 | [003564](requirements/functional/organisation/model/003564_old-tables-stay.md) | The team migration deletes the eleven old tables | approved |
-| [003565](requirements/functional/organisation/model/003565_make-team.md) | Only admin.teams makes a team and changes its name | approved |
+| [003565](requirements/functional/organisation/model/003565_make-team.md) | Only org.admin.team.manage makes a team and changes its name | approved |
 | [003566](requirements/functional/organisation/model/003566_team-delete.md) | Only a team without history is deleted | approved |
-| [003567](requirements/functional/organisation/model/003567_team-archive.md) | admin.teams archives a team and ends its memberships | approved |
+| [003567](requirements/functional/organisation/model/003567_team-archive.md) | org.admin.team.manage archives a team and ends its memberships | approved |
 | [003568](requirements/functional/organisation/model/003568_archived-team-readonly.md) | An archived team is read-only and out of the lists | approved |
-| [003569](requirements/functional/organisation/model/003569_switch-features.md) | Only admin.teams switches the features of a team | approved |
+| [003569](requirements/functional/organisation/model/003569_switch-features.md) | Only org.admin.team.manage switches the features of a team | approved |
 | [003570](requirements/functional/organisation/model/003570_archive-blocked.md) | A team in use by the IdP or by a meeting is not archived | approved |
 | [003571](requirements/functional/organisation/model/003571_teams-nav-visibility.md) | The entry Teams shows for each signed-in account | approved |
 | [003572](requirements/functional/organisation/model/003572_members-tab.md) | The tab Mitglieder lists the members by role and the substitutes apart | approved |
 | [003573](requirements/functional/organisation/model/003573_old-role-addresses.md) | An old address of a role page or of the admin page of the teams opens the new place | approved |
-| [003574](requirements/functional/organisation/model/003574_team-visibility.md) | A team is visible to the holders of team.view and to admin.teams | approved |
+| [003574](requirements/functional/organisation/model/003574_team-visibility.md) | A team is visible to the holders of team.view and to org.admin.team.manage | approved |
 | [003575](requirements/functional/organisation/model/003575_no-all-keys.md) | No permission key gives a right in all teams | approved |
 | [003577](requirements/functional/organisation/model/003577_write-includes-read.md) | A permission that writes includes the permission that reads | approved |
-| [003578](requirements/functional/organisation/model/003578_root-role-no-vote.md) | A role of the root team holds neither vote.cast nor delegation.substitute | approved |
-| [003583](requirements/functional/organisation/model/003583_team-manage-and-roles.md) | The permission team.manage does not exist and team.roles changes the roles of a team | approved |
+| [003578](requirements/functional/organisation/model/003578_root-role-no-vote.md) | A role of the root team holds neither team.vote.cast nor team.vote.substitute | approved |
+| [003583](requirements/functional/organisation/model/003583_team-manage-and-roles.md) | The permission team.manage does not exist and team.role.manage changes the roles of a team | approved |
+| [003593](requirements/functional/organisation/model/003593_permission-key-form.md) | A permission key names its scope, its object and its action | approved |
+| [003596](requirements/functional/organisation/model/003596_migration-key-names.md) | The migration gives each stored permission key its new name | approved |
 | [003597](requirements/functional/organisation/model/003597_admin-teams-page.md) | The Verwaltung has the page Teams | approved |
 | [003598](requirements/functional/organisation/model/003598_admin-teams-settings.md) | The own page of a team in the Verwaltung changes each setting of the team | approved |
 | [003599](requirements/functional/organisation/model/003599_admin-teams-make-archive-delete.md) | The page Teams of the Verwaltung makes, archives and deletes a team | approved |

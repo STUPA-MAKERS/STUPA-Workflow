@@ -32,7 +32,7 @@ export interface ApplicationActions {
 
 /** The person may fire transitions: never as an observer (spec 003433). */
 export function mayFireTransitions(facts: ApplicationActionFacts): boolean {
-  return facts.can('application.transition') && !facts.observed;
+  return facts.can('org.application.status.change') && !facts.observed;
 }
 
 /** The transitions the person may fire. */
@@ -45,12 +45,12 @@ export function visibleTransitions(
 
 /** "Erneut beantragen" for an Antrag in a terminal state (spec 001720). */
 export function offersNewVersion(facts: ApplicationActionFacts): boolean {
-  return Boolean(facts.state?.isTerminal) && facts.can('application.manage') && !facts.observed;
+  return Boolean(facts.state?.isTerminal) && facts.can('org.application.edit') && !facts.observed;
 }
 
 /** "Beschluss erfassen" for an Antrag in a vote state (spec 001600). */
 export function offersOutsideDecision(facts: ApplicationActionFacts): boolean {
-  return !facts.observed && facts.state?.kind === 'vote' && facts.can('application.record_decision');
+  return !facts.observed && facts.state?.kind === 'vote' && facts.can('org.application.decision.record');
 }
 
 /** The entry of one transition: its label, and its icon from its kind. */
@@ -65,7 +65,7 @@ export function transitionItem(tr: Transition, t: Translate): RowMenuItem {
 
 /** "Archivieren" or "Aus Archiv holen", or null without the right. The swipe uses it too. */
 export function archiveItem(facts: ApplicationActionFacts, t: Translate): RowMenuItem | null {
-  if (!facts.can('application.archive')) return null;
+  if (!facts.can('org.application.archive')) return null;
   return {
     id: 'archive',
     label: t(facts.archived ? 'applications.row.unarchive' : 'applications.row.archive'),
@@ -75,7 +75,7 @@ export function archiveItem(facts: ApplicationActionFacts, t: Translate): RowMen
 
 /** "Status setzen", or null without the right. The swipe uses it too. */
 export function forceItem(facts: ApplicationActionFacts, t: Translate): RowMenuItem | null {
-  if (!facts.can('application.force_status')) return null;
+  if (!facts.can('org.application.status.force')) return null;
   return { id: 'force', label: t('applications.detail.forceStatus'), icon: 'flow' };
 }
 
@@ -104,7 +104,7 @@ export function applicationActions(
       ...keep(archiveItem(facts, t)),
       ...keep(pdf),
     ],
-    danger: keep(facts.can('application.delete') ? remove : null),
+    danger: keep(facts.can('org.application.delete') ? remove : null),
   };
 }
 

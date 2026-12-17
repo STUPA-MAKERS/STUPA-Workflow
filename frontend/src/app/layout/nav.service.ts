@@ -5,17 +5,17 @@ import type { TranslationKey } from '@core/i18n/translations';
 import type { IconName } from '@stupa-makers/ui-kit';
 
 /**
- * The team permissions that open the voting pages. Casting is `vote.cast`. Running a
- * vote is `vote.manage`, or the meeting lead `session.manage`. All three are team
+ * The team permissions that open the voting pages. Casting is `team.vote.cast`. Running a
+ * vote is `team.vote.run`, or the meeting lead `team.meeting.run`. All three are team
  * permissions: no global permission grants a voting right.
  */
-export const VOTING_TEAM_PERMISSIONS = ['vote.cast', 'vote.manage', 'session.manage'];
+export const VOTING_TEAM_PERMISSIONS = ['team.vote.cast', 'team.vote.run', 'team.meeting.run'];
 
 /** The global permissions of the budget pages (budget, bookings, invoices). */
-export const BUDGET_PERMISSIONS = ['budget.view', 'budget.structure', 'budget.book'];
+export const BUDGET_PERMISSIONS = ['org.finance.budget.view', 'org.finance.budget.configure', 'org.finance.booking.manage'];
 
 /** The global permissions of the page "Bestellungen". */
-export const ORDER_PERMISSIONS = ['order.manage', ...BUDGET_PERMISSIONS];
+export const ORDER_PERMISSIONS = ['org.finance.order.manage', ...BUDGET_PERMISSIONS];
 
 /**
  * Every permission of an admin page. Each one opens the admin overview and shows the
@@ -24,29 +24,29 @@ export const ORDER_PERMISSIONS = ['order.manage', ...BUDGET_PERMISSIONS];
  * whose pages the overview links per team.
  */
 export const ADMIN_AREA_PERMISSIONS = [
-  'admin.site',
-  'admin.teams',
-  'admin.types',
-  'admin.roles',
-  'admin.users',
-  'admin.cd_variants',
-  'admin.offices',
-  'admin.deadlines',
-  'admin.translations',
-  'admin.notifications',
-  'privacy.erase',
-  'privacy.export',
-  'admin.privacy',
-  'webhook.manage',
-  'admin.integrations',
-  'admin.statuses',
-  'admin.features',
-  'admin.documents',
-  'audit.read',
-  'backup.manage',
-  'budget.structure',
-  'form.configure',
-  'flow.configure',
+  'org.admin.site.manage',
+  'org.admin.team.manage',
+  'org.admin.type.manage',
+  'org.admin.role.manage',
+  'org.admin.user.manage',
+  'org.admin.cd_variant.manage',
+  'org.admin.office.assign',
+  'org.admin.deadline.manage',
+  'org.admin.translation.manage',
+  'org.admin.notification.manage',
+  'org.privacy.erase',
+  'org.privacy.export',
+  'org.admin.privacy.manage',
+  'org.admin.webhook.manage',
+  'org.admin.integration.manage',
+  'org.admin.status.manage',
+  'org.admin.feature.manage',
+  'org.admin.doc_template.manage',
+  'org.audit.view',
+  'org.backup.manage',
+  'org.finance.budget.configure',
+  'org.admin.form.manage',
+  'org.admin.flow.manage',
 ];
 
 /** The key of a navigation entry. */
@@ -106,7 +106,7 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   /** The start page: the events of the own items (spec 001270, 001300); every session has it. */
   { key: 'activity', path: '/activity', labelKey: 'nav.activity', icon: 'history', permissions: [], feature: 'activity', place: 'main' },
-  /** Without `application.read` these pages show only the applications and tasks of the user. */
+  /** Without `org.application.view` these pages show only the applications and tasks of the user. */
   { key: 'applications', path: '/applications', labelKey: 'nav.applications', railLabelKey: 'nav.rail.applications', icon: 'file', permissions: [], place: 'main' },
   /** File an Antrag: the apply wizard with the Antragsarten of the person (spec 003453). */
   { key: 'apply', path: '/apply', labelKey: 'nav.apply', railLabelKey: 'nav.rail.apply', icon: 'fileplus', permissions: [], place: 'main' },
@@ -121,10 +121,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'users',
     /**
      * Meetings are team business. The admin passes through `canInAnyTeam`. The only
-     * global keys are the read right `meeting.view` and `agenda.write`.
+     * global keys are the read right `team.meeting.view` and `team.meeting.edit`.
      */
-    permissions: ['meeting.view', 'agenda.write'],
-    teamPermissions: ['session.manage', 'protocol.write'],
+    permissions: ['team.meeting.view', 'team.meeting.edit'],
+    teamPermissions: ['team.meeting.run', 'team.protocol.edit'],
     inAnyTeam: true,
     feature: 'meetings',
     place: 'main',
@@ -135,10 +135,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.teams',
     icon: 'network',
     /**
-     * A member of any team sees the own teams; `team.create` may add one; `team.view`
-     * (and the admin) sees every one (spec 003571).
+     * A member of any team sees the own teams; `team.view` (and the admin) sees every
+     * one (spec 003571).
      */
-    permissions: ['team.view', 'team.create'],
+    permissions: ['team.view'],
     inAnyTeam: true,
     place: 'main',
   },
@@ -170,7 +170,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   /** The Events of the teams of the person (spec 003027); the API answers each person. */
   { key: 'events', path: '/events', labelKey: 'nav.events', railLabelKey: 'nav.rail.events', icon: 'mappin', permissions: [], feature: 'events', place: 'main' },
   /** The graph of the elements and their relations (spec 001420, 001421). */
-  { key: 'graph', path: '/graph', labelKey: 'nav.graph', icon: 'shapes', permissions: ['graph.view'], feature: 'graph', place: 'main' },
+  { key: 'graph', path: '/graph', labelKey: 'nav.graph', icon: 'shapes', permissions: ['org.graph.view'], feature: 'graph', place: 'main' },
   /** The documents of the document service that the person reads (spec 003313). */
   { key: 'documents', path: '/documents', labelKey: 'nav.documents', icon: 'file', permissions: [], feature: 'documents', place: 'main' },
   { key: 'admin', path: '/admin', labelKey: 'nav.admin', railLabelKey: 'nav.rail.admin', icon: 'shield', permissions: ADMIN_AREA_PERMISSIONS, place: 'end' },

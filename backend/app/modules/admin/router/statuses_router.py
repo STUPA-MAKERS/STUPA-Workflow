@@ -1,8 +1,8 @@
 """Admin routes of the status lists: the pages "Bestellzustände" and "Veranstaltungszustände".
 
 Each list has its own page and permission (F/administration/admin/003035):
-``admin.statuses`` for ``order`` and ``admin.statuses`` for ``event``. The read of a
-list for each member is ``GET /api/statuses/{kind}`` in the module ``statuses``.
+``org.admin.status.manage`` for ``order`` and ``org.admin.status.manage`` for ``event``. The read of
+a list for each member is ``GET /api/statuses/{kind}`` in the module ``statuses``.
 """
 
 from __future__ import annotations

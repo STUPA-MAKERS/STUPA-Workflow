@@ -38,7 +38,7 @@ async function setup(
 ) {
   const api = opts.api ?? makeApi();
   const kind = opts.kind ?? 'order';
-  const perms = new Set(opts.perms ?? ['admin.statuses']);
+  const perms = new Set(opts.perms ?? ['org.admin.status.manage']);
   const toast = { success: jest.fn(), error: jest.fn() };
   const view = await render(AdminStatusesComponent, {
     providers: [

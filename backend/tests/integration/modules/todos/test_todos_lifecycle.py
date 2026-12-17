@@ -177,8 +177,8 @@ async def test_the_due_reminder_skips_a_former_member(
     lead, lead_id = await add_person(maker, "Lea")
     _former, former_id = await add_person(maker, "Otto")
     team_id, board_id = await add_team(maker)
-    await add_member(maker, team_id, lead_id, "todo.write")
-    await add_member(maker, team_id, former_id, "todo.write")
+    await add_member(maker, team_id, lead_id, "team.board.edit")
+    await add_member(maker, team_id, former_id, "team.board.edit")
     now = datetime(2026, 10, 1, 8, tzinfo=BERLIN).astimezone(UTC)
     tomorrow = (now.astimezone(BERLIN) + timedelta(days=1)).date()
     lead_card = await _create(

@@ -52,7 +52,7 @@ async def test_cost_centre_link_shows_to_every_card_reader(
     gid, board = await add_team(maker, "Kultur")
     admin, _aid = await add_person(maker, "Admin")
     reader, rid = await add_person(maker, "Ada")
-    await add_member(maker, gid, rid, "todo.write")
+    await add_member(maker, gid, rid, "team.board.edit")
 
     api.login(Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)))
     with TestClient(api.app) as client:
@@ -103,8 +103,8 @@ async def test_due_cards_of_the_assignee_are_in_the_feed(
     gid, board = await add_team(maker, "Kultur")
     person, pid = await add_person(maker, "Ada")
     _other, oid = await add_person(maker, "Bea")
-    await add_member(maker, gid, pid, "todo.write")
-    await add_member(maker, gid, oid, "todo.write")
+    await add_member(maker, gid, pid, "team.board.edit")
+    await add_member(maker, gid, oid, "team.board.edit")
     api.login(person)
     with TestClient(api.app) as client:
         detail = _ok(client.get(f"/api/todos/boards/{board}"))

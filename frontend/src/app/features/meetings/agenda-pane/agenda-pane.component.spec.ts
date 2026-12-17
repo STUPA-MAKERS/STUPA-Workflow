@@ -572,7 +572,7 @@ describe('AgendaPaneComponent', () => {
       expect(cmp.open()).toBe(false);
     });
 
-    it('is not offered without todo.write or without a team', async () => {
+    it('is not offered without team.board.edit or without a team', async () => {
       await setup({ locked: true }, false);
       expect(screen.queryAllByRole('button', { name: /Aktionen für/ })).toHaveLength(0);
     });

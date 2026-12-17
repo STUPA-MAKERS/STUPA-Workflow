@@ -101,7 +101,7 @@ function splitPage(): ApplicationsPageService {
  * section shows at once, with no tabs.
  */
 async function setup(
-  permissions: string[] = ['application.read', 'application.manage'],
+  permissions: string[] = ['org.application.view', 'org.application.edit'],
   paramMap$ = new BehaviorSubject(convertToParamMap({ id: 'app-1' })),
   roles: string[] = [],
 ) {
@@ -289,7 +289,7 @@ describe('ApplicationsDetailComponent', () => {
   });
 
   it('takes no drop without the right to edit the application', async () => {
-    const { http, detectChanges, container } = await setup(['application.read']);
+    const { http, detectChanges, container } = await setup(['org.application.view']);
     flushAll(http, 'app-1', true, { canEdit: false });
     detectChanges();
     flushAttachments(http);
@@ -435,7 +435,7 @@ describe('ApplicationsDetailComponent', () => {
   it('reloads when the route id changes on a reused component (paramMap, not snapshot)', async () => {
     const paramMap$ = new BehaviorSubject(convertToParamMap({ id: 'app-1' }));
     const { http, detectChanges } = await setup(
-      ['application.read', 'application.manage'],
+      ['org.application.view', 'org.application.edit'],
       paramMap$,
     );
     flushAll(http);
@@ -460,9 +460,9 @@ describe('ApplicationsDetailComponent', () => {
    */
   it('draws the loaded sheet with bars while it loads: header, columns, fixed headings', async () => {
     const { http, container } = await setup([
-      'application.read',
-      'application.manage',
-      'application.transition',
+      'org.application.view',
+      'org.application.edit',
+      'org.application.status.change',
     ]);
     const busy = container.querySelector('article.ad--busy')!;
     expect(busy).toHaveClass('ad--split');
@@ -490,7 +490,7 @@ describe('ApplicationsDetailComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: USE_MOCK_API, useValue: false },
-        { provide: AuthService, useValue: fakeAuth(['application.read']) },
+        { provide: AuthService, useValue: fakeAuth(['org.application.view']) },
         { provide: RailStatusService, useValue: { refresh: jest.fn() } },
         {
           provide: ActivatedRoute,
@@ -515,7 +515,7 @@ describe('ApplicationsDetailComponent', () => {
   it('keeps the shown application on a switch, dimmed and inert, until the next arrives', async () => {
     const paramMap$ = new BehaviorSubject(convertToParamMap({ id: 'app-1' }));
     const { http, detectChanges, cmp, container } = await setup(
-      ['application.read', 'application.manage'],
+      ['org.application.view', 'org.application.edit'],
       paramMap$,
     );
     flushAll(http);
@@ -554,7 +554,7 @@ describe('ApplicationsDetailComponent', () => {
 
   it('replaces the shown application with the error when the switch fails', async () => {
     const paramMap$ = new BehaviorSubject(convertToParamMap({ id: 'app-1' }));
-    const { http, detectChanges, cmp } = await setup(['application.read'], paramMap$);
+    const { http, detectChanges, cmp } = await setup(['org.application.view'], paramMap$);
     flushAll(http);
     detectChanges();
     flushAttachments(http);
@@ -572,9 +572,9 @@ describe('ApplicationsDetailComponent', () => {
   /** Without a transition the row goes away. */
   it('keeps the place of the transition buttons while they load', async () => {
     const { http, detectChanges, cmp, container } = await setup([
-      'application.read',
-      'application.manage',
-      'application.transition',
+      'org.application.view',
+      'org.application.edit',
+      'org.application.status.change',
     ]);
     http.expectOne(url('')).flush(appWire());
     http.expectOne(url('/versions')).flush(VERSIONS);
@@ -595,9 +595,9 @@ describe('ApplicationsDetailComponent', () => {
 
   it('ends the wait for the transitions also when they fail', async () => {
     const { http, detectChanges, cmp } = await setup([
-      'application.read',
-      'application.manage',
-      'application.transition',
+      'org.application.view',
+      'org.application.edit',
+      'org.application.status.change',
     ]);
     http.expectOne(url('')).flush(appWire());
     http.expectOne(url('/versions')).flush(VERSIONS);
@@ -617,7 +617,7 @@ describe('ApplicationsDetailComponent', () => {
    */
   it('discards a stale load when a newer navigation has bumped the load sequence', async () => {
     const paramMap$ = new BehaviorSubject(convertToParamMap({ id: 'app-1' }));
-    const { http, detectChanges, cmp } = await setup(['application.read'], paramMap$);
+    const { http, detectChanges, cmp } = await setup(['org.application.view'], paramMap$);
 
     const stale = http.expectOne(url(''));
     paramMap$.next(convertToParamMap({ id: 'app-2' }));
@@ -642,7 +642,7 @@ describe('ApplicationsDetailComponent', () => {
   /** The stale 404 arrives late, and the seq guard returns before it sets notFound or error. */
   it('ignores a stale load *error* once a newer navigation has started', async () => {
     const paramMap$ = new BehaviorSubject(convertToParamMap({ id: 'app-1' }));
-    const { http, detectChanges, cmp } = await setup(['application.read'], paramMap$);
+    const { http, detectChanges, cmp } = await setup(['org.application.view'], paramMap$);
 
     const stale = http.expectOne(url(''));
     paramMap$.next(convertToParamMap({ id: 'app-2' }));
@@ -669,7 +669,7 @@ describe('ApplicationsDetailComponent', () => {
   it('ignores a stale refresh once a newer navigation has started', async () => {
     const paramMap$ = new BehaviorSubject(convertToParamMap({ id: 'app-1' }));
     const { http, detectChanges, cmp } = await setup(
-      ['application.read', 'application.manage'],
+      ['org.application.view', 'org.application.edit'],
       paramMap$,
     );
     flushAll(http);
@@ -728,7 +728,7 @@ describe('ApplicationsDetailComponent', () => {
 
   it('treats an empty route id as not-found without firing a request', async () => {
     const paramMap$ = new BehaviorSubject(convertToParamMap({}));
-    const { http, detectChanges, cmp } = await setup(['application.read'], paramMap$);
+    const { http, detectChanges, cmp } = await setup(['org.application.view'], paramMap$);
     detectChanges();
     expect(cmp.notFound()).toBe(true);
     expect(cmp.loading()).toBe(false);
@@ -779,9 +779,9 @@ describe('ApplicationsDetailComponent', () => {
    */
   it('loads manual transitions and fires one (success → refresh)', async () => {
     const { http, detectChanges, cmp, toast } = await setup([
-      'application.read',
-      'application.manage',
-      'application.transition',
+      'org.application.view',
+      'org.application.edit',
+      'org.application.status.change',
     ]);
     http.expectOne(url('')).flush(appWire());
     http.expectOne(url('/versions')).flush(VERSIONS);
@@ -848,9 +848,9 @@ describe('ApplicationsDetailComponent', () => {
     [500, 'Statuswechsel fehlgeschlagen.'],
   ])('maps a failed transition %s to its toast (and refreshes)', async (status, message) => {
     const { http, detectChanges, cmp, toast } = await setup([
-      'application.read',
-      'application.manage',
-      'application.transition',
+      'org.application.view',
+      'org.application.edit',
+      'org.application.status.change',
     ]);
     http.expectOne(url('')).flush(appWire());
     http.expectOne(url('/versions')).flush(VERSIONS);
@@ -886,8 +886,8 @@ describe('ApplicationsDetailComponent', () => {
 
   it('degrades transitions to empty on a load error', async () => {
     const { http, detectChanges, cmp } = await setup([
-      'application.read',
-      'application.transition',
+      'org.application.view',
+      'org.application.status.change',
     ]);
     http.expectOne(url('')).flush(appWire());
     http.expectOne(url('/versions')).flush(VERSIONS);
@@ -950,7 +950,7 @@ describe('ApplicationsDetailComponent', () => {
   /** Spec 000758: the Antrag omits the Kostenstelle while Budget is off. */
   it('shows no cost centre and asks for no tree while Budget is off', async () => {
     localStorage.setItem('ap.features.off', JSON.stringify(['budget']));
-    const { http, detectChanges } = await setup(['application.manage']);
+    const { http, detectChanges } = await setup(['org.application.edit']);
     localStorage.removeItem('ap.features.off');
     http.expectOne(url('')).flush({ ...appWire(), budgetId: 'b1' });
     http.expectOne(url('/versions')).flush(VERSIONS);
@@ -963,8 +963,8 @@ describe('ApplicationsDetailComponent', () => {
   });
 
   /** Only a manager changes it. */
-  it('names the cost centre also for a reader without application.manage', async () => {
-    const { http, detectChanges } = await setup(['application.read']);
+  it('names the cost centre also for a reader without org.application.edit', async () => {
+    const { http, detectChanges } = await setup(['org.application.view']);
     http.expectOne(url('')).flush({ ...appWire(), budgetId: 'b1' });
     http.expectOne(url('/versions')).flush(VERSIONS);
     http.expectOne(url('/comments')).flush(COMMENTS);
@@ -980,7 +980,7 @@ describe('ApplicationsDetailComponent', () => {
   });
 
   it('never says "Keine" for an assigned cost centre outside the tree of the reader', async () => {
-    const { http, detectChanges } = await setup(['application.read']);
+    const { http, detectChanges } = await setup(['org.application.view']);
     http.expectOne(url('')).flush({ ...appWire(), budgetId: 'b1' });
     http.expectOne(url('/versions')).flush(VERSIONS);
     http.expectOne(url('/comments')).flush(COMMENTS);
@@ -996,7 +996,7 @@ describe('ApplicationsDetailComponent', () => {
   });
 
   it('says "Keine" without a cost centre', async () => {
-    const { http, detectChanges } = await setup(['application.read']);
+    const { http, detectChanges } = await setup(['org.application.view']);
     flushAll(http);
     detectChanges();
     expect(budgetRow()).toHaveTextContent('Keine');
@@ -1517,7 +1517,7 @@ describe('ApplicationsDetailComponent', () => {
 
   /** Specs 001600, 001620: the menu offers the two actions only with their state and permission. */
   it('offers "Beschluss erfassen" in a vote state and the amount change in an approved one', async () => {
-    const vote = await setup(['application.read', 'application.record_decision', 'application.amend_decision']);
+    const vote = await setup(['org.application.view', 'org.application.decision.record', 'org.application.decision.amend']);
     vote.http.expectOne(url('')).flush({ ...appWire(), state: { ...SUBMITTED, kind: 'vote' } });
     vote.detectChanges();
     const ids = (c: typeof vote.cmp) => c.menuSections().flatMap((sec) => sec.items.map((i) => i.id));
@@ -1529,7 +1529,7 @@ describe('ApplicationsDetailComponent', () => {
 
   /** Specs 001720, 003433: "Erneut beantragen" is an entry of the head menu of a terminal state. */
   it('offers "Erneut beantragen" in the menu of a terminal state, opens the draft and says when it fails', async () => {
-    const view = await setup(['application.read', 'application.manage']);
+    const view = await setup(['org.application.view', 'org.application.edit']);
     view.http.expectOne(url('')).flush({ ...appWire(), state: { ...SUBMITTED, editAllowed: false, isTerminal: true } });
     view.detectChanges();
     expect(view.cmp.menuSections().flatMap((sec) => sec.items.map((i) => i.id))).toContain('newVersion');
@@ -1546,14 +1546,14 @@ describe('ApplicationsDetailComponent', () => {
   });
 
   it('keeps "Erneut beantragen" out of the menu of a state that is not terminal', async () => {
-    const view = await setup(['application.read', 'application.manage']);
+    const view = await setup(['org.application.view', 'org.application.edit']);
     view.http.expectOne(url('')).flush(appWire());
     view.detectChanges();
     expect(view.cmp.menuSections().flatMap((sec) => sec.items.map((i) => i.id))).not.toContain('newVersion');
   });
 
   it('offers the amount change in an approved state with money', async () => {
-    const view = await setup(['application.read', 'application.amend_decision']);
+    const view = await setup(['org.application.view', 'org.application.decision.amend']);
     view.http.expectOne(url('')).flush({ ...appWire(), amount: '250.00', state: { ...SUBMITTED, isApproved: true } });
     view.detectChanges();
     const ids = view.cmp.menuSections().flatMap((sec) => sec.items.map((i) => i.id));
@@ -2025,7 +2025,7 @@ describe('ApplicationsDetailComponent', () => {
   it('hides the paperclip once the server refuses files, for a reader without the applicant block', async () => {
     const id = 'app-nofiles';
     const params = new BehaviorSubject(convertToParamMap({ id }));
-    const { http, detectChanges, cmp } = await setup(['application.read'], params);
+    const { http, detectChanges, cmp } = await setup(['org.application.view'], params);
     const show = (appId: string) => {
       http.expectOne(url('', appId)).flush({ ...appWire(), id: appId, applicant: null });
       http.expectOne(url('/versions', appId)).flush(VERSIONS);
@@ -2213,8 +2213,8 @@ describe('ApplicationsDetailComponent', () => {
 
   it('shows the decision and opens the decision dialog for an accepted state', async () => {
     const { http, detectChanges, cmp, container } = await setup([
-      'application.read',
-      'application.transition',
+      'org.application.view',
+      'org.application.status.change',
     ]);
     http.expectOne(url('')).flush({
       ...appWire(),
@@ -2261,7 +2261,7 @@ describe('ApplicationsDetailComponent', () => {
 
   /** Spec 001610: a move between two approved states fires without the decision dialog. */
   it('fires a move between two approved states at once', async () => {
-    const { http, detectChanges, cmp } = await setup(['application.read', 'application.transition']);
+    const { http, detectChanges, cmp } = await setup(['org.application.view', 'org.application.status.change']);
     http.expectOne(url('')).flush({
       ...appWire(),
       state: { ...SUBMITTED, isApproved: true },
@@ -2294,7 +2294,7 @@ describe('ApplicationsDetailComponent', () => {
   });
 
   it('names no approved amount when it equals the requested one', async () => {
-    const { cmp } = await setup(['application.read']);
+    const { cmp } = await setup(['org.application.view']);
     const base = {
       ...appWire(),
       state: { ...SUBMITTED, label: 'Bewilligt', kind: 'normal', isApproved: true },
@@ -2308,7 +2308,7 @@ describe('ApplicationsDetailComponent', () => {
 
   /** Spec 001612: "Genehmigt" is empty unless the state carries the flag `Bewilligt`. */
   it('shows the approved amount only in an approved state', async () => {
-    const { cmp } = await setup(['application.read']);
+    const { cmp } = await setup(['org.application.view']);
     const base = {
       ...appWire(),
       state: { ...SUBMITTED, label: 'Eingereicht', kind: 'normal' },
@@ -2330,8 +2330,8 @@ describe('ApplicationsDetailComponent', () => {
    */
   it('opens the agenda dialog for a transition onto the agenda', async () => {
     const { http, detectChanges, cmp } = await setup([
-      'application.read',
-      'application.transition',
+      'org.application.view',
+      'org.application.status.change',
     ]);
     http.expectOne(url('')).flush(appWire());
     http.expectOne(url('/versions')).flush(VERSIONS);
@@ -2369,19 +2369,19 @@ describe('ApplicationsDetailComponent', () => {
     http.verify();
   });
 
-  /** Delete is gated on `application.delete`, not on the literal admin role. */
-  it('offers delete to a non-admin role that holds application.delete', async () => {
+  /** Delete is gated on `org.application.delete`, not on the literal admin role. */
+  it('offers delete to a non-admin role that holds org.application.delete', async () => {
     const { cmp } = await setup(
-      ['application.read', 'application.delete'],
+      ['org.application.view', 'org.application.delete'],
       new BehaviorSubject(convertToParamMap({ id: 'app-1' })),
       ['office'],
     );
     expect(cmp.canDelete()).toBe(true);
   });
 
-  it('hides delete from a manager without application.delete', async () => {
+  it('hides delete from a manager without org.application.delete', async () => {
     const { cmp } = await setup(
-      ['application.read', 'application.manage'],
+      ['org.application.view', 'org.application.edit'],
       new BehaviorSubject(convertToParamMap({ id: 'app-1' })),
       ['manager'],
     );
@@ -2389,12 +2389,12 @@ describe('ApplicationsDetailComponent', () => {
   });
 
   /**
-   * An admin holds `application.delete` through the role bypass. The admin role holds every
+   * An admin holds `org.application.delete` through the role bypass. The admin role holds every
    * permission, so the aux load also asks for the transitions, and an empty answer is fine.
    */
   it('deletes the application and navigates to the list', async () => {
     const { http, detectChanges, cmp, toast, router } = await setup(
-      ['application.read', 'application.manage'],
+      ['org.application.view', 'org.application.edit'],
       new BehaviorSubject(convertToParamMap({ id: 'app-1' })),
       ['admin'],
     );
@@ -2420,7 +2420,7 @@ describe('ApplicationsDetailComponent', () => {
   /** The tasks page shows the same detail under `/tasks` and sets the list path. */
   it('goes back to the list path of the page after a delete', async () => {
     const { http, detectChanges, cmp, router, fixture } = await setup(
-      ['application.read', 'application.manage'],
+      ['org.application.view', 'org.application.edit'],
       new BehaviorSubject(convertToParamMap({ id: 'app-1' })),
       ['admin'],
     );
@@ -2524,7 +2524,7 @@ describe('ApplicationsDetailComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: USE_MOCK_API, useValue: false },
-        { provide: AuthService, useValue: fakeAuth(['application.read']) },
+        { provide: AuthService, useValue: fakeAuth(['org.application.view']) },
         { provide: RailStatusService, useValue: { refresh: jest.fn() } },
         {
           provide: ActivatedRoute,
@@ -2548,7 +2548,7 @@ describe('ApplicationsDetailComponent', () => {
 
   describe('archiving', () => {
     it('offers no archive control without the permission', async () => {
-      const { http, detectChanges, cmp } = await setup(['application.read']);
+      const { http, detectChanges, cmp } = await setup(['org.application.view']);
       flushAll(http);
       detectChanges();
       expect(screen.queryByRole('button', { name: /Archivieren/ })).not.toBeInTheDocument();
@@ -2560,7 +2560,7 @@ describe('ApplicationsDetailComponent', () => {
      * way back is one click on the same button, and a confirm would imply a risk that is not there.
      */
     it('archives without asking for confirmation, because it is reversible', async () => {
-      const { http, detectChanges, cmp } = await setup(['application.read', 'application.archive']);
+      const { http, detectChanges, cmp } = await setup(['org.application.view', 'org.application.archive']);
       flushAll(http);
       detectChanges();
 
@@ -2574,7 +2574,7 @@ describe('ApplicationsDetailComponent', () => {
 
     /** The archive answers without the applicant block. */
     it('keeps the applicant block and the closed paperclip of an anonymized application after the archive', async () => {
-      const { http, detectChanges, cmp } = await setup(['application.read', 'application.manage', 'application.archive']);
+      const { http, detectChanges, cmp } = await setup(['org.application.view', 'org.application.edit', 'org.application.archive']);
       flushTypes(http);
       http.expectOne(url('')).flush({ ...appWire(), applicant: { email: null, name: null, anonymized: true } });
       http.expectOne(url('/versions')).flush(VERSIONS);
@@ -2595,7 +2595,7 @@ describe('ApplicationsDetailComponent', () => {
     });
 
     it('takes the archive answer as it is when no applicant block was shown', async () => {
-      const { http, detectChanges, cmp } = await setup(['application.read', 'application.archive']);
+      const { http, detectChanges, cmp } = await setup(['org.application.view', 'org.application.archive']);
       flushTypes(http);
       http.expectOne(url('')).flush({ ...appWire(), applicant: null });
       http.expectOne(url('/versions')).flush(VERSIONS);
@@ -2616,7 +2616,7 @@ describe('ApplicationsDetailComponent', () => {
      * has no other way to know.
      */
     it('says on the page that an application is archived', async () => {
-      const { http, detectChanges } = await setup(['application.read']);
+      const { http, detectChanges } = await setup(['org.application.view']);
       http.expectOne(url('')).flush({ ...appWire(), archivedAt: '2026-09-02T10:00:00Z' });
       http.expectOne(url('/versions')).flush(VERSIONS);
       http.expectOne(url('/comments')).flush(COMMENTS);

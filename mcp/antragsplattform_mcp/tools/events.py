@@ -149,7 +149,7 @@ async def export_events_xlsx(
     q: str | None = None,
     overwrite: bool = False,
 ) -> dict:
-    """Export the event list as `.xlsx` to a local file. Requires `finance.export`.
+    """Export the event list as `.xlsx` to a local file. Requires `org.finance.export`.
 
     The filters work as in `event_list`.
     """

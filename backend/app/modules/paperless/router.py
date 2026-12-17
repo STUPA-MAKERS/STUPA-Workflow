@@ -1,11 +1,11 @@
 """The routes of the Paperless integration.
 
-`admin_router` (`/admin/paperless`) serves the admin page behind `admin.integrations`: the
+`admin_router` (`/admin/paperless`) serves the admin page behind `org.admin.integration.manage`: the
 connection with the switch of the insert and the connection test (spec 002511), the
 settings of the scan import, the tags of Paperless and the state of the import
 (spec 003460, 003461, 003462, 003473).
-`router` (`/paperless`) serves, behind `paperless.use` (spec 002524), the state of the
-insert and of the links and the search of the insert from Paperless (spec 002527,
+`router` (`/paperless`) serves, behind `org.integration.paperless.use` (spec 002524), the state of
+the insert and of the links and the search of the insert from Paperless (spec 002527,
 002529, 002534). The copy of a picked document is a route of the protocol
 (`protocol.documents_router`), because it needs the write right of the Sitzung.
 """
@@ -46,8 +46,8 @@ __all__ = ["admin_router", "get_connection_service", "router"]
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 _ERRORS: dict[int | str, dict[str, Any]] = {401: _PROBLEM, 403: _PROBLEM}
 
-PaperlessAdmin = Annotated[Principal, Depends(require_principal("admin.integrations"))]
-PaperlessUser = Annotated[Principal, Depends(require_principal("paperless.use"))]
+PaperlessAdmin = Annotated[Principal, Depends(require_principal("org.admin.integration.manage"))]
+PaperlessUser = Annotated[Principal, Depends(require_principal("org.integration.paperless.use"))]
 
 
 @admin_router.get("", responses=_ERRORS)

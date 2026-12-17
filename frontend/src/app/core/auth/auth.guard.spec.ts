@@ -28,7 +28,7 @@ const MEMBER: Principal = {
   display_name: 'Mia',
   email: 'mia@stupa',
   roles: ['member'],
-  permissions: ['application.read'],
+  permissions: ['org.application.view'],
   groups: [],
 };
 
@@ -126,11 +126,11 @@ describe('authGuard', () => {
   });
 
   it('allows when the principal holds a required permission', () => {
-    expect(run({ permission: 'application.read' }, MEMBER)).toBe(true);
+    expect(run({ permission: 'org.application.view' }, MEMBER)).toBe(true);
   });
 
   it('allows when the principal holds any of several required permissions', () => {
-    expect(run({ permission: ['admin.config', 'application.read'] }, MEMBER)).toBe(true);
+    expect(run({ permission: ['admin.config', 'org.application.view'] }, MEMBER)).toBe(true);
   });
 
   it('redirects to the forbidden page and toasts when the permission is missing', () => {
@@ -149,48 +149,48 @@ describe('authGuard', () => {
       permissions: [],
       teams: [{ id: 'g1', name: 'StuPa' }],
     };
-    const data = { teamPermission: ['session.manage'], allowTeamMember: true };
+    const data = { teamPermission: ['team.meeting.run'], allowTeamMember: true };
     expect(run(data, inTeam)).toBe(true);
   });
 
   it('still forbids allowTeamMember routes when the user is in no team', () => {
     const noTeam: Principal = { ...MEMBER, permissions: [], teams: [] };
-    const data = { teamPermission: ['session.manage'], allowTeamMember: true };
+    const data = { teamPermission: ['team.meeting.run'], allowTeamMember: true };
     expect(run(data, noTeam)).toBeInstanceOf(UrlTree);
   });
 
   /** The route data mirrors the real /teams route (spec 003571). */
   it('lets a member of any team onto allowTeamMember routes', () => {
-    const data = { permission: ['team.view', 'team.create'], allowTeamMember: true };
+    const data = { permission: 'team.view', allowTeamMember: true };
     expect(run(data, { ...MEMBER, permissions: [], in_any_team: true })).toBe(true);
   });
 
   it('forbids allowTeamMember routes to a person in no team', () => {
-    const data = { permission: ['team.view', 'team.create'], allowTeamMember: true };
+    const data = { permission: 'team.view', allowTeamMember: true };
     expect(run(data, { ...MEMBER, permissions: [], in_any_team: false })).toBeInstanceOf(UrlTree);
   });
 
   it('allows teamPermission routes with the permission in any team', () => {
     const chair: Principal = {
       ...MEMBER,
-      team_permissions: { g1: ['session.manage'] },
+      team_permissions: { g1: ['team.meeting.run'] },
     };
-    expect(run({ teamPermission: 'session.manage' }, chair)).toBe(true);
+    expect(run({ teamPermission: 'team.meeting.run' }, chair)).toBe(true);
   });
 
   it('forbids teamPermission routes without the permission in any team', () => {
-    const member: Principal = { ...MEMBER, team_permissions: { g1: ['vote.cast'] } };
-    expect(run({ teamPermission: 'session.manage' }, member)).toBeInstanceOf(UrlTree);
+    const member: Principal = { ...MEMBER, team_permissions: { g1: ['team.vote.cast'] } };
+    expect(run({ teamPermission: 'team.meeting.run' }, member)).toBeInstanceOf(UrlTree);
   });
 
   it('lets the admin onto teamPermission routes', () => {
     const admin: Principal = { ...MEMBER, roles: ['admin'] };
-    expect(run({ teamPermission: 'session.manage' }, admin)).toBe(true);
+    expect(run({ teamPermission: 'team.meeting.run' }, admin)).toBe(true);
   });
 
   it('accepts either a global or a team permission when a route names both', () => {
-    const viewer: Principal = { ...MEMBER, permissions: ['meeting.view'] };
-    const data = { permission: ['meeting.view'], teamPermission: ['session.manage'] };
+    const viewer: Principal = { ...MEMBER, permissions: ['team.meeting.view'] };
+    const data = { permission: ['team.meeting.view'], teamPermission: ['team.meeting.run'] };
     expect(run(data, viewer)).toBe(true);
   });
 
@@ -200,7 +200,7 @@ describe('authGuard', () => {
       permissions: [],
       has_scoped_budget_view: true,
     };
-    const data = { permission: ['budget.view'], allowScopedBudgetView: true };
+    const data = { permission: ['org.finance.budget.view'], allowScopedBudgetView: true };
     expect(run(data, scoped)).toBe(true);
   });
 
@@ -210,18 +210,18 @@ describe('authGuard', () => {
       permissions: [],
       has_scoped_budget_view: false,
     };
-    const data = { permission: ['budget.view'], allowScopedBudgetView: true };
+    const data = { permission: ['org.finance.budget.view'], allowScopedBudgetView: true };
     expect(run(data, noScope)).toBeInstanceOf(UrlTree);
   });
 
   it('lets any authenticated user onto allowAuthenticated routes', () => {
     const anyUser: Principal = { ...MEMBER, permissions: [], teams: [] };
-    const data = { permission: ['budget.view'], allowAuthenticated: true };
+    const data = { permission: ['org.finance.budget.view'], allowAuthenticated: true };
     expect(run(data, anyUser)).toBe(true);
   });
 
   /**
-   * A reader with `application.read` and no team voting right opens a vote at /voting/:id. Every
+   * A reader with `org.application.view` and no team voting right opens a vote at /voting/:id. Every
    * way back goes to /voting, so the list child must let them in too. The empty-path child inherits
    * the data of its parent (`emptyOnly`).
    */

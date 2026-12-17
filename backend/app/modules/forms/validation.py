@@ -35,7 +35,7 @@ bound positions, offers and table rows. They apply even without a builder value 
 not depend on the body cap. They stop a raised body cap or an authenticated write path
 from pushing unbounded positions or offers through `_validate_positions`,
 `positions_total` and the JSONB persistence. The engine clamps a configured value to the
-cap, because an admin with ``form.configure`` can set a value above it.
+cap, because an admin with ``org.admin.form.manage`` can set a value above it.
 """
 
 from __future__ import annotations

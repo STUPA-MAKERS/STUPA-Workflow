@@ -9,7 +9,7 @@ and pool. The recipient set of member, pool and external person. The chain ban a
 revoke path. The voting verdict of `voting_delegation_check`. The substitute pool.
 
 Order of `execute` in `create`: me, delegate, eligibility, pool, members, existing rows,
-audit lock, audit prev, names. Eligibility reads the membership vote.cast first, then
+audit lock, audit prev, names. Eligibility reads the membership team.vote.cast first, then
 direct, oidc or mapping. Order of `get`: meeting, then team.
 
 The service reads the real clock (`datetime.now`), so the meeting dates are relative to
@@ -181,7 +181,7 @@ def _happy_db(
     """Script the fake session for a successful create.
 
     The results, in order: the caller row, the delegate row, the eligibility (a membership
-    with `vote.cast`), the pool recipients, the create advisory lock (per meeting), the
+    with `team.vote.cast`), the pool recipients, the create advisory lock (per meeting), the
     existing delegations of the meeting, the audit advisory lock and the audit predecessor
     hash.
     """
@@ -190,7 +190,7 @@ def _happy_db(
     db = fake_session(
         result(me),
         result(delegate),
-        result(["vote.cast"]),
+        result(["team.vote.cast"]),
         result(*(pool_ids or [])),
         result(*(member_ids if member_ids is not None else [delegate.id])),
         result(),
@@ -291,7 +291,7 @@ async def test_create_self_delegation_422() -> None:
 async def test_create_not_voting_member_403() -> None:
     """Refuse a member without an own vote with 403.
 
-    All eligibility queries stay empty: no membership with `vote.cast`, no direct grant and
+    All eligibility queries stay empty: no membership with `team.vote.cast`, no direct grant and
     no OIDC groups. Only an own vote is delegable.
     """
     db = fake_session(
@@ -315,7 +315,7 @@ async def test_create_external_without_flag_403() -> None:
     db = fake_session(
         result(_me()),
         result(delegate),
-        result(["vote.cast"]),
+        result(["team.vote.cast"]),
         result(),
         result(),
     )
@@ -334,7 +334,7 @@ async def test_create_after_lead_deadline_422() -> None:
     db = fake_session(
         result(_me()),
         result(delegate),
-        result(["vote.cast"]),
+        result(["team.vote.cast"]),
         result(),
         result(delegate.id),
     )
@@ -352,7 +352,7 @@ async def test_create_pool_after_meeting_start_422() -> None:
     db = fake_session(
         result(_me()),
         result(delegate),
-        result(["vote.cast"]),
+        result(["team.vote.cast"]),
         result(delegate.id),
         result(),
     )
@@ -492,7 +492,7 @@ async def test_revoke_foreign_without_admin_403() -> None:
 async def test_revoke_after_meeting_start_422() -> None:
     """Refuse the revoke after the meeting start with 422.
 
-    The caller has no `session.manage` role.
+    The caller has no `team.meeting.run` role.
     """
     me = _me()
     row = SimpleNamespace(id=uuid4(), meeting_id=MEETING_ID, delegator_principal_id=me.id)
@@ -507,7 +507,7 @@ async def test_revoke_admin_bypasses_deadline() -> None:
     row = SimpleNamespace(id=uuid4(), meeting_id=MEETING_ID, delegator_principal_id=uuid4())
     db = fake_session(result(_me()), result(), result())
     db.get_results = [row]
-    await _svc(db).revoke(row.id, _actor(perms={"admin.offices"}))
+    await _svc(db).revoke(row.id, _actor(perms={"org.admin.office.assign"}))
     assert db.deleted == [row]
 
 
@@ -516,7 +516,7 @@ async def test_substitutes_list_resolves_names() -> None:
     represented = result()
     db = fake_session(result(row), represented, _names((row.principal_id, "Sub", None)))
     db.get_results = [_team()]
-    out = await _svc(db).substitutes_list(TEAM_ID, _actor(perms={"admin.offices"}))
+    out = await _svc(db).substitutes_list(TEAM_ID, _actor(perms={"org.admin.office.assign"}))
     assert out[0].substitute_name == "Sub"
     assert out[0].member_id is None
 

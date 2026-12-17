@@ -290,7 +290,7 @@ async def test_revert_delete_action_is_not_revertable(session: AsyncSession) -> 
 
 
 def _manager() -> Principal:
-    return Principal(sub="mgr-1", roles=["reviewer"], permissions={"application.manage"})
+    return Principal(sub="mgr-1", roles=["reviewer"], permissions={"org.application.edit"})
 
 
 async def _seed_flow(

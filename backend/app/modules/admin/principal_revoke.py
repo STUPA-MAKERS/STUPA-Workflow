@@ -2,7 +2,7 @@
 
 The OIDC groups of an account come from the last login. A person whom the IdP removed
 from a group, and who never logs in again, keeps the memberships of that group. A
-holder of ``admin.users.revoke_groups`` clears the stored groups here; the OIDC sync
+holder of ``org.admin.user.revoke_groups`` clears the stored groups here; the OIDC sync
 then ends each membership with the source ``oidc`` of the account (spec 000158, 003555,
 003556). A membership with the source ``manual`` or ``bootstrap`` stays.
 

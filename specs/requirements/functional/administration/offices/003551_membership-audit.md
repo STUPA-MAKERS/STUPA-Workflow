@@ -4,7 +4,7 @@ title: Each change of a membership by hand is in the audit log and can be revert
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-17
 structures:
   - "003513"
 implementation: null
@@ -17,7 +17,7 @@ scope:
 
 # Each change of a membership by hand is in the audit log and can be reverted
 
-Each add, change and removal of a membership by a person must go into the audit log with the role, the person and the term. A person with `audit.revert` must be able to revert it from the audit log. A revert that breaks the holder limit (spec 003505) or the overlap rule (spec 003550) must get 409.
+Each add, change and removal of a membership by a person must go into the audit log with the role, the person and the term. A person with `org.audit.revert` must be able to revert it from the audit log. A revert that breaks the holder limit (spec 003505) or the overlap rule (spec 003550) must get 409.
 
 Reason: The audit log shows who gave a role and when. A wrong entry can go back without a second wrong entry.
 

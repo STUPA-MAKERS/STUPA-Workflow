@@ -4,7 +4,7 @@ title: The graph needs its own permission
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-19
+updated: 2026-12-17
 implementation:
   - backend/app/modules/graph/router.py
   - backend/app/shared/permissions.py
@@ -16,7 +16,7 @@ scope:
 ---
 # The graph needs its own permission
 
-The page "Graph" and its API must need the global permission `graph.view`. Without it the API must answer 403, and the navigation must not show the entry. The permission must be a key of the permission catalog. No seeded role but the admin role must hold it. The permission must open the page only. It must not give read access to an element.
+The page "Graph" and its API must need the global permission `org.graph.view`. Without it the API must answer 403, and the navigation must not show the entry. The permission must be a key of the permission catalog. No seeded role but the admin role must hold it. The permission must open the page only. It must not give read access to an element.
 
 Reason: The graph shows many elements of many areas at once. An admin decides who gets this overview, apart from the read rights of each area.
 

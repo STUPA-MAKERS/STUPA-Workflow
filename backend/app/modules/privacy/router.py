@@ -72,13 +72,15 @@ def _canonical_email(raw: str) -> str:
 
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
-#: The privacy rights are split (spec 003584): ``privacy.erase`` runs the erasures,
-#: ``privacy.export`` reads the export, ``admin.privacy`` changes the settings.
-_ERASE = Depends(require_principal("privacy.erase"))
-ErasePrincipal = Annotated[Principal, Depends(require_principal("privacy.erase"))]
-_ANY_PRIVACY = Depends(require_any_permission("privacy.erase", "privacy.export", "admin.privacy"))
-_SETTINGS = Depends(require_principal("admin.privacy"))
-ExportPrincipal = Annotated[Principal, Depends(require_principal("privacy.export"))]
+#: The privacy rights are split (spec 003584): ``org.privacy.erase`` runs the erasures,
+#: ``org.privacy.export`` reads the export, ``org.admin.privacy.manage`` changes the settings.
+_ERASE = Depends(require_principal("org.privacy.erase"))
+ErasePrincipal = Annotated[Principal, Depends(require_principal("org.privacy.erase"))]
+_ANY_PRIVACY = Depends(
+    require_any_permission("org.privacy.erase", "org.privacy.export", "org.admin.privacy.manage")
+)
+_SETTINGS = Depends(require_principal("org.admin.privacy.manage"))
+ExportPrincipal = Annotated[Principal, Depends(require_principal("org.privacy.export"))]
 
 
 def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:

@@ -90,7 +90,7 @@ describe('CreateMeetingDialogComponent', () => {
   });
 
   /**
-   * Tom has no protocol.write. A member without a name shows the e-mail; without both, "Ohne
+   * Tom has no team.protocol.edit. A member without a name shows the e-mail; without both, "Ohne
    * Namen".
    */
   it('goes to step 2 with a prefilled title and lists only members who can keep the minutes', async () => {
@@ -210,15 +210,15 @@ describe('CreateMeetingDialogComponent', () => {
   });
 
   /** A required field has no row for its placeholder. */
-  it('offers a non-admin only the Teams with session.manage', async () => {
+  it('offers a non-admin only the Teams with team.meeting.run', async () => {
     const { http, fixture } = await setup({ admin: false, managed: ['g-2'] });
     flushTeams(http, fixture);
     expect(await optionLabels(screen.getByLabelText(/Team/))).toEqual(['Finanzausschuss']);
   });
 
   /** (spec 003576) */
-  it('offers every Team to agenda.write', async () => {
-    const { http, fixture } = await setup({ admin: false, perms: ['agenda.write'] });
+  it('offers every Team to team.meeting.edit', async () => {
+    const { http, fixture } = await setup({ admin: false, perms: ['team.meeting.edit'] });
     flushTeams(http, fixture);
     const labels = await optionLabels(screen.getByLabelText(/Team/));
     expect(labels).toContain('Finanzausschuss');

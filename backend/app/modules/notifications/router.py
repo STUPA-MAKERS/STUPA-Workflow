@@ -2,7 +2,8 @@
 
 * ``GET /api/notifications/preferences`` — own notification switches (full catalogue, default on).
 * ``PUT /api/notifications/preferences`` — bulk update of own switches.
-* ``GET/PUT /api/admin/notification-settings`` — platform config, P(``admin.notifications``).
+* ``GET/PUT /api/admin/notification-settings`` — platform config,
+  P(``org.admin.notification.manage``).
 
 The preferences endpoints need a logged-in principal only. Each user manages the own
 settings only.
@@ -86,7 +87,7 @@ async def put_preferences(
     return [NotificationPreferenceOut(kind=k, enabled=e) for k, e in prefs]
 
 
-NotifAdmin = Annotated[Principal, Depends(require_principal("admin.notifications"))]
+NotifAdmin = Annotated[Principal, Depends(require_principal("org.admin.notification.manage"))]
 
 
 def _settings_out(row: NotificationSettings) -> NotificationSettingsOut:

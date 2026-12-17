@@ -1,13 +1,16 @@
 """The routes of the pretix and Mollie integrations.
 
-- `/admin/pretix` (`admin.integrations`) and `/admin/mollie` (`admin.integrations`): the connection,
+- `/admin/pretix` (`org.admin.integration.manage`) and `/admin/mollie`
+  (`org.admin.integration.manage`): the connection,
   the test and the bookings that failed ((spec 003080),
   (spec 003092)).
 - `/pretix/events` lists the events of the organizer for the picker,
   `/pretix/events/{slug}/subevents` the dates of a series for the picker `Pretix-Termin`, and
-  `/pretix/links/{event_id}` sets and removes the link of an Event (spec 003083): `pretix.use`
+  `/pretix/links/{event_id}` sets and removes the link of an Event (spec 003083):
+  `org.integration.pretix.use`
   and the write right of the Event (spec 003091). `/pretix/links/{event_id}/income-budget` sets
-  the field `Einnahmen-Kostenstelle`: `budget.book` and the write right (spec 003086).
+  the field `Einnahmen-Kostenstelle`: `org.finance.booking.manage` and the write right (spec
+  003086).
 - `/events/{event_id}/sales` reads the section `Verkauf` with the read right of the Event,
   `/events/{event_id}/sales/refresh` is the action `Aktualisieren` (spec 003085).
 - `/sales-sync` tells which integrations the action `Daten abrufen` reads and runs it
@@ -92,8 +95,8 @@ _ERRORS: dict[int | str, dict[str, Any]] = dict.fromkeys(
     (401, 403, 404, 409, 422, 429, 503), _PROBLEM
 )
 
-PretixAdmin = Annotated[Principal, Depends(require_principal("admin.integrations"))]
-MollieAdmin = Annotated[Principal, Depends(require_principal("admin.integrations"))]
+PretixAdmin = Annotated[Principal, Depends(require_principal("org.admin.integration.manage"))]
+MollieAdmin = Annotated[Principal, Depends(require_principal("org.admin.integration.manage"))]
 PretixUser = Annotated[Principal, Depends(require_principal(PRETIX_USE))]
 Booker = Annotated[Principal, Depends(require_principal(BUDGET_BOOK))]
 Member = Annotated[Principal, Depends(require_principal())]
@@ -203,7 +206,7 @@ async def read_mollie_connection(_admin: MollieAdmin, db: DbSession) -> MollieOu
 async def save_mollie_connection(data: MollieIn, admin: MollieAdmin, db: DbSession) -> MollieOut:
     """Save the Mollie token and the cost centres of the bookings.
 
-    A change of a cost centre also needs `budget.book` (403 `budget_book_required`,
+    A change of a cost centre also needs `org.finance.booking.manage` (403 `budget_book_required`,
     spec 003251).
     """
     out = await _mollie(db).save(data, actor=admin.sub, can_book=admin.has(BUDGET_BOOK))
@@ -498,7 +501,7 @@ async def run_sync(
     """Run the action `Daten abrufen` of the page `Buchungen` or `Veranstaltungen` (spec 003104).
 
     Raises:
-        ForbiddenError: The page `Buchungen` without `budget.book`, or the page
+        ForbiddenError: The page `Buchungen` without `org.finance.booking.manage`, or the page
             `Veranstaltungen` without the write right of an Event.
         FeatureDisabledError: No integration is on and configured.
         ConflictError: Another run is in progress (409 `sync_running`).

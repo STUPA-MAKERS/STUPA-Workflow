@@ -24,7 +24,7 @@ from app.shared.sealed import SealedBytes
 
 
 class Webhook(UUIDPkMixin, CreatedAtMixin, Base):
-    """Outbound webhook config (`webhook.manage`).
+    """Outbound webhook config (`org.admin.webhook.manage`).
 
     The server generates ``secret`` and never exposes it through the API. The
     worker signs the deliveries with it (HMAC).

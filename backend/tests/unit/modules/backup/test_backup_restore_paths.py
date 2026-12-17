@@ -249,7 +249,7 @@ def client(import_service: BackupService) -> Iterator[TestClient]:
     app: FastAPI = create_app()
     app.dependency_overrides[get_backup_service] = lambda: import_service
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="admin-sub", permissions={"backup.manage"}
+        sub="admin-sub", permissions={"org.backup.manage"}
     )
 
     def _session() -> Iterator[_ImportSession]:
@@ -322,7 +322,7 @@ def test_import_requires_the_backup_permission(
     app: FastAPI = create_app()
     app.dependency_overrides[get_backup_service] = lambda: import_service
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="s", permissions={"admin.site"}
+        sub="s", permissions={"org.admin.site.manage"}
     )
     response = TestClient(app).post(
         "/api/admin/backups/import",

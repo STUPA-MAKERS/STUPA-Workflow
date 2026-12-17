@@ -9,20 +9,25 @@ from app.shared.permissions import PERMISSION_CATALOGUE
 
 #: The permissions of the table of spec 003590, by scope.
 TABLE: dict[str, set[str]] = {
-    "read": {"team.view", "meeting.view", "todo.read"},
-    "todos:write": {"todo.write", "todo.configure"},
-    "meetings:write": {"agenda.write", "session.manage", "protocol.write", "protocol.finalize"},
-    "teams:write": {"info.write", "members.notify"},
-    "admin:write": {"admin.teams", "admin.statuses"},
+    "read": {"team.view", "team.meeting.view", "team.board.view"},
+    "todos:write": {"team.board.edit", "team.board.configure"},
+    "meetings:write": {
+        "team.meeting.edit",
+        "team.meeting.run",
+        "team.protocol.edit",
+        "team.protocol.finalize",
+    },
+    "teams:write": {"team.info.edit", "team.member.notify"},
+    "admin:write": {"org.admin.team.manage", "org.admin.status.manage"},
 }
 #: The keys that no scope carries.
 NEVER = {
-    "team.roles",
-    "admin.offices",
-    "admin.integrations",
-    "privacy.erase",
-    "privacy.export",
-    "admin.privacy",
+    "team.role.manage",
+    "org.admin.office.assign",
+    "org.admin.integration.manage",
+    "org.privacy.erase",
+    "org.privacy.export",
+    "org.admin.privacy.manage",
 }
 
 

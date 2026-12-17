@@ -128,7 +128,7 @@ async function setup(opts: { perms?: string[]; page?: ExpensePage; tree?: Budget
       { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
       { provide: EventsApiService, useValue: EVENT_REFS },
-      { provide: AuthService, useValue: fakeAuth(opts.perms ?? ['budget.view', 'budget.book']) },
+      { provide: AuthService, useValue: fakeAuth(opts.perms ?? ['org.finance.budget.view', 'org.finance.booking.manage']) },
     ],
   });
   const http = view.fixture.debugElement.injector.get(HttpTestingController);
@@ -252,7 +252,7 @@ function build(
       { provide: EventsApiService, useValue: EVENT_REFS },
       {
         provide: AuthService,
-        useValue: fakeAuth(opts.perms ?? ['budget.view', 'budget.book', 'finance.export']),
+        useValue: fakeAuth(opts.perms ?? ['org.finance.budget.view', 'org.finance.booking.manage', 'org.finance.export']),
       },
     ],
   });
@@ -332,12 +332,12 @@ describe('ExpensesComponent (unit)', () => {
   });
 
   it('canManage / canExport reflect AuthService permissions', () => {
-    const yes = build({ perms: ['budget.book', 'finance.export'] });
+    const yes = build({ perms: ['org.finance.booking.manage', 'org.finance.export'] });
     expect(yes.cmp.canManage()).toBe(true);
     expect(yes.cmp.canExport()).toBe(true);
     yes.http.verify();
     TestBed.resetTestingModule();
-    const no = build({ perms: ['budget.view'] });
+    const no = build({ perms: ['org.finance.budget.view'] });
     expect(no.cmp.canManage()).toBe(false);
     expect(no.cmp.canExport()).toBe(false);
   });
@@ -1561,7 +1561,7 @@ describe('ExpensesComponent (infinite scroll)', () => {
         { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
       { provide: EventsApiService, useValue: EVENT_REFS },
-        { provide: AuthService, useValue: fakeAuth(['budget.view', 'budget.book']) },
+        { provide: AuthService, useValue: fakeAuth(['org.finance.budget.view', 'org.finance.booking.manage']) },
       ],
     });
     const http = view.fixture.debugElement.injector.get(HttpTestingController);
@@ -1957,7 +1957,7 @@ describe('ExpensesComponent (query-param adoption)', () => {
         { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
       { provide: EventsApiService, useValue: EVENT_REFS },
-        { provide: AuthService, useValue: fakeAuth(['budget.view', 'budget.book']) },
+        { provide: AuthService, useValue: fakeAuth(['org.finance.budget.view', 'org.finance.booking.manage']) },
       ],
     });
     const http = TestBed.inject(HttpTestingController);
@@ -2198,7 +2198,7 @@ describe('ExpensesComponent (query-param adoption)', () => {
         { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
       { provide: EventsApiService, useValue: EVENT_REFS },
-        { provide: AuthService, useValue: fakeAuth(['budget.view', 'budget.book']) },
+        { provide: AuthService, useValue: fakeAuth(['org.finance.budget.view', 'org.finance.booking.manage']) },
       ],
     });
     const http = TestBed.inject(HttpTestingController);
@@ -2455,8 +2455,8 @@ describe('ExpensesComponent — transfers tab', () => {
     ctx.http.verify();
   });
 
-  it('shows no transfers tab to a reader without budget.book', async () => {
-    const ctx = await setup({ perms: ['budget.view'] });
+  it('shows no transfers tab to a reader without org.finance.booking.manage', async () => {
+    const ctx = await setup({ perms: ['org.finance.budget.view'] });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = ctx.fixture.componentInstance as any;
     expect(c.kindOptions().map((o: { value: string }) => o.value)).toEqual(['', 'expense', 'income']);
@@ -2875,7 +2875,7 @@ describe('ExpensesComponent (list/detail)', () => {
     expect(ids).toContain('export');
     TestBed.resetTestingModule();
     setViewport();
-    const reader = build({ perms: ['budget.view'] });
+    const reader = build({ perms: ['org.finance.budget.view'] });
     expect(reader.cmp.headerMenu()).toEqual([]);
   });
 
@@ -3011,7 +3011,7 @@ describe('ExpensesComponent (list/detail)', () => {
   /** (spec 001874): the chip offers the years of the top cost centre of the filter. */
   it('filters by the fiscal year of the cost centre and drops it with another top cost centre', () => {
     const tree: BudgetTreeNode[] = [...ROOT_TREE, { ...ROOT_TREE[0], id: 'top-2', key: 'QS', children: [] }];
-    const { cmp, http } = build({ tree, perms: ['budget.view'] });
+    const { cmp, http } = build({ tree, perms: ['org.finance.budget.view'] });
     cmp.selectBudget('child-1');
     flushList(http, page([]));
     TestBed.tick();
@@ -3109,7 +3109,7 @@ describe('ExpensesComponent (list/detail)', () => {
         { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
       { provide: EventsApiService, useValue: EVENT_REFS },
-        { provide: AuthService, useValue: fakeAuth(['budget.view', 'budget.book']) },
+        { provide: AuthService, useValue: fakeAuth(['org.finance.budget.view', 'org.finance.booking.manage']) },
       ],
     });
     const router = TestBed.inject(Router);
@@ -3146,7 +3146,7 @@ describe('ExpensesComponent (list/detail)', () => {
         { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
       { provide: EventsApiService, useValue: EVENT_REFS },
-        { provide: AuthService, useValue: fakeAuth(['budget.view']) },
+        { provide: AuthService, useValue: fakeAuth(['org.finance.budget.view']) },
       ],
     });
     const http = TestBed.inject(HttpTestingController);
@@ -3178,7 +3178,7 @@ describe('ExpensesComponent (list/detail)', () => {
         { provide: USE_MOCK_API, useValue: false },
         { provide: TodosApiService, useValue: EVENTS_API },
         { provide: EventsApiService, useValue: EVENT_REFS },
-        { provide: AuthService, useValue: fakeAuth(['budget.view', 'budget.book']) },
+        { provide: AuthService, useValue: fakeAuth(['org.finance.budget.view', 'org.finance.booking.manage']) },
       ],
     });
     const http = TestBed.inject(HttpTestingController);
@@ -3315,7 +3315,7 @@ describe('ExpensesComponent (list/detail)', () => {
         { provide: USE_MOCK_API, useValue: false },
       { provide: TodosApiService, useValue: EVENTS_API },
       { provide: EventsApiService, useValue: EVENT_REFS },
-        { provide: AuthService, useValue: fakeAuth(['budget.view', 'budget.book']) },
+        { provide: AuthService, useValue: fakeAuth(['org.finance.budget.view', 'org.finance.booking.manage']) },
       ],
     });
     const http = TestBed.inject(HttpTestingController);
@@ -3376,7 +3376,7 @@ describe('ExpensesComponent (list/detail)', () => {
     http.verify();
 
     TestBed.resetTestingModule();
-    const reader = build({ perms: ['budget.view'] });
+    const reader = build({ perms: ['org.finance.budget.view'] });
     expect(reader.cmp.rowMenu(EXPENSE)).toEqual([]);
     expect(ids(reader.cmp.rowMenu(withFile))).toEqual(['file']);
     expect(reader.cmp.transferMenu(TRANSFER)).toEqual([]);
@@ -3411,7 +3411,7 @@ describe('ExpensesComponent (list/detail)', () => {
     expect(cmp.selecting()).toBe(false);
     expect(cmp.selectedCount()).toBe(0);
     TestBed.resetTestingModule();
-    const reader = build({ perms: ['budget.view'] });
+    const reader = build({ perms: ['org.finance.budget.view'] });
     reader.cmp.startSelecting();
     expect(reader.cmp.selecting()).toBe(false);
   });
@@ -3421,7 +3421,7 @@ describe('ExpensesComponent (list/detail)', () => {
     setViewport(WIDE);
     const e2 = { ...EXPENSE, id: 'e-2', description: 'Plakate' };
     const { fixture, container } = await setup({
-      perms: ['budget.view', 'budget.book', 'finance.export'],
+      perms: ['org.finance.budget.view', 'org.finance.booking.manage', 'org.finance.export'],
       page: page([EXPENSE, e2]),
     });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -3446,7 +3446,7 @@ describe('ExpensesComponent (list/detail)', () => {
   /** Spec 001811: "Mehrere auswählen" is a button of the head on a wide screen. */
   it('starts the selection from the button of the head', async () => {
     setViewport(WIDE);
-    const { fixture } = await setup({ perms: ['budget.view', 'budget.book'], page: page([EXPENSE]) });
+    const { fixture } = await setup({ perms: ['org.finance.budget.view', 'org.finance.booking.manage'], page: page([EXPENSE]) });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;
     await userEvent.click(screen.getByRole('button', { name: 'Mehrere auswählen' }));
@@ -3455,7 +3455,7 @@ describe('ExpensesComponent (list/detail)', () => {
 
   it('shows the bulk actions as icons in the bar one pane at a time', async () => {
     const { fixture } = await setup({
-      perms: ['budget.view', 'budget.book', 'finance.export'],
+      perms: ['org.finance.budget.view', 'org.finance.booking.manage', 'org.finance.export'],
       page: page([EXPENSE]),
     });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -3587,7 +3587,7 @@ describe('ExpensesComponent (row swipe)', () => {
     http.expectOne((r) => r.url.endsWith('/budget-transfers')).flush(transferPage([]));
     expect(cmp.swipeLeft()).toBeNull();
     TestBed.resetTestingModule();
-    const reader = build({ perms: ['budget.view'], expenses: page([EXPENSE], 1) }).cmp;
+    const reader = build({ perms: ['org.finance.budget.view'], expenses: page([EXPENSE], 1) }).cmp;
     expect(reader.swipeLeft()).toBeNull();
     reader.selectWith(EXPENSE);
     expect(reader.selecting()).toBe(false);

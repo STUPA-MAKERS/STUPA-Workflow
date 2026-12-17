@@ -1,4 +1,4 @@
-"""The scope ``admin:write`` holds ``admin.features`` (spec 003431)."""
+"""The scope ``admin:write`` holds ``org.admin.feature.manage`` (spec 003431)."""
 
 from __future__ import annotations
 
@@ -44,15 +44,17 @@ def _token(app: FastAPI, scopes: list[str]) -> None:
     app.dependency_overrides[get_current_principal] = lambda: Principal(
         sub="admin",
         roles=["admin"],
-        permissions={"admin.features"},
+        permissions={"org.admin.feature.manage"},
         scope_permissions=oauth.scope_permissions(scopes),
     )
 
 
 def test_admin_write_holds_admin_features() -> None:
-    assert "admin.features" in oauth.SCOPES["admin:write"]
+    assert "org.admin.feature.manage" in oauth.SCOPES["admin:write"]
     assert all(
-        "admin.features" not in perms for key, perms in oauth.SCOPES.items() if key != "admin:write"
+        "org.admin.feature.manage" not in perms
+        for key, perms in oauth.SCOPES.items()
+        if key != "admin:write"
     )
 
 

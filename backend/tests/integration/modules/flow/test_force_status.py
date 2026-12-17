@@ -44,7 +44,9 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 
 
 def _forcer() -> Principal:
-    return Principal(sub="forcer-1", roles=["reviewer"], permissions={"application.force_status"})
+    return Principal(
+        sub="forcer-1", roles=["reviewer"], permissions={"org.application.status.force"}
+    )
 
 
 async def _seed(session: AsyncSession) -> tuple[ApplicationType, dict[str, State]]:

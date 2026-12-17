@@ -434,7 +434,7 @@ async def test_on_startup_sets_settings() -> None:
 
 def test_system_principal_has_manage() -> None:
     p = wd._system_principal()
-    assert "application.manage" in p.permissions
+    assert "org.application.edit" in p.permissions
 
 
 def test_sessionmaker_default_falls_back() -> None:

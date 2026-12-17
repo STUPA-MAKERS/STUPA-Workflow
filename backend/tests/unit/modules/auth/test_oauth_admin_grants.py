@@ -49,12 +49,14 @@ def _admin() -> Principal:
         sub="admin-1",
         email="admin@example.de",
         roles=["member"],
-        permissions={"admin.users"},
+        permissions={"org.admin.user.manage"},
     )
 
 
 def _plain_user() -> Principal:
-    return Principal(sub="u2", email="u2@example.de", roles=["member"], permissions={"mcp.use"})
+    return Principal(
+        sub="u2", email="u2@example.de", roles=["member"], permissions={"org.integration.mcp.use"}
+    )
 
 
 def _build_client(

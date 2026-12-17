@@ -32,14 +32,14 @@ It implements:
   Keycloak (authorization code + PKCE, server session), and a magic link for applicants
   (HMAC-hashed token, valid until a newer link, the archive or the anonymization ends it). Global roles and permissions come from OIDC groups. Meeting,
   protocol and vote rights are Gremium permissions of a Gremium role. Each `/admin/` page has its own
-  permission. An admin can merge an old account into a new one (`admin.users.merge`).
+  permission. An admin can merge an old account into a new one (`org.admin.user.merge`).
 - **Forms** — forms as versioned JSON. The backend validates the definition and the
   answers against a schema. This covers `visibleIf` and compute through JsonLogic, with
   ReDoS-hardened patterns.
 - **Applications** — create an application (public, with captcha, rate limit and payload
   cap), edit it with a version diff, timeline, comments and GDPR anonymization. A guest
   confirms the e-mail address within a configurable window. The wizard uploads attachments
-  as drafts before the submit. A holder of `application.create_on_behalf` captures an
+  as drafts before the submit. A holder of `org.application.create_on_behalf` captures an
   application for an applicant (an account or a guest).
 - **Flow** — a declarative state machine with a guard evaluator (whitelist operators in
   a dispatch table, **no `eval`**) and transition actions

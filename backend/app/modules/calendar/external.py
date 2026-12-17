@@ -1,7 +1,7 @@
 """The external calendars: the admin writes, the fetch of the worker and the reads.
 
-An external calendar is an ICS feed that a holder of ``admin.integrations`` subscribed, for
-all persons or for one team. The entries of a calendar for all are readable by each
+An external calendar is an ICS feed that a holder of ``org.admin.integration.manage`` subscribed,
+for all persons or for one team. The entries of a calendar for all are readable by each
 signed-in person. The entries of a calendar of a team are readable by the members of the
 team (F/collaboration/teams/003070), and by a person who reads the meetings of every
 Team.

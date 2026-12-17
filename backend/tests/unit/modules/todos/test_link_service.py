@@ -35,7 +35,7 @@ APP = uuid.UUID(int=11)
 INVOICE = uuid.UUID(int=12)
 TARGET = uuid.UUID(int=13)
 COST_CENTRE = uuid.UUID(int=14)
-BOOKER = Principal(sub="me-sub", permissions={"todo.write", "budget.book"})
+BOOKER = Principal(sub="me-sub", permissions={"team.board.edit", "org.finance.booking.manage"})
 
 
 class _Rights:

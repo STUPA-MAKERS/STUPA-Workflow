@@ -101,7 +101,7 @@ MIN_OTHER_NOTE = 10
 class ForceStatusRequest(FrozenCamelModel, frozen=True):
     """`POST /applications/{id}/force-status` — force a status directly.
 
-    This is the privileged `application.force_status` override. The `reason` names why
+    This is the privileged `org.application.status.force` override. The `reason` names why
     from a fixed list, because the report of the forced changes counts per reason and
     shows the ways that the flow lacks. The `note` is optional, except for `other`,
     which needs at least 10 characters after the trim. A move into an approved state

@@ -236,7 +236,7 @@ def _patch_gids(monkeypatch: pytest.MonkeyPatch, fake: Any) -> None:
     """Patch the sub-based team lookup at both call sites.
 
     `held_team_ids` in `app.modules.auth.policy` calls it for the scope-capped
-    paths. The permissions module imports it for the vote.cast roster.
+    paths. The permissions module imports it for the team.vote.cast roster.
     """
     monkeypatch.setattr(team_roles_mod, "team_ids_with_permission", fake)
     patch_held(monkeypatch, fake)
@@ -314,7 +314,7 @@ def test_to_out_defaults_votes_none() -> None:
 async def test_can_manage_admin_bypass_and_scope_cap() -> None:
     """Apply the admin bypass of `can_manage` within the scope cap.
 
-    An admin token without `session.manage` in its scope gets no bypass, and the capped
+    An admin token without `team.meeting.run` in its scope gets no bypass, and the capped
     team lookup answers the empty set without a query.
     """
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
@@ -322,7 +322,7 @@ async def test_can_manage_admin_bypass_and_scope_cap() -> None:
     read_admin = Principal(
         sub="a",
         roles=["admin"],
-        scope_permissions=frozenset({"application.read"}),
+        scope_permissions=frozenset({"org.application.view"}),
         permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert await svc.can_manage(uuid4(), read_admin) is False
@@ -368,7 +368,7 @@ async def test_can_write_paths(monkeypatch: pytest.MonkeyPatch) -> None:
 
     The paths: `can_manage` as an admin without a query; no manage permission, but the
     principal is the protokollant; no manage permission and no protokollant, but a
-    `protocol.write` role.
+    `team.protocol.edit` role.
     """
     m = _meeting()
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
@@ -385,7 +385,7 @@ async def test_can_write_paths(monkeypatch: pytest.MonkeyPatch) -> None:
     gid = m.team_id
 
     async def _write(_s, _sub, perm, now=None):
-        return {gid} if perm == "protocol.write" else set()
+        return {gid} if perm == "team.protocol.edit" else set()
 
     _patch_gids(monkeypatch, _write)
     m.protokollant_id = None
@@ -394,7 +394,7 @@ async def test_can_write_paths(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def test_can_manage_votes_paths(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Grant the vote management through the protokollant and through the `vote.manage` role."""
+    """Grant the vote management through the protokollant and through the `team.vote.run` role."""
     m = _meeting()
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
     assert await svc.can_manage_votes(m, _admin()) is True
@@ -410,7 +410,7 @@ async def test_can_manage_votes_paths(monkeypatch: pytest.MonkeyPatch) -> None:
     gid = m.team_id
 
     async def _vm(_s, _sub, perm, now=None):
-        return {gid} if perm == "vote.manage" else set()
+        return {gid} if perm == "team.vote.run" else set()
 
     _patch_gids(monkeypatch, _vm)
     m.protokollant_id = None
@@ -422,7 +422,7 @@ async def test_can_vote_admin_without_membership_is_false() -> None:
     """A management right is not a ballot: `canVote` must match the cast gate.
 
     The gate admits the team roster of the vote and nobody else. An admin without an
-    active `vote.cast` membership holds no namespaced group key, so the cast returns
+    active `team.vote.cast` membership holds no namespaced group key, so the cast returns
     403. The flag must not promise otherwise, and the quorum does not count them.
     """
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
@@ -434,10 +434,10 @@ async def test_can_vote_agent_token_is_false(monkeypatch: pytest.MonkeyPatch) ->
     m = _meeting()
 
     async def _cast(_s, _sub, perm, now=None):
-        return {m.team_id} if perm == "vote.cast" else set()
+        return {m.team_id} if perm == "team.vote.cast" else set()
 
     _patch_gids(monkeypatch, _cast)
-    agent = replace(_principal(), scope_permissions=frozenset({"vote.manage"}))
+    agent = replace(_principal(), scope_permissions=frozenset({"team.vote.run"}))
     svc = MeetingService(_QueueSession(executes=[res()]))  # type: ignore[arg-type]
     assert await svc.can_vote(m, agent) is False
 
@@ -447,7 +447,7 @@ async def test_can_vote_via_role(monkeypatch: pytest.MonkeyPatch) -> None:
     gid = m.team_id
 
     async def _cast(_s, _sub, perm, now=None):
-        return {gid} if perm == "vote.cast" else set()
+        return {gid} if perm == "team.vote.cast" else set()
 
     _patch_gids(monkeypatch, _cast)
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
@@ -507,13 +507,15 @@ async def test_is_participant_member(monkeypatch: pytest.MonkeyPatch) -> None:
 
 async def test_is_participant_view_all() -> None:
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
-    assert await svc.is_participant(uuid4(), uuid4(), _principal("meeting.view", sub="v")) is True
+    assert (
+        await svc.is_participant(uuid4(), uuid4(), _principal("team.meeting.view", sub="v")) is True
+    )
 
 
 async def test_is_participant_delegation(monkeypatch: pytest.MonkeyPatch) -> None:
     """Admit a delegation recipient as a participant.
 
-    `is_member` is False and `meeting.view` is absent, so `_delegated_meeting_ids`
+    `is_member` is False and `team.meeting.view` is absent, so `_delegated_meeting_ids`
     decides.
     """
     mid = uuid4()
@@ -535,15 +537,15 @@ async def test_delegated_meeting_ids_voting_only_branch() -> None:
 async def test_visible_team_ids_admin_none() -> None:
     """Return None for an admin.
 
-    An admin token scoped to `read` keeps the view through `meeting.view`.
+    An admin token scoped to `read` keeps the view through `team.meeting.view`.
     """
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
     assert await svc._visible_team_ids(_principal(roles=["admin"])) is None
-    assert await svc._visible_team_ids(_principal("meeting.view")) is None
+    assert await svc._visible_team_ids(_principal("team.meeting.view")) is None
     read_admin = Principal(
         sub="a",
         roles=["admin"],
-        scope_permissions=frozenset({"meeting.view"}),
+        scope_permissions=frozenset({"team.meeting.view"}),
         permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert await svc._visible_team_ids(read_admin) is None
@@ -839,7 +841,7 @@ async def test_list_with_team_filter_and_visibility(
 
     The fake session returns, in order: the pool team (in `_visible`), no delegated
     meetings, the meetings, no protocol rows, the team names, the principal id, no
-    `vote.cast` and no votes.
+    `team.vote.cast` and no votes.
     """
     m = _meeting()
 
@@ -991,7 +993,7 @@ async def test_list_timeline_past_with_cursor_and_team(
 
     The fake session returns, in order: the pool team (in `_visible`), no delegated
     meetings, one row (within the limit, so no next page), no protocol rows, the names, the
-    principal id, no `vote.cast` and no votes.
+    principal id, no `team.vote.cast` and no votes.
     """
     m = _meeting(status="closed")
     ts = datetime(2026, 6, 10, 9, 0)
@@ -1082,7 +1084,7 @@ async def test_search_timeline_pagination_and_team(
 
     The fake session returns, in order: the pool team, no delegated meetings, the search
     rows (one past the limit, so `has_more`), no protocol rows, the names, the empty
-    permission queries, the principal id, no `vote.cast` and no votes.
+    permission queries, the principal id, no `team.vote.cast` and no votes.
     """
     m1, m2 = _meeting(), _meeting(team_id=None)
     m2.team_id = m1.team_id
@@ -1166,7 +1168,7 @@ async def test_resolve_protokollant_not_member(monkeypatch: pytest.MonkeyPatch) 
 
 
 async def test_resolve_protokollant_needs_protocol_write(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A member without `protocol.write` cannot keep the minutes (422)."""
+    """A member without `team.protocol.edit` cannot keep the minutes (422)."""
     from types import SimpleNamespace
 
     gid = uuid4()
@@ -1223,7 +1225,7 @@ async def test_patch_wants_write_forbidden(monkeypatch: pytest.MonkeyPatch) -> N
 
     The order is `_get`, then `can_write`. `can_manage` finds no permission,
     `_is_protokollant` runs no query because `protokollant_id` is None, and the
-    `protocol.write` permission is absent too.
+    `team.protocol.edit` permission is absent too.
     """
     m = _meeting()
 
@@ -1445,7 +1447,7 @@ async def test_patch_current_item_forbidden_without_the_minutes(
     """Refuse the move of the current item to everybody but the protokollant.
 
     Not a team role, not the session lead or the admin, and not a token of the
-    protokollant without `protocol.write` moves the room.
+    protokollant without `team.protocol.edit` moves the room.
     """
     m = _meeting(status="live")
 
@@ -1458,7 +1460,7 @@ async def test_patch_current_item_forbidden_without_the_minutes(
     principal = {
         "role": _principal(),
         "admin": _admin(),
-        "scoped keeper": _keeper(monkeypatch, scope={"vote.manage"}),
+        "scoped keeper": _keeper(monkeypatch, scope={"team.vote.run"}),
     }[who]
     svc = MeetingService(_QueueSession(executes=[res(m)]))  # type: ignore[arg-type]
     with pytest.raises(ForbiddenError):
@@ -1616,7 +1618,7 @@ async def test_team_repeat_quorum_percent() -> None:
 async def test_vote_eligible_count() -> None:
     """Count the vote-eligible members.
 
-    A member with two roles that hold `vote.cast` counts once (spec 003563).
+    A member with two roles that hold `team.vote.cast` counts once (spec 003563).
     """
     p1, p2 = uuid4(), uuid4()
     rows = res(p1, p2, p1)
@@ -3187,7 +3189,10 @@ async def test_can_run_votes_is_the_protokollant_with_vote_manage(
     m = _meeting(status="live")
     keeper = Principal(sub="keeper", permissions=set(), roles=[])
     capped = Principal(
-        sub="keeper", permissions=set(), roles=[], scope_permissions=frozenset({"protocol.write"})
+        sub="keeper",
+        permissions=set(),
+        roles=[],
+        scope_permissions=frozenset({"team.protocol.edit"}),
     )
     assert await svc.can_run_votes(m, keeper)
     assert not await svc.can_run_votes(m, capped)
@@ -3621,7 +3626,7 @@ async def test_authorize_beamer_needs_manage() -> None:
 async def test_authorize_beamer_ok() -> None:
     """Authorize the beamer.
 
-    The gate asks for `session.manage` in the team of the meeting.
+    The gate asks for `team.meeting.run` in the team of the meeting.
     """
     ws = _FakeWS()
     meetings = _AuthMeetings(manager=True)
@@ -3947,7 +3952,7 @@ async def test_delete_finalized_requires_permission(
     """Refuse the delete of a finalized meeting without the permission.
 
     The admin may manage the meeting, because the `meetings:write` scope lets
-    `session.manage` through. A finalized protocol still needs `meeting.delete_finalized`,
+    `team.meeting.run` through. A finalized protocol still needs `team.meeting.delete_final`,
     which no scope carries. The refusal has a stable code, so a client tells it from a
     missing right.
     """
@@ -3962,9 +3967,11 @@ async def test_delete_finalized_requires_permission(
         sub="mgr",
         roles=["admin"],
         permissions=set(ROOT_TEAM_PERMISSIONS),
-        scope_permissions=frozenset({"session.manage", "protocol.write", "protocol.finalize"}),
+        scope_permissions=frozenset(
+            {"team.meeting.run", "team.protocol.edit", "team.protocol.finalize"}
+        ),
     )
-    with pytest.raises(ForbiddenError, match="delete_finalized") as err:
+    with pytest.raises(ForbiddenError, match="delete_final") as err:
         await svc.delete(m.id, admin_token)
     assert err.value.code == "meeting_finalized"
 
@@ -4373,8 +4380,8 @@ def test_set_agenda_done_needs_a_bool(app: FastAPI, client: TestClient, fakes) -
     [
         (set(), True, False, True),
         (set(), True, True, False),
-        ({"meeting.delete_finalized"}, True, True, True),
-        ({"meeting.delete_finalized"}, False, True, False),
+        ({"team.meeting.delete_final"}, True, True, True),
+        ({"team.meeting.delete_final"}, False, True, False),
         (set(), False, False, False),
     ],
 )

@@ -367,7 +367,7 @@ describe('MeetingPageComponent', () => {
       expect(document.querySelector('.mp__agenda app-todo-linked-list[kind="meeting"]')).toBeNull();
     });
 
-    /** A final protocol needs `meeting.delete_finalized`: the server then sends no `canDelete`. */
+    /** A final protocol needs `team.meeting.delete_final`: the server then sends no `canDelete`. */
     it('offers no delete without canDelete', async () => {
       await setup({ meeting: meeting({ canDelete: false }) });
       const menu = await openMenu();
@@ -377,7 +377,7 @@ describe('MeetingPageComponent', () => {
       expect(within(menu).queryByRole('menuitem', { name: 'Sitzung löschen' })).toBeNull();
     });
 
-    /** The beamer route needs session.manage, so a minute-taker without it gets no beamer. */
+    /** The beamer route needs team.meeting.run, so a minute-taker without it gets no beamer. */
     it('offers only the attendance to a member without the manage right', async () => {
       await setup({ meeting: meeting({ canManage: false, canDelete: false }) });
       const menu = await openMenu();

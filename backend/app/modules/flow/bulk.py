@@ -2,7 +2,7 @@
 
 Specs: (spec 001700, 001701, github.com/STUPA-MAKERS/ui-kit:001703, 001704).
 
-A person with ``application.manage`` selects up to `BULK_MAX` Anträge and sets them to
+A person with ``org.application.edit`` selects up to `BULK_MAX` Anträge and sets them to
 one target status. The options are the targets that at least one selected Antrag reaches
 by a manual transition that the person may fire (`FlowService.available_transitions`),
 each with the Anträge that reach it; the others are skipped.

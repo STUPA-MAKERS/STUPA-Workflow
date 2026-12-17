@@ -47,7 +47,7 @@ async def test_own_present_waits_for_the_revoke(
     Only `present` is blocked; an excuse stays possible.
     """
     gid = await team(maker)
-    lead, _ = await member(maker, gid, "Lead", ("session.manage", "vote.cast"))
+    lead, _ = await member(maker, gid, "Lead", ("team.meeting.run", "team.vote.cast"))
     anna, a = await member(maker, gid, "Anna")
     _, b = await person(maker, "Bert")
     await pool_entry(maker, gid, b, for_member=a)

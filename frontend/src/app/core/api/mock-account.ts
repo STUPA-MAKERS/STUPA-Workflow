@@ -4,7 +4,7 @@
  * loads this module on first use, so it stays out of the initial bundle.
  *
  * `localStorage['mockNoMcp'] = '1'` makes the consent request report a person without
- * `mcp.use`, for the refusal state of the consent page.
+ * `org.integration.mcp.use`, for the refusal state of the consent page.
  */
 import type { ConsentRequest, McpSetup, NotificationPreference, OAuthGrant } from './models';
 
@@ -81,7 +81,7 @@ const SETUP: McpSetup = {
   note: 'The downloaded package is pre-wired to this platform URL.',
 };
 
-/** The mock plays a person without `mcp.use` on the consent page. */
+/** The mock plays a person without `org.integration.mcp.use` on the consent page. */
 function noMcp(): boolean {
   try {
     return localStorage.getItem('mockNoMcp') === '1';

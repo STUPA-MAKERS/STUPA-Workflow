@@ -3,11 +3,11 @@
 * The start opens the first period, the close ends it.
 * A handover `now` ends the running period and opens the next one. The rights that
   follow the keeper move with it: `canManageVotes` goes to the new keeper, the old
-  keeper keeps `canWrite` through `protocol.write`.
+  keeper keeps `canWrite` through `team.protocol.edit`.
 * A handover `next_item` waits for the next forward move of the current agenda item.
   A new plan replaces the old one, the last agenda item has no next item, and a
   DELETE discards the plan.
-* The new keeper needs `protocol.write` in the team (422). The start of a
+* The new keeper needs `team.protocol.edit` in the team (422). The start of a
   planned period checks this again and drops the plan when the check fails.
 * Each handover writes `protokollant_handover` and sends `meeting_state`.
 """
@@ -107,7 +107,7 @@ async def test_start_opens_and_close_ends_the_first_period(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     s = await seed(maker, status="planned", items=2)
-    _, anna = await _member(maker, s.team_id, "Anna", ["protocol.write"])
+    _, anna = await _member(maker, s.team_id, "Anna", ["team.protocol.edit"])
     await _set_keeper(maker, s.meeting_id, anna, current=s.item_ids[0])
     url = f"/api/meetings/{s.meeting_id}"
     with TestClient(api) as client:
@@ -135,11 +135,11 @@ async def test_handover_now_moves_the_keeper_rights(
 
     Anna gets no period before the next move.
 
-    Anna keeps the write access through `protocol.write`, while the room control moves.
+    Anna keeps the write access through `team.protocol.edit`, while the room control moves.
     """
     s = await seed(maker, status="live", items=2)
-    anna_sub, anna = await _member(maker, s.team_id, "Anna", ["protocol.write"])
-    bert_sub, bert = await _member(maker, s.team_id, "Bert", ["protocol.write"])
+    anna_sub, anna = await _member(maker, s.team_id, "Anna", ["team.protocol.edit"])
+    bert_sub, bert = await _member(maker, s.team_id, "Bert", ["team.protocol.edit"])
     await _set_keeper(maker, s.meeting_id, anna, current=s.item_ids[0])
     url = f"/api/meetings/{s.meeting_id}"
     with TestClient(api) as client:
@@ -177,8 +177,8 @@ async def test_handover_now_ends_the_running_period(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     s = await seed(maker, status="planned", items=2)
-    anna_sub, anna = await _member(maker, s.team_id, "Anna", ["protocol.write"])
-    _, bert = await _member(maker, s.team_id, "Bert", ["protocol.write"])
+    anna_sub, anna = await _member(maker, s.team_id, "Anna", ["team.protocol.edit"])
+    _, bert = await _member(maker, s.team_id, "Bert", ["team.protocol.edit"])
     await _set_keeper(maker, s.meeting_id, anna, current=s.item_ids[0])
     url = f"/api/meetings/{s.meeting_id}"
     with TestClient(api) as client:
@@ -208,8 +208,8 @@ async def test_next_item_starts_on_a_forward_move(
     the meeting.
     """
     s = await seed(maker, status="planned", items=3)
-    anna_sub, anna = await _member(maker, s.team_id, "Anna", ["protocol.write"])
-    _, bert = await _member(maker, s.team_id, "Bert", ["protocol.write"])
+    anna_sub, anna = await _member(maker, s.team_id, "Anna", ["team.protocol.edit"])
+    _, bert = await _member(maker, s.team_id, "Bert", ["team.protocol.edit"])
     await _set_keeper(maker, s.meeting_id, anna, current=s.item_ids[1])
     url = f"/api/meetings/{s.meeting_id}"
     with TestClient(api) as client:
@@ -255,8 +255,8 @@ async def test_planned_keeper_is_checked_again_on_the_move(
     is deleted and does not start.
     """
     s = await seed(maker, status="live", items=2)
-    anna_sub, anna = await _member(maker, s.team_id, "Anna", ["protocol.write"])
-    _, bert = await _member(maker, s.team_id, "Bert", ["protocol.write"])
+    anna_sub, anna = await _member(maker, s.team_id, "Anna", ["team.protocol.edit"])
+    _, bert = await _member(maker, s.team_id, "Bert", ["team.protocol.edit"])
     await _set_keeper(maker, s.meeting_id, anna, current=s.item_ids[0])
     url = f"/api/meetings/{s.meeting_id}"
     with TestClient(api) as client:
@@ -275,7 +275,7 @@ async def test_planned_keeper_is_checked_again_on_the_move(
                 await session.execute(
                     delete(TeamRolePermission).where(
                         TeamRolePermission.role_id == membership.role_id,
-                        TeamRolePermission.permission != "vote.cast",
+                        TeamRolePermission.permission != "team.vote.cast",
                     )
                 )
             await session.commit()
@@ -299,9 +299,9 @@ async def test_new_plan_replaces_the_old_and_delete_discards_it(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     s = await seed(maker, status="live", items=2)
-    anna_sub, anna = await _member(maker, s.team_id, "Anna", ["protocol.write"])
-    _, bert = await _member(maker, s.team_id, "Bert", ["protocol.write"])
-    _, cora = await _member(maker, s.team_id, "Cora", ["protocol.write"])
+    anna_sub, anna = await _member(maker, s.team_id, "Anna", ["team.protocol.edit"])
+    _, bert = await _member(maker, s.team_id, "Bert", ["team.protocol.edit"])
+    _, cora = await _member(maker, s.team_id, "Cora", ["team.protocol.edit"])
     await _set_keeper(maker, s.meeting_id, anna, current=s.item_ids[0])
     url = f"/api/meetings/{s.meeting_id}/minute-taker-handover"
     with TestClient(api) as client:
@@ -327,11 +327,11 @@ async def test_next_item_on_the_last_item_is_409(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     s = await seed(maker, status="live", items=2)
-    _, anna = await _member(maker, s.team_id, "Anna", ["protocol.write"])
-    _, bert = await _member(maker, s.team_id, "Bert", ["protocol.write"])
+    _, anna = await _member(maker, s.team_id, "Anna", ["team.protocol.edit"])
+    _, bert = await _member(maker, s.team_id, "Bert", ["team.protocol.edit"])
     await _set_keeper(maker, s.meeting_id, anna, current=s.item_ids[1])
     empty = await seed(maker, status="live", items=0)
-    _, carl = await _member(maker, empty.team_id, "Carl", ["protocol.write"])
+    _, carl = await _member(maker, empty.team_id, "Carl", ["team.protocol.edit"])
     body = {"principalId": str(bert), "mode": "next_item"}
     with TestClient(api) as client:
         last = client.post(f"/api/meetings/{s.meeting_id}/minute-taker-handover", json=body)
@@ -350,7 +350,7 @@ async def test_handover_only_while_live(
     maker: async_sessionmaker[AsyncSession], api: FastAPI, status: str
 ) -> None:
     s = await seed(maker, status=status, items=1)
-    _, bert = await _member(maker, s.team_id, "Bert", ["protocol.write"])
+    _, bert = await _member(maker, s.team_id, "Bert", ["team.protocol.edit"])
     url = f"/api/meetings/{s.meeting_id}/minute-taker-handover"
     with TestClient(api) as client:
         post = client.post(url, json={"principalId": str(bert)})
@@ -361,12 +361,12 @@ async def test_handover_only_while_live(
 
 
 async def test_target_rules(maker: async_sessionmaker[AsyncSession], api: FastAPI) -> None:
-    """The new keeper is an active member with protocol.write."""
+    """The new keeper is an active member with team.protocol.edit."""
     s = await seed(maker, status="live", items=1)
-    _, anna = await _member(maker, s.team_id, "Anna", ["protocol.write"])
-    _, voter = await _member(maker, s.team_id, "Vera", ["vote.cast"])
+    _, anna = await _member(maker, s.team_id, "Anna", ["team.protocol.edit"])
+    _, voter = await _member(maker, s.team_id, "Vera", ["team.vote.cast"])
     other = await seed(maker, status="live", items=0)
-    _, stranger = await _member(maker, other.team_id, "Sven", ["protocol.write"])
+    _, stranger = await _member(maker, other.team_id, "Sven", ["team.protocol.edit"])
     await _set_keeper(maker, s.meeting_id, anna)
     url = f"/api/meetings/{s.meeting_id}/minute-taker-handover"
     with TestClient(api) as client:
@@ -388,8 +388,8 @@ async def test_only_the_lead_or_the_keeper_hands_over(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     s = await seed(maker, status="live", items=1)
-    _, anna = await _member(maker, s.team_id, "Anna", ["protocol.write"])
-    bert_sub, bert = await _member(maker, s.team_id, "Bert", ["protocol.write"])
+    _, anna = await _member(maker, s.team_id, "Anna", ["team.protocol.edit"])
+    bert_sub, bert = await _member(maker, s.team_id, "Bert", ["team.protocol.edit"])
     await _set_keeper(maker, s.meeting_id, anna)
     url = f"/api/meetings/{s.meeting_id}/minute-taker-handover"
     _as(api, bert_sub)
@@ -404,9 +404,9 @@ async def test_patch_protokollant_while_live_is_a_handover(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     s = await seed(maker, status="planned", items=1)
-    _, anna = await _member(maker, s.team_id, "Anna", ["protocol.write"])
-    _, bert = await _member(maker, s.team_id, "Bert", ["protocol.write"])
-    _, vera = await _member(maker, s.team_id, "Vera", ["vote.cast"])
+    _, anna = await _member(maker, s.team_id, "Anna", ["team.protocol.edit"])
+    _, bert = await _member(maker, s.team_id, "Bert", ["team.protocol.edit"])
+    _, vera = await _member(maker, s.team_id, "Vera", ["team.vote.cast"])
     await _set_keeper(maker, s.meeting_id, anna)
     url = f"/api/meetings/{s.meeting_id}"
     with TestClient(api) as client:
@@ -431,12 +431,12 @@ async def test_patch_protokollant_while_live_is_a_handover(
 async def test_assign_needs_protocol_write_but_an_old_keeper_can_start(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """The `protocol.write` check validates a new assignment only.
+    """The `team.protocol.edit` check validates a new assignment only.
 
     The settings dialog sends the unchanged value with each save.
     """
     s = await seed(maker, status="planned", items=1)
-    _, vera = await _member(maker, s.team_id, "Vera", ["vote.cast"])
+    _, vera = await _member(maker, s.team_id, "Vera", ["team.vote.cast"])
     url = f"/api/meetings/{s.meeting_id}"
     with TestClient(api) as client:
         refused = client.patch(url, json={"protokollantId": str(vera)})
@@ -459,8 +459,8 @@ async def test_members_and_roster_mark_the_possible_keepers(
     by the lead.
     """
     s = await seed(maker, status="live", items=0)
-    _, anna = await _member(maker, s.team_id, "Anna", ["protocol.write"])
-    _, vera = await _member(maker, s.team_id, "Vera", ["vote.cast"])
+    _, anna = await _member(maker, s.team_id, "Anna", ["team.protocol.edit"])
+    _, vera = await _member(maker, s.team_id, "Vera", ["team.vote.cast"])
     with TestClient(api) as client:
         members = client.get(f"/api/teams/{s.team_id}/meeting-members")
         roster = client.get(f"/api/meetings/{s.meeting_id}/attendance")
@@ -476,7 +476,7 @@ async def test_meeting_list_carries_the_periods(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     s = await seed(maker, status="planned", items=1)
-    _, anna = await _member(maker, s.team_id, "Anna", ["protocol.write"])
+    _, anna = await _member(maker, s.team_id, "Anna", ["team.protocol.edit"])
     await _set_keeper(maker, s.meeting_id, anna)
     with TestClient(api) as client:
         started = client.patch(f"/api/meetings/{s.meeting_id}", json={"status": "live"})

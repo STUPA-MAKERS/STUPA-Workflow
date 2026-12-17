@@ -43,7 +43,7 @@ async def test_done_button_moves_the_card_as_the_named_person(
     gid, board = await add_team(maker, "Push")
     pia, pia_id = await add_person(maker, "Pia")
     _ole, ole_id = await add_person(maker, "Ole")
-    await add_member(maker, gid, pia_id, "todo.write")
+    await add_member(maker, gid, pia_id, "team.board.edit")
     with TestClient(api.app) as client:
         api.login(pia)
         columns = _ok(client.get(f"/api/todos/boards/{board}"))["columns"]
