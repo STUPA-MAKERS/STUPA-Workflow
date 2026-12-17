@@ -23,9 +23,7 @@ describe('StaffApiService', () => {
     return req.request.body;
   };
 
-  it('reads the own state, the texts of the marks, the kinds and the clock', () => {
-    svc.me().subscribe();
-    sent('GET', '/api/staff/me');
+  it('reads the texts of the marks, the kinds and the clock', () => {
     svc.hints().subscribe();
     sent('GET', '/api/staff/hints');
     svc.kinds().subscribe();

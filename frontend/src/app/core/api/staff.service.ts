@@ -272,10 +272,6 @@ export class StaffApiService {
   private readonly base = `${inject(API_BASE_URL)}/staff`;
   private readonly admin = `${inject(API_BASE_URL)}/admin/staff`;
 
-  me(): Observable<StaffMe> {
-    return this.http.get<StaffMe>(`${this.base}/me`);
-  }
-
   /** The optional text of each mark (spec 003609). */
   hints(): Observable<{ readonly hints: Readonly<Record<string, string>> }> {
     return this.http.get<{ readonly hints: Readonly<Record<string, string>> }>(`${this.base}/hints`);

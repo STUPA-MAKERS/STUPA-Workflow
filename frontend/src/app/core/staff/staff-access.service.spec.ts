@@ -1,6 +1,6 @@
+import { HttpClient } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { StaffApiService } from '@core/api/staff.service';
 import { AuthService } from '@core/auth/auth.service';
 import { FeatureService } from '@core/features/feature.service';
 import { of, throwError } from 'rxjs';
@@ -11,7 +11,7 @@ function setup(me: jest.Mock, on = true, signedIn = true) {
   const authed = signal(signedIn);
   TestBed.configureTestingModule({
     providers: [
-      { provide: StaffApiService, useValue: { me } },
+      { provide: HttpClient, useValue: { get: me } },
       { provide: AuthService, useValue: { isAuthenticated: authed } },
       { provide: FeatureService, useValue: { isOn: () => on } },
     ],
@@ -23,7 +23,9 @@ function setup(me: jest.Mock, on = true, signedIn = true) {
 
 describe('StaffAccessService (spec 003632)', () => {
   it('gives the page to a person with an employment or a key to approve or to manage', () => {
-    const { service } = setup(jest.fn(() => of(ME)));
+    const me = jest.fn(() => of(ME));
+    const { service } = setup(me);
+    expect(me).toHaveBeenCalledWith('/api/staff/me');
     expect(service.me()).toEqual(ME);
     expect(service.hasPage()).toBe(true);
   });
