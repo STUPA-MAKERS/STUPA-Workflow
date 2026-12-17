@@ -14,7 +14,7 @@ import type {
 } from '@core/api/staff.service';
 import type { Translate, TranslationKey } from '@core/i18n/translations';
 import { clock, dayMonthYear, isoDay, monthYear, weekdayDate } from '@shared/date-format';
-import type { Action, ListRow, StatusChip } from '@stupa-makers/ui-kit';
+import type { Action, FormDef, ListRow, StatusChip } from '@stupa-makers/ui-kit';
 
 /** A month of a year. */
 export interface YearMonth {
@@ -74,6 +74,47 @@ export function monthKey(at: YearMonth): string {
 export function shiftMonth(at: YearMonth, steps: number): YearMonth {
   const index = at.year * 12 + (at.month - 1) + steps;
   return { year: Math.floor(index / 12), month: (index % 12) + 1 };
+}
+
+/** How many months before the current one the month field offers. */
+const MONTHS_BACK = 36;
+/** How many years before the current one the year field offers. */
+const YEARS_BACK = 10;
+
+/** One select field that picks the month or the year of a view. */
+function periodForm(
+  key: 'month' | 'year',
+  label: string,
+  options: readonly { readonly value: string; readonly label: string }[],
+): FormDef {
+  return { sections: [{ key, fields: [{ key, kind: 'select', label, required: true, options: [...options] }] }] };
+}
+
+/**
+ * The field of the month of a view: the next month, the current one and the months
+ * before it, and the shown month where it is none of them.
+ */
+export function monthForm(now: YearMonth, shown: YearMonth, locale: string, label: string): FormDef {
+  const near = Array.from({ length: MONTHS_BACK + 2 }, (_, i) => shiftMonth(now, 1 - i));
+  const all = near.some((m) => monthKey(m) === monthKey(shown)) ? near : [shown, ...near];
+  return periodForm(
+    'month',
+    label,
+    [...all]
+      .sort((a, b) => monthKey(b).localeCompare(monthKey(a)))
+      .map((m) => ({ value: monthKey(m), label: monthTitle(m, locale) })),
+  );
+}
+
+/** The field of the year of a view: the next year, the current one and the years before it. */
+export function yearForm(now: number, shown: number, label: string): FormDef {
+  const near = Array.from({ length: YEARS_BACK + 2 }, (_, i) => now + 1 - i);
+  const all = near.includes(shown) ? near : [shown, ...near];
+  return periodForm(
+    'year',
+    label,
+    [...all].sort((a, b) => b - a).map((y) => ({ value: String(y), label: String(y) })),
+  );
 }
 
 /** The month of a moment in the zone of the browser. */
@@ -416,7 +457,6 @@ export function employmentRows(
     status: e.active
       ? undefined
       : { label: t('staff.employee.inactive'), kind: 'muted' as const },
-    actions: [{ key: 'open', label: t('staff.employee.open'), icon: 'eye' as const }],
   }));
 }
 

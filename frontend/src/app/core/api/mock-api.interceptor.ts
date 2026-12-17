@@ -144,6 +144,7 @@ const MOCK_PRINCIPAL: Principal = {
     'document.manage',
     'pretix.use',
     'admin.features',
+    'org.admin.staff.manage',
     'paperless.use',
     'calendar.manage',
     'calendar.publish',

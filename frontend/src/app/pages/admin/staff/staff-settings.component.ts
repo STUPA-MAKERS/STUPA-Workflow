@@ -29,7 +29,7 @@ import { StaffFormDialogComponent } from '../../staff/staff-form-dialog.componen
 import { staffNow } from '../../staff/staff-month.component';
 import { kept } from '../../staff/staff-resource';
 import { StaffUiService } from '../../staff/staff-ui.service';
-import { MARK_NAME, hoursText, parseHours } from '../../staff/staff.util';
+import { MARK_NAME, hoursText, parseHours, yearForm } from '../../staff/staff.util';
 
 /** The key of the permission of the page (spec 003601). */
 export const STAFF_SETTINGS_KEY = 'org.admin.staff.manage';
@@ -275,9 +275,7 @@ export class StaffSettingsComponent {
   );
 
   protected readonly dayActions = computed<readonly Action[]>(() => [
-    { key: 'previous', label: this.t('staff.year.previous'), icon: 'left' },
-    { key: 'next', label: this.t('staff.year.next'), icon: 'right' },
-    { key: 'add', label: this.t('admin.staff.freeDay.add'), icon: 'plus' },
+    { key: 'add', label: this.t('staff.action.create'), icon: 'plus' },
   ]);
 
   protected readonly kindRows = toLoadState<readonly ListRow[]>(
@@ -305,13 +303,21 @@ export class StaffSettingsComponent {
   );
 
   protected readonly kindActions = computed<readonly Action[]>(() => [
-    { key: 'add', label: this.t('admin.staff.kind.add'), icon: 'plus' },
+    { key: 'add', label: this.t('staff.action.create'), icon: 'plus' },
   ]);
 
-  protected dayAct(key: string): void {
-    if (key === 'previous') this.year.update((y) => y - 1);
-    else if (key === 'next') this.year.update((y) => y + 1);
-    else this.editDay(null);
+  /** The field that picks the year of the list of free days. */
+  protected readonly period = computed(() =>
+    yearForm(staffNow.now().getFullYear(), this.year(), this.t('staff.field.year')),
+  );
+  protected readonly periodValue = computed<FormValue>(() => ({ year: String(this.year()) }));
+
+  protected pick(value: FormValue): void {
+    this.year.set(Number(value['year']));
+  }
+
+  protected dayAct(): void {
+    this.editDay(null);
   }
 
   protected dayRowAct(id: string, key: string): void {

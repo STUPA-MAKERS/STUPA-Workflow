@@ -30,6 +30,8 @@ import {
   valueSetRows,
   weekdayLabel,
   type AbsenceRights,
+  monthForm,
+  yearForm,
 } from './staff.util';
 import type { Translate } from '@core/i18n/translations';
 
@@ -267,5 +269,29 @@ describe('staff.util: lists', () => {
     });
     expect(correctionRows(DETAIL.corrections, DE, t)[0].meta).toEqual(['Zeitguthaben −0:30 · Urlaubstage 0', 'Nachtrag']);
     expect(weekdayLabel(6, t)).toBe('So');
+  });
+});
+
+describe('the fields of the month and the year', () => {
+  it('offers the next month, the current one and the months before, the newest first', () => {
+    const form = monthForm({ year: 2026, month: 3 }, { year: 2026, month: 3 }, 'de-DE', 'Monat');
+    const field = form.sections[0]?.fields[0] as unknown as { options: { value: string; label: string }[] };
+    expect(field.options.slice(0, 3)).toEqual([
+      { value: '2026-04', label: 'April 2026' },
+      { value: '2026-03', label: 'März 2026' },
+      { value: '2026-02', label: 'Februar 2026' },
+    ]);
+    expect(field.options.at(-1)?.value).toBe('2023-03');
+  });
+
+  it('adds a shown month and a shown year outside the list', () => {
+    const month = monthForm({ year: 2026, month: 3 }, { year: 2019, month: 7 }, 'de-DE', 'Monat');
+    const months = (month.sections[0]?.fields[0] as unknown as { options: { value: string }[] }).options;
+    expect(months.at(-1)?.value).toBe('2019-07');
+    const years = (y: number): string[] =>
+      (yearForm(2026, y, 'Jahr').sections[0]?.fields[0] as unknown as { options: { value: string }[] }).options.map((o) => o.value);
+    expect(years(2026).slice(0, 2)).toEqual(['2027', '2026']);
+    expect(years(2026).at(-1)).toBe('2016');
+    expect(years(2030)[0]).toBe('2030');
   });
 });

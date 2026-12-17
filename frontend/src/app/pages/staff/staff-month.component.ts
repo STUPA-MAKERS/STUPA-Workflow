@@ -14,7 +14,12 @@ import {
   type ListRow,
   type RowMenuSection,
 } from '@stupa-makers/ui-kit';
-import { RecordSectionComponent, ScreenRecordDirective, type FormValue } from '@stupa-makers/ui-kit/screens';
+import {
+  FormComponent,
+  RecordSectionComponent,
+  ScreenRecordDirective,
+  type FormValue,
+} from '@stupa-makers/ui-kit/screens';
 import { kept } from './staff-resource';
 import { StaffUiService } from './staff-ui.service';
 import {
@@ -24,7 +29,9 @@ import {
   monthOf,
   monthStatus,
   monthTitle,
-  shiftMonth,
+  monthForm,
+  monthKey,
+  parseMonth,
   type DayRow,
   type YearMonth,
 } from './staff.util';
@@ -42,7 +49,7 @@ export const staffNow = { now: (): Date => new Date() };
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RecordSectionComponent,
+    FormComponent, RecordSectionComponent,
     ScreenRecordDirective,
     ListItemComponent,
     RowMenuComponent,
@@ -56,8 +63,6 @@ export class StaffMonthComponent {
   /** The month to start with; without it the current month. */
   readonly start = input<YearMonth | null>(null);
   readonly writes = input(false);
-  /** The reader is the employee: the month can be closed here. */
-  readonly own = input(false);
   /** The name of the employee, for the line of a dialog. */
   readonly name = input('');
 
@@ -109,12 +114,8 @@ export class StaffMonthComponent {
   protected readonly actions = computed<readonly Action[]>(() => {
     const month = this.month();
     const add: readonly Action[] = this.writes()
-      ? [{ key: 'add', label: this.t('staff.entry.add'), icon: 'plus' }]
+      ? [{ key: 'add', label: this.t('staff.action.add'), icon: 'plus' }]
       : [];
-    const close: readonly Action[] =
-      this.own() && month?.state === 'open'
-        ? [{ key: 'close', label: this.t('staff.month.close'), icon: 'lock' }]
-        : [];
     const document: readonly Action[] = month?.documentId
       ? [
           {
@@ -125,14 +126,19 @@ export class StaffMonthComponent {
           },
         ]
       : [];
-    return [
-      { key: 'previous', label: this.t('staff.month.previous'), icon: 'left' },
-      { key: 'next', label: this.t('staff.month.next'), icon: 'right' },
-      ...add,
-      ...close,
-      ...document,
-    ];
+    return [...add, ...document];
   });
+
+  /** The field that picks the month. */
+  protected readonly period = computed(() =>
+    monthForm(monthOf(staffNow.now()), this.at(), this.i18n.formatLocale(), this.t('staff.field.month')),
+  );
+  protected readonly periodValue = computed<FormValue>(() => ({ month: monthKey(this.at()) }));
+
+  protected pick(value: FormValue): void {
+    const at = parseMonth(String(value['month'] ?? ''));
+    if (at) this.at.set(at);
+  }
 
   protected day(id: string): DayRow {
     return this.byId().get(id) as DayRow;
@@ -152,20 +158,7 @@ export class StaffMonthComponent {
   }
 
   protected act(key: string): void {
-    switch (key) {
-      case 'previous':
-        this.at.set(shiftMonth(this.at(), -1));
-        break;
-      case 'next':
-        this.at.set(shiftMonth(this.at(), 1));
-        break;
-      case 'add':
-        this.edit(null, this.defaultDay());
-        break;
-      case 'close':
-        this.close();
-        break;
-    }
+    if (key === 'add') this.edit(null, this.defaultDay());
   }
 
   protected rowAct(key: string): void {
@@ -268,9 +261,6 @@ export class StaffMonthComponent {
     );
   }
 
-  private close(): void {
-    this.ui.monthAction('close', this.employmentId(), this.name(), this.at());
-  }
 }
 
 /** The body of an entry from the value of its form. */

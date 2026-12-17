@@ -37,7 +37,8 @@ interface Inner {
   screenState(): { state: string; retry?: () => void };
   dayRows(): { retry?: () => void };
   kindRows(): { retry?: () => void };
-  dayAct(key: string): void;
+  dayAct(): void;
+  pick(value: Record<string, unknown>): void;
   dayRowAct(id: string, key: string): void;
   kindRowAct(id: string, key: string): void;
   editKind(kind: null): void;
@@ -112,7 +113,7 @@ describe('StaffSettingsComponent (spec 003636)', () => {
 
   it('adds, changes and deletes a free day and changes the year', async () => {
     const { api, inner, settle } = await setup(true, stored());
-    inner.dayAct('add');
+    inner.dayAct();
     expect(inner.ui.dialog()?.value).toEqual({ date: '', name: '', half: false });
     inner.ui.dialog()?.save({ date: '2026-05-15', name: ' Brückentag ', half: true });
     expect(api['addFreeDay']).toHaveBeenCalledWith({ date: '2026-05-15', name: 'Brückentag', half: true });
@@ -125,12 +126,10 @@ describe('StaffSettingsComponent (spec 003636)', () => {
     expect(api['removeFreeDay']).toHaveBeenCalledWith('d-1');
     inner.dayRowAct('none', 'edit');
     expect(inner.ui.dialog()).toBeNull();
-    inner.dayAct('previous');
+    inner.pick({ year: '2025' });
     await settle();
     expect(api['freeDays']).toHaveBeenLastCalledWith(2025);
-    inner.dayAct('next');
-    inner.dayAct('next');
-    expect(inner.year()).toBe(2027);
+    expect(inner.year()).toBe(2025);
   });
 
   it('adds, changes and deletes an absence kind', async () => {

@@ -12,6 +12,7 @@ import { momentOf } from './staff.util';
 interface Inner {
   rows(): { state: string; retry?: () => void };
   act(key: string): void;
+  pick(value: Record<string, unknown>): void;
   rowAct(key: string): void;
 }
 
@@ -49,8 +50,7 @@ describe('StaffMonthComponent (spec 003605, 003607, 003619)', () => {
     expect(screen.getByText('Mo, 02.03.2026')).toBeInTheDocument();
     expect(screen.getByText('SOLL 8:00 · IST 8:00 · 0:00')).toBeInTheDocument();
     expect(screen.getByText('Zeitguthaben')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Zeit eintragen/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Monat abschließen/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Eintragen/ })).toBeNull();
   });
 
   it('marks a day with an icon that has only the name of the case (spec 003609)', async () => {
@@ -60,22 +60,23 @@ describe('StaffMonthComponent (spec 003605, 003607, 003619)', () => {
     expect(screen.queryByText(/Pause fehlt/)).toBeNull();
   });
 
-  it('moves to the month before and after', async () => {
+  it('moves to the month of the month field', async () => {
     const { api, inner, settle } = await setup({ start: { year: 2026, month: 1 } });
     expect(api['month']).toHaveBeenLastCalledWith('e-1', 2026, 1);
-    inner.act('previous');
+    expect(screen.getByRole('combobox', { name: /Monat/ })).toBeInTheDocument();
+    inner.pick({ month: '2025-12' });
     await settle();
     expect(api['month']).toHaveBeenLastCalledWith('e-1', 2025, 12);
-    inner.act('next');
-    inner.act('next');
+    inner.pick({ month: 'x' });
+    inner.pick({});
     await settle();
-    expect(api['month']).toHaveBeenLastCalledWith('e-1', 2026, 2);
+    expect(api['month']).toHaveBeenLastCalledWith('e-1', 2025, 12);
+    inner.act('other');
   });
 
   it('adds an entry on today or on the first day of a different month', async () => {
-    const { api, ui, inner, settle } = await setup({ writes: true, own: true });
-    expect(screen.getByRole('button', { name: /Zeit eintragen/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Monat abschließen/ })).toBeInTheDocument();
+    const { api, ui, inner, settle } = await setup({ writes: true });
+    expect(screen.getByRole('button', { name: /^Eintragen/ })).toBeInTheDocument();
     inner.act('add');
     expect(ui.dialog()?.value).toMatchObject({ day: '2026-03-14', begin: '', end: '', break: 0 });
     ui.dialog()?.save({ day: '2026-03-14', begin: '08:00', end: '12:00', break: 15, remark: ' Büro ' });
@@ -86,7 +87,7 @@ describe('StaffMonthComponent (spec 003605, 003607, 003619)', () => {
       remark: 'Büro',
       reason: null,
     });
-    inner.act('next');
+    inner.pick({ month: '2026-04' });
     await settle();
     inner.act('add');
     expect(ui.dialog()?.value).toMatchObject({ day: '2026-04-01' });
@@ -112,8 +113,7 @@ describe('StaffMonthComponent (spec 003605, 003607, 003619)', () => {
 
   it('asks for a reason in a month that is not open (spec 003621)', async () => {
     const closed = month({ state: 'closed', documentId: 'd-1', days: [day({ entries: [entry({ endsAt: null })] })] });
-    const { api, ui, inner } = await setup({ writes: true, own: true }, closed);
-    expect(screen.queryByRole('button', { name: /Monat abschließen/ })).toBeNull();
+    const { api, ui, inner } = await setup({ writes: true }, closed);
     expect(screen.getByRole('button', { name: /Dokument öffnen/ })).toBeInTheDocument();
     inner.rowAct('edit:en-1');
     const dialog = ui.dialog();
@@ -125,14 +125,6 @@ describe('StaffMonthComponent (spec 003605, 003607, 003619)', () => {
     inner.rowAct('delete:en-1');
     ui.dialog()?.save({ reason: 'doppelt' });
     expect(api['removeEntry']).toHaveBeenCalledWith('en-1', 'doppelt');
-  });
-
-  it('closes the own month after a question', async () => {
-    const { api, ui, inner } = await setup({ own: true, name: 'Erika' });
-    inner.act('close');
-    expect(ui.dialog()?.subtitle).toBe('Erika · März 2026');
-    ui.dialog()?.save({});
-    expect(api['closeMonth']).toHaveBeenCalledWith('e-1', 2026, 3);
   });
 
   it('shows the empty state and a load error', async () => {

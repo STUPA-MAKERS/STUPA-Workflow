@@ -9,8 +9,19 @@ import {
 } from '@core/api/staff.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import { toLoadState, type Action, type FieldDef, type FormDef, type ListRow, type LookupOption } from '@stupa-makers/ui-kit';
-import { RecordSectionComponent, type FormValue } from '@stupa-makers/ui-kit/screens';
+import {
+  ListItemComponent,
+  RowMenuComponent,
+  StatusTextComponent,
+  toLoadState,
+  type Action,
+  type FieldDef,
+  type FormDef,
+  type ListRow,
+  type LookupOption,
+  type RowMenuSection,
+} from '@stupa-makers/ui-kit';
+import { RecordSectionComponent, ScreenRecordDirective, type FormValue } from '@stupa-makers/ui-kit/screens';
 import { map, of } from 'rxjs';
 import { StaffAbsencesComponent } from './staff-absences.component';
 import { StaffMonthComponent } from './staff-month.component';
@@ -21,7 +32,6 @@ import {
   SOLL_KEYS,
   correctionRows,
   employmentRows,
-  employmentSpan,
   hoursText,
   parseHours,
   startValueRows,
@@ -66,6 +76,10 @@ export function balanceBody(value: FormValue): {
   imports: [
     TranslatePipe,
     RecordSectionComponent,
+    ScreenRecordDirective,
+    ListItemComponent,
+    RowMenuComponent,
+    StatusTextComponent,
     StaffAbsencesComponent,
     StaffMonthsComponent,
     StaffMonthComponent,
@@ -116,19 +130,23 @@ export class StaffEmployeesComponent {
   );
 
   protected readonly listActions = computed<readonly Action[]>(() => [
-    { key: 'add', label: this.t('staff.employee.add'), icon: 'plus' },
+    { key: 'add', label: this.t('staff.action.create'), icon: 'plus' },
   ]);
 
   protected readonly name = computed(() => this.open()?.name || this.t('staff.employee.erased'));
-  protected readonly heading = computed(() => {
-    const open = this.open();
-    return open ? `${this.name()} · ${employmentSpan(open, this.i18n.formatLocale(), this.t)}` : '';
-  });
 
-  protected readonly openActions = computed<readonly Action[]>(() => [
-    { key: 'edit', label: this.t('staff.employee.edit'), icon: 'edit' },
-    { key: 'valueSet', label: this.t('staff.valueSet.add'), icon: 'plus' },
-    { key: 'remove', label: this.t('staff.employee.delete'), icon: 'trash', kind: 'danger' },
+  /** The menu of a row of the list: change and delete the employment. */
+  protected readonly rowMenu = computed<readonly RowMenuSection[]>(() => [
+    {
+      items: [
+        { id: 'edit', label: this.t('staff.employee.edit'), icon: 'edit' },
+        { id: 'remove', label: this.t('staff.employee.delete'), icon: 'trash', danger: true },
+      ],
+    },
+  ]);
+
+  protected readonly valueSetActions = computed<readonly Action[]>(() => [
+    { key: 'add', label: this.t('staff.action.create'), icon: 'plus' },
   ]);
 
   private rowsOf(build: (d: StaffEmploymentDetail) => readonly ListRow[], empty: string) {
@@ -155,10 +173,10 @@ export class StaffEmployeesComponent {
   );
 
   protected readonly startActions = computed<readonly Action[]>(() => [
-    { key: 'add', label: this.t('staff.startValue.add'), icon: 'plus' },
+    { key: 'add', label: this.t('staff.action.create'), icon: 'plus' },
   ]);
   protected readonly correctionActions = computed<readonly Action[]>(() => [
-    { key: 'add', label: this.t('staff.correction.add'), icon: 'plus' },
+    { key: 'add', label: this.t('staff.action.create'), icon: 'plus' },
   ]);
 
   protected listAct(): void {
@@ -253,38 +271,42 @@ export class StaffEmployeesComponent {
     ];
   }
 
-  protected openAct(key: string): void {
-    const open = this.open();
-    if (!open) return;
-    switch (key) {
-      case 'edit':
-        this.ui.open({
-          heading: this.t('staff.employee.edit'),
-          subtitle: this.name(),
-          form: { sections: [{ key: 'span', fields: this.spanFields() }] },
-          value: { startsOn: open.startsOn, endsOn: open.endsOn ?? '' },
-          save: (value) =>
-            this.ui.run(
-              this.api.updateEmployment(open.id, {
-                startsOn: String(value['startsOn']),
-                endsOn: String(value['endsOn'] ?? '') || null,
-              }),
-            ),
-        });
-        break;
-      case 'valueSet':
-        this.valueSet(open, null);
-        break;
-      case 'remove':
-        this.ui.confirm(
-          this.t('staff.employee.delete'),
-          this.name(),
-          this.t('action.delete'),
-          () => this.ui.run(this.api.removeEmployment(open.id), () => this.openId.set(null)),
-          true,
-        );
-        break;
+  /** A step of the menu of a row: change the span of the employment or delete it. */
+  protected rowMenuAct(id: string, key: string): void {
+    const row = this.employments()?.find((e) => e.id === id);
+    if (!row) return;
+    const name = row.name || this.t('staff.employee.erased');
+    if (key === 'edit') {
+      this.ui.open({
+        heading: this.t('staff.employee.edit'),
+        subtitle: name,
+        form: { sections: [{ key: 'span', fields: this.spanFields() }] },
+        value: { startsOn: row.startsOn, endsOn: row.endsOn ?? '' },
+        save: (value) =>
+          this.ui.run(
+            this.api.updateEmployment(row.id, {
+              startsOn: String(value['startsOn']),
+              endsOn: String(value['endsOn'] ?? '') || null,
+            }),
+          ),
+      });
+      return;
     }
+    this.ui.confirm(
+      this.t('staff.employee.delete'),
+      name,
+      this.t('action.delete'),
+      () =>
+        this.ui.run(this.api.removeEmployment(row.id), () => {
+          if (this.openId() === row.id) this.openId.set(null);
+        }),
+      true,
+    );
+  }
+
+  protected valueSetAdd(): void {
+    const open = this.open();
+    if (open) this.valueSet(open, null);
   }
 
   private valueSet(open: StaffEmploymentDetail, set: StaffValueSet | null): void {

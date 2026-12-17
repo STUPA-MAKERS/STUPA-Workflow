@@ -12,6 +12,7 @@ import { StaffUiService } from './staff-ui.service';
 
 interface Inner {
   act(key: string): void;
+  pick(value: Record<string, unknown>): void;
   rowAct(id: string, key: string): void;
   requestAct(id: string, key: string): void;
   monthAct(id: string, key: string): void;
@@ -58,10 +59,10 @@ describe('StaffMonthsComponent (spec 003619, 003630)', () => {
     inner.rowAct('e-1:2026-02', 'close');
     expect(ui.dialog()?.subtitle).toBe('Erika · Februar 2026');
     inner.rowAct('bad', 'open');
-    inner.act('previous');
+    inner.pick({ year: '2025' });
     await settle();
     expect(api['months']).toHaveBeenLastCalledWith('e-1', 2025);
-    inner.act('next');
+    inner.pick({ year: '2026' });
     await settle();
     const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     inner.act('export');

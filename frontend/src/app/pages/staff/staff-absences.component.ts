@@ -8,7 +8,7 @@ import {
 } from '@core/api/staff.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { FactsComponent, quietly, toLoadState, type Action, type FormDef, type ListRow } from '@stupa-makers/ui-kit';
-import { RecordSectionComponent, type FormValue } from '@stupa-makers/ui-kit/screens';
+import { FormComponent, RecordSectionComponent, type FormValue } from '@stupa-makers/ui-kit/screens';
 import { kept } from './staff-resource';
 import { StaffUiService } from './staff-ui.service';
 import { staffNow } from './staff-month.component';
@@ -19,6 +19,7 @@ import {
   marksOf,
   signedHours,
   type AbsenceRights,
+  yearForm,
 } from './staff.util';
 
 /** The body of an absence from the value of its form; `null` while the form is not complete. */
@@ -49,7 +50,7 @@ export function absenceBody(value: FormValue): StaffAbsenceIn | null {
   selector: 'app-staff-absences',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RecordSectionComponent, FactsComponent],
+  imports: [FormComponent, RecordSectionComponent, FactsComponent],
   templateUrl: './staff-absences.component.html',
 })
 export class StaffAbsencesComponent {
@@ -116,28 +117,27 @@ export class StaffAbsencesComponent {
   protected readonly actions = computed<readonly Action[]>(() => {
     const add: readonly Action[] =
       this.own() || this.manages()
-        ? [{ key: 'add', label: this.t('staff.absence.add'), icon: 'plus' }]
+        ? [{ key: 'add', label: this.t('staff.action.add'), icon: 'plus' }]
         : [];
     const confirm: readonly Action[] =
       this.manages() && this.proposal()
         ? [{ key: 'entitlement', label: this.t('staff.entitlement.confirm'), icon: 'check' }]
         : [];
-    return [
-      { key: 'previous', label: this.t('staff.year.previous'), icon: 'left' },
-      { key: 'next', label: this.t('staff.year.next'), icon: 'right' },
-      ...add,
-      ...confirm,
-    ];
+    return [...add, ...confirm];
   });
+
+  /** The field that picks the year. */
+  protected readonly period = computed(() =>
+    yearForm(staffNow.now().getFullYear(), this.year(), this.t('staff.field.year')),
+  );
+  protected readonly periodValue = computed<FormValue>(() => ({ year: String(this.year()) }));
+
+  protected pick(value: FormValue): void {
+    this.year.set(Number(value['year']));
+  }
 
   protected act(key: string): void {
     switch (key) {
-      case 'previous':
-        this.year.update((y) => y - 1);
-        break;
-      case 'next':
-        this.year.update((y) => y + 1);
-        break;
       case 'add':
         this.edit(null);
         break;

@@ -14,7 +14,8 @@ interface Inner {
   month: { set(at: { year: number; month: number } | null): void };
   listAct(): void;
   rowAct(id: string): void;
-  openAct(key: string): void;
+  rowMenuAct(id: string, key: string): void;
+  valueSetAdd(): void;
   valueSetAct(id: string, key: string): void;
   startAct(current: null): void;
   startRowAct(id: string, key: string): void;
@@ -56,10 +57,10 @@ describe('StaffEmployeesComponent (spec 003604, 003632)', () => {
     expect(screen.getByRole('heading', { name: tDe('staff.employees.heading') })).toBeInTheDocument();
     expect(screen.getByText('Erika Beispiel')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: tDe('staff.startValue.heading') })).toBeNull();
-    inner.rowAct('e-1');
+    screen.getAllByRole('button', { name: /Erika Beispiel/ })[0]!.click();
     await settle();
     expect(api['employment']).toHaveBeenCalledWith('e-1');
-    expect(screen.getByRole('heading', { name: /^Erika Beispiel · / })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: tDe('staff.valueSet.heading') })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: tDe('staff.startValue.heading') })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: tDe('staff.correction.heading') })).toBeInTheDocument();
     expect(screen.getByText('Nachtrag', { exact: false })).toBeInTheDocument();
@@ -103,14 +104,14 @@ describe('StaffEmployeesComponent (spec 003604, 003632)', () => {
     const { api, inner, ui, settle } = await setup();
     inner.rowAct('e-1');
     await settle();
-    inner.openAct('edit');
+    inner.rowMenuAct('e-1', 'edit');
     expect(ui.dialog()?.subtitle).toBe('Erika Beispiel');
     ui.dialog()?.save({ startsOn: '2026-02-01', endsOn: '' });
     expect(api['updateEmployment']).toHaveBeenCalledWith('e-1', { startsOn: '2026-02-01', endsOn: null });
-    inner.openAct('edit');
+    inner.rowMenuAct('e-1', 'edit');
     ui.dialog()?.save({ startsOn: '2026-02-01', endsOn: '2026-12-31' });
     expect(api['updateEmployment']).toHaveBeenLastCalledWith('e-1', { startsOn: '2026-02-01', endsOn: '2026-12-31' });
-    inner.openAct('valueSet');
+    inner.valueSetAdd();
     expect(ui.dialog()?.value).toEqual(expect.objectContaining({ validFrom: '', mon: '', vacationDays: 0 }));
     ui.dialog()?.save({ validFrom: '2026-06-01', fri: '4:00', vacationDays: 28.5 });
     expect(api['putValueSet']).toHaveBeenCalledWith('e-1', {
@@ -126,9 +127,9 @@ describe('StaffEmployeesComponent (spec 003604, 003632)', () => {
     expect(api['removeValueSet']).toHaveBeenCalledWith('e-1', 'v-1');
     inner.valueSetAct('none', 'edit');
     expect(ui.dialog()).toBeNull();
-    inner.openAct('other');
+    inner.rowMenuAct('none', 'edit');
     expect(ui.dialog()).toBeNull();
-    inner.openAct('remove');
+    inner.rowMenuAct('e-1', 'remove');
     ui.dialog()?.save({});
     expect(api['removeEmployment']).toHaveBeenCalledWith('e-1');
     await settle();
@@ -165,7 +166,7 @@ describe('StaffEmployeesComponent (spec 003604, 003632)', () => {
 
   it('does nothing while no employment is open, and names an erased person', async () => {
     const { inner, ui, settle } = await setup({ ...DETAIL, name: '', valueSets: [], startValues: [], corrections: [] });
-    inner.openAct('edit');
+    inner.valueSetAdd();
     inner.startAct(null);
     inner.correctionAct();
     inner.valueSetAct('v-1', 'edit');
@@ -173,10 +174,23 @@ describe('StaffEmployeesComponent (spec 003604, 003632)', () => {
     expect(ui.dialog()).toBeNull();
     inner.rowAct('e-1');
     await settle();
-    expect(screen.getByRole('heading', { name: new RegExp(`^${tDe('staff.employee.erased')} · `) })).toBeInTheDocument();
+    inner.startAct(null);
+    expect(ui.dialog()?.subtitle).toBe(tDe('staff.employee.erased'));
+    ui.close();
     expect(screen.getByText(tDe('staff.valueSet.empty'))).toBeInTheDocument();
     expect(screen.getByText(tDe('staff.startValue.empty'))).toBeInTheDocument();
     expect(screen.getByText(tDe('staff.correction.empty'))).toBeInTheDocument();
+  });
+
+  it('deletes an employment that is not open and names an erased person in the question', async () => {
+    const { api, inner, ui, settle } = await setup();
+    api['employments'].mockReturnValue(of([{ ...EMPLOYMENT, name: '' }]));
+    ui.version.update((v) => v + 1);
+    await settle();
+    inner.rowMenuAct('e-1', 'remove');
+    expect(ui.dialog()?.subtitle).toBe(tDe('staff.employee.erased'));
+    ui.dialog()?.save({});
+    expect(api['removeEmployment']).toHaveBeenCalledWith('e-1');
   });
 
   it('shows an error of the list with a retry', async () => {

@@ -4,16 +4,30 @@
   [rows]="rows()"
   [actions]="listActions()"
   (action)="listAct()"
-  (rowAction)="rowAct($event.id)"
-/>
+>
+  <ng-template screenRecord let-row>
+    <li>
+      <app-list-item
+        [title]="row.title"
+        [sub]="row.meta?.join(' · ') ?? null"
+        [selected]="row.id === openId()"
+        (activate)="rowAct(row.id)"
+      >
+        @if (row.status; as st) {
+          <app-status-text status [kind]="st.kind">{{ st.label }}</app-status-text>
+        }
+        <app-row-menu menu [sections]="rowMenu()" [label]="row.title" (selected)="rowMenuAct(row.id, $event.id)" />
+      </app-list-item>
+    </li>
+  </ng-template>
+</app-record-section>
 @if (open(); as e) {
   <app-record-section
-    [heading]="heading()"
-    [listLabel]="'staff.valueSet.heading' | t"
+    [heading]="'staff.valueSet.heading' | t"
     [level]="3"
     [rows]="valueSets()"
-    [actions]="openActions()"
-    (action)="openAct($event.key)"
+    [actions]="valueSetActions()"
+    (action)="valueSetAdd()"
     (rowAction)="valueSetAct($event.id, $event.key)"
   />
   <app-record-section

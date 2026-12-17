@@ -11,6 +11,7 @@ import { StaffUiService } from './staff-ui.service';
 
 interface Inner {
   act(key: string): void;
+  pick(value: Record<string, unknown>): void;
   rowAct(id: string, key: string): void;
 }
 
@@ -56,21 +57,17 @@ describe('StaffAbsencesComponent (spec 003610, 003612, 003616)', () => {
     expect(screen.getByRole('heading', { name: 'Abwesenheiten 2026' })).toBeInTheDocument();
     expect(screen.getByText('Resturlaub 2026')).toBeInTheDocument();
     expect(screen.getByText('Urlaub')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Abwesenheit eintragen/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Eintragen/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Urlaubsanspruch bestätigen/ })).toBeNull();
-    inner.act('previous');
+    inner.pick({ year: '2025' });
     await settle();
     expect(api['absences']).toHaveBeenLastCalledWith('e-1', 2025);
-    inner.act('next');
-    inner.act('next');
-    await settle();
-    expect(api['absences']).toHaveBeenLastCalledWith('e-1', 2027);
     inner.act('unknown');
   });
 
   it('gives a reader no button to add', async () => {
     await setup();
-    expect(screen.queryByRole('button', { name: /Abwesenheit eintragen/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Eintragen/ })).toBeNull();
   });
 
   it('sends a request and shows what it does before the send (spec 003612, 003614)', async () => {

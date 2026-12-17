@@ -3,11 +3,11 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { StaffApiService } from '@core/api/staff.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { openHref, toLoadState, type Action, type ListRow } from '@stupa-makers/ui-kit';
-import { RecordSectionComponent } from '@stupa-makers/ui-kit/screens';
+import { FormComponent, RecordSectionComponent, type FormValue } from '@stupa-makers/ui-kit/screens';
 import { staffNow } from './staff-month.component';
 import { kept } from './staff-resource';
 import { StaffUiService } from './staff-ui.service';
-import { monthRows, parseMonthRowId, type YearMonth } from './staff.util';
+import { monthRows, parseMonthRowId, yearForm, type YearMonth } from './staff.util';
 
 /**
  * The months of an employment in a year with their state and sums (spec 003619).
@@ -17,13 +17,14 @@ import { monthRows, parseMonthRowId, type YearMonth } from './staff.util';
   selector: 'app-staff-months',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RecordSectionComponent],
-  template: `<app-record-section
+  imports: [FormComponent, RecordSectionComponent],
+  template: `<app-form [form]="period()" [value]="periodValue()" (valueChange)="pick($event)" />
+    <app-record-section
     [heading]="heading()"
     [level]="3"
     [rows]="rows()"
     [actions]="actions()"
-    (action)="act($event.key)"
+    (action)="act()"
     (rowAction)="rowAct($event.id, $event.key)"
   />`,
 })
@@ -75,17 +76,23 @@ export class StaffMonthsComponent {
   );
 
   protected readonly actions = computed<readonly Action[]>(() => [
-    { key: 'previous', label: this.t('staff.year.previous'), icon: 'left' },
-    { key: 'next', label: this.t('staff.year.next'), icon: 'right' },
     ...(this.own() || this.manages()
       ? [{ key: 'export', label: this.t('staff.export.year'), icon: 'download' as const }]
       : []),
   ]);
 
-  protected act(key: string): void {
-    if (key === 'previous') this.year.update((y) => y - 1);
-    else if (key === 'next') this.year.update((y) => y + 1);
-    else openHref(this.api.exportUrl(this.employmentId(), this.year(), this.i18n.locale()));
+  /** The field that picks the year. */
+  protected readonly period = computed(() =>
+    yearForm(staffNow.now().getFullYear(), this.year(), this.t('staff.field.year')),
+  );
+  protected readonly periodValue = computed<FormValue>(() => ({ year: String(this.year()) }));
+
+  protected pick(value: FormValue): void {
+    this.year.set(Number(value['year']));
+  }
+
+  protected act(): void {
+    openHref(this.api.exportUrl(this.employmentId(), this.year(), this.i18n.locale()));
   }
 
   protected rowAct(id: string, key: string): void {

@@ -17,12 +17,13 @@
   </ng-template>
   <ng-template screenGroup="freeDays">
     <app-form [form]="regionForm()" [value]="form.draft()" (valueChange)="patch($event)" />
+    <app-form [form]="period()" [value]="periodValue()" (valueChange)="pick($event)" />
     <app-record-section
-      [heading]="('admin.staff.year' | t) + ' ' + year()"
+      [heading]="'admin.staff.group.freeDays' | t"
       [level]="3"
       [rows]="dayRows()"
       [actions]="dayActions()"
-      (action)="dayAct($event.key)"
+      (action)="dayAct()"
       (rowAction)="dayRowAct($event.id, $event.key)"
     />
   </ng-template>
