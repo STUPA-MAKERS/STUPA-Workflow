@@ -13,6 +13,8 @@ import uuid
 from typing import Any
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -22,6 +24,7 @@ from app.modules.auth.oauth import scope_permissions
 from app.modules.auth.principal import Principal
 from app.modules.todos.service import TodoService
 from app.shared.errors import ForbiddenError
+from tests._support.migrations import down
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.integration.modules.todos.conftest import (
     Api,
@@ -394,10 +397,22 @@ def _admin_board_keys(engine: Engine) -> list[str]:
         )
 
 
-def test_the_admin_role_keeps_both_board_keys(engine: Engine) -> None:
+def test_the_admin_role_keeps_both_board_keys(alembic_cfg: Config, engine: Engine) -> None:
     """Keep the old ``todo.all`` of the role ``admin`` as ``todo.read`` and ``todo.write``.
 
     The keys sit on the role ``admin`` of the root team, so no person loses a right
-    (spec 003539, 003562).
+    (spec 003539, 003562). The test runs the migration itself: an earlier migration test
+    may leave the roles of the seed without ``todo.all``.
     """
+    down(alembic_cfg, engine, "8c82b18747ce")
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO role_permission (role_id, permission) "
+                    "SELECT id, 'todo.all' FROM role WHERE key = 'admin' ON CONFLICT DO NOTHING"
+                )
+            )
+    finally:
+        command.upgrade(alembic_cfg, "head")
     assert _admin_board_keys(engine) == ["todo.read", "todo.write"]
