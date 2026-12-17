@@ -24,4 +24,4 @@ ref = "main"
 ref = "main"
 
 [upstream."github.com/STUPA-MAKERS/ui-kit"]
-ref = "9fed793247db85d1991a4fc7d77404c264913d1f"
+ref = "425c07513d602dba4246cac3d3cb2709bfa43aef"

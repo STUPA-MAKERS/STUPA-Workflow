@@ -1,14 +1,13 @@
 /**
- * The Folgeanträge of the application detail page: the Vorgänger and the Folgeanträge in
- * the Details card, the dialog that links or removes the Vorgänger, and the link entries
- * of the history.
+ * The versions of the application detail page: the old and the new version in
+ * "Verknüpft" and "Ersetzt durch" in the head (spec 001721).
  *
  * Its own spec file, like the comments: the base spec of the component is already large.
  */
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { fireEvent, render, screen } from '@testing-library/angular';
+import { render, screen } from '@testing-library/angular';
 import { BehaviorSubject } from 'rxjs';
 import { ApplicationsDetailComponent } from './applications-detail.component';
 import { ApplicationsPageService } from './applications-page.service';
@@ -18,13 +17,11 @@ import { USE_MOCK_API } from '@core/api/api.config';
 import { ToastService } from '@stupa-makers/ui-kit';
 import type {
   ApplicationLinksWire,
-  ApplicationListItem,
   ApplicationOutWire,
   StateOutWire,
 } from '@core/api/models';
 import { NO_LINKED_TODOS } from '../../../testing/todo-fixtures';
 import { NO_ORDERS } from '../../../testing/order-fixtures';
-import { kindSpies } from '../../../testing/toast';
 
 const SUBMITTED: StateOutWire = {
   id: 's1',
@@ -53,39 +50,7 @@ function appWire(canEdit: boolean): ApplicationOutWire {
   };
 }
 
-const LINKS: ApplicationLinksWire = {
-  predecessor: { id: 'p-1', title: 'Sommerfest 2025', state: SUBMITTED, createdAt: '2025-05-12T10:00:00Z' },
-  successors: [{ id: 's-1', title: null, createdAt: '2026-11-01T10:00:00Z' }],
-  events: [
-    {
-      action: 'set',
-      at: '2026-06-06T10:00:00Z',
-      actorInfo: { kind: 'principal', displayName: 'Mara Keller', principalId: 'p-9' },
-      predecessor: { id: 'p-1', title: 'Sommerfest 2025', createdAt: '2025-05-12T10:00:00Z' },
-    },
-    { action: 'removed', at: '2026-06-07T10:00:00Z', predecessor: null },
-    {
-      action: 'set',
-      at: '2026-06-08T10:00:00Z',
-      predecessor: { id: 'p-2', title: null, createdAt: '2025-05-12T10:00:00Z' },
-    },
-  ],
-};
-
-const EMPTY: ApplicationLinksWire = { predecessor: null, successors: [], events: [] };
-
-const PICK: ApplicationListItem = {
-  id: 'p-3',
-  typeId: 't1',
-  title: 'Sommerfest 2024',
-  state: null,
-  teamId: null,
-  amount: null,
-  currency: null,
-  createdAt: '2024-05-12T10:00:00Z',
-  updatedAt: '2024-05-12T10:00:00Z',
-  archivedAt: null,
-};
+const EMPTY: ApplicationLinksWire = {};
 
 function fakeAuth(permissions: string[]): Partial<AuthService> {
   return {
@@ -151,29 +116,9 @@ async function loaded(links: ApplicationLinksWire, canEdit = true) {
   return { ...view, http, toast, cmp };
 }
 
-describe('ApplicationsDetailComponent — Folgeanträge', () => {
+describe('ApplicationsDetailComponent — versions', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
   afterEach(() => localStorage.clear());
-
-  it('shows the Vorgänger, the Folgeanträge and the link entries of the history', async () => {
-    const { cmp } = await loaded(LINKS);
-    expect(screen.getAllByRole('link', { name: 'Sommerfest 2025' })).toHaveLength(2);
-    expect(screen.getByTestId('ad-predecessor')).toHaveTextContent('Ändern');
-    const rows = screen.getAllByTestId('tl-row');
-    expect(rows.map((r) => r.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-      'Sommerfest 2025Vorgänger',
-      'Ohne TitelFolgeantrag',
-    ]);
-    expect(cmp.linkedRows()[1].link).toEqual(['/applications', 's-1']);
-    const links = cmp.historyEntries().filter((e) => e.icon === 'link');
-    expect(links.map((e) => [e.title, e.body, e.actor ?? null])).toEqual([
-      ['Vorgänger verknüpft', 'Sommerfest 2025', 'Mara Keller'],
-      ['Vorgänger entfernt', 'Ein Antrag, den du nicht öffnen kannst', null],
-      ['Vorgänger verknüpft', 'Ohne Titel', null],
-    ]);
-    expect(links[0].link?.route).toEqual(['/applications', 'p-1']);
-    expect(links[1].link).toBeNull();
-  });
 
   it('shows the old and the new version in "Verknüpft" and "Ersetzt durch" in the head (spec 001721)', async () => {
     await loaded({
@@ -189,77 +134,5 @@ describe('ApplicationsDetailComponent — Folgeanträge', () => {
     const head = screen.getByTestId('replaced-by');
     expect(head).toHaveTextContent('Ersetzt durch');
     expect(head.querySelector('a')).toHaveAttribute('href', '/applications/new-1');
-  });
-
-  it('offers "Verknüpfen" without a Vorgänger', async () => {
-    await loaded(EMPTY);
-    expect(screen.getByTestId('ad-predecessor')).toHaveTextContent('Verknüpfen');
-    expect(screen.getByText('Keiner')).toBeInTheDocument();
-    expect(screen.queryByTestId('tl-row')).toBeNull();
-  });
-
-  it('hides the Vorgänger row without the edit right and without a Vorgänger', async () => {
-    await loaded(EMPTY, false);
-    expect(screen.queryByTestId('ad-predecessor')).toBeNull();
-    expect(screen.queryByText('Keiner')).toBeNull();
-  });
-
-  it('links a Vorgänger from the dialog and ignores a second click while it runs', async () => {
-    const { cmp, http, toast, detectChanges } = await loaded(EMPTY);
-    const success = jest.spyOn(kindSpies(toast), 'success');
-    fireEvent.click(screen.getByTestId('ad-predecessor'));
-    detectChanges();
-    expect(cmp.predecessorOpen()).toBe(true);
-    cmp.setPredecessor(PICK);
-    cmp.setPredecessor(PICK);
-    const req = http.expectOne(url('/predecessor'));
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ predecessorId: 'p-3' });
-    req.flush(LINKS);
-    detectChanges();
-    expect(cmp.predecessorOpen()).toBe(false);
-    expect(cmp.links()?.predecessor?.id).toBe('p-1');
-    expect(success).toHaveBeenCalledWith('Vorgänger verknüpft');
-  });
-
-  it('names the reason when the link is refused', async () => {
-    const { cmp, http, toast } = await loaded(EMPTY);
-    const error = jest.spyOn(kindSpies(toast), 'error');
-    cmp.setPredecessor(PICK);
-    http
-      .expectOne(url('/predecessor'))
-      .flush({ code: 'predecessor_cycle' }, { status: 422, statusText: 'Unprocessable Entity' });
-    expect(error).toHaveBeenCalledWith('Dieser Antrag ist schon ein Vorgänger des gewählten Antrags.');
-    expect(cmp.linking()).toBe(false);
-  });
-
-  it('removes the Vorgänger and reads the links again', async () => {
-    const { cmp, http, toast, detectChanges } = await loaded(LINKS);
-    const success = jest.spyOn(kindSpies(toast), 'success');
-    cmp.predecessorOpen.set(true);
-    detectChanges();
-    fireEvent.click(screen.getByRole('button', { name: 'Vorgänger entfernen' }));
-    cmp.removePredecessor();
-    const del = http.expectOne(url('/predecessor'));
-    expect(del.request.method).toBe('DELETE');
-    del.flush(null);
-    expect(success).toHaveBeenCalledWith('Vorgänger entfernt');
-    http.expectOne(url('/links')).flush(EMPTY);
-    detectChanges();
-    expect(cmp.links()?.predecessor).toBeNull();
-    expect(cmp.linking()).toBe(false);
-  });
-
-  it('a failed reload after the removal and a refused removal free the dialog', async () => {
-    const { cmp, http, toast } = await loaded(LINKS);
-    const error = jest.spyOn(kindSpies(toast), 'error');
-    cmp.removePredecessor();
-    http.expectOne(url('/predecessor')).flush(null);
-    http.expectOne(url('/links')).flush(null, { status: 500, statusText: 'Error' });
-    expect(cmp.linking()).toBe(false);
-    cmp.removePredecessor();
-    http.expectOne(url('/predecessor')).flush(null, { status: 403, statusText: 'Forbidden' });
-    expect(error).toHaveBeenCalledWith('Du brauchst Bearbeitungsrechte auf beiden Anträgen.');
-    expect(cmp.linking()).toBe(false);
   });
 });

@@ -420,7 +420,6 @@ export function toApplicationCreateBody(input: NewApplication): ApplicationCreat
     ...(input.attachmentIds?.length && input.draftToken
       ? { attachmentIds: input.attachmentIds, draftToken: input.draftToken }
       : {}),
-    ...(input.predecessorId ? { predecessorId: input.predecessorId } : {}),
   };
 }
 
@@ -435,19 +434,9 @@ export function mapLinkedApplication(wire: LinkedApplicationWire, lang: string):
   };
 }
 
-/** Map `GET /applications/{id}/links`: the Vorgänger, the Folgeanträge and the history. */
+/** Map `GET /applications/{id}/links`: the older and the newer versions. */
 export function mapApplicationLinks(wire: ApplicationLinksWire, lang: string): ApplicationLinks {
-  const linked = (w: LinkedApplicationWire | null | undefined): LinkedApplication | null =>
-    w ? mapLinkedApplication(w, lang) : null;
   return {
-    predecessor: linked(wire.predecessor),
-    successors: (wire.successors ?? []).map((w) => mapLinkedApplication(w, lang)),
-    events: (wire.events ?? []).map((e) => ({
-      action: e.action,
-      at: e.at,
-      actorInfo: e.actorInfo ?? null,
-      predecessor: linked(e.predecessor),
-    })),
     ...(wire.replaces ? { replaces: mapLinkedApplication(wire.replaces, lang) } : {}),
     ...(wire.replacedBy?.length
       ? { replacedBy: wire.replacedBy.map((w) => mapLinkedApplication(w, lang)) }

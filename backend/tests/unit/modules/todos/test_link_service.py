@@ -1,6 +1,6 @@
 """``LinkService``: links between any two elements.
 
-Specs: (spec 001400, 001401, 001402, 001403, 001404, 001405, 001406, 001407, 001408, 001409).
+Specs: (spec 001400, 001401, 001402, 001403, 001404, 001405, 001407, 001408, 001409).
 """
 
 from __future__ import annotations

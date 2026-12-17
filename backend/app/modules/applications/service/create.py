@@ -23,7 +23,6 @@ from app.modules.applications.service.form_checks import (
     check_form_rules,
     check_internal_cost_centres,
 )
-from app.modules.applications.service.links import check_predecessor, write_link
 from app.modules.applications.service.service_base import (
     ApplicationsServiceBase,
     _amount_currency,
@@ -157,11 +156,6 @@ class CreateOps(ApplicationsServiceBase):
         (the capturing person) writes version 1 and the first status event, and the
         create writes a second audit entry ``application_create_on_behalf``.
 
-        ``payload.predecessorId`` names the Vorgänger. The router has checked that the
-        caller reads it. The create checks the type (`check_predecessor`) before the first
-        write and writes the link, its history entry and ``application_link_set`` in the
-        same transaction.
-
         ``new_version`` makes the Antrag a new version of an old one: the owner of the old
         Antrag owns it, ``replaces_id`` names the old one, a missing ``required`` answer
         passes, and the audit entry names the old Antrag.
@@ -191,10 +185,6 @@ class CreateOps(ApplicationsServiceBase):
         effective = await forms.get_effective_form(payload.type_id)
         fields = [f for section in effective.sections for f in section.fields]
 
-        if payload.predecessor_id is not None:
-            await check_predecessor(
-                self.session, type_id=payload.type_id, predecessor_id=payload.predecessor_id
-            )
         context = {"has_budget": app_type.has_budget}
         answers = with_computed(fields, payload.data, context)
         try:
@@ -287,13 +277,6 @@ class CreateOps(ApplicationsServiceBase):
                 **({"replacesId": str(new_version.replaces_id)} if new_version is not None else {}),
             },
         )
-        if payload.predecessor_id is not None:
-            await write_link(
-                self.session,
-                application_id=app.id,
-                predecessor_id=payload.predecessor_id,
-                actor=actor,
-            )
         if capture is not None:
             await audit_record(
                 self.session,

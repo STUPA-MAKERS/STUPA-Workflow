@@ -24,6 +24,7 @@ import {
   ButtonComponent,
   ButtonGroupComponent,
   ButtonLinkComponent,
+  IconComponent,
   PageFrame,
   type FrameCrumb,
 } from '@stupa-makers/ui-kit';
@@ -57,6 +58,7 @@ import { LanguageSelectComponent } from '../language-select/language-select.comp
     ButtonGroupComponent,
     ButtonLinkComponent,
     HelpMenuComponent,
+    IconComponent,
     LanguageSelectComponent,
   ],
   templateUrl: './public-header.component.html',

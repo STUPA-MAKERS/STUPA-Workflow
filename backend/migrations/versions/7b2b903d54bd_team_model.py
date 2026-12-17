@@ -22,7 +22,7 @@ the new tables and columns, gives each own team of a Gremium its old id back and
 the board teams back into free boards.
 
 Revision ID: 7b2b903d54bd
-Revises: 8c82b18747ce
+Revises: e376d9a66ce2
 Create Date: 2026-12-15 12:00:00.000000
 """
 
@@ -37,7 +37,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "7b2b903d54bd"
-down_revision: str | None = "8c82b18747ce"
+down_revision: str | None = "e376d9a66ce2"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

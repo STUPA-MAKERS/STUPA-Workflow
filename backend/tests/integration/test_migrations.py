@@ -3507,3 +3507,83 @@ def test_ui_translation_keys_take_the_catalogue_keys(alembic_cfg: Config, engine
     command.upgrade(alembic_cfg, "head")
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM ui_translation"))
+
+
+def test_predecessor_links_become_links(alembic_cfg: Config, engine: Engine) -> None:
+    """Migration e376d9a66ce2 copies each stored Vorgänger to ``link`` (spec 003523).
+
+    One pair becomes a link with the time and the setter of the Vorgänger. A pair that
+    already has a link and a pair without a known principal are not copied. Both
+    Vorgänger tables are gone after the upgrade. The test cleans up ``principal`` itself.
+    """
+    _down(alembic_cfg, engine, "8c82b18747ce")
+    setter = f"mig-pred-{uuid.uuid4()}"
+    with engine.begin() as conn:
+        pid = conn.execute(
+            text("INSERT INTO principal (sub) VALUES (:s) RETURNING id"), {"s": setter}
+        ).scalar_one()
+        type_id = _new_type(conn)
+        fv = conn.execute(
+            text(
+                "INSERT INTO form_version (application_type_id, version) "
+                "VALUES (:t, 1) RETURNING id"
+            ),
+            {"t": type_id},
+        ).scalar_one()
+        flv = conn.execute(
+            text("INSERT INTO flow_version (version) VALUES (1) RETURNING id")
+        ).scalar_one()
+        apps = [
+            conn.execute(
+                text(
+                    "INSERT INTO application (type_id, form_version_id, flow_version_id) "
+                    "VALUES (:t, :fv, :flv) RETURNING id"
+                ),
+                {"t": type_id, "fv": fv, "flv": flv},
+            ).scalar_one()
+            for _ in range(6)
+        ]
+        at = "2026-11-08 10:00:00+00"
+        pairs = [(apps[1], apps[0], setter), (apps[3], apps[2], setter), (apps[5], apps[4], None)]
+        for app, pred, by in pairs:
+            conn.execute(
+                text(
+                    "INSERT INTO application_link (application_id, predecessor_id, linked_by, "
+                    "linked_at) VALUES (:a, :p, :b, :at)"
+                ),
+                {"a": app, "p": pred, "b": by, "at": at},
+            )
+        first, second = sorted([apps[2], apps[3]], key=str)
+        conn.execute(
+            text(
+                "INSERT INTO link (a_kind, a_id, b_kind, b_id, created_by) "
+                "VALUES ('application', :a, 'application', :b, :p)"
+            ),
+            {"a": first, "b": second, "p": pid},
+        )
+
+    command.upgrade(alembic_cfg, "head")
+    with engine.begin() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT a_id, b_id, created_by, created_at = CAST(:at AS timestamptz) "
+                "FROM link WHERE a_kind = 'application' AND created_by = :p ORDER BY created_at"
+            ),
+            {"p": pid, "at": at},
+        ).all()
+        tables = [
+            conn.execute(text(f"SELECT to_regclass('{name}')")).scalar_one()
+            for name in ("application_link", "application_link_event")
+        ]
+        unknown = conn.execute(
+            text("SELECT count(*) FROM link WHERE a_id IN (:a, :b) OR b_id IN (:a, :b)"),
+            {"a": apps[4], "b": apps[5]},
+        ).scalar_one()
+        conn.execute(text("DELETE FROM link WHERE created_by = :p"), {"p": pid})
+        conn.execute(text("DELETE FROM principal WHERE id = :p"), {"p": pid})
+    low, high = sorted([apps[0], apps[1]], key=str)
+    assert sorted((tuple(r) for r in rows), key=str) == sorted(
+        [(low, high, pid, True), (first, second, pid, False)], key=str
+    )
+    assert tables == [None, None]
+    assert unknown == 0

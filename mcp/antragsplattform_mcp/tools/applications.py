@@ -544,33 +544,8 @@ async def remove_application_observer(application_id: str, observer_id: str) -> 
 
 @group.tool
 async def get_application_links(application_id: str) -> dict:
-    """Read the Vorgänger, the Folgeanträge and the link history of an application."""
+    """Read the older and the newer versions of an application ("Erneut beantragen")."""
     return await api().get(f"/applications/{application_id}/links")
-
-
-@group.tool
-async def set_application_predecessor(application_id: str, predecessor_id: str | None) -> dict:
-    """Set, change or remove (`None`) the Vorgänger of an application.
-
-    The caller needs the edit right on the application and on the Vorgänger. The
-    Vorgänger must have the same application type and must not lead back to the
-    application. Answers and versions stay as they are.
-    """
-    path = f"/applications/{application_id}/predecessor"
-    if predecessor_id is None:
-        await api().delete(path)
-        return await api().get(f"/applications/{application_id}/links")
-    return await api().put(path, json={"predecessorId": predecessor_id})
-
-
-@group.tool
-async def get_application_prefill(application_id: str) -> dict:
-    """Return the answers of an application as the start of a Folgeantrag of the same type.
-
-    The answers fit the current form of the type; pass them as `data` to
-    `create_application` together with the predecessor.
-    """
-    return await api().get(f"/applications/{application_id}/prefill")
 
 
 @group.tool

@@ -385,30 +385,6 @@
         </app-button-group>
       </app-field-row>
       }
-      @if (links(); as l) {
-        @if (l.predecessor || canLink()) {
-          <app-field-row [label]="'applications.predecessor.field' | t">
-            @if (l.predecessor; as p) {
-              <a class="ad__mail" [routerLink]="['/applications', p.id]">{{ p.title || ('applications.list.untitled' | t) }}</a>
-            } @else {
-              {{ 'applications.predecessor.none' | t }}
-            }
-            @if (canLink()) {
-              <app-button-group ngProjectAs="[trail]">
-                <app-button
-                  trail
-                  variant="text"
-                  size="sm"
-                  data-testid="ad-predecessor"
-                  (click)="predecessorOpen.set(true)"
-                >
-                  {{ (l.predecessor ? 'applications.predecessor.change' : 'applications.predecessor.link') | t }}
-                </app-button>
-              </app-button-group>
-            }
-          </app-field-row>
-        }
-      }
     </app-field-group>
   </app-section>
   <app-todo-linked-list kind="application" headingId="ad-todos" [targetId]="application.id" [rows]="linkedRows()" [actions]="true" [teamId]="application.teamId ?? null" [linkLabel]="title()" />
@@ -528,38 +504,6 @@
           (picked)="budgetChoice.set($event)"
         />
       }
-    }
-  </ng-template>
-</app-dialog>
-
-<app-dialog
-  [open]="predecessorOpen()"
-  [heading]="'applications.predecessor.dialogTitle' | t"
-  [closeLabel]="'action.close' | t"
-  (closed)="predecessorOpen.set(false)"
-  [actions]="
-    links()?.predecessor
-      ? [
-          {
-            key: 'remove',
-            label: ('applications.predecessor.remove' | t),
-            kind: 'danger',
-            busy: linking(),
-          },
-          { key: 'cancel', label: ('action.cancel' | t) },
-        ]
-      : [{ key: 'cancel', label: ('action.cancel' | t) }]
-  "
-  (action)="$event.key === 'remove' ? removePredecessor() : predecessorOpen.set(false)"
->
-  <ng-template dialogBody>
-    @if (app(); as a) {
-      <app-predecessor-field
-        inputId="ad-predecessor-search"
-        [typeId]="a.typeId"
-        [excludeId]="a.id"
-        (choose)="setPredecessor($event)"
-      />
     }
   </ng-template>
 </app-dialog>

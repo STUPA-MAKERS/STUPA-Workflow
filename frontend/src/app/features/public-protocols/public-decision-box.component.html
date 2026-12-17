@@ -1,11 +1,13 @@
 @let d = decision();
 <figure class="pdb" [attr.aria-label]="'publicProtocols.decision.label' | t">
-  <div class="pdb__head">
-    <app-icon name="vote" [size]="16" />
-    <span class="cap">{{ 'publicProtocols.decision.label' | t }}</span>
-  </div>
-  @if (d.question && !hideQuestion()) {
-    <p class="pdb__question">{{ d.question }}</p>
+  @if (!hideQuestion()) {
+    <div class="pdb__head">
+      <app-icon name="vote" [size]="16" />
+      <span class="cap">{{ 'publicProtocols.decision.label' | t }}</span>
+    </div>
+    @if (d.question) {
+      <p class="pdb__question">{{ d.question }}</p>
+    }
   }
   @if (d.kind === 'election') {
     <p class="pdb__rule">{{ electionLine(d) }}</p>

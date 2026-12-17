@@ -18,7 +18,6 @@ The graph must show each link of (spec 001400) as a solid line. It must also sho
 
 | Relation | Source |
 | --- | --- |
-| Antrag and its Vorgänger | `application_link` |
 | Antrag and its TOP | the Antrag of an agenda item |
 | Antrag and its vote | the Antrag of a vote |
 | Antrag and its cost centre | the cost centre of an Antrag |

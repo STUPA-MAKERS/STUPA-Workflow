@@ -1084,17 +1084,6 @@ describe('mapper flag branches', () => {
     expect(mapTransition(wire, 'de').toTerminal).toBe(true);
   });
 
-  it('sends the predecessor of a new application', () => {
-    const input: NewApplication = {
-      typeId: 't1',
-      data: {},
-      applicantEmail: 'a@b.de',
-      lang: 'de',
-      predecessorId: 'p1',
-    };
-    expect(toApplicationCreateBody(input).predecessorId).toBe('p1');
-  });
-
   it('maps a bulk target with its colour and amounts', () => {
     expect(
       mapBulkOption(

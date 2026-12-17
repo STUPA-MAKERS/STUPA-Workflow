@@ -66,7 +66,6 @@ import type {
   ApplicationListItemWire,
   ApplicationListQuery,
   ApplicationOutWire,
-  ApplicationPrefill,
   ApplicationState,
   ApplicationType,
   ApplicationTypeGroup,
@@ -420,7 +419,7 @@ export class ApiClient {
   }
 
   /**
-   * GET /applications/{id}/links — the Vorgänger, the Folgeanträge and the link history.
+   * GET /applications/{id}/links — the older and the newer versions of an application.
    * The server leaves out a linked application that the reader cannot open.
    */
   applicationLinks(id: Uuid, opts: { quiet?: boolean; detail?: boolean } = {}): Observable<ApplicationLinks> {
@@ -452,32 +451,6 @@ export class ApiClient {
   /** POST /observers/end — end an observation with the token of the end link, no login. */
   endObservation(token: string): Observable<void> {
     return this.http.post<void>(`${this.base}/observers/end`, { token });
-  }
-
-  /**
-   * PUT /applications/{id}/predecessor — set or change the Vorgänger. Needs the edit right
-   * on both applications; only the link changes, never the answers.
-   */
-  setPredecessor(id: Uuid, predecessorId: Uuid): Observable<ApplicationLinks> {
-    const lang = this.i18n.uiLocale();
-    return this.http
-      .put<ApplicationLinksWire>(`${this.base}/applications/${id}/predecessor`, { predecessorId })
-      .pipe(map((wire) => mapApplicationLinks(wire, lang)));
-  }
-
-  /** DELETE /applications/{id}/predecessor — remove the Vorgänger. */
-  removePredecessor(id: Uuid): Observable<void> {
-    return this.http.delete<void>(`${this.base}/applications/${id}/predecessor`);
-  }
-
-  /**
-   * GET /applications/{id}/prefill — the answers of a Vorgänger that fit the current form
-   * of its type, for a new Antrag. Needs a login.
-   */
-  applicationPrefill(id: Uuid): Observable<ApplicationPrefill> {
-    return this.http.get<ApplicationPrefill>(`${this.base}/applications/${id}/prefill`, {
-      context: skipLoading(),
-    });
   }
 
   /** POST /applications/{id}/new-version — create the new version of an Antrag (spec 001720). */

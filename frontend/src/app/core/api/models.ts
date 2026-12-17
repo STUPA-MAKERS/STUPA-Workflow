@@ -353,11 +353,9 @@ export interface OnBehalfApplication {
   readonly lang: Lang;
   readonly attachmentIds?: readonly Uuid[];
   readonly draftToken?: string | null;
-  /** The Vorgänger of a Folgeantrag; the capturing person must read it. */
-  readonly predecessorId?: Uuid | null;
 }
 
-/** `LinkedApplicationOut`. A Vorgänger or a Folgeantrag as the reader may see it. */
+/** `LinkedApplicationOut`. An older or a newer version as the reader may see it. */
 export interface LinkedApplicationWire {
   readonly id: Uuid;
   readonly title?: string | null;
@@ -366,29 +364,12 @@ export interface LinkedApplicationWire {
   readonly archived?: boolean;
 }
 
-/** `LinkEventOut`. One change of the Vorgänger link. */
-export interface LinkEventWire {
-  readonly action: 'set' | 'removed';
-  readonly at: IsoDateTime;
-  readonly actorInfo?: ActorInfo | null;
-  readonly predecessor?: LinkedApplicationWire | null;
-}
-
-/** `ApplicationLinksOut`. The Vorgänger, the Folgeanträge and the link history. */
+/** `ApplicationLinksOut`. The older and the newer versions of an application. */
 export interface ApplicationLinksWire {
-  readonly predecessor?: LinkedApplicationWire | null;
-  readonly successors?: readonly LinkedApplicationWire[];
-  readonly events?: readonly LinkEventWire[];
   /** The Antrag that this one is a new version of. */
   readonly replaces?: LinkedApplicationWire | null;
   /** The new versions of this Antrag. */
   readonly replacedBy?: readonly LinkedApplicationWire[];
-}
-
-/** `ApplicationPrefillOut`. The answers of a Vorgänger that fit the current form. */
-export interface ApplicationPrefill {
-  readonly typeId: Uuid;
-  readonly data: Readonly<Record<string, unknown>>;
 }
 
 /** `ApplicationListItem`. A list entry without `data` and without `applicant`. */
@@ -848,8 +829,6 @@ export interface ApplicationCreateBody {
   readonly attachmentIds?: readonly Uuid[];
   /** The token of the draft uploads. */
   readonly draftToken?: string | null;
-  /** The Vorgänger of a Folgeantrag; needs a login and the read right. */
-  readonly predecessorId?: Uuid | null;
 }
 
 /** Body for `POST /applications/{id}/comments` (`CommentCreate`). */
@@ -1066,7 +1045,7 @@ export interface ApplicationListItem {
   readonly observed?: boolean;
 }
 
-/** A Vorgänger or a Folgeantrag, frontend view. */
+/** An older or a newer version of an application, frontend view. */
 export interface LinkedApplication {
   readonly id: Uuid;
   readonly title: string | null;
@@ -1075,19 +1054,8 @@ export interface LinkedApplication {
   readonly archived: boolean;
 }
 
-/** One change of the Vorgänger link, frontend view. A hidden Vorgänger is null. */
-export interface ApplicationLinkEvent {
-  readonly action: 'set' | 'removed';
-  readonly at: IsoDateTime;
-  readonly actorInfo: ActorInfo | null;
-  readonly predecessor: LinkedApplication | null;
-}
-
 /** The links of one application, frontend view. */
 export interface ApplicationLinks {
-  readonly predecessor: LinkedApplication | null;
-  readonly successors: readonly LinkedApplication[];
-  readonly events: readonly ApplicationLinkEvent[];
   /** Set only when there is one: the Antrag that this one is a new version of (spec 001721). */
   readonly replaces?: LinkedApplication;
   /** Set only when not empty: the new versions of this Antrag. */
@@ -1336,8 +1304,6 @@ export interface NewApplication {
   readonly attachmentIds?: readonly Uuid[];
   /** The token of the draft uploads; required with `attachmentIds`. */
   readonly draftToken?: string | null;
-  /** The Vorgänger of a Folgeantrag; needs a login and the read right. */
-  readonly predecessorId?: Uuid | null;
 }
 
 /**

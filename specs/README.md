@@ -196,11 +196,11 @@ specs/
 | [000377](requirements/functional/applications/applications/000377_state-since.md) | The time in a state is shown | approved |
 | [000441](requirements/functional/applications/applications/000441_capture-mail.md) | The applicant gets a mail about a captured Antrag | approved |
 | [000442](requirements/functional/applications/applications/000442_capture-detail.md) | The detail names who captured the Antrag | approved |
-| [000542](requirements/functional/applications/applications/000542_one-predecessor.md) | An Antrag can have one Vorgänger | approved |
-| [000543](requirements/functional/applications/applications/000543_predecessor-picker-scope.md) | The Vorgänger picker lists only readable Anträge | approved |
-| [000544](requirements/functional/applications/applications/000544_predecessor-prefill.md) | A Vorgänger chosen at creation prefills the form | approved |
-| [000545](requirements/functional/applications/applications/000545_link-later.md) | A Vorgänger linked later adds only the link | approved |
-| [000546](requirements/functional/applications/applications/000546_detail-links.md) | The detail shows Vorgänger and Folgeanträge | approved |
+| [000542](requirements/functional/applications/applications/000542_one-predecessor.md) | An Antrag can have one Vorgänger | removed |
+| [000543](requirements/functional/applications/applications/000543_predecessor-picker-scope.md) | The Vorgänger picker lists only readable Anträge | removed |
+| [000544](requirements/functional/applications/applications/000544_predecessor-prefill.md) | A Vorgänger chosen at creation prefills the form | removed |
+| [000545](requirements/functional/applications/applications/000545_link-later.md) | A Vorgänger linked later adds only the link | removed |
+| [000546](requirements/functional/applications/applications/000546_detail-links.md) | The detail shows Vorgänger and Folgeanträge | removed |
 | [000588](requirements/functional/applications/applications/000588_my-applications.md) | Meine Anträge lists the Anträge of the address | approved |
 | [000751](requirements/functional/applications/applications/000751_observers.md) | An Antrag can have observers | approved |
 | [000752](requirements/functional/applications/applications/000752_observer-reads.md) | An observer reads the Antrag and does not change it | approved |
@@ -397,13 +397,14 @@ specs/
 | [001403](requirements/functional/collaboration/links/001403_card-links-move.md) | The card links move to the new table | approved |
 | [001404](requirements/functional/collaboration/links/001404_link-rights.md) | A person links what the person reads and writes on one end | approved |
 | [001405](requirements/functional/collaboration/links/001405_only-card-grants.md) | Only a card gives read access to its links | approved |
-| [001406](requirements/functional/collaboration/links/001406_predecessor-stays.md) | The Vorgänger stays its own relation | approved |
+| [001406](requirements/functional/collaboration/links/001406_predecessor-stays.md) | The Vorgänger stays its own relation | removed |
 | [001407](requirements/functional/collaboration/links/001407_one-linked-section.md) | Each element shows all its links in Verknüpft | approved |
 | [001408](requirements/functional/collaboration/links/001408_one-picker.md) | Verknüpfen searches every kind | approved |
 | [001409](requirements/functional/collaboration/links/001409_links-api.md) | The links have their own API | approved |
 | [001410](requirements/functional/collaboration/links/001410_cost-centre-needs-budget-write.md) | A cost centre link needs a budget write right | approved |
 | [002923](requirements/functional/collaboration/links/002923_link-audit.md) | Each added or removed link has an audit entry | approved |
 | [003360](requirements/functional/collaboration/links/003360_document-link-kind.md) | A document is a link kind | approved |
+| [003523](requirements/functional/collaboration/links/003523_predecessor-links-become-links.md) | Each stored Vorgänger becomes a link | approved |
 | [000151](requirements/functional/collaboration/notifications/000151_task-mail-recipients.md) | Task mails go only to who can act | approved |
 | [000152](requirements/functional/collaboration/notifications/000152_team-mails-opt-in.md) | Team mails about Anträge are off by default | approved |
 | [000153](requirements/functional/collaboration/notifications/000153_sandboxed-templates.md) | Mail placeholders use camelCase | approved |
@@ -1282,6 +1283,7 @@ specs/
 | [003502](requirements/functional/public/public-pages/003502_protocols-list-detail.md) | The protocols of a team are a list beside the open protocol | approved |
 | [003503](requirements/functional/public/public-pages/003503_decisions-list-detail.md) | The decisions of a team are a list beside the open decision | approved |
 | [003521](requirements/functional/public/public-pages/003521_start-decisions-tile.md) | The start page has a tile "Beschlüsse" | approved |
+| [003522](requirements/functional/public/public-pages/003522_decision-pane-layout.md) | The panes of a decision and a protocol have their action in the page header | approved |
 | [000524](requirements/non-functional/accessibility/documents/000524_protocol-pdf-ua.md) | The protocol PDF is tagged as PDF/UA-1 | approved |
 | [000525](requirements/non-functional/accessibility/documents/000525_mail-plain-text.md) | Each mail has a plain text part | approved |
 | [000521](requirements/non-functional/accessibility/interaction/000521_no-cognitive-test.md) | The login and the captcha need no cognitive test | approved |
@@ -1896,6 +1898,9 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:003492](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003492_public-screen-fills.md) | A public screen fills the window like a signed-in page | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003493](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003493_public-title-top-left.md) | A public page shows its title only to a screen reader | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003494](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003494_wizard-fills-window.md) | The wizard screen is one window high with a wide sheet | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003800](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003800_wizard-body-round-frame.md) | The body of the wizard scrolls in a round frame | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003801](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003801_wizard-discard-in-bar.md) | On a phone the wizard discards its draft from the bar | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003802](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003802_wizard-no-step-line.md) | Beside the stepper the wizard shows no step line | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002219](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/actions/002219_action-model.md) | An action is data, and the screen places it | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002200](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/architecture/002200_apps-fill-screens.md) | An app only fills the screens of the kit | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002201](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/architecture/002201_screen-catalogue.md) | The kit has one screen for each page pattern | approved |
