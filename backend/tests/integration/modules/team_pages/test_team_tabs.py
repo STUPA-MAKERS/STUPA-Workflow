@@ -298,9 +298,7 @@ async def test_overview_board_id_only_for_readers(
     assert rows[0]["boardId"] == str(board_id)
     viewer = Principal(sub="viewer-b", permissions={"team.view"})
     row = next(
-        r
-        for r in _client(app_for, viewer).get("/api/teams").json()
-        if r["id"] == str(w.team_id)
+        r for r in _client(app_for, viewer).get("/api/teams").json() if r["id"] == str(w.team_id)
     )
     assert row["boardId"] is None
 

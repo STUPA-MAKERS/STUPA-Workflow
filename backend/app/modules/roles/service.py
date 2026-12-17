@@ -56,6 +56,7 @@ from app.modules.todos.models import TodoBoard
 from app.modules.todos.service import TodoMail
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 from app.shared.permissions import (
+    ADMIN_OPTIONAL_PERMISSIONS,
     ORGANISATION_PERMISSIONS,
     PERMISSION_CATALOGUE,
     PERMISSION_SCOPE,
@@ -224,7 +225,7 @@ class RoleService:
         if perms & VOTING_PERMISSIONS and not principal.has(ADMIN_ROLES):
             raise ForbiddenError("Only admin.roles gives vote.cast or delegation.substitute.")
         if team.is_root and role_key == holders.ADMIN_ROLE_KEY:
-            missing = set(ORGANISATION_PERMISSIONS) - perms
+            missing = set(ORGANISATION_PERMISSIONS) - ADMIN_OPTIONAL_PERMISSIONS - perms
             if missing:
                 raise ConflictError(
                     "the role admin holds each organisation permission",

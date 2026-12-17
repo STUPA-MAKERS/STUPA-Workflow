@@ -5,8 +5,11 @@ Revises: 2aeaa5a457ec
 Create Date: 2026-12-17
 
 The upgrade makes the eleven ``staff_*`` tables. A fresh database already has them from
-the ``create_all`` of the baseline, so the upgrade does nothing there. The downgrade
-drops the tables with their data.
+the ``create_all`` of the baseline, so the upgrade makes no table there. The upgrade
+gives the role ``admin`` of the root team the key ``org.admin.staff.manage``, as it
+holds each key of the area ``admin`` (spec 003539). It does not give the three
+``org.staff.*`` keys (spec 003601). The downgrade drops the tables with their data and
+takes the four keys from each role.
 """
 
 from __future__ import annotations
@@ -23,8 +26,18 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
+_GRANT = """
+INSERT INTO team_role_permission (role_id, permission)
+SELECT r.id, 'org.admin.staff.manage'
+FROM team_role r JOIN team t ON t.id = r.team_id
+WHERE t.is_root AND r.key = 'admin'
+ON CONFLICT DO NOTHING
+"""
+
+
 def upgrade() -> None:
     """Make the tables, unless the baseline already made them."""
+    op.execute(_GRANT)
     if sa.inspect(op.get_bind()).has_table("staff_employment"):
         return
     op.create_table(
@@ -452,7 +465,11 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Drop the tables with their data."""
+    """Drop the tables with their data and take the four keys from each role."""
+    op.execute(
+        "DELETE FROM team_role_permission "
+        "WHERE permission LIKE 'org.staff.%' OR permission = 'org.admin.staff.manage'"
+    )
     op.drop_table("staff_month")
     op.drop_table("staff_value_set")
     op.drop_index(

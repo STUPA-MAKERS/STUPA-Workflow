@@ -93,6 +93,17 @@ ORGANISATION_PERMISSIONS: tuple[str, ...] = (
     "privacy.export",
     "admin.privacy",
     "backup.manage",
+    "org.staff.absence.view",
+    "org.staff.approve",
+    "org.staff.manage",
+    "org.admin.staff.manage",
+)
+
+#: The keys of the scope ``organisation`` that the role ``admin`` of the root team does
+#: not hold by default: a person with the right to change roles gives them (spec 003539,
+#: 003601).
+ADMIN_OPTIONAL_PERMISSIONS: frozenset[str] = frozenset(
+    {"org.staff.absence.view", "org.staff.approve", "org.staff.manage"}
 )
 
 #: The one catalogue: each key once, the team keys first (spec 003537).
