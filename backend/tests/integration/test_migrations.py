@@ -3449,3 +3449,61 @@ def test_team_names_rename_stored_names(alembic_cfg: Config, engine: Engine) -> 
     assert old["link"] == "gremium"
     assert old["scope"] == "read committees:write"
     command.upgrade(alembic_cfg, "head")
+
+
+def test_ui_translation_keys_take_the_catalogue_keys(alembic_cfg: Config, engine: Engine) -> None:
+    """2aeaa5a457ec gives the overrides the keys of the catalogue (spec 003703).
+
+    A mapped key gets its new key in each locale; a stored new key of a locale stays and the
+    old one goes; a key whose text is gone and an unmapped key with an old word go; other
+    keys stay. The downgrade gives the renamed overrides their old keys.
+    """
+    command.downgrade(alembic_cfg, "1c4971716c7c")
+    rows = [
+        ("de", "admin.budgets.gremien", "Gremien DE"),
+        ("en", "admin.budgets.gremien", "Gremien EN"),
+        ("de", "admin.deleg.gremium", "alt"),
+        ("de", "admin.deleg.team", "neu"),
+        ("de", "admin.groupMappings.gremium", "weg"),
+        ("de", "publicProtocols.lede", "weg"),
+        ("de", "made.up.committeeKey", "weg"),
+        ("de", "keys.test.other", "bleibt"),
+    ]
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM ui_translation"))
+        for locale, key, value in rows:
+            conn.execute(
+                text("INSERT INTO ui_translation (locale, key, value) VALUES (:l, :k, :v)"),
+                {"l": locale, "k": key, "v": value},
+            )
+
+    def _read(conn: Connection) -> set[tuple[str, str, str]]:
+        found = conn.execute(text("SELECT locale, key, value FROM ui_translation")).all()
+        return {(r[0], r[1], r[2]) for r in found}
+
+    command.upgrade(alembic_cfg, "head")
+    with engine.connect() as conn:
+        new = _read(conn)
+        left = conn.execute(
+            text("SELECT count(*) FROM ui_translation WHERE key ~* '(gremium|gremien|committee)'")
+        ).scalar_one()
+    assert new == {
+        ("de", "admin.budgets.teams", "Gremien DE"),
+        ("en", "admin.budgets.teams", "Gremien EN"),
+        ("de", "admin.deleg.team", "neu"),
+        ("de", "keys.test.other", "bleibt"),
+    }
+    assert left == 0
+
+    command.downgrade(alembic_cfg, "1c4971716c7c")
+    with engine.connect() as conn:
+        old = _read(conn)
+    assert old == {
+        ("de", "admin.budgets.gremien", "Gremien DE"),
+        ("en", "admin.budgets.gremien", "Gremien EN"),
+        ("de", "admin.deleg.gremium", "neu"),
+        ("de", "keys.test.other", "bleibt"),
+    }
+    command.upgrade(alembic_cfg, "head")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM ui_translation"))
