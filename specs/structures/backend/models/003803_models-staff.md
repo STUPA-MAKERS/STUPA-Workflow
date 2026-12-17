@@ -2,7 +2,7 @@
 id: "003803"
 title: The database models of the module staff
 kind: structure
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 diagram: class

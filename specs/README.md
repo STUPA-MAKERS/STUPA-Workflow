@@ -1632,7 +1632,7 @@ specs/
 | [003286](structures/backend/models/003286_models-nextcloud.md) | The database models of the module nextcloud | draft |
 | [003319](structures/backend/models/003319_models-document-store.md) | The database models of the module document_store | approved |
 | [003401](structures/backend/models/003401_models-web-links.md) | The database models of the module web_links | approved |
-| [003803](structures/backend/models/003803_models-staff.md) | The database models of the module staff | draft |
+| [003803](structures/backend/models/003803_models-staff.md) | The database models of the module staff | approved |
 | [003513](structures/backend/organisation/003513_models-organisation.md) | The planned model of teams, roles and memberships | draft |
 | [003216](structures/deploy/stack/003216_compose-stack.md) | The services of the compose stack and their start order | approved |
 
