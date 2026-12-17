@@ -2,7 +2,7 @@
 id: "003547"
 title: Only org.admin.role.manage assigns a role with an admin permission
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 structures:
