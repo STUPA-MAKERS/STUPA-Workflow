@@ -138,31 +138,9 @@ ADMIN_OPTIONAL_PERMISSIONS: frozenset[str] = frozenset(
     {"org.staff.absence.view", "org.staff.approve", "org.staff.manage"}
 )
 
-#: The keys that had the start ``admin.`` before the key form of spec 003593. Only
-#: ``org.admin.role.manage`` assigns a role that holds one of them (spec 003547). The
-#: other keys of the area ``admin`` are not in the set, so the rename moved no right.
-ADMIN_ASSIGN_GUARDED_PERMISSIONS: frozenset[str] = frozenset(
-    {
-        "org.admin.site.manage",
-        "org.admin.feature.manage",
-        "org.admin.translation.manage",
-        "org.admin.team.manage",
-        "org.admin.role.manage",
-        "org.admin.office.assign",
-        "org.admin.user.manage",
-        "org.admin.user.merge",
-        "org.admin.user.revoke_groups",
-        "org.admin.type.manage",
-        "org.admin.type.delete",
-        "org.admin.status.manage",
-        "org.admin.deadline.manage",
-        "org.admin.cd_variant.manage",
-        "org.admin.doc_template.manage",
-        "org.admin.integration.manage",
-        "org.admin.notification.manage",
-        "org.admin.privacy.manage",
-    }
-)
+#: The area of the keys that set up the platform. Only ``org.admin.role.manage``
+#: assigns a role that holds a key of this area (spec 003547).
+ADMIN_AREA_PREFIX = "org.admin."
 
 
 def with_implied(perms: set[str] | frozenset[str]) -> set[str]:

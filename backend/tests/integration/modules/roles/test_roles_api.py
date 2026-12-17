@@ -9,7 +9,8 @@
 (spec 000158): the revoke ends the memberships with the source oidc.
 (spec 003558): the erasure keeps the memberships as history.
 (spec 003551): a membership change by hand is audited and reverts.
-(spec 003547): ``team.role.manage`` assigns no role with a voting permission.
+(spec 003547): ``team.role.manage`` assigns no role with a voting permission; only
+``org.admin.role.manage`` assigns a role with a key of the area ``org.admin.``.
 """
 
 from __future__ import annotations
@@ -149,6 +150,29 @@ async def test_team_roles_assigns_no_voting_role(
     with TestClient(api.app) as client:
         assert _grant(client, plain, ada, local_today()).status_code == 201  # type: ignore[attr-defined]
         assert _grant(client, voting, ada, local_today()).status_code == 403  # type: ignore[attr-defined]
+
+
+async def test_only_role_manage_assigns_a_role_of_the_admin_area(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """Each key of the area ``org.admin.`` guards the role, also the form key (spec 003547)."""
+    async with maker() as session:
+        root = await root_team_id(session)
+    assert root is not None
+    ada = await add_principal(maker, name="Ada")
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        forms = _role(
+            client, root, "formulare", source="manual", permissions=["org.admin.form.manage"]
+        )
+    offices = Principal(sub="office-sub", permissions=frozenset({"org.admin.office.assign"}))
+    api.login(offices)
+    with TestClient(api.app) as client:
+        assert _grant(client, forms, ada, local_today()).status_code == 403  # type: ignore[attr-defined]
+    roles = Principal(sub="roles-sub", permissions=frozenset({"org.admin.role.manage"}))
+    api.login(roles)
+    with TestClient(api.app) as client:
+        assert _grant(client, forms, ada, local_today()).status_code == 201  # type: ignore[attr-defined]
 
 
 async def test_oidc_mapping_gives_and_ends_the_role(

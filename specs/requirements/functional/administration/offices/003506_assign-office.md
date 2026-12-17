@@ -2,7 +2,7 @@
 id: "003506"
 title: org.admin.office.assign and team.role.manage assign a manual role
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null
@@ -22,7 +22,7 @@ Only these persons must be able to add, change and remove a membership of a role
 | A person with `org.admin.office.assign` | Each role with the source `manual` of each team. |
 | A person with `team.role.manage` in a team (spec 003583) | Each role with the source `manual` of this team that holds neither `team.vote.cast` nor `team.vote.substitute`. |
 
-Each other person must get 403. The limit for a role with an `admin.` permission (spec 003547) applies to both rows. A request that writes a membership by hand for a role with the source `oidc` must get 422. The rights catalogue must have the permission `org.admin.office.assign` with the name "Ämter vergeben" (EN "Assign offices").
+Each other person must get 403. The limit for a role with an `org.admin.` permission (spec 003547) applies to both rows. A request that writes a membership by hand for a role with the source `oidc` must get 422. The rights catalogue must have the permission `org.admin.office.assign` with the name "Ämter vergeben" (EN "Assign offices").
 
 Reason: The organisation gives an office after its decision, without an admin of the IdP. A team gives its own roles to its own members. The right to vote and the seat of a substitute follow from an election, so they stay with the organisation.
 

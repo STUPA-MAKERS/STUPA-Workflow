@@ -2,7 +2,7 @@
 id: "003547"
 title: Only org.admin.role.manage assigns a role with an admin permission
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-17
 structures:
@@ -16,7 +16,7 @@ scope:
 
 # Only org.admin.role.manage assigns a role with an admin permission
 
-A role with the source `manual` that holds at least one permission whose key starts with `admin.` must be assigned only by a person with `org.admin.role.manage`. An add, a change or a removal of a membership of such a role by a different person must get 403, also with `org.admin.office.assign`.
+A role with the source `manual` that holds at least one permission whose key starts with `org.admin.` must be assigned only by a person with `org.admin.role.manage`. An add, a change or a removal of a membership of such a role by a different person must get 403, also with `org.admin.office.assign`.
 
 Reason: A person with `org.admin.office.assign` could give a friend a role with `org.admin.role.manage`, and the friend could then change each role. The persons who control the roles must also control who gets admin rights.
 

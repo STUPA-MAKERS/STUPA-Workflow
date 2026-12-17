@@ -57,7 +57,7 @@ from app.modules.todos.models import TodoBoard
 from app.modules.todos.service import TodoMail
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 from app.shared.permissions import (
-    ADMIN_ASSIGN_GUARDED_PERMISSIONS,
+    ADMIN_AREA_PREFIX,
     ADMIN_OPTIONAL_PERMISSIONS,
     ORGANISATION_PERMISSIONS,
     PERMISSION_CATALOGUE,
@@ -416,7 +416,7 @@ class RoleService:
         if await self._is_root_member_role(role):
             raise _invalid("roleId", "each active account holds the role member")
         perms = await self._perms(role.id)
-        if perms & ADMIN_ASSIGN_GUARDED_PERMISSIONS and not principal.has(ADMIN_ROLES):
+        if any(p.startswith(ADMIN_AREA_PREFIX) for p in perms) and not principal.has(ADMIN_ROLES):
             raise ForbiddenError(
                 "Only org.admin.role.manage assigns a role with an admin permission."
             )

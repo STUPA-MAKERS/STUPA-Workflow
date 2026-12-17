@@ -148,7 +148,7 @@ specs/
 | [000464](requirements/functional/administration/files/000464_draft-caps.md) | Wizard drafts are capped and expire | approved |
 | [003504](requirements/functional/administration/offices/003504_role-source.md) | A role has the source oidc or manual | approved |
 | [003505](requirements/functional/administration/offices/003505_holder-limit.md) | A manual role can have a holder limit | approved |
-| [003506](requirements/functional/administration/offices/003506_assign-office.md) | org.admin.office.assign and team.role.manage assign a manual role | approved |
+| [003506](requirements/functional/administration/offices/003506_assign-office.md) | org.admin.office.assign and team.role.manage assign a manual role | draft |
 | [003507](requirements/functional/administration/offices/003507_office-term.md) | A membership has a term | approved |
 | [003508](requirements/functional/administration/offices/003508_manual-role-equal.md) | A manual role acts like a role from an OIDC group | replaced |
 | [003509](requirements/functional/administration/offices/003509_office-effect.md) | A change of a membership acts without a new login | approved |
@@ -157,7 +157,7 @@ specs/
 | [003512](requirements/functional/administration/offices/003512_default-term-end.md) | A manual role can have a default end of the term | approved |
 | [003541](requirements/functional/administration/offices/003541_role-delete-memberships.md) | A role with a membership is not deleted | approved |
 | [003544](requirements/functional/administration/offices/003544_role-delete-references.md) | A role that a configuration names is not deleted | approved |
-| [003547](requirements/functional/administration/offices/003547_admin-role-assign.md) | Only org.admin.role.manage assigns a role with an admin permission | approved |
+| [003547](requirements/functional/administration/offices/003547_admin-role-assign.md) | Only org.admin.role.manage assigns a role with an admin permission | draft |
 | [003548](requirements/functional/administration/offices/003548_no-own-office.md) | A person with org.admin.office.assign does not assign a role to the own account | approved |
 | [003549](requirements/functional/administration/offices/003549_holders-section.md) | The page of a role has a section of its holders | approved |
 | [003550](requirements/functional/administration/offices/003550_membership-overlap.md) | Two memberships of one person in one role do not overlap | approved |
