@@ -1692,7 +1692,6 @@ async def test_update_comment_by_author() -> None:
         actor="sub-1",
         viewer_sub="sub-1",
         viewer_is_applicant=False,
-        can_manage=False,
     )
     assert out.body == "neu" and c.body == "neu"
     assert out.author == "Alice" and out.is_own is True
@@ -1706,27 +1705,23 @@ async def test_update_comment_by_author() -> None:
     }
 
 
-async def test_update_comment_by_manager_of_foreign_comment() -> None:
-    """Update a foreign comment as a manager.
-
-    The response is not marked as own. The author sub names no account, so the response
-    carries no name and no sub.
-    """
+async def test_update_comment_by_manager_of_foreign_comment_403() -> None:
+    """A manager may not change the comment of another person (spec 003900)."""
     app = _app()
     c = _comment(application_id=app.id, author="other")
-    session = _Session(get_results=[app], execute_results=[[c], [], [], []])
+    session = _Session(get_results=[app], execute_results=[[c]])
     svc = ApplicationsService(session)  # type: ignore[arg-type]
-    out = await svc.update_comment(
-        app.id,
-        c.id,
-        body="neu",
-        actor="mgr",
-        viewer_sub="mgr",
-        viewer_is_applicant=False,
-        can_manage=True,
-    )
-    assert out.is_own is False and out.author is None
-    assert out.author_info is not None and out.author_info.kind == "deleted"
+    with pytest.raises(ForbiddenError):
+        await svc.update_comment(
+            app.id,
+            c.id,
+            body="neu",
+            actor="mgr",
+            viewer_sub="mgr",
+            viewer_is_applicant=False,
+        )
+    assert c.body != "neu"
+    assert session.committed == 0
 
 
 async def test_update_comment_of_applicant_by_applicant() -> None:
@@ -1741,7 +1736,6 @@ async def test_update_comment_of_applicant_by_applicant() -> None:
         actor="applicant",
         viewer_sub=None,
         viewer_is_applicant=True,
-        can_manage=False,
     )
     assert out.author is None and out.is_own is True
 
@@ -1759,7 +1753,6 @@ async def test_update_comment_foreign_author_403() -> None:
             actor="sub-1",
             viewer_sub="sub-1",
             viewer_is_applicant=False,
-            can_manage=False,
         )
     assert session.committed == 0
 
@@ -1776,7 +1769,6 @@ async def test_update_comment_unknown_404() -> None:
             actor="s",
             viewer_sub="s",
             viewer_is_applicant=False,
-            can_manage=True,
         )
 
 
@@ -1791,7 +1783,6 @@ async def test_delete_comment_by_author() -> None:
         actor="sub-1",
         viewer_sub="sub-1",
         viewer_is_applicant=False,
-        can_manage=False,
     )
     assert session.deleted == [c]
     assert session.committed == 1
@@ -1811,7 +1802,6 @@ async def test_delete_comment_foreign_author_403() -> None:
             actor="sub-1",
             viewer_sub="sub-1",
             viewer_is_applicant=False,
-            can_manage=False,
         )
     assert session.deleted == []
 
@@ -1827,7 +1817,6 @@ async def test_delete_comment_unknown_404() -> None:
             actor="s",
             viewer_sub="s",
             viewer_is_applicant=False,
-            can_manage=True,
         )
 
 
@@ -1940,7 +1929,6 @@ async def test_delete_comment_removes_its_files_first() -> None:
         actor="sub-1",
         viewer_sub="sub-1",
         viewer_is_applicant=False,
-        can_manage=False,
         files=_Files(),  # type: ignore[arg-type]
     )
     assert removed == [("comment", [c.id], "sub-1")]

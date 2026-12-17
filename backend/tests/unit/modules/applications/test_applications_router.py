@@ -281,7 +281,6 @@ class _FakeService:
         actor,
         viewer_sub,
         viewer_is_applicant,
-        can_manage,
         allow_unconfirmed=True,
         mentions=None,
         may_mention=False,
@@ -291,7 +290,6 @@ class _FakeService:
             "actor": actor,
             "viewer_sub": viewer_sub,
             "viewer_is_applicant": viewer_is_applicant,
-            "can_manage": can_manage,
         }
         self.comment_write_mentions = (mentions, may_mention)
         self.added_mentions = list(mentions or [])
@@ -312,7 +310,6 @@ class _FakeService:
         actor,
         viewer_sub,
         viewer_is_applicant,
-        can_manage,
         allow_unconfirmed=True,
         files=None,
     ):
@@ -321,7 +318,6 @@ class _FakeService:
             "actor": actor,
             "viewer_sub": viewer_sub,
             "viewer_is_applicant": viewer_is_applicant,
-            "can_manage": can_manage,
             "files": files,
         }
 
@@ -1050,18 +1046,18 @@ def test_patch_comment_passes_session_identity(
         "actor": "admin",
         "viewer_sub": "admin",
         "viewer_is_applicant": False,
-        "can_manage": False,
     }
 
 
-def test_patch_comment_sets_can_manage_for_manager(
+def test_patch_comment_passes_no_manage_right(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
+    """application.manage gives no right on the comment of another person (spec 003900)."""
     _as_principal(app, "application.read", "application.manage")
     r = client.patch(f"/api/applications/{uuid4()}/comments/{uuid4()}", json={"body": "x"})
     assert r.status_code == 200
     assert fake_service.comment_write_args is not None
-    assert fake_service.comment_write_args["can_manage"] is True
+    assert "can_manage" not in fake_service.comment_write_args
 
 
 def test_patch_comment_applicant_identity(
@@ -1074,7 +1070,6 @@ def test_patch_comment_applicant_identity(
     assert fake_service.comment_write_args is not None
     assert fake_service.comment_write_args["viewer_is_applicant"] is True
     assert fake_service.comment_write_args["viewer_sub"] is None
-    assert fake_service.comment_write_args["can_manage"] is False
 
 
 def test_patch_comment_requires_read_access_403(app: FastAPI, client: TestClient) -> None:
