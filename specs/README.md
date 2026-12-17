@@ -171,7 +171,7 @@ specs/
 | [002533](requirements/functional/administration/privacy/002533_export-names-paperless.md) | The data export names the filed Paperless documents | removed |
 | [002747](requirements/functional/administration/privacy/002747_erasure-lists-ticket-mails.md) | An erasure names the mails that stay on the mail server | removed |
 | [002748](requirements/functional/administration/privacy/002748_export-holds-mail-tickets.md) | The data export holds the mail tickets of the addresses of the person | removed |
-| [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | draft |
+| [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | approved |
 | [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.erase deletes a document that an erasure names | approved |
 | [003584](requirements/functional/administration/privacy/003584_privacy-permissions.md) | privacy.erase, privacy.export and admin.privacy split the privacy rights | approved |
 | [003600](requirements/functional/administration/staff/003600_feature-switch.md) | The feature Personal has a switch that starts off | approved |
