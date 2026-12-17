@@ -5,7 +5,7 @@ The tests run against a real Postgres through testcontainers.
 An unconfirmed guest submission (`email_confirmed_at IS NULL`) stays invisible in
 `list_applications` and `list_tasks`. These tests prove that the `AttachmentService` read
 paths (`list_for_application`, `signed_url`, `download_stream`) also answer 404 for a
-principal or Gremium read (`allow_unconfirmed=False`). They do not hand out the
+principal or Team read (`allow_unconfirmed=False`). They do not hand out the
 separated PII, the attachments, of the unconfirmed submission. The owning applicant
 still reads them over a magic link, where `allow_unconfirmed` defaults to True.
 Confirmed applications stay readable as well.
@@ -28,9 +28,9 @@ from app.modules.attachments.service import AttachmentService
 from app.modules.files.models import Attachment
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import NotFoundError
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -51,14 +51,13 @@ class _StubStorage:
     async def get(self, key: str) -> bytes:
         return self._blobs[key]
 
-    async def get_stream(
-        self, key: str, *, chunk_size: int = 64 * 1024
-    ) -> AsyncIterator[bytes]:
+    async def get_stream(self, key: str, *, chunk_size: int = 64 * 1024) -> AsyncIterator[bytes]:
         """Return an inner generator.
 
         `ObjectStorage.get_stream` is a coroutine that returns an AsyncIterator, not an async
         generator.
         """
+
         async def _iter() -> AsyncIterator[bytes]:
             yield self._blobs[key]
 
@@ -97,11 +96,10 @@ async def _seed_type(session: AsyncSession) -> tuple[ApplicationType, State]:
 
     This is the canonical seed, the same one as `test_applications_service._seed_type`.
     """
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(
-        gremium_id=gremium.id,
+        team_id=team.id,
         key=f"t-{uuid.uuid4()}",
         name_i18n={},
         has_budget=False,
@@ -140,9 +138,7 @@ def _payload(app_type_id: uuid.UUID) -> ApplicationCreate:
     )
 
 
-async def _add_clean_attachment(
-    svc: AttachmentService, application_id: uuid.UUID
-) -> uuid.UUID:
+async def _add_clean_attachment(svc: AttachmentService, application_id: uuid.UUID) -> uuid.UUID:
     """Create a clean-scanned attachment row and its storage object directly.
 
     This skips the upload path and the worker path. Only the visibility gate matters
@@ -171,7 +167,7 @@ async def test_unconfirmed_guest_attachments_hidden_from_principal_reads(
 ) -> None:
     """Hide the attachments of an unconfirmed guest application from a principal.
 
-    The default actor "applicant" leaves email_confirmed_at NULL. A principal or Gremium
+    The default actor "applicant" leaves email_confirmed_at NULL. A principal or Team
     read passes `allow_unconfirmed=False` and gets 404: no PII leaks and no existence
     oracle. The owning applicant comes over a magic link with the default True and reads the
     attachments.

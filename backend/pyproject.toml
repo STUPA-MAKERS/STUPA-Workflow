@@ -119,13 +119,16 @@ type = "layers"
 containers = ["app.modules"]
 exhaustive = true
 layers = [
-    "admin : search : graph : activity : privacy : backup : config_revision : audit_log : account : gremien_overview : attachments : push_actions : team_pages : event_sales : document_pages",
+    "admin : roles : search : graph : activity : privacy : backup : config_revision : audit_log : account : attachments : push_actions : team_pages : event_sales : document_pages",
     "protocol : livevote : todos : calendar : events",
     "documents : orders",
     "voting : budget : applications : flow : meetings : delegations",
     "document_store",
-    "forms : application_types : notifications : webhooks : files : media : translations : avatars : paperless : statuses : teams : pretix : mollie : nextcloud : web_links",
-    "gremien : site_config : audit : auth : antiabuse",
+    "forms : application_types : notifications : webhooks : files : media : translations : avatars : paperless : statuses : pretix : mollie : nextcloud : web_links",
+    "site_config : audit : auth : antiabuse",
+    # The holder query (spec 003706) answers each decision of a right, so it is the
+    # lowest module.
+    "teams",
 ]
 
 [[tool.importlinter.contracts]]

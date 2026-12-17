@@ -2,9 +2,9 @@
 
 The module holds the queries that more than one part of the meeting module needs:
 
-* `member_permissions` gives the gremium-role permissions of each current member.
-* `keeper_principal_ids` gives the members of a gremium who can keep the minutes.
-  The keeper needs the gremium permission `protocol.write`.
+* `member_permissions` gives the team-role permissions of each current member.
+* `keeper_principal_ids` gives the members of a team who can keep the minutes.
+  The keeper needs the team permission `protocol.write`.
 * `agenda_positions` gives the 1-based number of each agenda item in the agenda
   order.
 * `keeper_summaries` gives the periods and the planned handover of meetings, as
@@ -20,42 +20,29 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.meetings.agenda_service import agenda_order
 from app.modules.meetings.models import MeetingAgendaItem, ProtocolKeeperPeriod
 from app.modules.meetings.schemas import KeeperPeriodOut
+from app.modules.teams import holders
 
-#: The gremium permission that a protocol keeper needs.
+#: The team permission that a protocol keeper needs.
 KEEPER_PERMISSION = "protocol.write"
 
-#: The gremium permission that gives a member the own vote (the cast gate of voting).
+#: The team permission that gives a member the own vote (the cast gate of voting).
 VOTE_PERMISSION = "vote.cast"
 
 #: Per meeting: the running and ended periods in time order, and the planned one.
 KeeperSummary = tuple[list[KeeperPeriodOut], KeeperPeriodOut | None]
 
 
-async def member_permissions(session: AsyncSession, gremium_id: UUID) -> dict[UUID, frozenset[str]]:
-    """Return the gremium-role permissions of each member of the gremium."""
-    rows = (
-        await session.execute(
-            select(GremiumMembership.principal_id, GremiumRole.permissions)
-            .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
-            .where(
-                GremiumMembership.gremium_id == gremium_id,
-            )
-        )
-    ).all()
-    members = dict.fromkeys(pid for pid, _ in rows)
-    return {
-        pid: frozenset(perm for member, perms in rows if member == pid for perm in perms or [])
-        for pid in members
-    }
+async def member_permissions(session: AsyncSession, team_id: UUID) -> dict[UUID, frozenset[str]]:
+    """Return the permissions of the own roles of each member of the team."""
+    return await holders.member_permissions(session, team_id)
 
 
-async def keeper_principal_ids(session: AsyncSession, gremium_id: UUID) -> set[UUID]:
-    """Return the members of the gremium whose role grants `protocol.write`."""
-    perms = await member_permissions(session, gremium_id)
+async def keeper_principal_ids(session: AsyncSession, team_id: UUID) -> set[UUID]:
+    """Return the members of the team whose role grants `protocol.write`."""
+    perms = await member_permissions(session, team_id)
     return {pid for pid, held in perms.items() if KEEPER_PERMISSION in held}
 
 

@@ -26,7 +26,7 @@ The kinds:
   (``comment_mentioned``).
 - ``status_update_team``: a status change of an application that a flow ``notify``
   action sends to the team (every recipient kind except ``applicant``).
-- ``poll_started``: a poll of a Gremium of the user started (members with
+- ``poll_started``: a poll of a Team of the user started (members with
   ``vote.cast``).
 - ``poll_reminder``: 24 h before the end of a poll that the user has not answered.
 - ``draft_reminder``: an own draft had no change for 7 days and is not submitted yet
@@ -60,7 +60,7 @@ NOTIFICATION_KINDS: tuple[str, ...] = (
 )
 
 #: The kinds that are off until the person switches them on. They are the mails to
-#: Gremium members about applications. One status change can mail a whole Gremium, so
+#: Team members about applications. One status change can mail a whole Team, so
 #: a member gets them only after an explicit opt-in on the account page. The
 #: preference table stores the deviation from this default: an ``enabled = true`` row
 #: for one of these kinds, an ``enabled = false`` row for every other kind.

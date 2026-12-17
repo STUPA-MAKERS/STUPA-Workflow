@@ -3,7 +3,7 @@
 @if (canCreate()) {
   <app-create-meeting-dialog
     [open]="createOpen()"
-    [gremiumId]="timeline.gremiumFilter()"
+    [teamId]="timeline.teamFilter()"
     (closed)="createOpen.set(false)"
   />
 }

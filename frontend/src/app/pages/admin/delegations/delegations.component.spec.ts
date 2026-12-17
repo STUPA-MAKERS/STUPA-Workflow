@@ -15,8 +15,8 @@ function delegation(over: Partial<Delegation>): Delegation {
     meetingId: 'm-1',
     meetingTitle: 'Sitzung A',
     meetingDate: '2999-07-01',
-    gremiumId: 'g-1',
-    gremiumName: 'StuPa',
+    teamId: 'g-1',
+    teamName: 'StuPa',
     delegatorId: 'p-1',
     delegatorName: 'Alice',
     delegateId: 'p-2',
@@ -73,13 +73,13 @@ function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
 
 function makeAdmin(over: Partial<Record<string, jest.Mock>> = {}) {
   return {
-    listGremienOptions: jest.fn(() =>
+    listTeamsOptions: jest.fn(() =>
       of([
         { id: 'g-1', name: 'Studierendenparlament' },
         { id: 'g-2', name: 'AStA' },
       ]),
     ),
-    listGremiumMemberships: jest.fn(() => of([])),
+    listTeamMemberships: jest.fn(() => of([])),
     listPrincipals: jest.fn(() => of([])),
     ...over,
   };
@@ -204,7 +204,7 @@ describe('DelegationsComponent', () => {
     expect(screen.getByText('Keine aktiven Vertretungen.')).toBeInTheDocument();
   });
 
-  /** (spec 002692): the pool has its own page below the Gremien. */
+  /** (spec 003528): the pool has its own page below the Teams. */
   it('shows no substitute pool', async () => {
     const api = makeApi();
     await setup(api);

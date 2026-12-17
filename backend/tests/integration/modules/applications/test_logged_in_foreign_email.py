@@ -119,7 +119,7 @@ async def test_foreign_email_stays_unconfirmed_until_the_link(
     assert entry.target_type == "application"
     assert entry.data == {
         "typeId": str(seed.type_id),
-        "gremiumId": str(seed.gremium_id),
+        "teamId": str(seed.team_id),
         "initialStateId": str(seed.open_state_id),
         "emailConfirmed": False,
         "attachments": 0,

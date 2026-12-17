@@ -34,6 +34,7 @@ from app.modules.budget.form_options import budget_field_options
 from app.modules.flow.models import Transition
 from app.modules.forms.schemas import EffectiveFormOut
 from app.modules.forms.service import FormsService
+from app.modules.teams.models import TeamMeetingSettings
 
 
 class ReadOps(ApplicationsServiceBase):
@@ -74,7 +75,7 @@ class ReadOps(ApplicationsServiceBase):
         ``include_pii`` adds the applicant block. ``strip_pii_fields`` removes the
         ``isPII`` form fields from ``data`` for a reader without the PII right.
         ``applicant_view`` and ``magic_link_view`` follow `timeline`: the capture
-        block then names the Gremium instead of the capturing member.
+        block then names the Team instead of the capturing member.
         ``requester_edits_any`` is ``application.edit_any``: it sets ``canEdit`` and
         ``canEditLocked``, because the PATCH lifts the state lock for that holder.
         ``observer`` marks the observer view and adds the applicant name as
@@ -143,7 +144,7 @@ class ReadOps(ApplicationsServiceBase):
 
         Each event carries the label of the fired transition. In the
         ``applicant_view`` the actor of every event that the applicant did not do is
-        the name of the Gremium of the application. The applicant then
+        the name of the Team of the application. The applicant then
         never sees the name of a member. ``magic_link_view`` marks the magic-link
         reader; see `_applicant_actors` for the creator who submitted for another
         email.
@@ -252,24 +253,26 @@ class ReadOps(ApplicationsServiceBase):
     async def _outside_names(
         self, stored: list[dict[str, Any] | None], *, applicant_view: bool
     ) -> dict[str, str]:
-        """Resolve the Gremium and meeting names of the outside decisions in one batch.
+        """Resolve the Team and meeting names of the outside decisions in one batch.
 
         The applicant view resolves no meeting, because it shows no meeting link.
         """
-        from app.modules.gremien.models import Gremium
         from app.modules.meetings.models import Meeting
+        from app.modules.teams.models import Team
 
-        gremium_ids = {_uuid(d.get("gremiumId")) for d in stored if d} - {None}
+        team_ids = {_uuid(d.get("teamId")) for d in stored if d} - {None}
         meeting_ids = (
             set() if applicant_view else {_uuid(d.get("meetingId")) for d in stored if d} - {None}
         )
-        gremien = (
+        teams = (
             (
                 await self.session.execute(
-                    select(Gremium.id, Gremium.name).where(Gremium.id.in_(gremium_ids))
+                    select(Team.id, Team.name)
+                    .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+                    .where(Team.id.in_(team_ids))
                 )
             ).all()
-            if gremium_ids
+            if team_ids
             else []
         )
         meetings = (
@@ -281,18 +284,19 @@ class ReadOps(ApplicationsServiceBase):
             if meeting_ids
             else []
         )
-        return {str(i): n for i, n in [*gremien, *meetings] if n}
+        return {str(i): n for i, n in [*teams, *meetings] if n}
 
     async def _amount_changes(
         self, app: Application, *, applicant_view: bool, magic_link_view: bool
     ) -> list[TimelineEventOut]:
         """Build the entries of the later changes of the approval (spec 001621)."""
-        from app.modules.gremien.models import Gremium
+        from app.modules.teams.models import Team
 
         rows = (
             await self.session.execute(
-                select(ApplicationDecision, Gremium.name)
-                .outerjoin(Gremium, Gremium.id == ApplicationDecision.basis_gremium_id)
+                select(ApplicationDecision, Team.name)
+                .outerjoin(Team, Team.id == ApplicationDecision.basis_team_id)
+                .outerjoin(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
                 .where(
                     ApplicationDecision.application_id == app.id,
                     ApplicationDecision.amend_reason.is_not(None),
@@ -313,12 +317,12 @@ class ReadOps(ApplicationsServiceBase):
             _amount_change_out(
                 current,
                 row,
-                gremium_name,
+                team_name,
                 state,
                 actors.get(row.decided_by) if row.decided_by else None,
                 applicant_view=applicant_view,
             )
-            for row, gremium_name in rows
+            for row, team_name in rows
         ]
 
 
@@ -336,13 +340,13 @@ def _outside_out(
     """Build the outside decision of an event from its stored shape, or None."""
     if not stored:
         return None
-    gremium_id = _uuid(stored.get("gremiumId"))
+    team_id = _uuid(stored.get("teamId"))
     meeting_id = None if applicant_view else _uuid(stored.get("meetingId"))
     return OutsideDecisionOut(
         result="passed" if stored.get("result") == "passed" else "failed",
         meetingDate=date.fromisoformat(str(stored.get("meetingDate"))),
-        gremiumId=gremium_id,
-        gremiumName=names.get(str(gremium_id)) if gremium_id else None,
+        teamId=team_id,
+        teamName=names.get(str(team_id)) if team_id else None,
         yes=stored.get("yes"),
         no=stored.get("no"),
         abstain=stored.get("abstain"),
@@ -382,7 +386,7 @@ def _order_event_out(
 def _amount_change_out(
     current: UUID,
     row: ApplicationDecision,
-    gremium_name: str | None,
+    team_name: str | None,
     state: StateOut | None,
     info: ActorOut | None,
     *,
@@ -407,7 +411,7 @@ def _amount_change_out(
             conditions=list(row.conditions or []),
             reason=None if applicant_view else row.amend_reason,
             decisionDate=row.basis_date,
-            gremiumName=gremium_name,
+            teamName=team_name,
         ),
     )
 

@@ -27,7 +27,6 @@ from app.deps import get_current_principal
 from app.main import create_app
 from app.modules.auth.principal import Principal
 from app.modules.flow.dispatch import NullActionDispatcher
-from app.modules.gremien import gremium_roles as gremium_roles_mod
 from app.modules.livevote import router as router_mod
 from app.modules.livevote.broker import InMemoryBroker
 from app.modules.livevote.connection import (
@@ -63,6 +62,7 @@ from app.modules.meetings.agenda_service import AgendaService, title_of
 from app.modules.meetings.attendance_service import AttendanceService
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.present import Present
+from app.modules.teams import held_roles as team_roles_mod
 from app.shared.errors import (
     BadRequestError,
     ConflictError,
@@ -70,6 +70,7 @@ from app.shared.errors import (
     NotFoundError,
     ValidationProblem,
 )
+from tests._support.principals import ROOT_TEAM_PERMISSIONS, patch_held
 from tests.unit.conftest import Presence
 
 
@@ -92,6 +93,9 @@ class _Result:
 
     def scalar_one_or_none(self) -> Any:
         return self._rows[0] if self._rows else None
+
+    def tuples(self) -> Any:
+        return self
 
     def scalars(self) -> _Scalars:
         return _Scalars(self._rows)
@@ -205,25 +209,42 @@ def audit_calls(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
 
 def _principal(*perms: str, roles: list[str] | None = None, sub: str = "p") -> Principal:
-    return Principal(sub=sub, permissions=set(perms), roles=roles or [])
+    """A principal; the role ``admin`` holds the team permissions in the root team."""
+    roles = roles or []
+    root = set(ROOT_TEAM_PERMISSIONS) if "admin" in roles else set()
+    return Principal(sub=sub, permissions=set(perms) | root, roles=roles)
+
+
+async def _queued_ids(session: Any, *_a: Any, **_k: Any) -> set[Any]:
+    """Read team ids from one queued result: ids or ``(team_id, role)`` rows."""
+    rows = (await session.execute(None)).all()
+    return {row[0] if isinstance(row, tuple) else row for row in rows}
+
+
+@pytest.fixture(autouse=True)
+def _queued_teams(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The member and the pool teams of the caller each come from one queued result."""
+    monkeypatch.setattr(permissions_mod, "team_member_ids", _queued_ids)
+    monkeypatch.setattr(permissions_mod, "substitute_team_ids_for_sub", _queued_ids)
 
 
 def _admin() -> Principal:
-    return _principal(roles=["admin"], sub="mgr")
+    return Principal(sub="mgr", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
 
 def _patch_gids(monkeypatch: pytest.MonkeyPatch, fake: Any) -> None:
-    """Patch the sub-based gremium lookup at both call sites.
+    """Patch the sub-based team lookup at both call sites.
 
-    `held_gremium_ids` in `app.modules.auth.policy` calls it for the scope-capped
+    `held_team_ids` in `app.modules.auth.policy` calls it for the scope-capped
     paths. The permissions module imports it for the vote.cast roster.
     """
-    monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", fake)
-    monkeypatch.setattr(permissions_mod, "gremium_ids_with_permission", fake)
+    monkeypatch.setattr(team_roles_mod, "team_ids_with_permission", fake)
+    patch_held(monkeypatch, fake)
+    monkeypatch.setattr(permissions_mod, "team_ids_with_permission", fake)
 
 
-def _meeting(*, status: str = "planned", gremium_id: UUID | None = None) -> Meeting:
-    m = Meeting(gremium_id=gremium_id or uuid4(), title="GV")
+def _meeting(*, status: str = "planned", team_id: UUID | None = None) -> Meeting:
+    m = Meeting(team_id=team_id or uuid4(), title="GV")
     m.id = uuid4()
     m.status = status
     m.date = None
@@ -294,17 +315,20 @@ async def test_can_manage_admin_bypass_and_scope_cap() -> None:
     """Apply the admin bypass of `can_manage` within the scope cap.
 
     An admin token without `session.manage` in its scope gets no bypass, and the capped
-    gremium lookup answers the empty set without a query.
+    team lookup answers the empty set without a query.
     """
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
     assert await svc.can_manage(uuid4(), _admin()) is True
     read_admin = Principal(
-        sub="a", roles=["admin"], scope_permissions=frozenset({"application.read"})
+        sub="a",
+        roles=["admin"],
+        scope_permissions=frozenset({"application.read"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert await svc.can_manage(uuid4(), read_admin) is False
 
 
-async def test_can_manage_via_gremium_permission(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_can_manage_via_team_permission(monkeypatch: pytest.MonkeyPatch) -> None:
     gid = uuid4()
 
     async def _perms(_s, _sub, _perm, now=None):
@@ -358,7 +382,7 @@ async def test_can_write_paths(monkeypatch: pytest.MonkeyPatch) -> None:
     svc2 = MeetingService(_QueueSession(executes=[res(m.protokollant_id)]))  # type: ignore[arg-type]
     assert await svc2.can_write(m, _principal()) is True
 
-    gid = m.gremium_id
+    gid = m.team_id
 
     async def _write(_s, _sub, perm, now=None):
         return {gid} if perm == "protocol.write" else set()
@@ -383,7 +407,7 @@ async def test_can_manage_votes_paths(monkeypatch: pytest.MonkeyPatch) -> None:
     svc2 = MeetingService(_QueueSession(executes=[res(m.protokollant_id)]))  # type: ignore[arg-type]
     assert await svc2.can_manage_votes(m, _principal()) is True
 
-    gid = m.gremium_id
+    gid = m.team_id
 
     async def _vm(_s, _sub, perm, now=None):
         return {gid} if perm == "vote.manage" else set()
@@ -397,7 +421,7 @@ async def test_can_manage_votes_paths(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_can_vote_admin_without_membership_is_false() -> None:
     """A management right is not a ballot: `canVote` must match the cast gate.
 
-    The gate admits the gremium roster of the vote and nobody else. An admin without an
+    The gate admits the team roster of the vote and nobody else. An admin without an
     active `vote.cast` membership holds no namespaced group key, so the cast returns
     403. The flag must not promise otherwise, and the quorum does not count them.
     """
@@ -410,7 +434,7 @@ async def test_can_vote_agent_token_is_false(monkeypatch: pytest.MonkeyPatch) ->
     m = _meeting()
 
     async def _cast(_s, _sub, perm, now=None):
-        return {m.gremium_id} if perm == "vote.cast" else set()
+        return {m.team_id} if perm == "vote.cast" else set()
 
     _patch_gids(monkeypatch, _cast)
     agent = replace(_principal(), scope_permissions=frozenset({"vote.manage"}))
@@ -420,7 +444,7 @@ async def test_can_vote_agent_token_is_false(monkeypatch: pytest.MonkeyPatch) ->
 
 async def test_can_vote_via_role(monkeypatch: pytest.MonkeyPatch) -> None:
     m = _meeting()
-    gid = m.gremium_id
+    gid = m.team_id
 
     async def _cast(_s, _sub, perm, now=None):
         return {gid} if perm == "vote.cast" else set()
@@ -464,7 +488,7 @@ async def test_is_member_admin_and_member(monkeypatch: pytest.MonkeyPatch) -> No
     async def _members(_s, _sub, now=None):
         return {gid}
 
-    monkeypatch.setattr(permissions_mod, "gremium_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
     svc2 = MeetingService(_QueueSession())  # type: ignore[arg-type]
     assert await svc2.is_member(gid, _principal()) is True
     assert await svc2.is_member(uuid4(), _principal()) is False
@@ -476,22 +500,20 @@ async def test_is_participant_member(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _members(_s, _sub, now=None):
         return {gid}
 
-    monkeypatch.setattr(permissions_mod, "gremium_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
     assert await svc.is_participant(uuid4(), gid, _principal()) is True
 
 
 async def test_is_participant_view_all() -> None:
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
-    assert (
-        await svc.is_participant(uuid4(), uuid4(), _principal("meeting.view_all", sub="v")) is True
-    )
+    assert await svc.is_participant(uuid4(), uuid4(), _principal("meeting.view", sub="v")) is True
 
 
 async def test_is_participant_delegation(monkeypatch: pytest.MonkeyPatch) -> None:
     """Admit a delegation recipient as a participant.
 
-    `is_member` is False and `meeting.view_all` is absent, so `_delegated_meeting_ids`
+    `is_member` is False and `meeting.view` is absent, so `_delegated_meeting_ids`
     decides.
     """
     mid = uuid4()
@@ -499,7 +521,7 @@ async def test_is_participant_delegation(monkeypatch: pytest.MonkeyPatch) -> Non
     async def _none(_s, _sub, now=None):
         return set()
 
-    monkeypatch.setattr(permissions_mod, "gremium_member_ids", _none)
+    monkeypatch.setattr(permissions_mod, "team_member_ids", _none)
     svc = MeetingService(_QueueSession(executes=[res(mid)]))  # type: ignore[arg-type]
     assert await svc.is_participant(mid, uuid4(), _principal()) is True
 
@@ -510,35 +532,38 @@ async def test_delegated_meeting_ids_voting_only_branch() -> None:
     assert await svc._delegated_meeting_ids("sub", voting_only=True) == {mid}
 
 
-async def test_visible_gremium_ids_admin_none() -> None:
+async def test_visible_team_ids_admin_none() -> None:
     """Return None for an admin.
 
-    An admin token scoped to `read` keeps the view through `meeting.view_all`.
+    An admin token scoped to `read` keeps the view through `meeting.view`.
     """
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
-    assert await svc._visible_gremium_ids(_principal(roles=["admin"])) is None
-    assert await svc._visible_gremium_ids(_principal("meeting.view_all")) is None
+    assert await svc._visible_team_ids(_principal(roles=["admin"])) is None
+    assert await svc._visible_team_ids(_principal("meeting.view")) is None
     read_admin = Principal(
-        sub="a", roles=["admin"], scope_permissions=frozenset({"meeting.view_all"})
+        sub="a",
+        roles=["admin"],
+        scope_permissions=frozenset({"meeting.view"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
-    assert await svc._visible_gremium_ids(read_admin) is None
+    assert await svc._visible_team_ids(read_admin) is None
 
 
-async def test_visible_gremium_ids_member_union_pool(
+async def test_visible_team_ids_member_union_pool(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Join the member gremien and the pool gremien.
+    """Join the member teams and the pool teams.
 
-    `_substitute_pool_gremium_ids` returns the pool gremium.
+    `_substitute_pool_team_ids` returns the pool team.
     """
     mg, pg = uuid4(), uuid4()
 
     async def _members(_s, _sub, now=None):
         return {mg}
 
-    monkeypatch.setattr(permissions_mod, "gremium_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
     svc = MeetingService(_QueueSession(executes=[res(pg)]))  # type: ignore[arg-type]
-    assert await svc._visible_gremium_ids(_principal()) == {mg, pg}
+    assert await svc._visible_team_ids(_principal()) == {mg, pg}
 
 
 async def test_get_not_found() -> None:
@@ -570,15 +595,15 @@ async def test_name_for_none_and_value() -> None:
     assert await MeetingService._name_for(_QueueSession(), uuid4()) is None  # type: ignore[arg-type]
 
 
-async def test_gremium_name_for_none_and_value() -> None:
+async def test_team_name_for_none_and_value() -> None:
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
-    assert await svc._gremium_name_for(None) is None
+    assert await svc._team_name_for(None) is None
     from types import SimpleNamespace
 
-    svc2 = MeetingService(_QueueSession(get_q=[SimpleNamespace(name="StuPa")]))  # type: ignore[arg-type]
-    assert await svc2._gremium_name_for(uuid4()) == "StuPa"
+    svc2 = MeetingService(_QueueSession(scalar_q=[SimpleNamespace(name="StuPa")]))  # type: ignore[arg-type]
+    assert await svc2._team_name_for(uuid4()) == "StuPa"
     svc3 = MeetingService(_QueueSession())  # type: ignore[arg-type]
-    assert await svc3._gremium_name_for(uuid4()) is None
+    assert await svc3._team_name_for(uuid4()) is None
 
 
 async def test_emit_without_principal() -> None:
@@ -586,7 +611,7 @@ async def test_emit_without_principal() -> None:
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
     out = await svc._emit(m, None)
     assert out.can_manage is False
-    assert out.gremium_id == m.gremium_id
+    assert out.team_id == m.team_id
 
 
 def _vote_row(
@@ -789,7 +814,7 @@ async def test_vote_tallies_failed_reason_set() -> None:
 async def test_list_admin_no_filter() -> None:
     """List the meetings of an admin without a filter.
 
-    The fake session returns, in order: the meetings, no protocol rows, the gremium names
+    The fake session returns, in order: the meetings, no protocol rows, the team names
     and no votes.
     """
     m = _meeting()
@@ -797,57 +822,52 @@ async def test_list_admin_no_filter() -> None:
         executes=[
             res(m),
             res(),
-            res((m.gremium_id, "StuPa")),
+            res((m.team_id, "StuPa")),
             res(),
         ]
     )
     svc = MeetingService(sess)  # type: ignore[arg-type]
     out = await svc.list(_admin())
     assert [o.id for o in out] == [m.id]
-    assert out[0].gremium_name == "StuPa"
+    assert out[0].team_name == "StuPa"
 
 
-async def test_list_with_gremium_filter_and_visibility(
+async def test_list_with_team_filter_and_visibility(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """List with a gremium filter and the visibility of a non-admin.
+    """List with a team filter and the visibility of a non-admin.
 
-    The fake session returns, in order: the pool gremium (in `_visible`), no delegated
-    meetings, the meetings, no protocol rows, the gremium names, the empty permission
-    queries of `_decorate` (`session.manage`, `protocol.write`, `vote.manage`,
-    `protocol.finalize`), the principal id, no `vote.cast` and no votes.
+    The fake session returns, in order: the pool team (in `_visible`), no delegated
+    meetings, the meetings, no protocol rows, the team names, the principal id, no
+    `vote.cast` and no votes.
     """
     m = _meeting()
 
     async def _members(_s, _sub, now=None):
-        return {m.gremium_id}
+        return {m.team_id}
 
-    monkeypatch.setattr(permissions_mod, "gremium_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
     sess = _QueueSession(
         executes=[
-            res(m.gremium_id),
+            res(m.team_id),
             res(),
             res(m),
             res(),
-            res((m.gremium_id, "G")),
-            res(),
-            res(),
-            res(),
-            res(),
+            res((m.team_id, "G")),
             res(uuid4()),
             res(),
             res(),
         ]
     )
     svc = MeetingService(sess)  # type: ignore[arg-type]
-    out = await svc.list(_principal(), m.gremium_id)
+    out = await svc.list(_principal(), m.team_id)
     assert [o.id for o in out] == [m.id]
 
 
 async def test_list_with_date_range() -> None:
     """List with a date range.
 
-    The fake session returns, in order: the meetings, no protocol rows, the gremium names
+    The fake session returns, in order: the meetings, no protocol rows, the team names
     and no votes.
     """
     m = _meeting()
@@ -855,7 +875,7 @@ async def test_list_with_date_range() -> None:
         executes=[
             res(m),
             res(),
-            res((m.gremium_id, "StuPa")),
+            res((m.team_id, "StuPa")),
             res(),
         ]
     )
@@ -874,9 +894,9 @@ async def test_decorate_non_admin_protokollant_flag(
 ) -> None:
     """Set the write flag of a non-admin protokollant.
 
-    The four permission queries run through the mocked `gremium_ids_with_permission` and
+    The four permission queries run through the mocked `team_ids_with_permission` and
     consume no execute result. The fake session returns, in order: no protocol rows, the
-    gremium names, the protokollant names, the principal id that matches the protokollant,
+    team names, the protokollant names, the principal id that matches the protokollant,
     and no votes. The write flag then comes from the protokollant. The test also keeps
     `SimpleNamespace` in use.
     """
@@ -892,7 +912,7 @@ async def test_decorate_non_admin_protokollant_flag(
     sess = _QueueSession(
         executes=[
             res(),
-            res((m.gremium_id, "G")),
+            res((m.team_id, "G")),
             res((my, "Bob", "bob@x")),
             res(my),
             res(),
@@ -906,28 +926,28 @@ async def test_decorate_non_admin_protokollant_flag(
     _ = SimpleNamespace
 
 
-async def test_list_filter_gremien_admin_sorted() -> None:
+async def test_list_filter_teams_admin_sorted() -> None:
     g1, g2 = uuid4(), uuid4()
     sess = _QueueSession(executes=[res((g1, "Zeta", None), (g2, "alpha", None))])
     svc = MeetingService(sess)  # type: ignore[arg-type]
-    out = await svc.list_filter_gremien(_admin())
+    out = await svc.list_filter_teams(_admin())
     assert [g.name for g in out] == ["alpha", "Zeta"]
 
 
-async def test_list_filter_gremien_non_admin_visibility(
+async def test_list_filter_teams_non_admin_visibility(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """List the filter gremien of a non-admin.
+    """List the filter teams of a non-admin.
 
-    The fake session returns, in order: no pool gremien, no delegated meetings and the
-    gremium rows.
+    The fake session returns, in order: no pool teams, no delegated meetings and the
+    team rows.
     """
     g1 = uuid4()
 
     async def _members(_s, _sub, now=None):
         return {g1}
 
-    monkeypatch.setattr(permissions_mod, "gremium_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
     sess = _QueueSession(
         executes=[
             res(),
@@ -936,7 +956,7 @@ async def test_list_filter_gremien_non_admin_visibility(
         ]
     )
     svc = MeetingService(sess)  # type: ignore[arg-type]
-    out = await svc.list_filter_gremien(_principal())
+    out = await svc.list_filter_teams(_principal())
     assert [g.name for g in out] == ["Beta"]
 
 
@@ -944,7 +964,7 @@ async def test_list_timeline_upcoming_pagination() -> None:
     """Page the upcoming timeline.
 
     A limit of 1 loads 2 rows, so `has_more` turns True and the page returns 1 row. The fake
-    session returns, in order: the timeline rows, no protocol rows, the gremium names and no
+    session returns, in order: the timeline rows, no protocol rows, the team names and no
     votes.
     """
     m1, m2 = _meeting(status="live"), _meeting(status="planned")
@@ -954,7 +974,7 @@ async def test_list_timeline_upcoming_pagination() -> None:
         executes=[
             res((m1, ts1), (m2, ts2)),
             res(),
-            res((m1.gremium_id, "G")),
+            res((m1.team_id, "G")),
             res(),
         ]
     )
@@ -964,34 +984,30 @@ async def test_list_timeline_upcoming_pagination() -> None:
     assert page.next_cursor is not None
 
 
-async def test_list_timeline_past_with_cursor_and_gremium(
+async def test_list_timeline_past_with_cursor_and_team(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Page the past timeline with a cursor and a gremium.
+    """Page the past timeline with a cursor and a team.
 
-    The fake session returns, in order: the pool gremium (in `_visible`), no delegated
+    The fake session returns, in order: the pool team (in `_visible`), no delegated
     meetings, one row (within the limit, so no next page), no protocol rows, the names, the
-    empty permission queries, the principal id, no `vote.cast` and no votes.
+    principal id, no `vote.cast` and no votes.
     """
     m = _meeting(status="closed")
     ts = datetime(2026, 6, 10, 9, 0)
     cursor = _encode_cursor(datetime(2026, 6, 16, 9, 0), uuid4())
 
     async def _members(_s, _sub, now=None):
-        return {m.gremium_id}
+        return {m.team_id}
 
-    monkeypatch.setattr(permissions_mod, "gremium_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
     sess = _QueueSession(
         executes=[
-            res(m.gremium_id),
+            res(m.team_id),
             res(),
             res((m, ts)),
             res(),
-            res((m.gremium_id, "G")),
-            res(),
-            res(),
-            res(),
-            res(),
+            res((m.team_id, "G")),
             res(uuid4()),
             res(),
             res(),
@@ -1003,7 +1019,7 @@ async def test_list_timeline_past_with_cursor_and_gremium(
         direction="past",
         cursor=cursor,
         limit=20,
-        gremium_id=m.gremium_id,
+        team_id=m.team_id,
     )
     assert [i.id for i in page.items] == [m.id]
     assert page.next_cursor is None
@@ -1029,7 +1045,7 @@ async def test_list_timeline_past_without_cursor() -> None:
         executes=[
             res((m, ts)),
             res(),
-            res((m.gremium_id, "G")),
+            res((m.team_id, "G")),
             res(),
         ]
     )
@@ -1049,7 +1065,7 @@ async def test_list_timeline_search_branch() -> None:
         executes=[
             res(m),
             res(),
-            res((m.gremium_id, "G")),
+            res((m.team_id, "G")),
             res(),
         ],
         bind=True,
@@ -1059,33 +1075,29 @@ async def test_list_timeline_search_branch() -> None:
     assert [i.id for i in page.items] == [m.id]
 
 
-async def test_search_timeline_pagination_and_gremium(
+async def test_search_timeline_pagination_and_team(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Page the search with a gremium.
+    """Page the search with a team.
 
-    The fake session returns, in order: the pool gremium, no delegated meetings, the search
+    The fake session returns, in order: the pool team, no delegated meetings, the search
     rows (one past the limit, so `has_more`), no protocol rows, the names, the empty
     permission queries, the principal id, no `vote.cast` and no votes.
     """
-    m1, m2 = _meeting(), _meeting(gremium_id=None)
-    m2.gremium_id = m1.gremium_id
+    m1, m2 = _meeting(), _meeting(team_id=None)
+    m2.team_id = m1.team_id
 
     async def _members(_s, _sub, now=None):
-        return {m1.gremium_id}
+        return {m1.team_id}
 
-    monkeypatch.setattr(permissions_mod, "gremium_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
     sess = _QueueSession(
         executes=[
-            res(m1.gremium_id),
+            res(m1.team_id),
             res(),
             res(m1, m2),
             res(),
-            res((m1.gremium_id, "G")),
-            res(),
-            res(),
-            res(),
-            res(),
+            res((m1.team_id, "G")),
             res(uuid4()),
             res(),
             res(),
@@ -1094,7 +1106,7 @@ async def test_search_timeline_pagination_and_gremium(
     )
     svc = MeetingService(sess)  # type: ignore[arg-type]
     page = await svc.list_timeline(
-        _principal(), direction="upcoming", q="GV", limit=1, gremium_id=m1.gremium_id
+        _principal(), direction="upcoming", q="GV", limit=1, team_id=m1.team_id
     )
     assert len(page.items) == 1
     assert page.next_cursor is not None
@@ -1111,7 +1123,7 @@ async def test_create_forbidden(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(ForbiddenError):
         await svc.create(
             MeetingCreate(
-                gremiumId=uuid4(), title="GV", date=date(2026, 6, 20), startTime=time(18, 0)
+                teamId=uuid4(), title="GV", date=date(2026, 6, 20), startTime=time(18, 0)
             ),
             _principal(),
         )
@@ -1123,7 +1135,7 @@ async def test_create_ok_no_protokollant() -> None:
     sess = _QueueSession()
     svc = MeetingService(sess)  # type: ignore[arg-type]
     out = await svc.create(
-        MeetingCreate(gremiumId=uuid4(), title="GV", date=date(2026, 6, 20), startTime=time(18, 0)),
+        MeetingCreate(teamId=uuid4(), title="GV", date=date(2026, 6, 20), startTime=time(18, 0)),
         _admin(),
     )
     assert out.status == "planned"
@@ -1147,7 +1159,7 @@ async def test_resolve_protokollant_not_member(monkeypatch: pytest.MonkeyPatch) 
     async def _none(_s, _sub, now=None):
         return set()
 
-    monkeypatch.setattr(handover_mod, "gremium_member_ids", _none)
+    monkeypatch.setattr(handover_mod, "team_member_ids", _none)
     svc = MeetingService(_QueueSession(get_q=[SimpleNamespace(sub="x")]))  # type: ignore[arg-type]
     with pytest.raises(ForbiddenError):
         await svc._resolve_protokollant(uuid4(), uuid4())
@@ -1165,7 +1177,7 @@ async def test_resolve_protokollant_needs_protocol_write(monkeypatch: pytest.Mon
     async def _no_keepers(_s, _gid, now=None):
         return set()
 
-    monkeypatch.setattr(handover_mod, "gremium_member_ids", _member)
+    monkeypatch.setattr(handover_mod, "team_member_ids", _member)
     monkeypatch.setattr(handover_mod, "keeper_principal_ids", _no_keepers)
     svc = MeetingService(_QueueSession(get_q=[SimpleNamespace(sub="x")]))  # type: ignore[arg-type]
     with pytest.raises(ValidationProblem) as ei:
@@ -1186,7 +1198,7 @@ async def test_resolve_protokollant_ok(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _keepers(_s, _gid, now=None):
         return {pid}
 
-    monkeypatch.setattr(handover_mod, "gremium_member_ids", _member)
+    monkeypatch.setattr(handover_mod, "team_member_ids", _member)
     monkeypatch.setattr(handover_mod, "keeper_principal_ids", _keepers)
     svc = MeetingService(_QueueSession(get_q=[SimpleNamespace(sub="x")]))  # type: ignore[arg-type]
     assert await svc._resolve_protokollant(gid, pid) == pid
@@ -1222,7 +1234,7 @@ async def test_patch_wants_write_forbidden(monkeypatch: pytest.MonkeyPatch) -> N
         return set()
 
     _patch_gids(monkeypatch, _none)
-    monkeypatch.setattr(permissions_mod, "gremium_member_ids", _nomember)
+    monkeypatch.setattr(permissions_mod, "team_member_ids", _nomember)
     from app.modules.livevote.schemas import MeetingPatch
 
     svc = MeetingService(_QueueSession(executes=[res(m)]))  # type: ignore[arg-type]
@@ -1295,7 +1307,7 @@ async def test_patch_protokollant_resolved(monkeypatch: pytest.MonkeyPatch) -> N
     """Resolve a new protokollant on a patch.
 
     The order is `_get`, then the get of `_resolve_protokollant` gives the row, then `_emit`
-    reads the name, the gremium and the flags over the admin shortcut. `_votes_for` stays
+    reads the name, the team and the flags over the admin shortcut. `_votes_for` stays
     empty.
     """
     from types import SimpleNamespace
@@ -1307,13 +1319,13 @@ async def test_patch_protokollant_resolved(monkeypatch: pytest.MonkeyPatch) -> N
         return False
 
     async def _member(_s, _sub, now=None):
-        return {m.gremium_id}
+        return {m.team_id}
 
     async def _keepers(_s, _gid, now=None):
         return {new_pid}
 
     monkeypatch.setattr(MeetingService, "_protocol_final", _final)
-    monkeypatch.setattr(handover_mod, "gremium_member_ids", _member)
+    monkeypatch.setattr(handover_mod, "team_member_ids", _member)
     monkeypatch.setattr(handover_mod, "keeper_principal_ids", _keepers)
     from app.modules.livevote.schemas import MeetingPatch
 
@@ -1340,7 +1352,7 @@ async def test_patch_going_live_without_protokollant_conflict() -> None:
 async def test_patch_going_live_ok_with_publisher() -> None:
     """Start a meeting with a publisher.
 
-    The order is `_get`, then `_emit`, where the name get and the gremium get both give
+    The order is `_get`, then `_emit`, where the name get and the team get both give
     None. `_votes_for` stays empty.
     """
     m = _meeting()
@@ -1432,7 +1444,7 @@ async def test_patch_current_item_forbidden_without_the_minutes(
 ) -> None:
     """Refuse the move of the current item to everybody but the protokollant.
 
-    Not a gremium role, not the session lead or the admin, and not a token of the
+    Not a team role, not the session lead or the admin, and not a token of the
     protokollant without `protocol.write` moves the room.
     """
     m = _meeting(status="live")
@@ -1590,30 +1602,24 @@ async def test_application_state_kind() -> None:
     assert await svc.application_state_kind(uuid4()) == "vote"
 
 
-async def test_gremium_quorum_percent() -> None:
+async def test_team_quorum_percent() -> None:
     svc = MeetingService(_QueueSession(executes=[res(50)]))  # type: ignore[arg-type]
-    assert await svc.gremium_quorum_percent(uuid4()) == 50
+    assert await svc.team_quorum_percent(uuid4()) == 50
 
 
-async def test_gremium_repeat_quorum_percent() -> None:
-    """Read the repeat quorum of a Gremium (spec 000902)."""
+async def test_team_repeat_quorum_percent() -> None:
+    """Read the repeat quorum of a Team (spec 000902)."""
     svc = MeetingService(_QueueSession(executes=[res(25)]))  # type: ignore[arg-type]
-    assert await svc.gremium_repeat_quorum_percent(uuid4()) == 25
+    assert await svc.team_repeat_quorum_percent(uuid4()) == 25
 
 
 async def test_vote_eligible_count() -> None:
     """Count the vote-eligible members.
 
-    A duplicate member counts once. A member whose permissions are None has no `vote.cast`
-    and does not count.
+    A member with two roles that hold `vote.cast` counts once (spec 003563).
     """
     p1, p2 = uuid4(), uuid4()
-    rows = res(
-        (p1, ["vote.cast"]),
-        (p2, ["vote.cast"]),
-        (p1, ["vote.cast"]),
-        (uuid4(), None),
-    )
+    rows = res(p1, p2, p1)
     svc = MeetingService(_QueueSession(executes=[rows]))  # type: ignore[arg-type]
     assert await svc.vote_eligible_count(uuid4()) == 2
 
@@ -1621,7 +1627,7 @@ async def test_vote_eligible_count() -> None:
 async def test_assert_can_read_delegation_branch(monkeypatch: pytest.MonkeyPatch) -> None:
     """Allow the read through a delegation.
 
-    `_get` gives the meeting. The pool is empty, so no gremium is visible.
+    `_get` gives the meeting. The pool is empty, so no team is visible.
     `_delegated_meeting_ids` gives the meeting id, which allows the read.
     """
     m = _meeting()
@@ -1629,7 +1635,7 @@ async def test_assert_can_read_delegation_branch(monkeypatch: pytest.MonkeyPatch
     async def _none(_s, _sub, now=None):
         return set()
 
-    monkeypatch.setattr(permissions_mod, "gremium_member_ids", _none)
+    monkeypatch.setattr(permissions_mod, "team_member_ids", _none)
     sess = _QueueSession(executes=[res(m), res(), res(m.id)])
     svc = MeetingService(sess)  # type: ignore[arg-type]
     await svc.assert_can_read(m.id, _principal())
@@ -1669,27 +1675,27 @@ def _agenda_item(
 
 
 def _app_row(
-    *, state_id: UUID | None, title: str | None = "App", vote_gremium_id: UUID | None = None
+    *, state_id: UUID | None, title: str | None = "App", vote_team_id: UUID | None = None
 ) -> Any:
     from types import SimpleNamespace
 
     return SimpleNamespace(
         id=uuid4(),
         current_state_id=state_id,
-        vote_gremium_id=vote_gremium_id,
+        vote_team_id=vote_team_id,
         data={"title": title} if title else {},
         amount=None,
         created_at=datetime(2026, 6, 8, tzinfo=UTC),
     )
 
 
-def _state_row(*, gremium_id: UUID, kind: str = "vote") -> Any:
+def _state_row(*, team_id: UUID, kind: str = "vote") -> Any:
     from types import SimpleNamespace
 
     return SimpleNamespace(
         id=uuid4(),
         kind=kind,
-        config={"gremiumId": str(gremium_id)},
+        config={"teamId": str(team_id)},
         label_i18n={"de": "Beschluss"},
     )
 
@@ -1733,8 +1739,8 @@ async def test_agenda_list_with_application_and_freetext() -> None:
     the states.
     """
     m = _meeting()
-    gid = m.gremium_id
-    state = _state_row(gremium_id=gid)
+    gid = m.team_id
+    state = _state_row(team_id=gid)
     app = _app_row(state_id=state.id, title="Mein Antrag")
     item_app = _agenda_item(application_id=app.id, position=0)
     item_free = _agenda_item(title="Freitext-TOP", position=1, body="Notiz")
@@ -1976,17 +1982,17 @@ async def test_assignable_no_vote_states() -> None:
 
 
 async def test_assignable_filters_existing_and_maps() -> None:
-    """The candidates come from `vote_gremium_id` (the snapshot), not from the states.
+    """The candidates come from `vote_team_id` (the snapshot), not from the states.
 
     The session answers `_meeting` and the labels, the application ids on the agenda and the
-    applications that the Gremium decides. An application on the agenda drops out.
+    applications that the Team decides. An application on the agenda drops out.
     """
     m = _meeting()
-    gid = m.gremium_id
-    state = _state_row(gremium_id=gid)
-    app_in = _app_row(state_id=state.id, title="Neu", vote_gremium_id=gid)
-    app_existing = _app_row(state_id=state.id, title="Schon dran", vote_gremium_id=gid)
-    app_nostate = _app_row(state_id=None, title="Keiner", vote_gremium_id=gid)
+    gid = m.team_id
+    state = _state_row(team_id=gid)
+    app_in = _app_row(state_id=state.id, title="Neu", vote_team_id=gid)
+    app_existing = _app_row(state_id=state.id, title="Schon dran", vote_team_id=gid)
+    app_nostate = _app_row(state_id=None, title="Keiner", vote_team_id=gid)
     sess = _QueueSession(
         executes=[res(m), _Result([(state.id, state.label_i18n)])],
         scalars_q=[
@@ -2054,10 +2060,10 @@ async def test_add_application_not_found() -> None:
 async def test_add_application_not_in_vote_state() -> None:
     """Refuse an application outside the vote state.
 
-    The snapshot names another Gremium or none, so the add conflicts.
+    The snapshot names another Team or none, so the add conflicts.
     """
     m = _meeting()
-    app = _app_row(state_id=uuid4(), vote_gremium_id=uuid4())
+    app = _app_row(state_id=uuid4(), vote_team_id=uuid4())
     sess = _QueueSession(executes=[res(m)], get_q=[app])
     svc = AgendaService(sess)  # type: ignore[arg-type]
     with pytest.raises(ConflictError):
@@ -2071,9 +2077,9 @@ async def test_add_application_new(audit_calls: list[dict[str, Any]]) -> None:
     the meeting of `list()` and no items. A system add without an actor is audited too.
     """
     m = _meeting()
-    gid = m.gremium_id
-    state = _state_row(gremium_id=gid)
-    app = _app_row(state_id=state.id, vote_gremium_id=gid)
+    gid = m.team_id
+    state = _state_row(team_id=gid)
+    app = _app_row(state_id=state.id, vote_team_id=gid)
     sess = _QueueSession(
         executes=[
             res(m),
@@ -2102,9 +2108,9 @@ async def test_add_application_already_present() -> None:
     `list()` and no items.
     """
     m = _meeting()
-    gid = m.gremium_id
-    state = _state_row(gremium_id=gid)
-    app = _app_row(state_id=state.id, vote_gremium_id=gid)
+    gid = m.team_id
+    state = _state_row(team_id=gid)
+    app = _app_row(state_id=state.id, vote_team_id=gid)
     sess = _QueueSession(
         executes=[
             res(m),
@@ -2166,7 +2172,7 @@ async def test_remove_deletes_draft_and_cancelled_votes(
         application_id=None,
         meeting_id=m.id,
         agenda_item_id=item.id,
-        eligible_group=str(m.gremium_id),
+        eligible_group=str(m.team_id),
     )
     sess = _QueueSession(executes=[res(m), res(item), res(draft), res(m)], scalars_q=[[]])
     await AgendaService(sess).remove(m.id, item.id, actor="mgr", may_delete_votes=True)  # type: ignore[arg-type]
@@ -2450,14 +2456,14 @@ def _meeting_out(
     status: str = "live",
     can_write: bool = True,
     can_manage_votes: bool = True,
-    gremium_id: UUID | None = None,
+    team_id: UUID | None = None,
     is_protokollant: bool = True,
 ) -> Any:
     from app.modules.livevote.schemas import MeetingOut
 
     return MeetingOut(
         id=uuid4(),
-        gremiumId=gremium_id or uuid4(),
+        teamId=team_id or uuid4(),
         title="GV",
         status=status,  # type: ignore[arg-type]
         createdAt=datetime(2026, 6, 8, tzinfo=UTC),
@@ -2480,10 +2486,10 @@ class _FakeMeetingService:
         self.agenda_pings: list[UUID] = []
         self.list_calls: list[dict[str, Any]] = []
 
-    async def can_manage(self, gremium_id: UUID, principal: Principal) -> bool:
+    async def can_manage(self, team_id: UUID, principal: Principal) -> bool:
         return self._can_manage
 
-    async def can_edit_settings(self, gremium_id: UUID, principal: Principal) -> bool:
+    async def can_edit_settings(self, team_id: UUID, principal: Principal) -> bool:
         return self._can_manage
 
     async def create(self, payload: Any, principal: Principal) -> Any:
@@ -2491,10 +2497,8 @@ class _FakeMeetingService:
         self.created.append(out)
         return out
 
-    async def list(
-        self, principal: Principal, gremium_id: UUID | None = None, **kw: Any
-    ) -> list[Any]:
-        self.list_calls.append({"gremium_id": gremium_id, **kw})
+    async def list(self, principal: Principal, team_id: UUID | None = None, **kw: Any) -> list[Any]:
+        self.list_calls.append({"team_id": team_id, **kw})
         return [self._meeting_out]
 
     async def list_timeline(self, principal: Principal, **kw: Any) -> Any:
@@ -2502,10 +2506,10 @@ class _FakeMeetingService:
 
         return MeetingPage(items=[self._meeting_out], nextCursor=None)
 
-    async def list_filter_gremien(self, principal: Principal) -> list[Any]:
-        from app.modules.livevote.schemas import MeetingGremiumOut
+    async def list_filter_teams(self, principal: Principal) -> list[Any]:
+        from app.modules.livevote.schemas import MeetingTeamOut
 
-        return [MeetingGremiumOut(id=uuid4(), name="StuPa")]
+        return [MeetingTeamOut(id=uuid4(), name="StuPa")]
 
     async def assert_can_read(self, meeting_id: UUID, principal: Principal) -> None:
         return None
@@ -2538,23 +2542,23 @@ class _FakeMeetingService:
     async def application_state_kind(self, application_id: UUID) -> str | None:
         return "vote"
 
-    async def application_vote_gremium(self, application_id: UUID) -> UUID | None:
-        """Return the Gremium of the meeting as the snapshot, unless a test overrides it."""
-        return self._meeting_out.gremium_id
+    async def application_vote_team(self, application_id: UUID) -> UUID | None:
+        """Return the Team of the meeting as the snapshot, unless a test overrides it."""
+        return self._meeting_out.team_id
 
-    async def gremium_quorum_percent(self, gremium_id: UUID) -> int | None:
+    async def team_quorum_percent(self, team_id: UUID) -> int | None:
         return None
 
-    async def gremium_quorum_min_present(self, gremium_id: UUID) -> int | None:
+    async def team_quorum_min_present(self, team_id: UUID) -> int | None:
         return None
 
-    async def gremium_repeat_quorum_percent(self, gremium_id: UUID) -> int | None:
+    async def team_repeat_quorum_percent(self, team_id: UUID) -> int | None:
         return None
 
-    async def guests_vote_allowed(self, gremium_id: UUID) -> bool:
+    async def guests_vote_allowed(self, team_id: UUID) -> bool:
         return True
 
-    async def vote_eligible_count(self, gremium_id: UUID) -> int:
+    async def vote_eligible_count(self, team_id: UUID) -> int:
         return 7
 
 
@@ -2562,7 +2566,7 @@ class _FakeAttendanceService:
     def __init__(self) -> None:
         self.calls: list[str] = []
 
-    async def members(self, gremium_id: UUID) -> list[Any]:
+    async def members(self, team_id: UUID) -> list[Any]:
         from app.modules.meetings.schemas import MeetingMemberOut
 
         return [MeetingMemberOut(principalId=uuid4(), displayName="A", email="a@x")]
@@ -2729,7 +2733,7 @@ def test_create_meeting_requires_auth(client: TestClient) -> None:
 def test_create_meeting_ok_schedules_mail(app: FastAPI, client: TestClient) -> None:
     _login(app)
     body = {
-        "gremiumId": str(uuid4()),
+        "teamId": str(uuid4()),
         "title": "GV",
         "date": "2026-06-20",
         "startTime": "18:00:00",
@@ -2742,14 +2746,14 @@ def test_create_meeting_ok_schedules_mail(app: FastAPI, client: TestClient) -> N
 def test_list_meeting_members_forbidden(app: FastAPI, client: TestClient, fakes) -> None:
     fakes["meeting"]._can_manage = False
     _login(app, "x")
-    r = client.get(f"/api/committees/{uuid4()}/meeting-members")
+    r = client.get(f"/api/teams/{uuid4()}/meeting-members")
     assert r.status_code == 403
     assert r.headers["content-type"] == "application/problem+json"
 
 
 def test_list_meeting_members_ok(app: FastAPI, client: TestClient) -> None:
     _login(app)
-    r = client.get(f"/api/committees/{uuid4()}/meeting-members")
+    r = client.get(f"/api/teams/{uuid4()}/meeting-members")
     assert r.status_code == 200
     assert len(r.json()) == 1
 
@@ -2766,7 +2770,7 @@ def test_list_meetings_passes_the_date_range(app: FastAPI, client: TestClient, f
     r = client.get("/api/meetings?dateFrom=2026-09-28&dateTo=2026-11-08")
     assert r.status_code == 200
     assert fakes["meeting"].list_calls == [
-        {"gremium_id": None, "date_from": date(2026, 9, 28), "date_to": date(2026, 11, 8)}
+        {"team_id": None, "date_from": date(2026, 9, 28), "date_to": date(2026, 11, 8)}
     ]
 
 
@@ -2785,9 +2789,9 @@ def test_list_meetings_timeline_ok(app: FastAPI, client: TestClient) -> None:
     assert r.json()["nextCursor"] is None
 
 
-def test_list_meeting_filter_gremien_ok(app: FastAPI, client: TestClient) -> None:
+def test_list_meeting_filter_teams_ok(app: FastAPI, client: TestClient) -> None:
     _login(app)
-    r = client.get("/api/meetings/committees")
+    r = client.get("/api/meetings/teams")
     assert r.status_code == 200
     assert r.json()[0]["name"] == "StuPa"
 
@@ -3262,10 +3266,10 @@ def test_open_vote_application_not_in_vote_state_conflict(
     assert r.status_code == 409
 
 
-def test_open_vote_stale_agenda_item_of_another_gremium_conflict(
+def test_open_vote_stale_agenda_item_of_another_team_conflict(
     app: FastAPI, client: TestClient, fakes
 ) -> None:
-    """A meeting of a Gremium that does not decide the vote state cannot vote (409)."""
+    """A meeting of a Team that does not decide the vote state cannot vote (409)."""
     from types import SimpleNamespace
 
     fakes["agenda"].item_row = SimpleNamespace(id=uuid4(), application_id=uuid4())
@@ -3274,26 +3278,26 @@ def test_open_vote_stale_agenda_item_of_another_gremium_conflict(
     async def _other(application_id: UUID) -> UUID | None:
         return uuid4()
 
-    fakes["meeting"].application_vote_gremium = _other
+    fakes["meeting"].application_vote_team = _other
     _login(app)
     r = client.post(f"/api/meetings/{uuid4()}/votes", json={"agendaItemId": str(uuid4())})
     assert r.status_code == 409
-    assert r.json()["code"] == "vote_gremium_mismatch"
+    assert r.json()["code"] == "vote_team_mismatch"
 
 
-async def test_application_vote_gremium() -> None:
+async def test_application_vote_team() -> None:
     gid = uuid4()
     svc = MeetingService(_QueueSession(scalar_q=[gid]))  # type: ignore[arg-type]
-    assert await svc.application_vote_gremium(uuid4()) == gid
+    assert await svc.application_vote_team(uuid4()) == gid
 
 
-def test_open_vote_default_quorum_from_gremium(app: FastAPI, client: TestClient, fakes) -> None:
+def test_open_vote_default_quorum_from_team(app: FastAPI, client: TestClient, fakes) -> None:
     fakes["meeting"]._meeting_out = _meeting_out(status="live", can_manage_votes=True)
 
-    async def _quorum(gremium_id: UUID) -> int | None:
+    async def _quorum(team_id: UUID) -> int | None:
         return 60
 
-    fakes["meeting"].gremium_quorum_percent = _quorum
+    fakes["meeting"].team_quorum_percent = _quorum
     _login(app)
     r = client.post(f"/api/meetings/{uuid4()}/votes", json={"agendaItemId": str(uuid4())})
     assert r.status_code == 200
@@ -3566,8 +3570,8 @@ class _AuthMeetings:
         self._manager = manager
         self.manage_asked: list[UUID] = []
 
-    async def can_manage(self, gremium_id: UUID, principal: Principal) -> bool:
-        self.manage_asked.append(gremium_id)
+    async def can_manage(self, team_id: UUID, principal: Principal) -> bool:
+        self.manage_asked.append(team_id)
         return self._manager
 
     async def get(self, meeting_id: UUID, principal: Principal | None = None) -> Any:
@@ -3576,7 +3580,7 @@ class _AuthMeetings:
         self.last = _meeting_out()
         return self.last
 
-    async def is_participant(self, meeting_id, gremium_id, principal) -> bool:
+    async def is_participant(self, meeting_id, team_id, principal) -> bool:
         return self._participant
 
 
@@ -3617,7 +3621,7 @@ async def test_authorize_beamer_needs_manage() -> None:
 async def test_authorize_beamer_ok() -> None:
     """Authorize the beamer.
 
-    The gate asks for `session.manage` in the gremium of the meeting.
+    The gate asks for `session.manage` in the team of the meeting.
     """
     ws = _FakeWS()
     meetings = _AuthMeetings(manager=True)
@@ -3629,7 +3633,7 @@ async def test_authorize_beamer_ok() -> None:
         beamer=True,
     )
     assert out is not None
-    assert meetings.manage_asked == [meetings.last.gremium_id]
+    assert meetings.manage_asked == [meetings.last.team_id]
 
 
 async def test_authorize_voter_not_participant() -> None:
@@ -3790,7 +3794,7 @@ async def test_broker_publisher_all_events() -> None:
         secret=False,
         tally=TallyOut(counts={"yes": 1}, eligible=2, quorumMet=True, leading="yes"),
     )
-    await pub.meeting_state(_meeting_out(gremium_id=mid))
+    await pub.meeting_state(_meeting_out(team_id=mid))
     await pub.vote_opened(vote)
     await pub.vote_tally(vote)
     await pub.vote_closed(
@@ -3847,7 +3851,7 @@ async def test_broker_publisher_skips_unbound_votes() -> None:
 async def test_assert_can_read_visible_returns() -> None:
     """Return early for a visible meeting.
 
-    `_visible_gremium_ids` gives None for an admin, so the method returns early and runs no
+    `_visible_team_ids` gives None for an admin, so the method returns early and runs no
     delegation query.
     """
     m = _meeting()
@@ -3866,7 +3870,7 @@ async def test_assert_can_read_forbidden(monkeypatch: pytest.MonkeyPatch) -> Non
     async def _none(_s, _sub, now=None):
         return set()
 
-    monkeypatch.setattr(permissions_mod, "gremium_member_ids", _none)
+    monkeypatch.setattr(permissions_mod, "team_member_ids", _none)
     svc = MeetingService(_QueueSession(executes=[res(m), res(), res()]))  # type: ignore[arg-type]
     with pytest.raises(ForbiddenError):
         await svc.assert_can_read(m.id, _principal())
@@ -3915,7 +3919,7 @@ async def test_list_timeline_upcoming_with_cursor() -> None:
         executes=[
             res((m, ts)),
             res(),
-            res((m.gremium_id, "G")),
+            res((m.team_id, "G")),
             res(),
         ]
     )
@@ -3957,7 +3961,7 @@ async def test_delete_finalized_requires_permission(
     admin_token = Principal(
         sub="mgr",
         roles=["admin"],
-        permissions=set(),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
         scope_permissions=frozenset({"session.manage", "protocol.write", "protocol.finalize"}),
     )
     with pytest.raises(ForbiddenError, match="delete_finalized") as err:
@@ -4025,7 +4029,7 @@ async def test_delete_deletes_the_votes_and_audits_their_ids(
 async def test_write_delete_names_the_reason_and_does_not_commit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The Gremium delete reuses the meeting audit; the caller commits."""
+    """The Team delete reuses the meeting audit; the caller commits."""
     m = _meeting(status="closed")
     calls: list[dict[str, Any]] = []
     vote_id = uuid4()
@@ -4036,11 +4040,11 @@ async def test_write_delete_names_the_reason_and_does_not_commit(
     monkeypatch.setattr(lifecycle_mod, "audit_record", _record)
     sess = _QueueSession()
     await MeetingService(sess).write_delete(  # type: ignore[arg-type]
-        m, _admin(), finalized=True, deleted_votes=[vote_id], reason="gremium_deleted"
+        m, _admin(), finalized=True, deleted_votes=[vote_id], reason="team_deleted"
     )
     assert sess.deleted == [m]
     assert sess.committed == 0
-    assert calls[0]["data"]["reason"] == "gremium_deleted"
+    assert calls[0]["data"]["reason"] == "team_deleted"
     assert calls[0]["data"]["finalizedProtocol"] is True
     assert calls[0]["data"]["deletedVoteIds"] == [str(vote_id)]
 

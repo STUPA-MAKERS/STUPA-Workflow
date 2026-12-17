@@ -17,7 +17,7 @@ import { kindSpies } from '../../../../testing/toast';
       [requested]="requested()"
       [approved]="approved()"
       [conditions]="conditions()"
-      [gremiumId]="gremiumId()"
+      [teamId]="teamId()"
       [(open)]="open"
       (done)="done = done + 1"
     />
@@ -27,7 +27,7 @@ class Host {
   readonly requested = signal<string | null>('250.00');
   readonly approved = signal<string | null>('200.00');
   readonly conditions = signal<readonly string[]>(['Belege einreichen']);
-  readonly gremiumId = signal<string | null>('g1');
+  readonly teamId = signal<string | null>('g1');
   readonly open = signal(false);
   done = 0;
 }
@@ -49,7 +49,7 @@ async function setup() {
   const openIt = () => {
     host.open.set(true);
     view.detectChanges();
-    http.expectOne('/api/committees').flush([{ id: 'g1', name: 'StuPa' }]);
+    http.expectOne('/api/teams').flush([{ id: 'g1', name: 'StuPa' }]);
     view.detectChanges();
   };
   const fill = () => {
@@ -63,14 +63,14 @@ async function setup() {
 describe('AmendAmountDialogComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  it('starts with the current approved amount and the Gremium', async () => {
+  it('starts with the current approved amount and the Team', async () => {
     const { cmp, openIt } = await setup();
     openIt();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(cmp.amount()).toBe('200.00');
     expect(cmp.draft().conditions).toEqual(['Belege einreichen']);
-    expect(cmp.gremium()).toBe('g1');
-    expect(cmp.gremiumOptions()).toEqual([{ value: 'g1', label: 'StuPa' }]);
+    expect(cmp.team()).toBe('g1');
+    expect(cmp.teamOptions()).toEqual([{ value: 'g1', label: 'StuPa' }]);
   });
 
   it('starts with the requested amount when the approval was as requested', async () => {
@@ -120,7 +120,7 @@ describe('AmendAmountDialogComponent', () => {
       conditions: ['Belege einreichen'],
       reason: 'Mehrkosten Druck',
       decisionDate: '2026-11-18',
-      gremiumId: 'g1',
+      teamId: 'g1',
     });
     post.flush({ previousAmount: '200.00', approvedAmount: '300.00', decidedAt: '2026-11-19T10:00:00Z' });
     expect(host.open()).toBe(false);
@@ -128,7 +128,7 @@ describe('AmendAmountDialogComponent', () => {
     expect(success).toHaveBeenCalled();
   });
 
-  /** Spec 001620: a change of only the conditions still needs reason, date and Gremium. */
+  /** Spec 001620: a change of only the conditions still needs reason, date and Team. */
   it('sends a change of only the conditions', async () => {
     const { http, cmp, openIt } = await setup();
     openIt();
@@ -145,7 +145,7 @@ describe('AmendAmountDialogComponent', () => {
       conditions: ['Belege einreichen', 'Bericht bis Jahresende'],
       reason: 'Auflage ergänzt',
       decisionDate: '2026-11-18',
-      gremiumId: 'g1',
+      teamId: 'g1',
     });
   });
 
@@ -154,8 +154,8 @@ describe('AmendAmountDialogComponent', () => {
     openIt();
     fill();
     cmp.submit();
-    http.expectOne(URL).flush({ code: 'gremium_unknown' }, { status: 422, statusText: 'x' });
-    expect(cmp.refusal()).toBe('Das Gremium ist unbekannt.');
+    http.expectOne(URL).flush({ code: 'team_unknown' }, { status: 422, statusText: 'x' });
+    expect(cmp.refusal()).toBe('Das Team ist unbekannt.');
   });
 
   it.each([
@@ -176,22 +176,22 @@ describe('AmendAmountDialogComponent', () => {
     expect(host.open()).toBe(false);
   });
 
-  it('keeps an empty picker when the Gremien do not load', async () => {
+  it('keeps an empty picker when the Teams do not load', async () => {
     const { http, host, cmp, detectChanges } = await setup();
     host.open.set(true);
     detectChanges();
-    http.expectOne('/api/committees').flush({}, { status: 500, statusText: 'x' });
-    expect(cmp.gremiumOptions()).toEqual([]);
+    http.expectOne('/api/teams').flush({}, { status: 500, statusText: 'x' });
+    expect(cmp.teamOptions()).toEqual([]);
   });
 
-  it('starts empty without any amount or Gremium and refuses a non-number', async () => {
+  it('starts empty without any amount or Team and refuses a non-number', async () => {
     const { host, cmp, openIt } = await setup();
     host.requested.set(null);
     host.approved.set(null);
-    host.gremiumId.set(null);
+    host.teamId.set(null);
     openIt();
     expect(cmp.amount()).toBe('');
-    expect(cmp.gremium()).toBe('');
+    expect(cmp.team()).toBe('');
     setAmount(cmp, '12.00');
     // As the server: an application without an amount has nothing to approve.
     expect(cmp.draftProblem()).toBe('decision.error.amountInvalid');

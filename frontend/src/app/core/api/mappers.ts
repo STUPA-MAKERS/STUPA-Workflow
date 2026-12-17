@@ -92,7 +92,7 @@ export function mapApplication(wire: ApplicationOutWire, lang: string): Applicat
     typeId: wire.typeId,
     typeName: resolveI18n(wire.typeName, lang),
     state: mapState(wire.state, lang),
-    gremiumId: wire.gremiumId ?? null,
+    teamId: wire.teamId ?? null,
     budgetId: wire.budgetId ?? null,
     fiscalYearId: wire.fiscalYearId ?? null,
     amount: wire.amount ?? null,
@@ -127,7 +127,7 @@ export function mapApplicationListItem(
     typeName: resolveI18n(wire.typeName, lang),
     title: wire.title ?? null,
     state: mapState(wire.state, lang),
-    gremiumId: wire.gremiumId ?? null,
+    teamId: wire.teamId ?? null,
     amount: wire.amount ?? null,
     approvedAmount: wire.approvedAmount ?? null,
     currency: wire.currency ?? null,
@@ -202,7 +202,7 @@ export function mapApplicationType(wire: ApplicationTypeListItemWire): Applicati
     hasBudget: wire.hasBudget,
     activeFormVersionId: wire.activeFormVersionId ?? null,
     key: wire.key ?? null,
-    gremiumId: wire.gremiumId ?? null,
+    teamId: wire.teamId ?? null,
     groupId: wire.groupId ?? null,
     usable: wire.usable ?? true,
   };
@@ -216,7 +216,7 @@ export function mapTransition(wire: TransitionOutWire, lang: string): Transition
     label: resolveI18n(wire.label, lang),
     color: wire.color ?? null,
     addsToAgenda: wire.addsToAgenda === true,
-    agendaGremiumId: wire.agendaGremiumId ?? null,
+    agendaTeamId: wire.agendaTeamId ?? null,
     allowsDecision: wire.allowsDecision === true,
     ...(wire.toTerminal ? { toTerminal: true as const } : {}),
     requiresAmount: wire.requiresAmount === true,
@@ -338,8 +338,8 @@ export function mapMeeting(wire: MeetingOutWire): Meeting {
     agendaItemCount: wire.agendaItemCount ?? 0,
     startedAt: wire.startedAt ?? null,
     closedAt: wire.closedAt ?? null,
-    gremiumId: wire.gremiumId ?? null,
-    gremiumName: wire.gremiumName ?? null,
+    teamId: wire.teamId ?? null,
+    teamName: wire.teamName ?? null,
     votes: (wire.votes ?? []).map(mapMeetingVote),
     protocolId: wire.protocolId ?? null,
     createdAt: wire.createdAt,
@@ -394,7 +394,7 @@ export function mapProtocol(wire: ProtocolOutWire): Protocol {
     sentAt: wire.sentAt ?? null,
     isSent: wire.isSent ?? false,
     publicWithheld: wire.publicWithheld ?? false,
-    gremiumProtocolsPublic: wire.gremiumProtocolsPublic ?? false,
+    teamProtocolsPublic: wire.teamProtocolsPublic ?? false,
     approvedAt: wire.approvedAt ?? null,
     approvedMeetingId: wire.approvedMeetingId ?? null,
     approvedMeetingTitle: wire.approvedMeetingTitle ?? null,
@@ -420,7 +420,6 @@ export function toApplicationCreateBody(input: NewApplication): ApplicationCreat
     ...(input.attachmentIds?.length && input.draftToken
       ? { attachmentIds: input.attachmentIds, draftToken: input.draftToken }
       : {}),
-    ...(input.predecessorId ? { predecessorId: input.predecessorId } : {}),
   };
 }
 
@@ -435,19 +434,9 @@ export function mapLinkedApplication(wire: LinkedApplicationWire, lang: string):
   };
 }
 
-/** Map `GET /applications/{id}/links`: the Vorgänger, the Folgeanträge and the history. */
+/** Map `GET /applications/{id}/links`: the older and the newer versions. */
 export function mapApplicationLinks(wire: ApplicationLinksWire, lang: string): ApplicationLinks {
-  const linked = (w: LinkedApplicationWire | null | undefined): LinkedApplication | null =>
-    w ? mapLinkedApplication(w, lang) : null;
   return {
-    predecessor: linked(wire.predecessor),
-    successors: (wire.successors ?? []).map((w) => mapLinkedApplication(w, lang)),
-    events: (wire.events ?? []).map((e) => ({
-      action: e.action,
-      at: e.at,
-      actorInfo: e.actorInfo ?? null,
-      predecessor: linked(e.predecessor),
-    })),
     ...(wire.replaces ? { replaces: mapLinkedApplication(wire.replaces, lang) } : {}),
     ...(wire.replacedBy?.length
       ? { replacedBy: wire.replacedBy.map((w) => mapLinkedApplication(w, lang)) }

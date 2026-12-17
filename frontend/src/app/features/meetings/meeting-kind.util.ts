@@ -55,7 +55,7 @@ export function lateInviteDays(
 /**
  * The meetings that a repeat meeting can name as its first meeting (spec 000940).
  *
- * These are the other meetings of the same Gremium that are not after `day`. A meeting
+ * These are the other meetings of the same Team that are not after `day`. A meeting
  * without a date stays in the list, because the server decides nothing from a missing date.
  */
 export function firstMeetingOptions(

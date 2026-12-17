@@ -4,7 +4,7 @@ title: A vote on an Antrag needs the matching vote state
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-16
 implementation:
   - backend/app/modules/livevote/vote_open.py
 scope:
@@ -14,6 +14,6 @@ scope:
 
 # A vote on an Antrag needs the matching vote state
 
-A vote on an Antrag TOP must open only when the Antrag is in a vote state of the Gremium of the vote.
+A vote on an Antrag TOP must open only when the Antrag is in a vote state of the team of the vote.
 
 Reason: Else the members cast ballots on a vote that cannot close.

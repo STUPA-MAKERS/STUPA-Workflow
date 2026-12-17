@@ -23,7 +23,7 @@ async def login() -> dict:
 
 @group.tool
 async def whoami() -> dict:
-    """Return the logged-in identity: sub, email, roles, permissions, groups, gremien.
+    """Return the logged-in identity: sub, email, roles, permissions, groups, teams.
 
     The first use opens a browser login.
     """
@@ -61,7 +61,7 @@ async def get_profile() -> dict:
 @group.tool
 async def search(q: str, lang: str | None = None) -> dict:
     """Search the platform like the command palette: Anträge, Sitzungen, Rechnungen,
-    Buchungen, Kostenstellen, Gremien, Personen and To-dos.
+    Buchungen, Kostenstellen, Teams, Personen and To-dos.
 
     Each source shows only what its own list shows to the caller. A query shorter than
     two characters returns nothing.
@@ -141,7 +141,7 @@ async def graph_read(
 
     Args:
         kinds: Limit the hits to ``application``, ``meeting``, ``agenda_item``, ``vote``,
-            ``appointment``, ``gremium``, ``invoice``, ``expense``, ``budget``
+            ``appointment``, ``team``, ``invoice``, ``expense``, ``budget``
             and/or ``todo``.
         date_from: Only hits with their date on or after this day (``YYYY-MM-DD``).
         date_to: Only hits with their date on or before this day.

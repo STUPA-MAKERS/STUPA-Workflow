@@ -12,12 +12,17 @@ from app.modules.budget import plan_rules
 D = Decimal
 TOP, INC, EXP, EXP_A, EXP_B, EXP_A1 = (uuid.uuid4() for _ in range(6))
 PARENT_OF: dict[uuid.UUID, uuid.UUID | None] = {
-    TOP: None, INC: TOP, EXP: TOP, EXP_A: EXP, EXP_B: EXP, EXP_A1: EXP_A,
+    TOP: None,
+    INC: TOP,
+    EXP: TOP,
+    EXP_A: EXP,
+    EXP_B: EXP,
+    EXP_A1: EXP_A,
 }
 
 
-_OPEN = {"name": "Beschluss", "gremiumId": None, "passedAt": None}
-_DONE = {"name": "Beschluss", "gremiumId": None, "passedAt": "2026-11-12T10:00:00+00:00"}
+_OPEN = {"name": "Beschluss", "teamId": None, "passedAt": None}
+_DONE = {"name": "Beschluss", "teamId": None, "passedAt": "2026-11-12T10:00:00+00:00"}
 
 
 def test_next_step() -> None:
@@ -45,7 +50,9 @@ def test_can_enter_force(state: str, steps: list[dict[str, object]], allowed: bo
 def test_can_return_to_draft() -> None:
     """(spec 000792): only a version that passes its steps moves back to draft."""
     assert [plan_rules.can_return_to_draft(s) for s in ("in_progress", "draft", "in_force")] == [
-        True, False, False,
+        True,
+        False,
+        False,
     ]
 
 
@@ -54,11 +61,11 @@ def test_step_snapshot_and_pass() -> None:
 
     Rule: (spec 000824).
     """
-    gremium = uuid.uuid4()
-    steps = plan_rules.step_snapshot([("Beschluss", gremium), ("Genehmigung", None)])
+    team = uuid.uuid4()
+    steps = plan_rules.step_snapshot([("Beschluss", team), ("Genehmigung", None)])
     assert steps == [
-        {"name": "Beschluss", "gremiumId": str(gremium), "passedAt": None},
-        {"name": "Genehmigung", "gremiumId": None, "passedAt": None},
+        {"name": "Beschluss", "teamId": str(team), "passedAt": None},
+        {"name": "Genehmigung", "teamId": None, "passedAt": None},
     ]
     passed = plan_rules.with_step_passed(steps, 0, "2026-11-12T10:00:00+00:00")
     assert [s["passedAt"] for s in passed] == ["2026-11-12T10:00:00+00:00", None]
@@ -83,24 +90,24 @@ def test_step_vote() -> None:
 
 
 def test_step_request_and_title() -> None:
-    """A version waits for the Gremium of its next step after the request.
+    """A version waits for the Team of its next step after the request.
 
     Rule: (spec 000838).
     """
-    gremium = uuid.uuid4()
-    steps = plan_rules.step_snapshot([("Vorberatung", None), ("Beschluss", gremium)])
-    assert plan_rules.waiting_gremium("in_progress", steps) is None
+    team = uuid.uuid4()
+    steps = plan_rules.step_snapshot([("Vorberatung", None), ("Beschluss", team)])
+    assert plan_rules.waiting_team("in_progress", steps) is None
     first = plan_rules.with_step_requested(steps, 0, "2026-11-13T10:00:00+00:00")
-    assert plan_rules.waiting_gremium("in_progress", first) is None
+    assert plan_rules.waiting_team("in_progress", first) is None
     assert "requestedAt" not in steps[0]
     passed = plan_rules.with_step_passed(steps, 0, "2026-11-13T10:00:00+00:00")
     asked = plan_rules.with_step_requested(passed, 1, "2026-11-13T11:00:00+00:00")
-    assert plan_rules.waiting_gremium("in_progress", passed) is None
-    assert plan_rules.waiting_gremium("in_progress", asked) == str(gremium)
-    assert plan_rules.waiting_gremium("draft", asked) is None
-    assert plan_rules.waiting_gremium("in_force", asked) is None
+    assert plan_rules.waiting_team("in_progress", passed) is None
+    assert plan_rules.waiting_team("in_progress", asked) == str(team)
+    assert plan_rules.waiting_team("draft", asked) is None
+    assert plan_rules.waiting_team("in_force", asked) is None
     done = plan_rules.with_step_passed(asked, 1, "2026-11-13T12:00:00+00:00")
-    assert plan_rules.waiting_gremium("in_progress", done) is None
+    assert plan_rules.waiting_team("in_progress", done) is None
     assert (
         plan_rules.step_title("VS-Mittel", "2026", 0, "Beschluss")
         == "Haushaltsplan VS-Mittel 2026: Beschluss"
@@ -130,7 +137,10 @@ def test_summed_amounts_give_each_parent_the_sum_of_its_children() -> None:
     """(spec 000794): a parent holds the sum of its children on every level."""
     amounts = {EXP: D(40), EXP_A: D(30), EXP_B: D(10), EXP_A1: D(50)}
     assert plan_rules.summed_amounts(PARENT_OF, amounts) == {
-        EXP: D(60), EXP_A: D(50), EXP_B: D(10), EXP_A1: D(50),
+        EXP: D(60),
+        EXP_A: D(50),
+        EXP_B: D(10),
+        EXP_A1: D(50),
     }
     lower = {EXP: D(100), EXP_A: D(80), EXP_B: D(10), EXP_A1: D(5)}
     assert plan_rules.summed_amounts(PARENT_OF, lower)[EXP] == D(15)
@@ -147,12 +157,19 @@ def test_summed_amounts_keep_a_cost_centre_without_a_child_line() -> None:
 def test_allocations_from_lines() -> None:
     """(spec 000797): expense Ansätze become allocations, income and missing lines 0."""
     nodes = [
-        (TOP, None, None), (INC, TOP, "income"), (EXP, TOP, "expense"),
-        (EXP_A, EXP, "expense"), (EXP_B, EXP, "expense"),
+        (TOP, None, None),
+        (INC, TOP, "income"),
+        (EXP, TOP, "expense"),
+        (EXP_A, EXP, "expense"),
+        (EXP_B, EXP, "expense"),
     ]
     amounts = {INC: D(70), EXP: D(70), EXP_A: D(50)}
     assert plan_rules.allocations_from_lines(nodes, amounts, TOP) == {
-        INC: D(0), EXP: D(70), EXP_A: D(50), EXP_B: D(0), TOP: D(70),
+        INC: D(0),
+        EXP: D(70),
+        EXP_A: D(50),
+        EXP_B: D(0),
+        TOP: D(70),
     }
 
 
@@ -165,12 +182,19 @@ def test_with_plan_fields() -> None:
     out = plan_rules.with_plan_fields(forest, {1: True}, {1: ["fy"], 2: ["fy"]})
     assert out == [
         {
-            "id": 1, "plan_enabled": True, "plan_coverable_default": False,
-            "planned_in": ("fy",), "income_in": (),
+            "id": 1,
+            "plan_enabled": True,
+            "plan_coverable_default": False,
+            "planned_in": ("fy",),
+            "income_in": (),
             "children": [
                 {
-                    "id": 2, "plan_enabled": False, "plan_coverable_default": False,
-                    "planned_in": ("fy",), "income_in": (), "children": [],
+                    "id": 2,
+                    "plan_enabled": False,
+                    "plan_coverable_default": False,
+                    "planned_in": ("fy",),
+                    "income_in": (),
+                    "children": [],
                 }
             ],
         }
@@ -209,9 +233,7 @@ def test_starts_coverable(
     default: bool, side: str | None, new: bool, to_expense: bool, starts: bool
 ) -> None:
     """(spec 000874): the setting applies when a line becomes an expense line."""
-    assert (
-        plan_rules.starts_coverable(default, side, new=new, to_expense=to_expense) is starts
-    )
+    assert plan_rules.starts_coverable(default, side, new=new, to_expense=to_expense) is starts
 
 
 def test_first_child_of() -> None:
@@ -247,7 +269,12 @@ def test_the_side_of_a_node_is_the_side_of_its_titel() -> None:
     assert plan_rules.side_of(PARENT_OF, TOP, sides, TOP) is None
     assert plan_rules.side_of(PARENT_OF, TOP, {INC: "income"}, EXP_B) is None
     assert plan_rules.sides_of(PARENT_OF, TOP, {INC: "income"}) == {
-        TOP: None, INC: "income", EXP: None, EXP_A: None, EXP_B: None, EXP_A1: None,
+        TOP: None,
+        INC: "income",
+        EXP: None,
+        EXP_A: None,
+        EXP_B: None,
+        EXP_A1: None,
     }
 
 
@@ -308,10 +335,14 @@ def test_draft_paths_follow_the_new_key_of_a_parent() -> None:
     parent_of = {top: None, titel: top, child: titel, other: top}
     key_of = {top: "VS", titel: "8", child: "1", other: "1"}
     assert plan_rules.draft_paths(top, "VS", parent_of, key_of, {}) == {
-        titel: "VS-8", child: "VS-81", other: "VS-1",
+        titel: "VS-8",
+        child: "VS-81",
+        other: "VS-1",
     }
     assert plan_rules.draft_paths(top, "VS", parent_of, key_of, {titel: "9", child: None}) == {
-        titel: "VS-9", child: "VS-91", other: "VS-1",
+        titel: "VS-9",
+        child: "VS-91",
+        other: "VS-1",
     }
 
 
@@ -362,7 +393,7 @@ def test_the_step_of_a_deleted_vote_opens_again() -> None:
     reopened = plan_rules.with_step_reopened(steps, 0)
     assert reopened[0] == {
         "name": "Beschluss",
-        "gremiumId": None,
+        "teamId": None,
         "passedAt": None,
         "requestedAt": "2026-11-11T10:00:00+00:00",
     }

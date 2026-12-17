@@ -84,7 +84,13 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/i18n/mock-catalog.ts",
+                  "with": "src/app/core/i18n/mock-catalog.dev.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"

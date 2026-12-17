@@ -14,33 +14,32 @@ What the merge does with each reference:
 
 - It rewrites every column that stores the ``sub`` or the id of the source to the target.
   That covers applications (creator, archiver, capturer), versions, the timeline,
-  comments, ballots and the voted markers of secret votes, delegations, the substitute
-  pool, attendance, meetings (creator, minute-taker, keeper periods), protocols, budget
-  bookings and invoices, config versions, role assignments, privacy requests, backups,
-  the stored audit checks and to-dos (cards,
-  comments with their mentions, events, links). The mentions of the application
-  comments move too.
+  comments, ballots and the voted markers of secret votes, delegations, attendance,
+  meetings (creator, minute-taker, keeper periods), protocols, budget bookings and
+  invoices, config versions, the grantor of a membership, privacy requests, backups,
+  the stored audit checks and to-dos (cards, comments with their mentions, events,
+  links). The mentions of the application comments move too.
 - It moves the personal to-do board of the source to the target. When the target has
   one already, the cards of the source board move into it (``todos/merge.py``).
-- It combines harmless duplicates: a notification preference, a pool entry, an
+- It combines harmless duplicates: a notification preference, a represented person, an
   equal attendance or a to-do assignment that the target already has. The row
-  of the target wins, the row of the source goes. A pool entry in which one account
-  substitutes for the other goes too, because a person never substitutes for themselves.
+  of the target wins, the row of the source goes.
+- It moves the memberships of the source to the target. Two memberships of one role
+  whose terms overlap or touch become one (spec 003511). A result over the holder limit
+  of a role refuses the merge with 409 ``holder_limit_exceeded``. Then the OIDC sync of
+  the target runs (spec 003556).
 - It removes the sessions and the OAuth codes and tokens of the source, its push
-  devices (a device subscribes again under the target at its next opt-in), its feed token,
-  its role assignments and its gremium memberships. Rights never move: the roles come
-  from the OIDC group mappings and the bootstrap, so the target gets its own at its
-  next login. The memberships come from the OIDC groups only, so the
-  target keeps its own and the next login of the target syncs them again.
+  devices (a device subscribes again under the target at its next opt-in) and its feed
+  token.
 - It never touches the audit log (append-only and hash-chained) or the config
   revisions (append-only). Their displays resolve the old ``sub`` through
   ``principal.merged_into`` (``auth/identity.py``).
 - It never reads ``secret_ballot``. A secret ballot has no identity, and the merge must
   not link one to a voter. Only the voted marker (the identity, no choice) moves.
 
-Privileges: the merge moves ownership (applications, delegations, the pool). It
+Privileges: the merge moves ownership and memberships. It
 therefore refuses with 409 ``merge_privileges`` when the source holds an effective
-right (global role, or gremium role per gremium) that the target does not hold, unless
+right (role of the root team, or team role per team) that the target does not hold, unless
 the acting admin holds every such right. Without this rule a holder of
 ``admin.users.merge`` could merge the old account of an admin into their own account.
 It also refuses an erased account (``principal_erased``) and a deactivated target
@@ -55,7 +54,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any, cast
 from uuid import UUID
 
@@ -90,8 +89,6 @@ from app.modules.admin.schemas import (
 from app.modules.applications.models import (
     Application,
     ApplicationDecision,
-    ApplicationLink,
-    ApplicationLinkEvent,
     ApplicationObserver,
     ApplicationOrderEvent,
     Comment,
@@ -102,7 +99,8 @@ from app.modules.applications.models import (
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.models import AuditEntry, AuditVerification
 from app.modules.audit.service import AuditService
-from app.modules.auth.models import AuthSession, LoginSettings, RoleAssignment
+from app.modules.auth.membership_sync import sync_principal_memberships
+from app.modules.auth.models import AuthSession, LoginSettings
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.oauth_models import OAuthAuthorizationCode, OAuthToken
 from app.modules.auth.rbac import resolve_principal
@@ -115,14 +113,6 @@ from app.modules.delegations.models import MeetingDelegation
 from app.modules.document_store.models import Document, DocumentVersion
 from app.modules.events.models import Event
 from app.modules.forms.models import FormVersion
-from app.modules.gremien.membership_sync import sync_principal_memberships
-from app.modules.gremien.models import (
-    DelegationSubstitute,
-    Gremium,
-    GremiumInfo,
-    GremiumMembership,
-    GremiumRole,
-)
 from app.modules.meetings.models import (
     Meeting,
     MeetingAttendance,
@@ -139,13 +129,14 @@ from app.modules.paperless.models import PaperlessSettings
 from app.modules.pretix.models import PretixEventLink
 from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
-from app.modules.teams.models import TeamInfo, TeamMember
+from app.modules.teams.holders import local_today
+from app.modules.teams.models import Membership, MembershipRepresents, Role, Team, TeamInfo
+from app.modules.teams.terms import join_terms, most_on_one_day
 from app.modules.todos.merge import fold_personal_board, rewrite_mentions
 from app.modules.todos.models import (
     Link,
     TodoAssignee,
     TodoBoard,
-    TodoBoardEntry,
     TodoCard,
     TodoComment,
     TodoEvent,
@@ -195,16 +186,13 @@ SUB_COLUMNS: tuple[tuple[MergeArea, InstrumentedAttribute[Any]], ...] = (
     ("applications", Application.created_by),
     ("applications", Application.captured_by),
     ("applications", ApplicationDecision.decided_by),
-    ("applications", ApplicationLink.linked_by),
     ("applications", ApplicationObserver.added_by),
     ("versions", SubmissionVersion.changed_by),
     ("timeline", StatusEvent.actor),
-    ("timeline", ApplicationLinkEvent.actor),
     ("timeline", ApplicationOrderEvent.actor),
     ("comments", Comment.author),
     ("votes", VotedMarker.voter_sub),
     ("delegations", MeetingDelegation.created_by),
-    ("substitutes", DelegationSubstitute.created_by),
     ("meetings", Meeting.created_by),
     ("meetings", Protocol.author),
     ("meetings", Protocol.approved_by),
@@ -218,7 +206,7 @@ SUB_COLUMNS: tuple[tuple[MergeArea, InstrumentedAttribute[Any]], ...] = (
     ("config", LoginSettings.updated_by),
     ("config", UiLanguage.updated_by),
     ("config", UiTranslation.updated_by),
-    ("roles", RoleAssignment.granted_by),
+    ("roles", Membership.granted_by),
     ("privacy", ErasureRequest.requested_by),
     ("privacy", ErasureRequest.handled_by),
     ("backups", Backup.created_by),
@@ -235,7 +223,6 @@ ID_COLUMNS: tuple[tuple[MergeArea, InstrumentedAttribute[Any]], ...] = (
     ("meetings", ProtocolKeeperPeriod.principal_id),
     ("meetings", MeetingGuest.decided_by),
     ("config", FormVersion.created_by),
-    ("config", GremiumInfo.updated_by),
     ("config", TeamInfo.updated_by),
     ("config", PaperlessSettings.import_actor),
     ("todos", TodoCard.created_by),
@@ -251,12 +238,9 @@ ID_COLUMNS: tuple[tuple[MergeArea, InstrumentedAttribute[Any]], ...] = (
     ("applications", DocumentVersion.created_by),
 )
 
-#: The rows of the source that the merge deletes, by area. Rights never move to the
-#: target, because that is a privilege escalation. The target gets its own roles from
-#: the OIDC group mappings and the bootstrap at its next login. A push device of the
-#: source goes too, so it never pushes the target without its own opt-in.
+#: The rows of the source that the merge deletes, by area. A push device of the
+#: source goes, so it never pushes the target without its own opt-in.
 REMOVED_ROWS: tuple[tuple[MergeArea, InstrumentedAttribute[Any]], ...] = (
-    ("roles", RoleAssignment.principal_id),
     ("sessions", AuthSession.principal_id),
     ("sessions", OAuthAuthorizationCode.principal_id),
     ("sessions", OAuthToken.principal_id),
@@ -270,11 +254,8 @@ COMBINED_COLUMNS: tuple[InstrumentedAttribute[Any], ...] = (
     NotificationPreference.principal_id,
     PushPreference.principal_id,
     MeetingAttendance.principal_id,
-    DelegationSubstitute.member_principal_id,
-    DelegationSubstitute.substitute_principal_id,
     TodoAssignee.principal_id,
-    TodoBoardEntry.principal_id,
-    TeamMember.principal_id,
+    MembershipRepresents.principal_id,
     NextcloudAccount.principal_id,
     CalendarInvitation.principal_id,
     CalendarAnswer.principal_id,
@@ -287,7 +268,7 @@ EXCLUDED_COLUMNS: dict[str, str] = {
     "audit_entry.actor": "append-only hash chain; the display follows merged_into",
     "config_revision.created_by": "append-only (trigger); the display follows merged_into",
     "erasure_request.principal_id": "the proof of the request; an open one blocks",
-    "gremium_membership.principal_id": "derived from OIDC; the sync deletes the rows",
+    "team_membership.principal_id": "`_memberships` moves and joins them (spec 003511)",
     "todo_board.owner_id": "one personal board per person; `_todos` moves or folds it",
     "activity_visit.principal_id": "a read mark of the activity page; the target keeps its own",
 }
@@ -340,10 +321,10 @@ class _Tally:
 
 
 def _permission_out(key: str, names: Mapping[UUID, str]) -> MergePermissionOut:
-    """Turn one effective right (``key`` or ``key@<gremium id>``) into its preview entry."""
+    """Turn one effective right (``key`` or ``key@<team id>``) into its preview entry."""
     match key.split("@", 1):
-        case [perm, gremium_id]:
-            return MergePermissionOut(key=perm, gremium=names.get(UUID(gremium_id)))
+        case [perm, team_id]:
+            return MergePermissionOut(key=perm, team=names.get(UUID(team_id)))
         case _:
             return MergePermissionOut(key="admin" if key == ALL_RIGHTS else key)
 
@@ -368,6 +349,17 @@ def _table(column: InstrumentedAttribute[Any]) -> type[Base]:
 
 def _rowcount(result: Result[Any]) -> int:
     return cast(CursorResult[Any], result).rowcount
+
+
+def _keeper(items: list[Membership], new: UUID) -> Membership:
+    """Return the membership of a joined group that stays: the one of the target first."""
+    return next((m for m in items if m.principal_id == new), items[0])
+
+
+def _write(row: object, **values: object) -> None:
+    """Write the columns of a row that the session flushes."""
+    for name, value in values.items():
+        setattr(row, name, value)
 
 
 class PrincipalMergeService:
@@ -455,7 +447,7 @@ class PrincipalMergeService:
     async def _effective(self, row: PrincipalRow | None, now: datetime) -> frozenset[str]:
         """Return the effective rights of a principal as the RBAC resolver sees them today.
 
-        A global permission is its key. A gremium permission is ``key@<gremium id>``.
+        A global permission is its key. A team permission is ``key@<team id>``.
         The ``admin`` role holds every right and gives the single key ``*``.
         """
         if row is None:
@@ -463,19 +455,10 @@ class PrincipalMergeService:
         principal = await resolve_principal(self.session, row, now)
         if "admin" in principal.roles:
             return frozenset({ALL_RIGHTS})
-        rows = (
-            await self.session.execute(
-                select(GremiumMembership.gremium_id, GremiumRole.permissions)
-                .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
-                .where(
-                    GremiumMembership.principal_id == row.id,
-                )
-            )
-        ).all()
-        gremium_keys = frozenset(
-            f"{p}@{gremium_id}" for gremium_id, perms in rows for p in perms or []
+        team_keys = frozenset(
+            f"{p}@{team_id}" for team_id, perms in principal.team_permissions.items() for p in perms
         )
-        return frozenset(principal.permissions) | gremium_keys
+        return frozenset(principal.permissions) | team_keys
 
     async def _privileges(
         self, source: PrincipalRow, target: PrincipalRow, actor: str
@@ -483,7 +466,7 @@ class PrincipalMergeService:
         """Return the rights of the source that the target lacks, and whether the actor holds them.
 
         Returns:
-            The extra rights (sorted, with the gremium name), and True when the acting
+            The extra rights (sorted, with the team name), and True when the acting
             admin holds every one of them (or there is none).
         """
         now = datetime.now(UTC)
@@ -497,18 +480,16 @@ class PrincipalMergeService:
         actor_row = await self.session.scalar(select(PrincipalRow).where(PrincipalRow.sub == actor))
         have_actor = await self._effective(actor_row, now)
         covered = ALL_RIGHTS in have_actor or set(extra) <= have_actor
-        gremium_ids = {UUID(k.split("@", 1)[1]) for k in extra if "@" in k}
-        names = await self._gremium_names(gremium_ids)
+        team_ids = {UUID(k.split("@", 1)[1]) for k in extra if "@" in k}
+        names = await self._team_names(team_ids)
         return [_permission_out(key, names) for key in extra], covered
 
-    async def _gremium_names(self, gremium_ids: set[UUID]) -> dict[UUID, str]:
-        """Return the name of each gremium. No id means no query."""
-        if not gremium_ids:
+    async def _team_names(self, team_ids: set[UUID]) -> dict[UUID, str]:
+        """Return the name of each team. No id means no query."""
+        if not team_ids:
             return {}
-        rows = await self.session.execute(
-            select(Gremium.id, Gremium.name).where(Gremium.id.in_(gremium_ids))
-        )
-        return dict(rows.all())
+        rows = await self.session.execute(select(Team.id, Team.name).where(Team.id.in_(team_ids)))
+        return {tid: name or "" for tid, name in rows.tuples()}
 
     async def _conflicts(
         self, source: PrincipalRow, target: PrincipalRow
@@ -724,14 +705,12 @@ class PrincipalMergeService:
     ) -> None:
         """Combine the rows of the tables with a uniqueness rule.
 
-        The row of the target wins for a notification kind, an attendance, a pool
-        entry, a to-do assignment, a board entry, a sender block, and an invitation and
+        The row of the target wins for a notification kind, an attendance, a represented
+        person, a to-do assignment, a board entry, a sender block, and an invitation and
         an answer of a Termin. A different attendance is a
         conflict and never reaches this step. A moved self report ``absent`` becomes a
         lead entry, because the NOT VALID check ``self_status`` refuses such a row on
-        every change; the status stays, so it matches the protocol PDF. A pool entry in
-        which one account substitutes for the other means nothing after the merge and
-        goes.
+        every change; the status stays, so it matches the protocol PDF.
         """
         old, new = source.id, target.id
 
@@ -780,35 +759,6 @@ class PrincipalMergeService:
             },
         )
 
-        ds = DelegationSubstitute
-        self_entry = or_(
-            and_(ds.member_principal_id == old, ds.substitute_principal_id == new),
-            and_(ds.member_principal_id == new, ds.substitute_principal_id == old),
-        )
-        self_entries = (
-            _rowcount(
-                await self.session.execute(
-                    delete(ds).where(self_entry).execution_options(synchronize_session=False)
-                )
-            )
-            if apply
-            else await self._count(select(func.count()).select_from(ds).where(self_entry))
-        )
-        tally.add("substitutes", combined=self_entries)
-        member_other = aliased(DelegationSubstitute)
-        await self._combine(
-            "substitutes",
-            ds.member_principal_id,
-            old,
-            new,
-            exists().where(
-                member_other.gremium_id == ds.gremium_id,
-                member_other.member_principal_id == new,
-                member_other.substitute_principal_id == ds.substitute_principal_id,
-            ),
-            tally,
-            apply=apply,
-        )
         ta = aliased(TodoAssignee)
         await self._combine(
             "todos",
@@ -819,23 +769,15 @@ class PrincipalMergeService:
             tally,
             apply=apply,
         )
-        tbe = aliased(TodoBoardEntry)
+        mr = aliased(MembershipRepresents)
         await self._combine(
-            "todos",
-            TodoBoardEntry.principal_id,
+            "memberships",
+            MembershipRepresents.principal_id,
             old,
             new,
-            exists().where(tbe.principal_id == new, tbe.board_id == TodoBoardEntry.board_id),
-            tally,
-            apply=apply,
-        )
-        tm = aliased(TeamMember)
-        await self._combine(
-            "todos",
-            TeamMember.principal_id,
-            old,
-            new,
-            exists().where(tm.principal_id == new, tm.team_id == TeamMember.team_id),
+            exists().where(
+                mr.principal_id == new, mr.membership_id == MembershipRepresents.membership_id
+            ),
             tally,
             apply=apply,
         )
@@ -875,20 +817,111 @@ class PrincipalMergeService:
             apply=apply,
         )
 
-        substitute_other = aliased(DelegationSubstitute)
-        await self._combine(
-            "substitutes",
-            ds.substitute_principal_id,
-            old,
-            new,
-            exists().where(
-                substitute_other.gremium_id == ds.gremium_id,
-                substitute_other.member_principal_id.is_not_distinct_from(ds.member_principal_id),
-                substitute_other.substitute_principal_id == new,
-            ),
-            tally,
-            apply=apply,
+    async def _memberships(
+        self, source: PrincipalRow, target: PrincipalRow, tally: _Tally, *, apply: bool
+    ) -> None:
+        """Move the memberships of the source to the target and join the overlaps.
+
+        Two memberships of one role whose terms overlap or touch become one, with the
+        earliest start and the latest end; their lists of represented persons become
+        one list (spec 003511). The row of the target wins. A represented person that
+        is the target itself goes, because a person never represents themselves.
+
+        Raises:
+            ConflictError: The result breaks the holder limit of a role
+                (``holder_limit_exceeded``) (409).
+        """
+        old, new = source.id, target.id
+        rows = (
+            await self.session.scalars(
+                select(Membership).where(Membership.principal_id.in_([old, new]))
+            )
+        ).all()
+        by_role = {
+            role_id: [m for m in rows if m.role_id == role_id]
+            for role_id in {m.role_id for m in rows if m.principal_id == old}
+        }
+        plan = [
+            (role_id, _keeper(items, new), start, end, items)
+            for role_id, members in by_role.items()
+            for items, start, end in join_terms([(m, m.valid_from, m.valid_until) for m in members])
+        ]
+        tally.add(
+            "memberships",
+            rewritten=sum(1 for _, keep, _, _, _ in plan if keep.principal_id == old),
+            combined=sum(len(items) - 1 for *_, items in plan),
         )
+        if apply:
+            for _, keep, start, end, items in plan:
+                await self._join(keep, [m for m in items if m is not keep], new, start, end)
+            for role_id in by_role:
+                await self._check_limit(role_id)
+        if apply:
+            await self.session.execute(
+                delete(MembershipRepresents)
+                .where(
+                    MembershipRepresents.principal_id == new,
+                    MembershipRepresents.membership_id.in_(
+                        select(Membership.id).where(Membership.principal_id == new)
+                    ),
+                )
+                .execution_options(synchronize_session=False)
+            )
+
+    async def _join(
+        self,
+        keep: Membership,
+        gone: list[Membership],
+        new: UUID,
+        start: date,
+        end: date | None,
+    ) -> None:
+        """Make ``keep`` the joined membership of the target and delete ``gone``."""
+        if gone:
+            ids = [m.id for m in gone]
+            represented = (
+                await self.session.scalars(
+                    select(MembershipRepresents.principal_id).where(
+                        MembershipRepresents.membership_id.in_([keep.id, *ids])
+                    )
+                )
+            ).all()
+            await self.session.execute(
+                delete(MembershipRepresents)
+                .where(MembershipRepresents.membership_id.in_([keep.id, *ids]))
+                .execution_options(synchronize_session=False)
+            )
+            for pid in sorted(set(represented), key=str):
+                self.session.add(MembershipRepresents(membership_id=keep.id, principal_id=pid))
+            await self.session.execute(
+                delete(Membership)
+                .where(Membership.id.in_(ids))
+                .execution_options(synchronize_session=False)
+            )
+        _write(keep, principal_id=new, valid_from=start, valid_until=end)
+        await self.session.flush()
+
+    async def _check_limit(self, role_id: UUID) -> None:
+        limit = await self.session.scalar(select(Role.holder_limit).where(Role.id == role_id))
+        if limit is None:
+            return
+        terms = (
+            (
+                await self.session.execute(
+                    select(Membership.valid_from, Membership.valid_until).where(
+                        Membership.role_id == role_id
+                    )
+                )
+            )
+            .tuples()
+            .all()
+        )
+        if most_on_one_day(list(terms), local_today()) > limit:
+            raise ConflictError(
+                "The merge gives the role more holders than its limit.",
+                code="holder_limit_exceeded",
+                errors=[FieldError(field="roleId", msg=str(role_id))],
+            )
 
     async def _chat_mentions(
         self, source: PrincipalRow, target: PrincipalRow, tally: _Tally, *, apply: bool
@@ -952,15 +985,9 @@ class PrincipalMergeService:
         """Lock the source as a reference to the target. Return the merge time.
 
         Earlier merges into the source move on to the target, so a chain is one step
-        only. The membership sync treats a merged principal as without groups and
-        deletes its memberships, each with its own audit entry.
+        only. The OIDC sync of the target runs after the move of the memberships
+        (spec 003556).
         """
-        memberships = await self._count(
-            select(func.count())
-            .select_from(GremiumMembership)
-            .where(GremiumMembership.principal_id == source.id)
-        )
-        tally.add("memberships", removed=memberships)
         tally.add("calendar", removed=1 if source.calendar_token else 0)
         if not apply:
             return None
@@ -971,12 +998,9 @@ class PrincipalMergeService:
             .values(merged_into=target.id)
             .execution_options(synchronize_session=False)
         )
-        source.merged_into = target.id
-        source.merged_at = now
-        source.active = False
-        source.calendar_token = None
+        _write(source, merged_into=target.id, merged_at=now, active=False, calendar_token=None)
         await self.session.flush()
-        await sync_principal_memberships(self.session, source)
+        await sync_principal_memberships(self.session, target)
         return now
 
     async def preview(self, source_id: UUID, target_id: UUID, *, actor: str) -> MergePreviewOut:
@@ -991,6 +1015,7 @@ class PrincipalMergeService:
         tally = _Tally()
         await self._plain_columns(source, target, tally, apply=False)
         await self._combined_tables(source, target, tally, apply=False)
+        await self._memberships(source, target, tally, apply=False)
         await self._todos(source, target, tally, apply=False)
         await self._chat_mentions(source, target, tally, apply=False)
         await self._source_row(source, target, tally, apply=False)
@@ -1041,6 +1066,7 @@ class PrincipalMergeService:
                 )
             tally = _Tally()
             await self._combined_tables(source, target, tally, apply=True)
+            await self._memberships(source, target, tally, apply=True)
             await self._plain_columns(source, target, tally, apply=True)
             await self._todos(source, target, tally, apply=True)
             await self._chat_mentions(source, target, tally, apply=True)
@@ -1093,7 +1119,7 @@ def _sqlstate(exc: DBAPIError) -> str | None:
 
 
 def _permission_label(p: MergePermissionOut) -> str:
-    return f"{p.key} ({p.gremium})" if p.gremium else p.key
+    return f"{p.key} ({p.team})" if p.team else p.key
 
 
 def _conflict_error(conflicts: Sequence[MergeConflictOut]) -> ConflictError:

@@ -2,9 +2,8 @@
 
 The tests run against a real schema. Flow version creation maps the graph to state and
 transition rows. The version counter grows, and a partial unique index keeps exactly
-one version active. CRUD for Gremium, application type, role and webhook reports a
-conflict on a duplicate key. RBAC delegation runs through `role_assignment` and
-`group_mapping`. Each site-config save produces a new active
+one version active. CRUD for application type, role and webhook reports a
+conflict on a duplicate key. Each site-config save produces a new active
 version. Each of these steps writes an audit entry.
 """
 
@@ -22,11 +21,6 @@ from app.modules.admin.schemas import (
     ApplicationTypeCreate,
     ApplicationTypeUpdate,
     FlowVersionCreate,
-    GremiumCreate,
-    GremiumUpdate,
-    GroupMappingCreate,
-    RoleCreate,
-    RoleUpdate,
     WebhookCreate,
     WebhookUpdate,
 )
@@ -34,13 +28,12 @@ from app.modules.admin.service import ConfigService
 from app.modules.admin.site_config_service import SiteConfigService
 from app.modules.application_types.models import ApplicationType
 from app.modules.audit.models import AuditEntry
-from app.modules.auth.models import Principal, Role, RoleAssignment
 from app.modules.flow.models import FlowVersion, State
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.modules.site_config.branding import Branding
 from app.modules.site_config.models import SiteConfigVersion
 from app.modules.webhooks.models import Webhook
-from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
+from app.shared.errors import ConflictError, NotFoundError
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -48,9 +41,7 @@ _ACTOR = "oidc|admin"
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -69,7 +60,7 @@ def _clean_admin(migrated: tuple[str, str]) -> Iterator[None]:
     with eng.begin() as c:
         c.execute(
             text(
-                "TRUNCATE webhook, webhook_delivery, role_assignment, group_mapping, "
+                "TRUNCATE webhook, webhook_delivery, oidc_mapping, "
                 "site_config_version RESTART IDENTITY CASCADE"
             )
         )
@@ -78,12 +69,9 @@ def _clean_admin(migrated: tuple[str, str]) -> Iterator[None]:
 
 
 async def _make_type(session: AsyncSession) -> ApplicationType:
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    team = await add_meeting_team(session, name="G")
     await session.flush()
-    app_type = ApplicationType(
-        gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={"de": "Antrag"}
-    )
+    app_type = ApplicationType(team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={"de": "Antrag"})
     session.add(app_type)
     await session.commit()
     return app_type
@@ -149,8 +137,11 @@ async def test_global_flow_new_version_per_save_app_follows_newest(
     session.add(fv)
     await session.flush()
     app = Application(
-        type_id=app_type.id, form_version_id=fv.id, flow_version_id=g1.id,
-        current_state_id=accepted.id, data={},
+        type_id=app_type.id,
+        form_version_id=fv.id,
+        flow_version_id=g1.id,
+        current_state_id=accepted.id,
+        data={},
     )
     session.add(app)
     await session.commit()
@@ -164,17 +155,13 @@ async def test_global_flow_new_version_per_save_app_follows_newest(
     n_global = await session.scalar(select(func.count()).select_from(FlowVersion))
     assert n_global == 2
     n_active = await session.scalar(
-        select(func.count())
-        .select_from(FlowVersion)
-        .where(FlowVersion.active.is_(True))
+        select(func.count()).select_from(FlowVersion).where(FlowVersion.active.is_(True))
     )
     assert n_active == 1
 
     new_initial = (
         await session.scalars(
-            select(State).where(
-                State.flow_version_id == g2.id, State.is_initial.is_(True)
-            )
+            select(State).where(State.flow_version_id == g2.id, State.is_initial.is_(True))
         )
     ).one()
     await session.refresh(app)
@@ -211,8 +198,11 @@ async def test_global_flow_save_keeps_prior_states_and_timeline(
     session.add(fv)
     await session.flush()
     app = Application(
-        type_id=app_type.id, form_version_id=fv.id, flow_version_id=g1.id,
-        current_state_id=accepted.id, data={},
+        type_id=app_type.id,
+        form_version_id=fv.id,
+        flow_version_id=g1.id,
+        current_state_id=accepted.id,
+        data={},
     )
     session.add(app)
     await session.flush()
@@ -231,63 +221,6 @@ async def test_global_flow_save_keeps_prior_states_and_timeline(
         select(func.count()).select_from(State).where(State.id == accepted.id)
     )
     assert still_there == 1
-
-
-async def test_gremium_crud_and_slug_conflict(session: AsyncSession) -> None:
-    svc = ConfigService(session)
-    slug = f"asta-{uuid.uuid4().hex[:8]}"
-    created = await svc.create_gremium(
-        GremiumCreate(name="AStA", slug=slug), _ACTOR
-    )
-    assert created.cd_variant_id is None
-    with pytest.raises(ConflictError):
-        await svc.create_gremium(GremiumCreate(name="Dup", slug=slug), _ACTOR)
-    updated = await svc.update_gremium(
-        created.id, GremiumUpdate(name="AStA neu"), _ACTOR
-    )
-    assert updated.name == "AStA neu"
-
-
-async def test_admin_gremien_list_counts_members_and_roles(session: AsyncSession) -> None:
-    """The admin list counts the current members and the roles of each gremium.
-
-    A deactivated principal does not count. The forced roles exist in every gremium.
-    """
-    svc = ConfigService(session)
-    full = await svc.create_gremium(
-        GremiumCreate(name="Zählgremium", slug=f"z-{uuid.uuid4().hex[:8]}"), _ACTOR
-    )
-    empty = await svc.create_gremium(
-        GremiumCreate(name="Leergremium", slug=f"l-{uuid.uuid4().hex[:8]}"), _ACTOR
-    )
-    roles = (
-        await session.scalars(select(GremiumRole).where(GremiumRole.gremium_id == full.id))
-    ).all()
-    member_role = next(r for r in roles if r.key == "member")
-    for _ in range(2):
-        principal = Principal(sub=f"s-{uuid.uuid4()}", display_name="P")
-        session.add(principal)
-        await session.flush()
-        session.add(
-            GremiumMembership(
-                principal_id=principal.id, gremium_id=full.id, gremium_role_id=member_role.id
-            )
-        )
-    inactive = Principal(sub=f"s-{uuid.uuid4()}", display_name="Gesperrt", active=False)
-    session.add(inactive)
-    await session.flush()
-    session.add(
-        GremiumMembership(
-            principal_id=inactive.id, gremium_id=full.id, gremium_role_id=member_role.id
-        )
-    )
-    await session.commit()
-
-    by_id = {g.id: g for g in await svc.list_gremien_admin()}
-    assert by_id[full.id].member_count == 2
-    assert by_id[full.id].role_count == len(roles)
-    assert by_id[empty.id].member_count == 0
-    assert by_id[empty.id].role_count == len(roles)
 
 
 async def test_application_type_crud_and_conflict(session: AsyncSession) -> None:
@@ -358,60 +291,6 @@ async def test_application_type_list_gives_the_active_form_version(
     assert updated.active_form_version == 2
 
 
-async def test_role_crud_and_listing(session: AsyncSession) -> None:
-    """Create and list roles.
-
-    The list holds the new role and the seeded roles. A role is deletable, except the
-    protected admin and member roles.
-    """
-    svc = ConfigService(session)
-    key = f"role_{uuid.uuid4().hex[:8]}"
-    created = await svc.create_role(
-        RoleCreate(
-            key=key, label={"de": "Sonderrolle"}, permissions=["application.read", "audit.read"]
-        ),
-        _ACTOR,
-    )
-    assert set(created.permissions) == {"application.read", "audit.read"}
-    with pytest.raises(ConflictError):
-        await svc.create_role(RoleCreate(key=key), _ACTOR)
-    updated = await svc.update_role(
-        created.id, RoleUpdate(permissions=["budget.structure"]), _ACTOR
-    )
-    assert updated.permissions == ["budget.structure"]
-    listed = await svc.list_roles()
-    keys = {r.key for r in listed}
-    assert key in keys and "admin" in keys
-
-    await svc.delete_role(created.id, _ACTOR)
-    assert key not in {r.key for r in await svc.list_roles()}
-    admin = next(r for r in await svc.list_roles() if r.key == "admin")
-    with pytest.raises(ConflictError):
-        await svc.delete_role(admin.id, _ACTOR)
-
-
-async def test_read_only_assignments_and_group_mapping(session: AsyncSession) -> None:
-    """The service lists the bootstrap assignments. Global roles come from group mappings."""
-    svc = ConfigService(session)
-    principal = Principal(sub=f"u-{uuid.uuid4()}", email=None, display_name="U")
-    session.add(principal)
-    await session.flush()
-    role = (await session.scalars(select(Role).where(Role.key == "member"))).first()
-    assert role is not None
-    session.add(RoleAssignment(principal_id=principal.id, role_id=role.id, granted_by="bootstrap"))
-    await session.flush()
-
-    assert not hasattr(svc, "create_role_assignment")
-    mapping = await svc.create_group_mapping(
-        GroupMappingCreate.model_validate({"oidcGroup": "fsr-info", "roleId": str(role.id)}),
-        _ACTOR,
-    )
-    assert mapping.oidc_group == "fsr-info"
-    [assignment] = await svc.list_role_assignments()
-    assert assignment.granted_by == "bootstrap"
-    assert len(await svc.list_group_mappings()) == 1
-
-
 async def test_webhook_crud_secret_not_exposed(session: AsyncSession, engine: Engine) -> None:
     """Create a webhook whose secret is stored in the DB column but never returned."""
     svc = ConfigService(session)
@@ -475,42 +354,3 @@ async def test_site_config_save_cycle(session: AsyncSession) -> None:
         )
     ).all()
     assert acts.count("config_activation") == 2
-
-async def test_gremium_names_one_of_its_roles_as_the_vorsitz_role(session: AsyncSession) -> None:
-    """(spec 003381): an own role saves, a role of another gremium is 422, a delete clears."""
-    svc = ConfigService(session)
-    own = await svc.create_gremium(
-        GremiumCreate(name="Vorsitzgremium", slug=f"v-{uuid.uuid4().hex[:8]}"), _ACTOR
-    )
-    other = await svc.create_gremium(
-        GremiumCreate(name="Anderes", slug=f"o-{uuid.uuid4().hex[:8]}"), _ACTOR
-    )
-    chair = GremiumRole(
-        gremium_id=own.id, key="vorsitz", name_i18n={"de": "Vorsitz"}, permissions=[]
-    )
-    foreign = GremiumRole(gremium_id=other.id, key="vorsitz", name_i18n={}, permissions=[])
-    session.add_all([chair, foreign])
-    await session.commit()
-    chair_id, foreign_id = chair.id, foreign.id
-    assert own.chair_role_id is None
-    saved = await svc.update_gremium(
-        own.id, GremiumUpdate.model_validate({"chairRoleId": str(chair_id)}), _ACTOR
-    )
-    assert saved.chair_role_id == chair_id
-    with pytest.raises(ValidationProblem):
-        await svc.update_gremium(
-            own.id, GremiumUpdate.model_validate({"chairRoleId": str(foreign_id)}), _ACTOR
-        )
-    await session.rollback()
-    kept = await svc.update_gremium(own.id, GremiumUpdate(name="Vorsitzgremium"), _ACTOR)
-    assert kept.chair_role_id == chair_id
-    await session.delete(await session.get(GremiumRole, chair_id))
-    await session.commit()
-    row = await session.get(Gremium, own.id)
-    assert row is not None
-    await session.refresh(row)
-    assert row.chair_role_id is None
-    cleared = await svc.update_gremium(
-        own.id, GremiumUpdate.model_validate({"chairRoleId": None}), _ACTOR
-    )
-    assert cleared.chair_role_id is None

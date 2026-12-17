@@ -93,9 +93,7 @@ def test_set_agenda_item_duration_puts_the_minutes(monkeypatch: pytest.MonkeyPat
 
 
 def _client(handler: Any, monkeypatch: pytest.MonkeyPatch) -> ApiClient:
-    monkeypatch.setattr(
-        client_mod.auth, "ensure_access_token", lambda *_a, **_k: "token"
-    )
+    monkeypatch.setattr(client_mod.auth, "ensure_access_token", lambda *_a, **_k: "token")
     api = ApiClient(Config(base_url="https://example.test", scope="read"))
     api._client = httpx.AsyncClient(
         base_url="https://example.test/api", transport=httpx.MockTransport(handler)

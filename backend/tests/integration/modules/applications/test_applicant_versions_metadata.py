@@ -16,9 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.principal import Principal
 from tests._support.read_models import (
-    GREMIUM_NAME,
     IBAN,
     OWNER_NAME,
+    TEAM_NAME,
     as_applicant,
     as_principal,
     build_read_api,
@@ -48,20 +48,20 @@ async def test_applicant_reads_version_metadata_only(
     """Serve the version metadata only to the applicant.
 
     v2 comes from a member and v3 from the applicant through the magic link. The member edit
-    names the Gremium, the own edits stay the applicant.
+    names the Team, the own edits stay the applicant.
     """
     seed = await seed_read_world(maker)
     app_id = await create_app(maker, seed, actor="applicant")
     await patch(
         maker,
         app_id,
-        {"title": "Antrag", "iban": IBAN, "note": "vom Gremium"},
+        {"title": "Antrag", "iban": IBAN, "note": "vom Team"},
         changed_by=seed.member_sub,
     )
     await patch(
         maker,
         app_id,
-        {"title": "Antrag neu", "iban": IBAN, "note": "vom Gremium"},
+        {"title": "Antrag neu", "iban": IBAN, "note": "vom Team"},
         changed_by="applicant",
     )
 
@@ -73,13 +73,13 @@ async def test_applicant_reads_version_metadata_only(
     assert all(v["data"] is None and v["diff"] is None for v in versions)
     assert all(v["at"] for v in versions)
     assert [v["changedKeys"] for v in versions] == [[], ["note"], ["title"]]
-    assert [v["changedBy"] for v in versions] == ["applicant", GREMIUM_NAME, "applicant"]
+    assert [v["changedBy"] for v in versions] == ["applicant", TEAM_NAME, "applicant"]
 
     as_principal(api, Principal(sub="reader", permissions={"application.read"}))
     full = get_json(api, f"/api/applications/{app_id}/versions")
     assert isinstance(full, list)
-    assert full[1]["data"]["note"] == "vom Gremium"
-    assert full[1]["diff"]["changed"]["note"] == {"old": "erste Notiz", "new": "vom Gremium"}
+    assert full[1]["data"]["note"] == "vom Team"
+    assert full[1]["diff"]["changed"]["note"] == {"old": "erste Notiz", "new": "vom Team"}
     assert full[1]["changedKeys"] == ["note"]
     assert full[1]["changedBy"] == "Max Mitglied"
 

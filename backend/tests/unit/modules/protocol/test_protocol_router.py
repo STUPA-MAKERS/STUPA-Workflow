@@ -51,7 +51,7 @@ class _FakeService:
         self.calls: list[str] = []
         self.status = status
         self.session = _FakeSession()
-        #: The router delegates the per-Gremium authorization to MeetingService, so this
+        #: The router delegates the per-Team authorization to MeetingService, so this
         #: fake is a no-op. test_protocol_service covers the real authz paths.
         self.authz: list[str] = []
 
@@ -182,7 +182,7 @@ def test_create_protocol_authz_delegated_to_service(
 ) -> None:
     """The router gates authentication only.
 
-    It delegates the per-Gremium permission to the service. The call of the
+    It delegates the per-Team permission to the service. The call of the
     authz hook proves the delegation.
 
     The writer is logged in only, without a global permission.
@@ -373,7 +373,7 @@ def test_delete_protocol_without_finalize_permission_still_works(
     That permission gates publishing. The same caller can already empty the body
     through the PATCH, so a stricter gate here would protect nothing.
 
-    The writer is authenticated only. The service holds the per-Gremium check.
+    The writer is authenticated only. The service holds the per-Team check.
     """
     _writer(app)
     assert client.delete(f"/api/protocols/{PROTOCOL_ID}").status_code == 204
@@ -459,15 +459,15 @@ async def test_schedule_public_backfill_enqueues_with_a_pool() -> None:
 async def test_schedule_public_backfill_runs_inline_without_a_pool(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An inline backfill error only logs, because the gremium save already succeeded."""
+    """An inline backfill error only logs, because the team save already succeeded."""
     from app.modules.protocol import router as router_mod
 
     seen: list[UUID] = []
 
-    async def _ok(self: object, gremium_id: UUID) -> None:
-        seen.append(gremium_id)
+    async def _ok(self: object, team_id: UUID) -> None:
+        seen.append(team_id)
 
-    async def _boom(self: object, gremium_id: UUID) -> None:
+    async def _boom(self: object, team_id: UUID) -> None:
         raise RuntimeError("render down")
 
     request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace()))

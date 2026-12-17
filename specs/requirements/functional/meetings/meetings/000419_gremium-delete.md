@@ -2,12 +2,9 @@
 id: "000419"
 title: A Gremium delete deletes its meetings
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-06
-implementation:
-  - backend/app/modules/admin/service/gremien.py
-  - backend/app/modules/livevote/service/lifecycle.py
+updated: 2026-12-16
 scope:
   - backend/app/modules/admin
   - backend/app/modules/livevote

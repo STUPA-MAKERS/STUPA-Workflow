@@ -449,6 +449,15 @@ def upgrade() -> None:
         ],
     )
 
+    if "slug" in {c["name"] for c in sa.inspect(op.get_bind()).get_columns("team")}:
+        # A fresh database has the team model of 7b2b903d54bd from 0001: each Gremium is a
+        # team with the same id, which the budgets below reference.
+        op.execute(
+            "INSERT INTO team (id, name, slug, features, default_lang, cd_variant_id) "
+            "SELECT id, name, slug, '{meetings,board,info,calendar}', default_lang, "
+            "cd_variant_id FROM gremium ON CONFLICT (id) DO NOTHING"
+        )
+
     op.bulk_insert(
         _gremium_role,
         [

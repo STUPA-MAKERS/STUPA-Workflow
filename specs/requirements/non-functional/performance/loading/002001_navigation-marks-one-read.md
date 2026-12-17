@@ -4,7 +4,7 @@ title: The marks of the navigation come in one read, not on every page change
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-16
 tests:
   - "backend/tests/integration/modules/activity/test_activity.py:test_the_navigation_marks_come_in_one_read"
   - "frontend/src/app/layout/rail-status.service.spec.ts:RailStatusService"
@@ -25,4 +25,4 @@ The app must read the marks of the navigation (open tasks, a live meeting, a wai
 
 Reason: The marks took 5 to 8 requests after each page change, among them the whole task list and up to 4 pages of meetings. They ran at the same time as the reads of the new page and slowed it down.
 
-Test: The integration test reads the marks of a person with an open to-do and a live meeting of their Gremium, and of a live meeting of another Gremium. The test of the rail service reads that a navigation sends no request and that a write, a status change and the return to the app each send one.
+Test: The integration test reads the marks of a person with an open to-do and a live meeting of their team, and of a live meeting of another team. The test of the rail service reads that a navigation sends no request and that a write, a status change and the return to the app each send one.

@@ -20,7 +20,7 @@
     </div>
     @if (voteNote(); as n) {
       <app-note [icon]="n.icon">{{
-        n.key | t: { gremium: me_.meeting.gremiumName ?? '' }
+        n.key | t: { team: me_.meeting.teamName ?? '' }
       }}</app-note>
     }
     <app-vote-panel-view

@@ -1,20 +1,14 @@
 ---
 id: "000154"
-title: Memberships and roles come from OIDC groups
+title: A membership has a fixed list of write paths
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-16
 replaces:
   - "000266"
   - "000387"
-implementation:
-  - backend/app/modules/admin/oidc_mappings.py
-  - backend/app/modules/gremien/membership_sync.py
-  - frontend/src/app/pages/admin/group-mappings/group-mappings.component.ts
-  - backend/app/modules/auth/rbac.py
-  - backend/app/modules/auth/bootstrap.py
-  - mcp/antragsplattform_mcp/tools
+implementation: null
 scope:
   - backend/app/modules/auth
   - backend/app/modules/admin
@@ -22,6 +16,17 @@ scope:
   - mcp/
 ---
 
-# Memberships and roles come from OIDC groups
+# A membership has a fixed list of write paths
 
-Gremium memberships and roles must come only from OIDC groups. On `/admin/group-mappings`, a group links in three separate ways: to a global role, to a Gremium membership or to a Gremium role. One mapping must not combine them. The platform must not have a manual write path for a membership or a role, and no MCP tool must write one. Every principal must hold the role `member`. Every other global role must come only from a group mapping and from the bootstrap.
+Only these paths must write a membership (spec 003518):
+
+- The OIDC sync, for a role with the source `oidc` (spec 003555).
+- A person who assigns a role with the source `manual` (spec 003506, 003547), and the revert of such a change (spec 003551).
+- The bootstrap of the admins, for the role `admin` of the root team.
+- The archive of a team (spec 003567), the merge of accounts (spec 003511) and the erasure of an account (spec 003558).
+
+The platform must not have another write path for a membership.
+
+Reason: Each path has its own rule for who may write and what the audit log shows. A path outside the list gives a role without these rules.
+
+Test: A review and an import-linter contract find no write of the membership tables outside the module `teams`. An integration test gets 422 for a membership by hand of a role with the source `oidc`.

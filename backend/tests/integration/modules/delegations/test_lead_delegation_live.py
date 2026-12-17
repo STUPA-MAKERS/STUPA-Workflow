@@ -1,10 +1,10 @@
 """The meeting lead enters a substitution for a missing member while live.
 
-* Only the lead (`session.manage` in the gremium) may send `delegatorId`, and
+* Only the lead (`session.manage` in the team) may send `delegatorId`, and
   only while the meeting is live (not planned, not closed).
 * The member is missing: no attendance record, `excused` or `absent`.
 * The delegate is in the substitute pool for the member: a personal entry for
-  the member or a gremium-wide entry. An entry in the pool of another gremium
+  the member or a team-wide entry. An entry in the pool of another team
   does not count, and a person outside the pool neither.
 * The existing checks still apply: the vote right of the member and no second
   delegation.
@@ -28,7 +28,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.delegations.schemas import DelegationCreate
 from app.modules.delegations.service import DelegationService
@@ -37,13 +36,14 @@ from app.modules.voting.models import Vote, VotedMarker
 from app.settings import load_settings
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import ValidationProblem
+from tests._support.teams_db import principal_of
 from tests.integration.modules.delegations.conftest import (
     act,
-    gremium,
     meeting,
     member,
     person,
     pool_entry,
+    team,
 )
 
 pytestmark = pytest.mark.integration
@@ -57,7 +57,7 @@ class _Setup:
     """Ids of one live meeting with a lead, a member A and a pool substitute B of A."""
 
     def __init__(self) -> None:
-        self.gremium_id = uuid.uuid4()
+        self.team_id = uuid.uuid4()
         self.meeting_id = uuid.uuid4()
         self.lead = ""
         self.a_sub = ""
@@ -68,12 +68,12 @@ class _Setup:
 
 async def _setup(maker: async_sessionmaker[AsyncSession], *, status: str = "live") -> _Setup:
     s = _Setup()
-    s.gremium_id = await gremium(maker)
-    s.lead, _ = await member(maker, s.gremium_id, "Lead", ("session.manage", "vote.cast"))
-    s.a_sub, s.a = await member(maker, s.gremium_id, "Anna")
+    s.team_id = await team(maker)
+    s.lead, _ = await member(maker, s.team_id, "Lead", ("session.manage", "vote.cast"))
+    s.a_sub, s.a = await member(maker, s.team_id, "Anna")
     s.b_sub, s.b = await person(maker, "Bert")
-    await pool_entry(maker, s.gremium_id, s.b, for_member=s.a)
-    s.meeting_id = await meeting(maker, s.gremium_id, status=status)
+    await pool_entry(maker, s.team_id, s.b, for_member=s.a)
+    s.meeting_id = await meeting(maker, s.team_id, status=status)
     return s
 
 
@@ -146,7 +146,7 @@ async def test_lead_revokes_and_the_cast_ballot_stays(
         vote = Vote(
             application_id=None,
             meeting_id=s.meeting_id,
-            eligible_group=str(s.gremium_id),
+            eligible_group=str(s.team_id),
             config=CONFIG,
             status="open",
         )
@@ -191,7 +191,7 @@ async def test_only_the_lead_and_only_while_live(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     s = await _setup(maker, status="planned")
-    other_lead, _ = await member(maker, await gremium(maker), "Other", ("session.manage",))
+    other_lead, _ = await member(maker, await team(maker), "Other", ("session.manage",))
     with TestClient(api) as client:
         act(api, s.lead)
         planned = client.post("/api/delegations", json=_body(s))
@@ -199,7 +199,7 @@ async def test_only_the_lead_and_only_while_live(
         by_member = client.post("/api/delegations", json=_body(s))
         act(api, other_lead)
         by_foreign_lead = client.post("/api/delegations", json=_body(s))
-        act(api, s.lead, scope=frozenset({"meeting.view_all"}))
+        act(api, s.lead, scope=frozenset({"meeting.view"}))
         scoped = client.post("/api/delegations", json=_body(s))
     assert planned.status_code == 422, planned.text
     assert by_member.status_code == 403, by_member.text
@@ -232,7 +232,7 @@ async def test_the_checks_of_the_lead_entry(
 ) -> None:
     s = await _setup(maker)
     _, outsider = await person(maker, "Outsider")
-    _, voteless = await member(maker, s.gremium_id, "Guest", ())
+    _, voteless = await member(maker, s.team_id, "Guest", ())
     act(api, s.lead)
     with TestClient(api) as client:
         not_in_pool = client.post("/api/delegations", json=_body(s, delegate=outsider))
@@ -252,13 +252,13 @@ async def test_the_checks_of_the_lead_entry(
     assert second.status_code == 409, second.text
 
 
-async def test_gremium_wide_substitute_may_step_in(
+async def test_team_wide_substitute_may_step_in(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """A gremium-wide pool entry applies to every member, also to A."""
+    """A team-wide pool entry applies to every member, also to A."""
     s = await _setup(maker)
     _, wide = await person(maker, "Wide")
-    await pool_entry(maker, s.gremium_id, wide)
+    await pool_entry(maker, s.team_id, wide)
     act(api, s.lead)
     with TestClient(api) as client:
         created = client.post("/api/delegations", json=_body(s, delegate=wide))
@@ -271,26 +271,26 @@ async def test_personal_entry_of_another_member_does_not_count(
 ) -> None:
     """A personal entry for member C does not make the person a substitute of A."""
     s = await _setup(maker)
-    _, c = await member(maker, s.gremium_id, "Carla")
+    _, c = await member(maker, s.team_id, "Carla")
     _, for_c = await person(maker, "ForCarla")
-    await pool_entry(maker, s.gremium_id, for_c, for_member=c)
+    await pool_entry(maker, s.team_id, for_c, for_member=c)
     act(api, s.lead)
     with TestClient(api) as client:
         refused = client.post("/api/delegations", json=_body(s, delegate=for_c))
     assert refused.status_code == 403, refused.text
 
 
-async def test_substitute_from_the_pool_of_another_gremium_does_not_count(
+async def test_substitute_from_the_pool_of_another_team_does_not_count(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """The pool is per gremium: an entry in the pool of another gremium is refused (403).
+    """The pool is per team: an entry in the pool of another team is refused (403).
 
-    The person is a gremium-wide substitute and a personal substitute of A in the
-    other gremium. Neither entry makes the person a substitute in this meeting,
+    The person is a team-wide substitute and a personal substitute of A in the
+    other team. Neither entry makes the person a substitute in this meeting,
     and the recipient list of the lead does not offer the person.
     """
     s = await _setup(maker)
-    other = await gremium(maker)
+    other = await team(maker)
     _, foreign = await person(maker, "Foreign")
     await pool_entry(maker, other, foreign)
     await pool_entry(maker, other, foreign, for_member=s.a)
@@ -316,11 +316,11 @@ async def test_lead_lists_the_pool_substitutes_of_a_member(
     lead_id = await _principal_id(maker, s.lead)
     _, wide = await person(maker, "Wide")
     await person(maker, "Outside")
-    _, c = await member(maker, s.gremium_id, "Carla")
+    _, c = await member(maker, s.team_id, "Carla")
     _, for_c = await person(maker, "ForCarla")
-    await pool_entry(maker, s.gremium_id, wide)
-    await pool_entry(maker, s.gremium_id, lead_id)
-    await pool_entry(maker, s.gremium_id, for_c, for_member=c)
+    await pool_entry(maker, s.team_id, wide)
+    await pool_entry(maker, s.team_id, lead_id)
+    await pool_entry(maker, s.team_id, for_c, for_member=c)
     url = f"/api/delegations/meetings/{s.meeting_id}/recipients"
     with TestClient(api) as client:
         act(api, s.lead)
@@ -377,12 +377,12 @@ async def test_lead_cannot_name_themselves(
 ) -> None:
     """Refuse the lead as the substitute.
 
-    The lead is also a gremium-wide substitute. Still the lead cannot take the vote of A
+    The lead is also a team-wide substitute. Still the lead cannot take the vote of A
     without the consent of A.
     """
     s = await _setup(maker)
     lead_id = await _principal_id(maker, s.lead)
-    await pool_entry(maker, s.gremium_id, lead_id)
+    await pool_entry(maker, s.team_id, lead_id)
     act(api, s.lead)
     with TestClient(api) as client:
         refused = client.post("/api/delegations", json=_body(s, delegate=lead_id))
@@ -407,6 +407,8 @@ async def test_lead_entry_waits_for_a_parallel_present_report(
     s = await _setup(maker)
     service_settings = load_settings(delegation_voting_enabled=True)
     payload = DelegationCreate.model_validate(_body(s))
+    async with maker() as session:
+        lead = await principal_of(session, s.lead)
     async with maker() as writer, maker() as lead_session:
         await writer.execute(
             select(Meeting.id).where(Meeting.id == s.meeting_id).with_for_update(read=True)
@@ -418,7 +420,7 @@ async def test_lead_entry_waits_for_a_parallel_present_report(
         )
         await writer.flush()
         entry = asyncio.create_task(
-            DelegationService(lead_session, service_settings).create(payload, Principal(sub=s.lead))
+            DelegationService(lead_session, service_settings).create(payload, lead)
         )
         await asyncio.sleep(0.5)
         assert not entry.done()

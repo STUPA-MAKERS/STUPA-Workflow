@@ -7,6 +7,7 @@ import {
   type UiKitTextKey,
   uiKitIntlFromLang,
 } from '@stupa-makers/ui-kit';
+import { kitTextKey } from '@core/kit/kit-core';
 import { I18nService } from './i18n.service';
 import type { TranslationKey } from './translations';
 
@@ -17,7 +18,30 @@ import type { TranslationKey } from './translations';
  * them through the app, so the wording of the app, the admin overrides and the extra UI
  * languages apply to them as before. Every other kit text comes from the kit catalog.
  */
+/**
+ * The texts of the kit whose kit key still holds the old word (spec 003702): the app key
+ * here, the kit key from `kitTextKey`.
+ */
+const TEAM_TEXT_KEYS: Readonly<Record<string, TranslationKey>> = {
+  'admin.flow.cfgTeam': 'admin.flow.cfgTeam',
+  'admin.flow.cfgTeamPh': 'admin.flow.cfgTeamPh',
+  'admin.flow.cfgTeamSource': 'admin.flow.cfgTeamSource',
+  'admin.flow.cfgTeamSourceBudget': 'admin.flow.cfgTeamSourceBudget',
+  'admin.flow.cfgTeamSourceFixed': 'admin.flow.cfgTeamSourceFixed',
+  'admin.flow.guardOp.applicantTeamIs': 'admin.flow.guardOp.applicantTeamIs',
+  'admin.flow.guardOp.budgetHasDecisionTeam': 'admin.flow.guardOp.budgetHasDecisionTeam',
+  'admin.flow.guardOp.isInTeam': 'admin.flow.guardOp.isInTeam',
+  'admin.flow.guardOp.isInVoteTeam': 'admin.flow.guardOp.isInVoteTeam',
+  'admin.flow.nodeTeamFromBudget': 'admin.flow.nodeTeamFromBudget',
+  'admin.form.type.team_select': 'admin.form.type.team_select',
+  'calendar.filter.team': 'calendar.filter.team',
+  'todos.linkKind.team': 'todos.linkKind.team',
+};
+
 export const UI_KIT_APP_KEYS: Partial<Record<UiKitTextKey, TranslationKey>> = {
+  ...(Object.fromEntries(
+    Object.entries(TEAM_TEXT_KEYS).map(([k, v]) => [kitTextKey(k), v]),
+  ) as Partial<Record<UiKitTextKey, TranslationKey>>),
   loading: 'common.loading',
   'account.darkMode': 'shell.account.darkMode',
   'account.language': 'shell.account.language',
@@ -389,7 +413,6 @@ export const UI_KIT_APP_KEYS: Partial<Record<UiKitTextKey, TranslationKey>> = {
   'todos.linkKind.appointment': 'todos.linkKind.appointment',
   'todos.linkKind.budget': 'todos.linkKind.budget',
   'todos.linkKind.expense': 'todos.linkKind.expense',
-  'todos.linkKind.gremium': 'todos.linkKind.gremium',
   'todos.linkKind.invoice': 'todos.linkKind.invoice',
   'todos.linkKind.meeting': 'todos.linkKind.meeting',
   'todos.linkKind.nextcloud': 'todos.linkKind.nextcloud',
@@ -475,7 +498,6 @@ export const UI_KIT_APP_KEYS: Partial<Record<UiKitTextKey, TranslationKey>> = {
   'calendar.detail.when': 'calendar.detail.when',
   'calendar.external.calendar': 'calendar.external.calendar',
   'calendar.field.place': 'calendar.field.place',
-  'calendar.filter.gremium': 'calendar.filter.gremium',
   'calendar.kind.appointment': 'calendar.kind.appointment',
   'calendar.kind.card': 'calendar.kind.card',
   'calendar.kind.external': 'calendar.kind.external',
@@ -493,11 +515,6 @@ export const UI_KIT_APP_KEYS: Partial<Record<UiKitTextKey, TranslationKey>> = {
   'admin.flow.automatic': 'admin.flow.automatic',
   'admin.flow.branch': 'admin.flow.branch',
   'admin.flow.branchNone': 'admin.flow.branchNone',
-  'admin.flow.cfgGremium': 'admin.flow.cfgGremium',
-  'admin.flow.cfgGremiumPh': 'admin.flow.cfgGremiumPh',
-  'admin.flow.cfgGremiumSource': 'admin.flow.cfgGremiumSource',
-  'admin.flow.cfgGremiumSourceBudget': 'admin.flow.cfgGremiumSourceBudget',
-  'admin.flow.cfgGremiumSourceFixed': 'admin.flow.cfgGremiumSourceFixed',
   'admin.flow.cfgRolePh': 'admin.flow.cfgRolePh',
   'admin.flow.color': 'admin.flow.color',
   'admin.flow.colorCustom': 'admin.flow.colorCustom',
@@ -525,18 +542,14 @@ export const UI_KIT_APP_KEYS: Partial<Record<UiKitTextKey, TranslationKey>> = {
   'admin.flow.guardNone': 'admin.flow.guardNone',
   'admin.flow.guardOp': 'admin.flow.guardOp',
   'admin.flow.guardOp.actorIsApplicant': 'admin.flow.guardOp.actorIsApplicant',
-  'admin.flow.guardOp.applicantCommitteeIs': 'admin.flow.guardOp.applicantCommitteeIs',
   'admin.flow.guardOp.applicantRoleIs': 'admin.flow.guardOp.applicantRoleIs',
   'admin.flow.guardOp.applicationTypeIs': 'admin.flow.guardOp.applicationTypeIs',
   'admin.flow.guardOp.attachmentPresent': 'admin.flow.guardOp.attachmentPresent',
   'admin.flow.guardOp.budgetFitsApplication': 'admin.flow.guardOp.budgetFitsApplication',
-  'admin.flow.guardOp.budgetHasDecisionGremium': 'admin.flow.guardOp.budgetHasDecisionGremium',
   'admin.flow.guardOp.budgetIs': 'admin.flow.guardOp.budgetIs',
   'admin.flow.guardOp.compare': 'admin.flow.guardOp.compare',
   'admin.flow.guardOp.fieldsComplete': 'admin.flow.guardOp.fieldsComplete',
   'admin.flow.guardOp.hasField': 'admin.flow.guardOp.hasField',
-  'admin.flow.guardOp.isInCommittee': 'admin.flow.guardOp.isInCommittee',
-  'admin.flow.guardOp.isInVoteGremium': 'admin.flow.guardOp.isInVoteGremium',
   'admin.flow.guardOp.manual': 'admin.flow.guardOp.manual',
   'admin.flow.guardOp.permissionIs': 'admin.flow.guardOp.permissionIs',
   'admin.flow.guardOp.roleIs': 'admin.flow.guardOp.roleIs',
@@ -625,7 +638,6 @@ export const UI_KIT_APP_KEYS: Partial<Record<UiKitTextKey, TranslationKey>> = {
   'admin.form.type.email': 'admin.form.type.email',
   'admin.form.type.file': 'admin.form.type.file',
   'admin.form.type.funding': 'admin.form.type.funding',
-  'admin.form.type.gremium_select': 'admin.form.type.gremium_select',
   'admin.form.type.iban': 'admin.form.type.iban',
   'admin.form.type.markdown': 'admin.form.type.markdown',
   'admin.form.type.multiselect': 'admin.form.type.multiselect',

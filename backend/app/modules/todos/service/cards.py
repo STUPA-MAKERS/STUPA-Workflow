@@ -249,7 +249,7 @@ class CardOps(DetailOps):
         assignee when the actor is a member of the target (no mail), so it stays in
         "Meine To-Dos".
 
-        A card of a shared board (team or free) never moves into a personal board
+        A card of a team board never moves into a personal board
         (403 ``transfer_to_personal``), because its comments, files and links would
         then leave the reach of everyone else on the board.
 
@@ -461,9 +461,9 @@ class CardOps(DetailOps):
         self._touch(board, card)
 
     async def card_for_agenda(
-        self, card_id: uuid.UUID, gremium_id: uuid.UUID, principal: Principal
+        self, card_id: uuid.UUID, team_id: uuid.UUID, principal: Principal
     ) -> TodoCard:
-        """Check a card for a new agenda item of a meeting of ``gremium_id``.
+        """Check a card for a new agenda item of a meeting of ``team_id``.
 
         The call locks the board of the card, then the card, before the agenda locks
         the meeting. A card create locks the board and then inserts a meeting link,
@@ -473,15 +473,13 @@ class CardOps(DetailOps):
         Raises:
             NotFoundError: The card is unknown or not readable (HTTP 404).
             ValidationProblem: The card is archived (``todo_archived``) or not on the
-                board of the gremium (``todo_wrong_board``) (HTTP 422).
+                board of the team (``todo_wrong_board``) (HTTP 422).
         """
         card, board = await self._card(card_id, principal, lock=True, write=True)
         if card.archived_at is not None:
             raise _invalid("The card is archived.", "todo_archived", "todoId")
-        if gremium_id not in await self.access.agenda_gremien(board):
-            raise _invalid(
-                "The card is not on a board of this gremium.", "todo_wrong_board", "todoId"
-            )
+        if team_id not in await self.access.agenda_teams(board):
+            raise _invalid("The card is not on a board of this team.", "todo_wrong_board", "todoId")
         return card
 
     async def link_agenda_item(

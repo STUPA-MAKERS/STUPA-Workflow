@@ -16,7 +16,7 @@ import {
 } from '@stupa-makers/ui-kit';
 
 /**
- * "Archivierte Boards" (spec 001068): the archived free boards that the person reads. A
+ * "Archivierte Boards" (spec 003585): the archived free boards that the person reads. A
  * manager of a board restores it, an admin deletes it after a question. `changed` tells the
  * page that the list of the boards changed (`restored` names the board).
  */

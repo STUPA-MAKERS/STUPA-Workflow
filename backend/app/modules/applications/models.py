@@ -52,12 +52,12 @@ class Application(UUIDPkMixin, TimestampMixin, Base):
         budget_id: Cost center in the budget tree, most often a leaf. The budget
             assignment sets the fiscal year, not the submission, and
             ``move-fiscal-year`` moves it.
-        vote_gremium_id: Snapshot of the Gremium that decides the current vote state.
+        vote_team_id: Snapshot of the Team that decides the current vote state.
             The flow engine sets it when the application enters a ``vote`` state (the
-            fixed ``gremiumId`` of the state, or the effective deciding Gremium of the
-            cost center for ``gremiumSource: "budget"``). It clears it when the
+            fixed ``teamId`` of the state, or the effective deciding Team of the
+            cost center for ``teamsource: "budget"``). It clears it when the
             application leaves the vote state, in the same transaction as the state
-            change. Every reader of "the Gremium of the vote" (read scope, tasks,
+            change. Every reader of "the Team of the vote" (read scope, tasks,
             agenda, vote create, task mail) reads this column.
         approved_amount: The amount of the valid decision, a denormalized copy for the
             budget roll-up, the guard ``budgetFitsApplication`` and the lists. NULL
@@ -84,7 +84,7 @@ class Application(UUIDPkMixin, TimestampMixin, Base):
             that the applicant submitted.
         capture_intake: The free-text intake channel ("Eingang"), for example
             "per PDF" or "per Mail".
-        received_on: The date on which the application reached the Gremium. The
+        received_on: The date on which the application reached the Team. The
             capturing person sets it (default: the day of the capture). It is
             information only.
         replaces_id: The Antrag that this one is a new version of ("Neue Fassung").
@@ -102,13 +102,13 @@ class Application(UUIDPkMixin, TimestampMixin, Base):
     current_state_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("state.id"), nullable=True
     )
-    gremium_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("gremium.id"), nullable=True)
+    team_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("team.id"), nullable=True)
     budget_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("budget.id"), nullable=True)
     fiscal_year_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("fiscal_year.id"), nullable=True
     )
-    vote_gremium_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gremium.id", ondelete="SET NULL"), nullable=True
+    vote_team_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("team.id", ondelete="SET NULL"), nullable=True
     )
     amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     currency: Mapped[str | None] = mapped_column(CHAR(3), nullable=True)
@@ -138,67 +138,14 @@ class Application(UUIDPkMixin, TimestampMixin, Base):
             postgresql_ops={"data": "jsonb_path_ops"},
         ),
         Index("ix_application_current_state_id", "current_state_id"),
-        Index("ix_application_gremium_id", "gremium_id"),
+        Index("ix_application_team_id", "team_id"),
         Index("ix_application_budget_id", "budget_id"),
         Index("ix_application_fiscal_year_id", "fiscal_year_id"),
-        Index("ix_application_vote_gremium_id", "vote_gremium_id"),
+        Index("ix_application_vote_team_id", "vote_team_id"),
         Index("ix_application_type_id", "type_id"),
         Index("ix_application_created_at", "created_at"),
         Index("ix_application_archived_at", "archived_at"),
         Index("ix_application_replaces_id", "replaces_id"),
-    )
-
-
-class ApplicationLink(Base):
-    """The Vorgänger of an application (Folgeantrag link).
-
-    The primary key is the application, so an application has at most one Vorgänger,
-    while a Vorgänger can have several Folgeanträge. Both foreign keys cascade: a delete
-    of either application removes the link, and the other application stays. The
-    service keeps the two applications of one type and refuses a cycle, because a
-    database constraint cannot see a chain.
-    """
-
-    __tablename__ = "application_link"
-
-    application_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("application.id", ondelete="CASCADE"), primary_key=True
-    )
-    predecessor_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("application.id", ondelete="CASCADE")
-    )
-    linked_by: Mapped[str | None] = mapped_column(Text, nullable=True)
-    linked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-    __table_args__ = (
-        CheckConstraint("application_id <> predecessor_id", name="not_self"),
-        Index("ix_application_link_predecessor_id", "predecessor_id"),
-    )
-
-
-class ApplicationLinkEvent(UUIDPkMixin, Base):
-    """One change of the Vorgänger link, for the history of the application.
-
-    ``action`` is ``set`` or ``removed``. ``predecessor_id`` names the Vorgänger that
-    the change set or removed. It becomes NULL when that application is deleted, so the
-    entry stays in the history without a target.
-    """
-
-    __tablename__ = "application_link_event"
-
-    application_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("application.id", ondelete="CASCADE")
-    )
-    predecessor_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("application.id", ondelete="SET NULL"), nullable=True
-    )
-    action: Mapped[str] = mapped_column(Text)
-    actor: Mapped[str | None] = mapped_column(Text, nullable=True)
-    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-    __table_args__ = (
-        CheckConstraint("action IN ('set','removed')", name="action"),
-        Index("ix_application_link_event_application_id_at", "application_id", "at"),
     )
 
 
@@ -350,8 +297,8 @@ class ApplicationDecision(UUIDPkMixin, Base):
         previous_conditions: The conditions before the change, for the timeline. NULL
             on a change from before spec 001621 and on every other decision.
         basis_date: The date of the decision that allows the change.
-        basis_gremium_id: The Gremium of that decision. No foreign key, because the
-            row is history: a deleted Gremium leaves the id, and the name read gives
+        basis_team_id: The Team of that decision. No foreign key, because the
+            row is history: a deleted Team leaves the id, and the name read gives
             nothing.
     """
 
@@ -375,7 +322,7 @@ class ApplicationDecision(UUIDPkMixin, Base):
     previous_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     previous_conditions: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     basis_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    basis_gremium_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
+    basis_team_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
 
     __table_args__ = (
         Index("ix_application_decision_application_id", "application_id"),

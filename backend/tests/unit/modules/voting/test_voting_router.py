@@ -28,8 +28,8 @@ from app.shared.config_schemas import VoteConfig
 from app.shared.errors import ForbiddenError
 
 GID = UUID("00000000-0000-0000-0000-00000000b0c8")
-#: The fake gate admits this group marker. It stands for the gremium-scoped manage right
-#: (admin, gremium `vote.manage` or `session.manage`), which the service unit tests cover.
+#: The fake gate admits this group marker. It stands for the team-scoped manage right
+#: (admin, team `vote.manage` or `session.manage`), which the service unit tests cover.
 _MANAGER = "fake:manager"
 _CONFIG = VoteConfig.model_validate({"options": ["yes", "no"], "majorityRule": "simple"})
 _TALLY = TallyOut(counts={"yes": 0, "no": 0}, eligible=0, quorumMet=True)
@@ -55,7 +55,7 @@ class _FakeService:
         """Stand in for the real service gate on the router path.
 
         The admin role or the manager marker passes. Everything else fails closed with a
-        403. The service tests cover the per-Gremium resolution.
+        403. The service tests cover the per-Team resolution.
         """
         if "admin" in principal.roles or _MANAGER in principal.groups:
             return
@@ -239,7 +239,7 @@ def test_close_missing_perm_403(app: FastAPI, client: TestClient) -> None:
 
 
 def test_open_missing_perm_403(app: FastAPI, client: TestClient) -> None:
-    """A voter without the manage right in the gremium must NOT open a vote."""
+    """A voter without the manage right in the team must NOT open a vote."""
     _as_principal(app, groups={f"vote:{GID}"})
     r = client.post(f"/api/votes/{uuid4()}/open")
     assert r.status_code == 403
@@ -247,7 +247,7 @@ def test_open_missing_perm_403(app: FastAPI, client: TestClient) -> None:
 
 
 def test_cancel_missing_perm_403(app: FastAPI, client: TestClient) -> None:
-    """Cancel is gremium-scoped, symmetric to open and close."""
+    """Cancel is team-scoped, symmetric to open and close."""
     _as_principal(app, groups={f"vote:{GID}"})
     assert client.post(f"/api/votes/{uuid4()}/cancel").status_code == 403
 
@@ -327,8 +327,8 @@ def test_ballot_gate_is_auth_only(
 ) -> None:
     """The ballot gate checks authentication only, so a manager without a cast right passes.
 
-    An external substitute is in no gremium. The service authorizes the cast through the
-    gremium key `vote:<gremium_id>` or the delegation row, and its own unit tests cover
+    An external substitute is in no team. The service authorizes the cast through the
+    team key `vote:<team_id>` or the delegation row, and its own unit tests cover
     that.
     """
     _as_manager(app)
@@ -378,7 +378,7 @@ def test_get_carries_can_manage(app: FastAPI, client: TestClient) -> None:
 
 
 def test_create_free_group_key_422(app: FastAPI, client: TestClient) -> None:
-    """The eligibleGroup must be a gremium UUID. A free group key is a validation error."""
+    """The eligibleGroup must be a team UUID. A free group key is a validation error."""
     _as_manager(app)
     r = client.post(
         f"/api/applications/{uuid4()}/votes",

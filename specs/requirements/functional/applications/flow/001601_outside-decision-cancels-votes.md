@@ -4,7 +4,7 @@ title: A decision made outside the platform cancels the open votes
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-19
+updated: 2026-12-16
 implementation:
   - backend/app/modules/flow/outside_decision.py
 scope:
@@ -16,6 +16,6 @@ scope:
 
 When a person records a decision made outside the platform (spec 001600), every open vote of the Antrag must be cancelled in the same way as when the Antrag leaves the vote state (spec 000235). The voters must get the mail `vote_cancelled`.
 
-Reason: An open vote on the platform must not decide the Antrag a second time after the Gremium decided in its meeting.
+Reason: An open vote on the platform must not decide the Antrag a second time after the team decided in its meeting.
 
 Test: A backend integration test opens a vote, records an outside decision and checks that the vote is cancelled.

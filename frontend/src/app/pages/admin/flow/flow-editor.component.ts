@@ -105,6 +105,12 @@ import {
 } from '@stupa-makers/ui-kit/views/flow-editor';
 import { LoadStateComponent, loadStateOf } from '@shared/ui/load-state/load-state.component';
 import { injectPanePage } from '../pane-page';
+import type {
+  ActionDef as KitActionDef,
+  StateDef as KitStateDef,
+  TransitionDef as KitTransitionDef,
+} from '@stupa-makers/ui-kit/views/flow-editor';
+import { appGuardValueKind, asKit, kitRecipientKind, kitValue, toKit } from '@core/kit/kit-names';
 
 /** A connector dot as the kit canvas draws it. */
 function canvasDot(d: CanvasNodeDot): FlowCanvasDot {
@@ -228,7 +234,7 @@ export class FlowEditorComponent {
     ? ['normal', 'vote']
     : ['normal'];
 
-  protected readonly gremiumOptions = this.opts.gremiumOptions;
+  protected readonly teamOptions = this.opts.teamOptions;
   protected readonly globalRoleOptions = this.opts.globalRoleOptions;
   protected readonly budgetTree = this.opts.budgetTree;
 
@@ -673,7 +679,7 @@ export class FlowEditorComponent {
   /** The states as the kit canvas draws them: the kind label is resolved here. */
   protected readonly canvasNodes = computed<readonly FlowCanvasNode[]>(() =>
     this.nodes().map((n) => ({
-      ...n,
+      ...toKit<FlowCanvasNode>(n),
       kindLabel: n.kind === 'normal' ? '' : this.kindLabel(n.kind),
       dots: n.dots.map(canvasDot),
     })),
@@ -764,8 +770,13 @@ export class FlowEditorComponent {
     return this.opts.actionDesc(type);
   }
 
-  protected guardValueKind(op: string): 'none' | 'role' | 'committee' | 'compare' | 'text' {
-    return guardValueKind(op);
+  protected guardValueKind(op: string): 'none' | 'role' | 'team' | 'compare' | 'text' {
+    return appGuardValueKind(guardValueKind(kitValue(op)));
+  }
+
+  /** A state as the kit inspector reads it. */
+  protected kitState(s: StateDef): KitStateDef {
+    return toKit<KitStateDef>(s);
   }
 
   protected guardValueHint(op: string): string {
@@ -773,7 +784,7 @@ export class FlowEditorComponent {
   }
 
   protected guardGroupsFor(fromKey: string): readonly GuardGroup[] {
-    return groupsOf(this.graph().transitions ?? [], fromKey);
+    return groupsOf(asKit<readonly KitTransitionDef[]>(this.graph().transitions ?? []), fromKey);
   }
 
   /** Rows for the priority stack of the state inspector. Labels resolve here. */
@@ -875,18 +886,18 @@ export class FlowEditorComponent {
     this.graph.update((g) => ops.setStateKind(g, key, kind));
   }
 
-  protected setStateGremium(key: string, gremiumId: string): void {
-    this.graph.update((g) => ops.setStateGremium(g, key, gremiumId));
+  protected setStateTeam(key: string, teamId: string): void {
+    this.graph.update((g) => ops.setStateTeam(g, key, teamId));
   }
 
-  protected setStateGremiumSource(key: string, source: 'fixed' | 'budget'): void {
-    this.graph.update((g) => ops.setStateGremiumSource(g, key, source));
+  protected setStateTeamSource(key: string, source: 'fixed' | 'budget'): void {
+    this.graph.update((g) => ops.setStateTeamSource(g, key, source));
   }
 
-  /** The state takes its gremium from the cost center (a dynamic vote state). */
+  /** The state takes its team from the cost center (a dynamic vote state). */
   protected targetIsBudgetVote(key: string): boolean {
     const s = this.stateByKey(key);
-    return s?.kind === 'vote' && s.config?.gremiumSource === 'budget';
+    return s?.kind === 'vote' && s.config?.teamSource === 'budget';
   }
 
   private stateByKey(key: string): StateDef | undefined {
@@ -945,27 +956,27 @@ export class FlowEditorComponent {
   }
 
   protected guardOp(t: TransitionDef): string {
-    return guardOpOf(t);
+    return guardOpOf(asKit<KitTransitionDef>(t));
   }
 
   protected guardValue(t: TransitionDef): string {
-    return guardValueOf(t);
+    return guardValueOf(asKit<KitTransitionDef>(t));
   }
 
   protected guardBool(t: TransitionDef): boolean {
-    return guardBoolOf(t);
+    return guardBoolOf(asKit<KitTransitionDef>(t));
   }
 
   protected compareField(t: TransitionDef): string {
-    return String(compareSpecOf(t).field ?? '');
+    return String(compareSpecOf(asKit<KitTransitionDef>(t)).field ?? '');
   }
 
   protected compareOp(t: TransitionDef): string {
-    return String(compareSpecOf(t).op ?? '==');
+    return String(compareSpecOf(asKit<KitTransitionDef>(t)).op ?? '==');
   }
 
   protected compareValue(t: TransitionDef): string {
-    const v = compareSpecOf(t).value;
+    const v = compareSpecOf(asKit<KitTransitionDef>(t)).value;
     return v == null ? '' : Array.isArray(v) ? v.join(', ') : String(v);
   }
 
@@ -994,11 +1005,11 @@ export class FlowEditorComponent {
   }
 
   protected actionParam(act: ActionDef, key: string): string {
-    return actionParamOf(act, key);
+    return actionParamOf(asKit<KitActionDef>(act), key);
   }
 
   protected recipientsOf(act: ActionDef): readonly NotifyRecipient[] {
-    return recipientsOf(act);
+    return asKit<readonly NotifyRecipient[]>(recipientsOf(asKit<KitActionDef>(act)));
   }
 
   protected addRecipient(index: number, ai: number): void {
@@ -1017,8 +1028,13 @@ export class FlowEditorComponent {
     this.graph.update((g) => ops.setRecipientRef(g, index, ai, ri, ref));
   }
 
+  /** A transition of the app as the kit view types it; the inspector reads no renamed field. */
+  protected kitTransition(t: TransitionDef): KitTransitionDef {
+    return asKit<KitTransitionDef>(t);
+  }
+
   protected recipientNeedsRef(kind: string): boolean {
-    return recipientNeedsRef(kind);
+    return recipientNeedsRef(kitRecipientKind(kind));
   }
 
   protected createGroupFromSelection(): void {

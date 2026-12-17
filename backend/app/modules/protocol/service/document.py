@@ -15,12 +15,11 @@ from app.modules.applications.models import Application
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.documents.service import anlage_reference
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.modules.media.models import MarkdownDocument
 from app.modules.meetings.agenda_service import agenda_order, title_of
 from app.modules.meetings.keepers import agenda_positions, keeper_periods, principal_names
 from app.modules.meetings.models import Meeting, MeetingAgendaItem, MeetingAttendance
-from app.modules.meetings.present import VOTE_PERMISSION, meeting_present
+from app.modules.meetings.present import meeting_present
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.markdown import (
     KeeperLine,
@@ -37,6 +36,9 @@ from app.modules.protocol.public import PublicAttendance, PublicDecision, Public
 from app.modules.protocol.service.base import ProtocolServiceBase
 from app.modules.protocol.service.common import HeaderMeta, _redacted_item
 from app.modules.protocol.service.snippets import _election_pairs, _repeat_marks, _snippet
+from app.modules.teams import holders
+from app.modules.teams.members import meeting_team
+from app.modules.teams.models import TeamMeetingSettings
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
 from app.modules.voting.tally import meeting_quorate
@@ -60,7 +62,7 @@ class DocumentOps(ProtocolServiceBase):
         snippets. If not, it falls back to the free text in `protocol.markdown`, which
         is then the whole public body too.
 
-        The document holds no circular vote of the Gremium: such a decision shows in the
+        The document holds no circular vote of the Team: such a decision shows in the
         list of decisions only (spec 000949).
 
         `public=True` redacts a non-public item and the header metadata. The mailed
@@ -70,7 +72,7 @@ class DocumentOps(ProtocolServiceBase):
         stays meaningful.
         """
         meeting = await self.session.get(Meeting, protocol.meeting_id)
-        gremium = await self.session.get(Gremium, protocol.gremium_id)
+        team = await meeting_team(self.session, protocol.team_id)
         title = meeting.title if meeting is not None else "Protokoll"
         assembled = await self._assemble_from_agenda(
             protocol.meeting_id,
@@ -94,7 +96,7 @@ class DocumentOps(ProtocolServiceBase):
         return build_protocol_document(
             ProtocolDoc(
                 title=title,
-                gremium_name=getattr(gremium, "name", None) if gremium is not None else None,
+                team_name=getattr(team, "name", None) if team is not None else None,
                 cd_variant=protocol.cd_variant,
                 date=date,
                 start_time=start_time,
@@ -115,7 +117,7 @@ class DocumentOps(ProtocolServiceBase):
                 excused=header.excused,
                 absent=header.absent,
                 datalines=header.datalines,
-                quorate=await self._quorate(gremium, meeting, header.present_count),
+                quorate=await self._quorate(team, meeting, header.present_count),
                 markdown=assembled or free_text,
             )
         )
@@ -167,55 +169,51 @@ class DocumentOps(ProtocolServiceBase):
             for p in periods
         ]
 
-    async def _voting_members(self, gremium_id: UUID) -> int:
-        """Count the members of the Gremium whose role holds `vote.cast`."""
+    async def _voting_members(self, team_id: UUID) -> int:
+        """Count the members of the Team whose role holds `vote.cast`."""
         return (
             await self.session.scalar(
-                select(func.count(GremiumMembership.principal_id.distinct()))
-                .join(GremiumRole, GremiumRole.id == GremiumMembership.gremium_role_id)
-                .where(
-                    GremiumMembership.gremium_id == gremium_id,
-                    GremiumRole.permissions.contains([VOTE_PERMISSION]),
-                )
+                select(func.count()).select_from(holders.voting_member_ids_stmt(team_id).subquery())
             )
         ) or 0
 
     async def _quorate(
-        self, gremium: object | None, meeting: Meeting | None, present_count: int
+        self, team: object | None, meeting: Meeting | None, present_count: int
     ) -> bool | None:
         """Compute the quorum from the present count and the members with a voting right.
 
         A closed meeting gives the member count that its close fixed, so a new render
         gives the same quorum (spec 000357). A meeting that is not
-        closed, and a meeting without a fixed count, counts the members of the Gremium
+        closed, and a meeting without a fixed count, counts the members of the Team
         whose role holds `vote.cast` now. The rule is the one that closes the votes of
-        the meeting (`meeting_quorate`): the quorum of the Gremium in percent, in a
+        the meeting (`meeting_quorate`): the quorum of the Team in percent, in a
         Wiederholungssitzung its repeat quorum when that is set, and the least number
-        of present persons. A Gremium without a quorum is always quorate, as its votes
+        of present persons. A Team without a quorum is always quorate, as its votes
         are.
 
         Returns:
-            The quorum result, or `None` when the Gremium or its members are missing.
+            The quorum result, or `None` when the Team or its members are missing.
             The PDF then shows no quorum statement.
         """
-        gremium_id = getattr(gremium, "id", None)
-        if gremium_id is None:
+        team_id = getattr(team, "id", None)
+        if team_id is None:
             return None
+        settings = await self.session.get(TeamMeetingSettings, team_id)
         fixed: int | None = getattr(meeting, "eligible_count", None)
         members = (
             fixed
             if fixed is not None and getattr(meeting, "status", None) == "closed"
-            else await self._voting_members(gremium_id)
+            else await self._voting_members(team_id)
         )
         repeat: int | None = (
-            getattr(gremium, "repeat_quorum_percent", None)
+            getattr(settings, "repeat_quorum_percent", None)
             if getattr(meeting, "kind", None) == "repeat"
             else None
         )
         percent: int | None = (
-            repeat if repeat is not None else getattr(gremium, "quorum_percent", None)
+            repeat if repeat is not None else getattr(settings, "quorum_percent", None)
         )
-        min_present: int | None = getattr(gremium, "quorum_min_present", None)
+        min_present: int | None = getattr(settings, "quorum_min_present", None)
         return (
             None
             if members == 0

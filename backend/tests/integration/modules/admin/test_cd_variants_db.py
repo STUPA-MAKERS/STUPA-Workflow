@@ -7,8 +7,6 @@ manual SQL can write a broken row.
 * `ck_cd_variant_logo_source` — a logo is EITHER vendored OR uploaded.
 * `ck_cd_variant_logo_slot` — a closed value set.
 * `uq_cd_variant_logo_square` — at most one square logo per variant.
-* `fk_gremium_cd_variant_id_cd_variant` is RESTRICT — a variant that a Gremium
-  still uses cannot be deleted, so the Gremium is never orphaned.
 * The seed reproduces the five variants of before with vendored logos only.
 """
 
@@ -24,20 +22,16 @@ pytestmark = pytest.mark.integration
 
 
 def _variant_id(conn, key: str) -> str:
-    return conn.execute(
-        text("SELECT id FROM cd_variant WHERE key = :k"), {"k": key}
-    ).scalar_one()
+    return conn.execute(text("SELECT id FROM cd_variant WHERE key = :k"), {"k": key}).scalar_one()
 
 
 def test_seed_holds_the_five_variants_with_vendored_logos(engine: Engine) -> None:
     with engine.connect() as conn:
-        rows = conn.execute(
-            text("SELECT key FROM cd_variant ORDER BY key")
-        ).fetchall()
+        rows = conn.execute(text("SELECT key FROM cd_variant ORDER BY key")).fetchall()
         logos = conn.execute(
             text(
                 "SELECT v.key, l.slot, l.vendored_name, l.object_key "
-                'FROM cd_variant_logo l JOIN cd_variant v ON v.id = l.variant_id '
+                "FROM cd_variant_logo l JOIN cd_variant v ON v.id = l.variant_id "
                 'ORDER BY v.key, l.slot, l."position"'
             )
         ).fetchall()
@@ -55,12 +49,12 @@ def test_seed_holds_the_five_variants_with_vendored_logos(engine: Engine) -> Non
     ]
 
 
-def test_seeded_gremien_point_at_their_variant(engine: Engine) -> None:
+def test_seeded_teams_point_at_their_variant(engine: Engine) -> None:
     with engine.connect() as conn:
         pairs = conn.execute(
             text(
-                "SELECT g.slug, v.key FROM gremium g "
-                "JOIN cd_variant v ON v.id = g.cd_variant_id ORDER BY g.slug"
+                "SELECT lower(t.name), v.key FROM team t "
+                "JOIN cd_variant v ON v.id = t.cd_variant_id ORDER BY t.name"
             )
         ).fetchall()
     assert ("stupa", "stupa") in [tuple(p) for p in pairs]
@@ -102,35 +96,13 @@ def test_logo_with_an_unknown_slot_is_rejected(engine: Engine) -> None:
 
 def test_variant_key_is_unique(engine: Engine) -> None:
     with pytest.raises(IntegrityError), engine.begin() as conn:
-        conn.execute(
-            text("INSERT INTO cd_variant (key, name) VALUES ('stupa', 'Zweiter StuPa')")
-        )
-
-
-def test_deleting_a_referenced_variant_is_restricted(engine: Engine) -> None:
-    """The FK keeps the Gremium intact. The service turns this into a 409."""
-    with engine.begin() as conn:
-        vid = _variant_id(conn, "echo")
-        conn.execute(
-            text(
-                "INSERT INTO gremium (name, slug, cd_variant_id) "
-                "VALUES ('Echo-Test', 'echo-test-cd', :v)"
-            ),
-            {"v": vid},
-        )
-    with pytest.raises(IntegrityError), engine.begin() as conn:
-        conn.execute(text("DELETE FROM cd_variant WHERE key = 'echo'"))
-    with engine.begin() as conn:
-        conn.execute(text("DELETE FROM gremium WHERE slug = 'echo-test-cd'"))
+        conn.execute(text("INSERT INTO cd_variant (key, name) VALUES ('stupa', 'Zweiter StuPa')"))
 
 
 def test_deleting_a_variant_cascades_to_its_logos(engine: Engine) -> None:
     with engine.begin() as conn:
         vid = conn.execute(
-            text(
-                "INSERT INTO cd_variant (key, name) "
-                "VALUES ('temp-cd', 'Temp') RETURNING id"
-            )
+            text("INSERT INTO cd_variant (key, name) VALUES ('temp-cd', 'Temp') RETURNING id")
         ).scalar_one()
         conn.execute(
             text(
@@ -211,7 +183,8 @@ def test_upgrade_from_an_installed_database(engine: Engine) -> None:
     is a no-op there. An installed database has neither. This test rebuilds that
     state — free-text column back, tables gone — and then runs `_UPGRADE`.
 
-    An installed database carries the old free text on every Gremium. Both slots of every
+    An installed database carried the old free text on every row of the old table, which
+    the test rebuilds from the teams with meeting settings. Both slots of every
     variant survive, which a per-logo guard would not do: it would keep the title row
     only. The rebuild leaves the tables at revision ec167d091656, so the test re-applies
     the square slot of a3f9c2d71e4b and the drop of ``base_variant`` of c71e5a0d9f42, and
@@ -232,6 +205,26 @@ def test_upgrade_from_an_installed_database(engine: Engine) -> None:
     spec.loader.exec_module(mod)
 
     with engine.begin() as conn:
+        conn.execute(
+            text(
+                "CREATE TABLE gremium AS SELECT t.id, lower(t.name) AS slug, t.cd_variant_id "
+                "FROM team t JOIN team_meeting_settings s ON s.team_id = t.id"
+            )
+        )
+        conn.execute(
+            text("ALTER TABLE team DROP CONSTRAINT IF EXISTS fk_team_cd_variant_id_cd_variant")
+        )
+        conn.execute(text("UPDATE team SET cd_variant_id = NULL"))
+        # The revision grants its right on the old tables `role` and `role_permission`,
+        # which 89ccf09d67b8 dropped (spec 003564); the test gives them back for the run.
+        conn.execute(text("CREATE TABLE role (id UUID PRIMARY KEY, key TEXT UNIQUE)"))
+        conn.execute(
+            text(
+                "CREATE TABLE role_permission (role_id UUID, permission TEXT, "
+                "PRIMARY KEY (role_id, permission))"
+            )
+        )
+        conn.execute(text("INSERT INTO role VALUES (gen_random_uuid(), 'admin')"))
         for stmt in mod._DOWNGRADE:
             conn.execute(text(stmt))
         conn.execute(text("DROP TABLE cd_variant_logo"))
@@ -296,13 +289,27 @@ def test_upgrade_from_an_installed_database(engine: Engine) -> None:
             text("ALTER TABLE cd_variant DROP CONSTRAINT IF EXISTS ck_cd_variant_base_variant")
         )
         conn.execute(text("ALTER TABLE cd_variant DROP COLUMN IF EXISTS base_variant"))
+        conn.execute(
+            text(
+                "UPDATE team t SET cd_variant_id = g.cd_variant_id FROM gremium g WHERE g.id = t.id"
+            )
+        )
+        conn.execute(text("DROP TABLE gremium"))
+        conn.execute(text("DROP TABLE role_permission, role"))
+        conn.execute(
+            text(
+                "ALTER TABLE team ADD CONSTRAINT fk_team_cd_variant_id_cd_variant "
+                "FOREIGN KEY (cd_variant_id) REFERENCES cd_variant (id) ON DELETE SET NULL"
+            )
+        )
 
 
 def test_admin_role_holds_the_new_permission(engine: Engine) -> None:
     with engine.connect() as conn:
         granted = conn.execute(
             text(
-                "SELECT count(*) FROM role_permission rp JOIN role r ON r.id = rp.role_id "
+                "SELECT count(*) FROM team_role_permission rp JOIN team_role r "
+                "ON r.id = rp.role_id "
                 "WHERE r.key = 'admin' AND rp.permission = 'admin.cd_variants'"
             )
         ).scalar_one()

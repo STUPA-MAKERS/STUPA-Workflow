@@ -83,11 +83,11 @@ class PersonOut(FrozenCamelModel, frozen=True):
 
 
 class TeamRefOut(FrozenCamelModel, frozen=True):
-    """An invited team by id and shown name; ``gremiumId`` for an inherent team."""
+    """An invited team by id and shown name; ``teamId`` for an inherent team."""
 
     id: UUID
     name: str
-    gremium_id: UUID | None = Field(default=None, serialization_alias="gremiumId")
+    team_id: UUID | None = Field(default=None, serialization_alias="teamId")
 
 
 class AnswerOut(FrozenCamelModel, frozen=True):
@@ -131,10 +131,10 @@ class EntryOut(FrozenCamelModel, frozen=True):
     """One entry of the Kalender.
 
     ``id`` is the id of the meeting, the card, the Termin or the external entry.
-    ``source`` is the name that the page shows below the title: the Gremium of a
+    ``source`` is the name that the page shows below the title: the Team of a
     meeting, the board of a card or an Event, the first invited team of a Termin and
-    the name of an external calendar. ``gremiumIds`` feeds the Gremium filter: the
-    Gremium of a meeting, and the Gremien of the inherent teams of a board, a Termin or
+    the name of an external calendar. ``teamIds`` feeds the Team filter: the
+    Team of a meeting, and the Teams of the inherent teams of a board, a Termin or
     an external calendar. ``mine`` marks a card assigned to the caller and a Termin that the
     caller created or is invited to.
     """
@@ -148,7 +148,7 @@ class EntryOut(FrozenCamelModel, frozen=True):
     end_time: time | None = Field(default=None, serialization_alias="endTime")
     place: str | None = None
     source: str | None = None
-    gremium_ids: tuple[UUID, ...] = Field(default=(), serialization_alias="gremiumIds")
+    team_ids: tuple[UUID, ...] = Field(default=(), serialization_alias="teamIds")
     mine: bool = False
     my_answer: AnswerKey | None = Field(default=None, serialization_alias="myAnswer")
 

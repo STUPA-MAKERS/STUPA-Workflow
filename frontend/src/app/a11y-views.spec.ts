@@ -15,6 +15,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
+import { TeamsApiService } from './core/api/teams.service';
+import { MOCK_TEAM_LIST } from './core/api/mock-teams';
 import { SwUpdate } from '@angular/service-worker';
 import { render } from '@testing-library/angular';
 import { runAxe } from '../testing/a11y';
@@ -28,10 +30,10 @@ import { AdminHomeComponent } from './pages/admin/admin-home.component';
 import { UsersComponent } from './pages/admin/users/users.component';
 import { FlowEditorComponent } from './pages/admin/flow/flow-editor.component';
 import { BrandingEditorComponent } from './pages/admin/branding/branding-editor.component';
-import { AdminGremienComponent } from './pages/admin/committees/gremien.component';
-import { GremiumMembersComponent } from './pages/admin/committees/gremium-members.component';
+import { AdminTeamsComponent } from './pages/admin/teams/teams.component';
+import { TeamMembersComponent } from './pages/admin/teams/team-members.component';
 import { DelegationsComponent } from './pages/admin/delegations/delegations.component';
-import { MOCK_GREMIUM_STUPA_ID } from './pages/admin/admin.mock';
+import { MOCK_TEAM_STUPA_ID } from './pages/admin/admin.mock';
 import { AdminApiService } from './pages/admin/admin-api.service';
 import { BudgetTreeApi } from './pages/budget/budget-tree.api';
 import { USE_MOCK_API } from '@core/api/api.config';
@@ -131,7 +133,7 @@ describe('Kern-Views a11y (axe)', () => {
         hasBudget: true,
         activeFormVersionId: 'v1',
         key: null,
-        gremiumId: null,
+        teamId: null,
       },
     ];
     const EFF: EffectiveForm = {
@@ -361,16 +363,16 @@ describe('Kern-Views a11y (axe)', () => {
     @Component({
       changeDetection: ChangeDetectionStrategy.Eager,
       standalone: true,
-      imports: [AdminGremienComponent],
-      template: `<main><app-admin-gremien /></main>`,
+      imports: [AdminTeamsComponent],
+      template: `<main><app-admin-teams /></main>`,
     })
-    class GremienHost {}
+    class TeamsHost {}
 
     @Component({
       changeDetection: ChangeDetectionStrategy.Eager,
       standalone: true,
-      imports: [GremiumMembersComponent],
-      template: `<main><app-gremium-members /></main>`,
+      imports: [TeamMembersComponent],
+      template: `<main><app-team-members /></main>`,
     })
     class MembersHost {}
 
@@ -383,8 +385,8 @@ describe('Kern-Views a11y (axe)', () => {
     class DelegationsHost {}
 
     /** An admin: every page shows all its parts. */
-    const adminAuth = { provide: AuthService, useValue: { can: () => true, canInGremium: () => true } };
-    /** The delegations and the pool of the gremien pages, without HTTP. */
+    const adminAuth = { provide: AuthService, useValue: { can: () => true, canInTeam: () => true } };
+    /** The delegations and the pool of the teams pages, without HTTP. */
     const fakeDelegations = {
       provide: DelegationsApiService,
       useValue: {
@@ -395,8 +397,8 @@ describe('Kern-Views a11y (axe)', () => {
               meetingId: 'm-1',
               meetingTitle: '35. Sitzung',
               meetingDate: '2999-01-01',
-              gremiumId: MOCK_GREMIUM_STUPA_ID,
-              gremiumName: 'Studierendenparlament',
+              teamId: MOCK_TEAM_STUPA_ID,
+              teamName: 'Studierendenparlament',
               delegatorId: 'p-1',
               delegatorName: 'Alex',
               delegateId: 'p-2',
@@ -412,7 +414,7 @@ describe('Kern-Views a11y (axe)', () => {
           of([
             {
               id: 's-1',
-              gremiumId: MOCK_GREMIUM_STUPA_ID,
+              teamId: MOCK_TEAM_STUPA_ID,
               memberId: null,
               memberName: null,
               substituteId: 'p-3',
@@ -442,11 +444,11 @@ describe('Kern-Views a11y (axe)', () => {
         listRoles: jest.fn(() => of([role])),
         listPermissions: jest.fn(() => of(['admin.roles', 'application.read'])),
         listPrincipals: jest.fn(() => of([principal])),
-        listGremienOptions: jest.fn(() => of([{ id: 'g-1', name: 'StuPa' }])),
+        listTeamsOptions: jest.fn(() => of([{ id: 'g-1', name: 'StuPa' }])),
         listGroupMappings: jest.fn(() => of([])),
         saveRolePermissions: jest.fn(() => of(role)),
         listApplicationTypes: jest.fn(() => of([{ id: 't1', name: 'Finanzantrag' }])),
-        listGremiumRoles: jest.fn(() => of([])),
+        listTeamRoles: jest.fn(() => of([])),
         getGlobalFlow: jest.fn(() => of(null)),
         createGlobalFlowVersion: jest.fn(() => of({ id: 'gfv1' })),
         listWebhooks: jest.fn(() => of([])),
@@ -480,16 +482,23 @@ describe('Kern-Views a11y (axe)', () => {
       expect(await runAxe(container, { rules: { region: { enabled: true } } })).toHaveNoViolations();
     });
 
-    it('/admin/committees (open row with settings and role matrix) has no violations', async () => {
-      const { container, fixture } = await render(GremienHost, {
-        providers: [provideRouter([]), ...adminHttp, { provide: USE_MOCK_API, useValue: true }, adminAuth],
+    it('/admin/teams (the list of the teams, each a link to its page) has no violations', async () => {
+      const { container, fixture } = await render(TeamsHost, {
+        providers: [
+          provideRouter([]),
+          ...adminHttp,
+          { provide: USE_MOCK_API, useValue: true },
+          adminAuth,
+          { provide: TeamsApiService, useValue: { list: () => of(MOCK_TEAM_LIST) } },
+        ],
       });
       await fixture.whenStable();
-      expect(container.querySelector('[role=table]')).not.toBeNull();
+      fixture.detectChanges();
+      expect(container.querySelector('a[href^="/admin/teams/"]')).not.toBeNull();
       expect(await runAxe(container, { rules: { region: { enabled: true } } })).toHaveNoViolations();
     });
 
-    it('/admin/committees/:id/members (with the substitute pool) has no violations', async () => {
+    it('/admin/teams/:id/members (with the substitute pool) has no violations', async () => {
       const { container, fixture } = await render(MembersHost, {
         providers: [
           provideRouter([]),
@@ -501,11 +510,11 @@ describe('Kern-Views a11y (axe)', () => {
             provide: ActivatedRoute,
             useValue: {
               snapshot: {
-                paramMap: convertToParamMap({ id: MOCK_GREMIUM_STUPA_ID }),
+                paramMap: convertToParamMap({ id: MOCK_TEAM_STUPA_ID }),
                 pathFromRoot: [
                   { url: [] },
                   { url: [{ path: 'admin' }] },
-                  { url: [{ path: 'gremien' }, { path: MOCK_GREMIUM_STUPA_ID }, { path: 'members' }] },
+                  { url: [{ path: 'teams' }, { path: MOCK_TEAM_STUPA_ID }, { path: 'members' }] },
                 ],
               },
             },

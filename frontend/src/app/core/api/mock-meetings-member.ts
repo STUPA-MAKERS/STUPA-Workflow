@@ -60,8 +60,8 @@ function plannedMeeting(): MeetingOutWire {
     status: 'planned',
     activeApplicationId: null,
     currentAgendaItemId: null,
-    gremiumId: 'g0000000-0000-0000-0000-000000000002',
-    gremiumName: 'Haushaltsausschuss',
+    teamId: 'g0000000-0000-0000-0000-000000000002',
+    teamName: 'Haushaltsausschuss',
     votes: [],
     protocolId: null,
     protokollantId: 'p-2',
@@ -101,7 +101,7 @@ function liveMeeting(live: MeetingOutWire): MeetingOutWire {
   };
 }
 
-/** The members of the mock gremium (without the demo user) and the substitutes. */
+/** The members of the mock team (without the demo user) and the substitutes. */
 const MEMBERS: readonly DelegationRecipient[] = [
   { principalId: 'p-2', displayName: 'Max Mustermann', viaPool: false, isMember: true },
   { principalId: 'p-3', displayName: 'Erika Beispiel', viaPool: false, isMember: true },
@@ -119,7 +119,7 @@ const PERSONAL: Record<string, readonly DelegationRecipient[]> = {
   'p-9': [{ principalId: 'p-12', displayName: 'Karl Kern', viaPool: true, isMember: false }],
 };
 
-/** The pool of one member for the lead entry: the personal and the gremium-wide entries. */
+/** The pool of one member for the lead entry: the personal and the team-wide entries. */
 function poolOf(delegatorId: string): readonly DelegationRecipient[] {
   return [...(PERSONAL[delegatorId] ?? []), ...SUBSTITUTES].sort((a, b) =>
     (a.displayName ?? '').localeCompare(b.displayName ?? ''),
@@ -141,8 +141,8 @@ function context(
     meetingId,
     meetingTitle: live.title,
     meetingDate: live.date ?? null,
-    gremiumId: 'g0000000-0000-0000-0000-000000000001',
-    gremiumName: 'Studierendenparlament',
+    teamId: 'g0000000-0000-0000-0000-000000000001',
+    teamName: 'Studierendenparlament',
     delegatorId: 'p-3',
     delegatorName: 'Erika Beispiel',
     delegateId: DEMO_SUB,
@@ -157,7 +157,7 @@ function context(
   const incoming = isLive ? [...received, proxy] : received;
   return {
     meetingId,
-    gremiumId: planned ? 'g0000000-0000-0000-0000-000000000002' : 'g0000000-0000-0000-0000-000000000001',
+    teamId: planned ? 'g0000000-0000-0000-0000-000000000002' : 'g0000000-0000-0000-0000-000000000001',
     allowVoteDelegation: true,
     delegationAllowExternal: false,
     deadline: planned ? at(3, 16, 30) : null,
@@ -214,8 +214,8 @@ export function memberDelegationCreate(
       meetingId,
       meetingTitle: null,
       meetingDate: null,
-      gremiumId: 'g0000000-0000-0000-0000-000000000001',
-      gremiumName: null,
+      teamId: 'g0000000-0000-0000-0000-000000000001',
+      teamName: null,
       delegatorId,
       delegatorName: roster.find((a) => a.principalId === delegatorId)?.displayName ?? null,
       delegateId,
@@ -233,8 +233,8 @@ export function memberDelegationCreate(
     meetingId,
     meetingTitle: null,
     meetingDate: null,
-    gremiumId: 'g0000000-0000-0000-0000-000000000002',
-    gremiumName: null,
+    teamId: 'g0000000-0000-0000-0000-000000000002',
+    teamName: null,
     delegatorId: DEMO_SUB,
     delegatorName: 'Demo Mitglied',
     delegateId,

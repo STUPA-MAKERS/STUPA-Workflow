@@ -4,7 +4,7 @@ title: Each element shows all its links in Verknüpft
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-19
+updated: 2026-12-16
 replaces:
   - "000489"
 implementation:
@@ -15,7 +15,7 @@ scope:
   - frontend/src/app/features/meetings
   - frontend/src/app/features/voting
   - frontend/src/app/features/calendar
-  - frontend/src/app/features/gremien
+  - frontend/src/app/features/teams
 ---
 
 # Each element shows all its links in Verknüpft

@@ -4,7 +4,7 @@ title: A cancelled vote does not block the vote of an application item
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-15
+updated: 2026-12-16
 tests:
   - "frontend/src/app/features/meetings/meetings.component.spec.ts:MeetingsComponent"
 implementation:
@@ -20,4 +20,4 @@ scope:
 
 The agenda item of an application and the agenda item of a Haushaltsplan take one decision vote. A cancelled vote must not count for this limit, on the server and in the page. After a cancel, the page must offer the vote of the item again.
 
-Reason: A vote is cancelled when it cannot reach the quorum or was opened by mistake. The Gremium must then be able to vote on the item in the same meeting. The server already allowed this, but the page hid the button.
+Reason: A vote is cancelled when it cannot reach the quorum or was opened by mistake. The team must then be able to vote on the item in the same meeting. The server already allowed this, but the page hid the button.

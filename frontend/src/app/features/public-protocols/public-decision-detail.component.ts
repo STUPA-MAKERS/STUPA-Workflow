@@ -6,11 +6,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import {
-  ButtonGroupComponent,
   ButtonLinkComponent,
   EmptyStateComponent,
   IconComponent,
+  MEDIA,
+  mediaQuery,
   NoteComponent,
+  PageHeaderComponent,
   SkeletonComponent,
 } from '@stupa-makers/ui-kit';
 import { weekdayDate } from '@shared/date-format';
@@ -22,7 +24,7 @@ import { PublicProtocolsService } from './public-protocols.service';
 import { decisionQuestion } from './public-protocols.util';
 
 /**
- * One public decision in the pane of the decisions of a Gremium (`/decisions/<slug>/<id>`,
+ * One public decision in the pane of the decisions of a team (`/decisions/<id>?team=<id>`,
  * no login, spec 003503): the question as the title, the meeting and the day, and the box
  * with the result, the counts and the majority rule, or the elected persons of an election
  * (spec 000926). A decision of a meeting links its protocol. It follows the `id` of its route.
@@ -35,11 +37,11 @@ import { decisionQuestion } from './public-protocols.util';
     PublicDecisionBoxComponent,
     RouterLink,
     TranslatePipe,
-    ButtonGroupComponent,
     ButtonLinkComponent,
     EmptyStateComponent,
     IconComponent,
     NoteComponent,
+    PageHeaderComponent,
     SkeletonComponent,
   ],
   templateUrl: './public-decision-detail.component.html',
@@ -50,6 +52,8 @@ export class PublicDecisionDetailComponent {
   private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
 
+  /** On a phone the page header sits in the bar beside the back arrow, so the pane shows the question itself (spec 003522). */
+  protected readonly phone = mediaQuery(MEDIA.phone);
   protected readonly decision = signal<PublicDecisionRow | null>(null);
   protected readonly loading = signal(true);
   protected readonly notFound = signal(false);
@@ -99,7 +103,7 @@ export class PublicDecisionDetailComponent {
   /** "StuPa · 6. Sitzung · Di, 29.09.2026", or "Umlaufverfahren" for a circular decision. */
   protected meta(d: PublicDecisionRow): readonly string[] {
     const where = d.kind === 'circular' ? this.i18n.translate('publicDecisions.circular') : d.meetingTitle;
-    return [d.gremium.name, ...(where ? [where] : []), weekdayDate(d.date, this.i18n.formatLocale())];
+    return [d.team.name, ...(where ? [where] : []), weekdayDate(d.date, this.i18n.formatLocale())];
   }
 
   private reset(): void {

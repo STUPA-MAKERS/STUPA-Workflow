@@ -110,17 +110,13 @@ def test_tie_break_resolution(tie_break: str, expected: str) -> None:
 
 
 def test_count_quorum_met_passes() -> None:
-    out = result(
-        _config(quorum={"type": "count", "value": 3}), {YES: 3, NO: 1}, eligible=10
-    )
+    out = result(_config(quorum={"type": "count", "value": 3}), {YES: 3, NO: 1}, eligible=10)
     assert out.quorum_met is True
     assert out.result == "passed"
 
 
 def test_count_quorum_missed_rejects_despite_majority() -> None:
-    out = result(
-        _config(quorum={"type": "count", "value": 7}), {YES: 3, NO: 1}, eligible=10
-    )
+    out = result(_config(quorum={"type": "count", "value": 7}), {YES: 3, NO: 1}, eligible=10)
     assert out.quorum_met is False
     assert out.result == "rejected"
 
@@ -176,9 +172,7 @@ def test_abstain_excluded_from_quorum_when_disabled() -> None:
 
 
 def test_outcome_reports_leading_on_quorum_miss() -> None:
-    out = result(
-        _config(quorum={"type": "count", "value": 99}), {YES: 3, NO: 1}, eligible=10
-    )
+    out = result(_config(quorum={"type": "count", "value": 99}), {YES: 3, NO: 1}, eligible=10)
     assert out == Outcome(result="rejected", quorum_met=False, leading=YES)
 
 
@@ -303,7 +297,7 @@ def test_the_basis_ballots_ignores_the_present_count() -> None:
 
 @pytest.mark.parametrize(("present", "met"), [(2, False), (3, True)])
 def test_least_number_of_present_persons(present: int, met: bool) -> None:
-    """40 % of five is two, and the Gremium still needs three present (spec 000901)."""
+    """40 % of five is two, and the Team still needs three present (spec 000901)."""
     out = result(_present_config(min_present=3), {YES: 2, NO: 0}, 5, present=present)
     assert out.quorum_met is met
 

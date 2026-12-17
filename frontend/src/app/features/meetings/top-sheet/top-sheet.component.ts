@@ -1,3 +1,5 @@
+import { kitView } from '@core/kit/kit-names';
+import type { Meeting as KitProtocolMeeting, Protocol as KitProtocol } from '@stupa-makers/ui-kit/views/protocol';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -68,6 +70,9 @@ export class TopSheetComponent {
 
   readonly meeting = input.required<Meeting>();
   readonly protocol = input.required<Protocol | null>();
+  /** The meeting and the protocol with the field names of the kit view (spec 003702). */
+  protected readonly kitMeeting = computed(() => kitView<KitProtocolMeeting>(this.meeting()));
+  protected readonly kitProtocol = computed(() => kitView<KitProtocol | null>(this.protocol()));
   readonly top = input.required<AgendaItem | null>();
   readonly topIndex = input.required<number>();
   readonly editable = input.required<boolean>();

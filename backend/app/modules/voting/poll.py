@@ -1,4 +1,4 @@
-"""Polls ("Umfrage"): ballot shape, stored result, the poll of a Gremium and the edit.
+"""Polls ("Umfrage"): ballot shape, stored result, the poll of a Team and the edit.
 
 A poll is a ``vote`` row with ``kind = 'poll'``. ``vote.config`` holds a
 ``PollConfig`` (mode, options, ``maxChoices``, secret, guests). A poll only counts the
@@ -12,8 +12,8 @@ race-safe ballot tables and the reveal rule. A poll is always secret
   option.
 * The close: ``tally.tally_poll`` counts; the vote stores ``poll_result`` and keeps
   ``result`` NULL.
-* The poll of a Gremium (``POST /votes``): no meeting, a planned end (``closesAt``, at
-  least one hour ahead), created by a holder of ``vote.manage`` in the Gremium. The
+* The poll of a Team (``POST /votes``): no meeting, a planned end (``closesAt``, at
+  least one hour ahead), created by a holder of ``vote.manage`` in the Team. The
   deadline cron closes it at its end.
 * The edit (``PATCH /votes/{id}``): question, options and end, only while the poll
   holds no ballot (409 ``poll_has_answers``).
@@ -57,7 +57,7 @@ NOT_A_POLL = "not_a_poll"
 POLL_HAS_ANSWERS = "poll_has_answers"
 POLL_NOT_EDITABLE = "poll_not_editable"
 
-#: The end of a poll of a Gremium lies at least this far ahead (create, edit and open).
+#: The end of a poll of a Team lies at least this far ahead (create, edit and open).
 MIN_RUNTIME = timedelta(hours=1)
 
 _DATE_ANSWERS = frozenset({"yes", "maybe", "no"})
@@ -243,7 +243,7 @@ def _check_patched_end(vote: Vote, closes_at: datetime, now: datetime) -> None:
 
 @dataclass(frozen=True, slots=True)
 class PollService:
-    """The poll of a Gremium and the edit of a poll, on a ``VotingService`` session."""
+    """The poll of a Team and the edit of a poll, on a ``VotingService`` session."""
 
     voting: VotingService
 
@@ -252,49 +252,49 @@ class PollService:
         """The session of the voting service."""
         return self.voting.session
 
-    async def can_create(self, gremium_id: UUID, principal: Principal) -> bool:
-        """Tell whether the principal creates a poll in this Gremium.
+    async def can_create(self, team_id: UUID, principal: Principal) -> bool:
+        """Tell whether the principal creates a poll in this Team.
 
-        The admin role or the gremium permission ``vote.manage``, both scope-capped
-        (``policy.has_gremium_permission``).
+        The admin role or the team permission ``vote.manage``, both scope-capped
+        (``policy.has_team_permission``).
         """
-        from app.modules.auth.policy import has_gremium_permission
+        from app.modules.auth.policy import has_team_permission
 
-        return await has_gremium_permission(self.session, principal, "vote.manage", gremium_id)
+        return await has_team_permission(self.session, principal, "vote.manage", team_id)
 
     async def create(self, payload: PollCreate, principal: Principal, *, now: datetime) -> VoteOut:
-        """Create the poll of a Gremium, as a draft or open at once.
+        """Create the poll of a Team, as a draft or open at once.
 
-        The eligible voters are the members with ``vote.cast`` in the Gremium (the
+        The eligible voters are the members with ``vote.cast`` in the Team (the
         roster count). Without ``draft`` the poll opens in the same call, with a
         ``vote_open`` audit entry.
 
         Raises:
-            ForbiddenError: The principal lacks ``vote.manage`` in the Gremium (403).
-            ValidationProblem: The Gremium does not exist (``eligible_group_invalid``),
+            ForbiddenError: The principal lacks ``vote.manage`` in the Team (403).
+            ValidationProblem: The Team does not exist (``eligible_group_invalid``),
                 the end is too soon (``closes_at_too_soon``), the options do not fit
                 the mode (``poll_invalid``) or the body asks for an open poll
                 (``open_vote_unavailable``) (422).
         """
-        gremium_id = payload.eligible_group
-        if not await self.voting._gremium_exists(gremium_id):
+        team_id = payload.eligible_group
+        if not await self.voting._team_exists(team_id):
             raise ValidationProblem(
-                "eligibleGroup is not the id of a gremium.",
+                "eligibleGroup is not the id of a team.",
                 code="eligible_group_invalid",
-                errors=[{"field": "eligibleGroup", "msg": "unknown gremium"}],
+                errors=[{"field": "eligibleGroup", "msg": "unknown team"}],
             )
-        if not await self.can_create(gremium_id, principal):
-            raise ForbiddenError("not allowed to create a poll in this gremium")
+        if not await self.can_create(team_id, principal):
+            raise ForbiddenError("not allowed to create a poll in this team")
         from app.modules.meetings.rules import MeetingRules
         from app.modules.voting.service import secret_only
 
         _check_end(payload.closes_at, now)
         config = build_config(payload, secret=secret_only(payload.secret, field="secret"))
 
-        eligible = await MeetingRules(self.session).vote_eligible_count(gremium_id)
+        eligible = await MeetingRules(self.session).vote_eligible_count(team_id)
         internal = VoteCreateInternal(
             config=config,
-            eligibleGroup=gremium_id,
+            eligibleGroup=team_id,
             question=payload.question,
             eligibleCount=eligible,
             closesAt=payload.closes_at,
@@ -305,7 +305,7 @@ class PollService:
         return await self.voting.open(created.id, now=now, actor=principal.sub)
 
     async def check_open(self, vote: Vote, now: datetime) -> None:
-        """Check the planned end of a poll of a Gremium before it opens.
+        """Check the planned end of a poll of a Team before it opens.
 
         A draft can wait past its end; the creator moves the end first.
 
@@ -316,7 +316,7 @@ class PollService:
             return
         if vote.closes_at is None:
             raise ValidationProblem(
-                "A poll of a Gremium needs its end.",
+                "A poll of a Team needs its end.",
                 code="closes_at_too_soon",
                 errors=[{"field": "closesAt", "msg": "missing"}],
             )

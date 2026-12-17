@@ -3,7 +3,7 @@ import {
   dissolveGroup,
   setActionMap,
   setOrderOffer,
-  setStateGremiumSource,
+  setStateTeamSource,
   setStateKind,
   setStateOutcome,
 } from './flow-graph-ops.util';
@@ -41,11 +41,11 @@ describe('flow-graph-ops.util', () => {
     expect(flags(setStateKind(approved, 'a', 'normal'))).toEqual([true, false]);
   });
 
-  it('sets the gremium source on a state without a config', () => {
-    expect(setStateGremiumSource(graph(), 'a', 'budget').states[0].config).toEqual({
-      gremiumSource: 'budget',
+  it('sets the team source on a state without a config', () => {
+    expect(setStateTeamSource(graph(), 'a', 'budget').states[0].config).toEqual({
+      teamSource: 'budget',
     });
-    expect(setStateGremiumSource(graph(), 'a', 'fixed').states[0].config).toEqual({});
+    expect(setStateTeamSource(graph(), 'a', 'fixed').states[0].config).toEqual({});
   });
 
   it('leaves a transition without actions without actions when the map is set', () => {

@@ -13,12 +13,11 @@ from collections.abc import Iterable
 from uuid import UUID
 
 from pydantic import Field
-from sqlalchemy import Select, String, or_, select
-from sqlalchemy.dialects.postgresql import array
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.auth.models import GroupMapping, Role, RoleAssignment, RolePermission
 from app.modules.auth.models import Principal as PrincipalRow
+from app.modules.teams import holders
 from app.shared.schemas import FrozenCamelModel
 
 #: The key of the admin role. It holds every permission, so it counts as a holder.
@@ -63,41 +62,17 @@ async def person_refs(session: AsyncSession, ids: Iterable[UUID | None]) -> dict
     return {pid: found.get(pid, DELETED_PERSON) for pid in wanted}
 
 
-def _holder_role_ids(perm: str) -> Select[UUID]:
-    return (
-        select(Role.id)
-        .outerjoin(RolePermission, RolePermission.role_id == Role.id)
-        .where(or_(RolePermission.permission == perm, Role.key == ADMIN_ROLE_KEY))
-    )
-
-
 async def permission_holders(
     session: AsyncSession, perm: str, *, principal_id: UUID | None = None
 ) -> list[tuple[UUID, str | None, str | None]]:
-    """Return ``(id, display_name, email)`` of the active holders of a global permission.
+    """Return ``(id, display_name, email)`` of the active holders of a permission.
 
-    A holder has a role assignment or an OIDC group mapped to a role that
-    carries the permission; the admin role always counts. This mirrors the RBAC
-    resolution (``auth/rbac.py``): assignments plus group mappings. A merged or
-    inactive account never counts. ``principal_id`` narrows the result to one account.
+    The holder query of the module ``teams`` answers (spec 003706): the roles of the
+    root team, the role ``admin`` included by its rows. A merged or inactive account
+    never counts. ``principal_id`` narrows the result to one account.
     """
-    roles = _holder_role_ids(perm)
-    assigned = select(RoleAssignment.principal_id).where(RoleAssignment.role_id.in_(roles))
-    groups = list(
-        (
-            await session.scalars(
-                select(GroupMapping.oidc_group).where(GroupMapping.role_id.in_(roles))
-            )
-        ).all()
+    stmt = select(PrincipalRow.id, PrincipalRow.display_name, PrincipalRow.email).where(
+        PrincipalRow.id.in_(holders.permission_holder_ids_stmt(perm)),
+        *(() if principal_id is None else (PrincipalRow.id == principal_id,)),
     )
-    by_assignment = PrincipalRow.id.in_(assigned)
-    holder = (
-        or_(by_assignment, PrincipalRow.oidc_groups.has_any(array(groups, type_=String)))
-        if groups
-        else by_assignment
-    )
-    holders = select(PrincipalRow.id, PrincipalRow.display_name, PrincipalRow.email).where(
-        PrincipalRow.active.is_(True), PrincipalRow.merged_into.is_(None), holder
-    )
-    stmt = holders if principal_id is None else holders.where(PrincipalRow.id == principal_id)
     return [(pid, name, email) for pid, name, email in (await session.execute(stmt)).all()]

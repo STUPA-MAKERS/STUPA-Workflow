@@ -4,7 +4,7 @@ title: The delete of a closed vote moves its application back into the vote stat
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-28
+updated: 2026-12-16
 tests:
   - "backend/tests/integration/modules/livevote/test_delete_held_vote.py:test_the_delete_moves_the_application_back_into_the_vote_state"
   - "backend/tests/integration/modules/livevote/test_delete_held_vote.py:test_an_application_that_moved_on_keeps_its_state"
@@ -24,4 +24,4 @@ When a deleted closed vote fired the branch of its application, and the applicat
 
 An application that left that state by another way must keep its state, and the delete must still go ahead.
 
-Reason: Without the vote the application has no decision of the Gremium. In the vote state the Gremium can vote on it again at once, without a manual status change.
+Reason: Without the vote the application has no decision of the team. In the vote state the team can vote on it again at once, without a manual status change.

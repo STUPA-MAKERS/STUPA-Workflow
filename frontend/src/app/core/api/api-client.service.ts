@@ -66,7 +66,6 @@ import type {
   ApplicationListItemWire,
   ApplicationListQuery,
   ApplicationOutWire,
-  ApplicationPrefill,
   ApplicationState,
   ApplicationType,
   ApplicationTypeGroup,
@@ -420,7 +419,7 @@ export class ApiClient {
   }
 
   /**
-   * GET /applications/{id}/links — the Vorgänger, the Folgeanträge and the link history.
+   * GET /applications/{id}/links — the older and the newer versions of an application.
    * The server leaves out a linked application that the reader cannot open.
    */
   applicationLinks(id: Uuid, opts: { quiet?: boolean; detail?: boolean } = {}): Observable<ApplicationLinks> {
@@ -452,32 +451,6 @@ export class ApiClient {
   /** POST /observers/end — end an observation with the token of the end link, no login. */
   endObservation(token: string): Observable<void> {
     return this.http.post<void>(`${this.base}/observers/end`, { token });
-  }
-
-  /**
-   * PUT /applications/{id}/predecessor — set or change the Vorgänger. Needs the edit right
-   * on both applications; only the link changes, never the answers.
-   */
-  setPredecessor(id: Uuid, predecessorId: Uuid): Observable<ApplicationLinks> {
-    const lang = this.i18n.uiLocale();
-    return this.http
-      .put<ApplicationLinksWire>(`${this.base}/applications/${id}/predecessor`, { predecessorId })
-      .pipe(map((wire) => mapApplicationLinks(wire, lang)));
-  }
-
-  /** DELETE /applications/{id}/predecessor — remove the Vorgänger. */
-  removePredecessor(id: Uuid): Observable<void> {
-    return this.http.delete<void>(`${this.base}/applications/${id}/predecessor`);
-  }
-
-  /**
-   * GET /applications/{id}/prefill — the answers of a Vorgänger that fit the current form
-   * of its type, for a new Antrag. Needs a login.
-   */
-  applicationPrefill(id: Uuid): Observable<ApplicationPrefill> {
-    return this.http.get<ApplicationPrefill>(`${this.base}/applications/${id}/prefill`, {
-      context: skipLoading(),
-    });
   }
 
   /** POST /applications/{id}/new-version — create the new version of an Antrag (spec 001720). */
@@ -653,7 +626,7 @@ export class ApiClient {
     return this.http.post<TransitionResult>(`${this.base}/applications/${id}/force-status`, req);
   }
 
-  /** POST /applications/{id}/outside-decision — record a decision that a Gremium made in
+  /** POST /applications/{id}/outside-decision — record a decision that a Team made in
    *  a meeting without a vote on the platform. Needs `application.record_decision`. */
   recordOutsideDecision(id: Uuid, req: OutsideDecisionBody): Observable<TransitionResult> {
     return this.http.post<TransitionResult>(
@@ -671,9 +644,9 @@ export class ApiClient {
     );
   }
 
-  /** GET /committees — every Gremium by id and name, the master data of a picker. */
-  committeeNames(): Observable<{ id: Uuid; name: string }[]> {
-    return this.http.get<{ id: Uuid; name: string }[]>(`${this.base}/committees`, {
+  /** GET /teams — every Team by id and name, the master data of a picker. */
+  teamNames(): Observable<{ id: Uuid; name: string }[]> {
+    return this.http.get<{ id: Uuid; name: string }[]>(`${this.base}/teams`, {
       context: skipLoading(),
     });
   }
@@ -837,7 +810,7 @@ export class ApiClient {
   listVotes(query: VoteListQuery = {}): Observable<Page<VoteListItem>> {
     const params = httpParams({
       status: query.status ?? [],
-      gremiumId: query.gremiumId || undefined,
+      teamId: query.teamId || undefined,
       q: query.q || undefined,
       kind: query.kind || undefined,
       cancelledReason: query.cancelledReason,
@@ -867,7 +840,7 @@ export class ApiClient {
   }
 
   /**
-   * POST /votes — create a poll of a Gremium, without a meeting (gremium `vote.manage`).
+   * POST /votes — create a poll of a Team, without a meeting (team `vote.manage`).
    * Without `draft` it opens at once and the members get the mail `poll_started`.
    */
   createPoll(body: PollCreateBody): Observable<Vote> {
@@ -875,7 +848,7 @@ export class ApiClient {
   }
 
   /**
-   * POST /votes — create an Umlaufverfahren of a Gremium (gremium `vote.manage`). Its end
+   * POST /votes — create an Umlaufverfahren of a Team (team `vote.manage`). Its end
    * lies at least `circularMinDays` days ahead (422 `circular_window_too_short`).
    */
   createCircular(body: CircularCreateBody): Observable<Vote> {
@@ -894,28 +867,28 @@ export class ApiClient {
     return this.http.post<Vote>(`${this.base}/votes/${voteId}/objection`, {});
   }
 
-  /** POST /meetings — create a meeting (gremium `session.manage`, or admin). */
+  /** POST /meetings — create a meeting (team `session.manage`, or admin). */
   createMeeting(body: MeetingCreateBody): Observable<Meeting> {
     return this.http.post<MeetingOutWire>(`${this.base}/meetings`, body).pipe(map(mapMeeting));
   }
 
-  /** GET /committees/{id}/meeting-members — protokollant candidates (P(session.manage)). */
-  listMeetingMembers(gremiumId: Uuid): Observable<MeetingMember[]> {
-    return this.http.get<MeetingMember[]>(`${this.base}/committees/${gremiumId}/meeting-members`, {
+  /** GET /teams/{id}/meeting-members — protokollant candidates (P(session.manage)). */
+  listMeetingMembers(teamId: Uuid): Observable<MeetingMember[]> {
+    return this.http.get<MeetingMember[]>(`${this.base}/teams/${teamId}/meeting-members`, {
       context: skipLoading(),
     });
   }
 
   /**
-   * GET /meetings — list meetings (newest first), optionally gremium-filtered.
+   * GET /meetings — list meetings (newest first), optionally team-filtered.
    *
    * `range` limits the list to the meetings with a planned date from `from` to `to`
    * (`YYYY-MM-DD`, both included). The calendar view reads one month this way; a
    * meeting without a date is then not in the list.
    */
-  listMeetings(gremiumId?: Uuid, range?: { from: string; to: string }): Observable<Meeting[]> {
+  listMeetings(teamId?: Uuid, range?: { from: string; to: string }): Observable<Meeting[]> {
     const params = httpParams({
-      gremiumId: gremiumId || undefined,
+      teamId: teamId || undefined,
       dateFrom: range?.from,
       dateTo: range?.to,
     });
@@ -951,14 +924,14 @@ export class ApiClient {
     direction: TimelineDirection;
     cursor?: string | null;
     limit?: number;
-    gremiumId?: Uuid;
+    teamId?: Uuid;
     q?: string;
   }): Observable<MeetingPage> {
     const params = httpParams({
       direction: opts.direction,
       cursor: opts.cursor || undefined,
       limit: opts.limit || undefined,
-      gremiumId: opts.gremiumId || undefined,
+      teamId: opts.teamId || undefined,
       q: opts.q?.trim() || undefined,
     });
     return this.http
@@ -967,18 +940,18 @@ export class ApiClient {
   }
 
   /**
-   * GET /meetings/committees — gremien for the meeting-overview filter.
+   * GET /meetings/teams — teams for the meeting-overview filter.
    *
-   * The list holds every Gremium with at least ONE meeting the user may read.
-   * It is not the list of member Gremien. The response is already camelCase
+   * The list holds every Team with at least ONE meeting the user may read.
+   * It is not the list of member Teams. The response is already camelCase
    * (`id`/`name`) and needs no wire mapping.
    *
    * It uses `skipLoading` like the timeline beside it, because it fills a filter dropdown while the
    * list loads its own rows, and without it the page showed its own placeholder and the global
    * overlay at the same time.
    */
-  listMeetingFilterGremien(): Observable<{ id: Uuid; name: string; logoUrl?: string | null }[]> {
-    return this.http.get<{ id: Uuid; name: string; logoUrl?: string | null }[]>(`${this.base}/meetings/committees`, {
+  listMeetingFilterTeams(): Observable<{ id: Uuid; name: string; logoUrl?: string | null }[]> {
+    return this.http.get<{ id: Uuid; name: string; logoUrl?: string | null }[]>(`${this.base}/meetings/teams`, {
       context: skipLoading(),
     });
   }
@@ -1154,7 +1127,7 @@ export class ApiClient {
   }
 
   /**
-   * POST /meetings/{id}/agenda — put a to-do of the gremium board on the agenda. The item
+   * POST /meetings/{id}/agenda — put a to-do of the team board on the agenda. The item
    * takes the card title, and the server links the card to the item.
    */
   addAgendaTodo(
@@ -1318,9 +1291,9 @@ export class ApiClient {
     );
   }
 
-  /** GET /committees/{id}/meeting-defaults — the defaults of a new meeting (`session.manage`). */
-  meetingDefaults(gremiumId: Uuid): Observable<MeetingDefaults> {
-    return this.http.get<MeetingDefaults>(`${this.base}/committees/${gremiumId}/meeting-defaults`, {
+  /** GET /teams/{id}/meeting-defaults — the defaults of a new meeting (`session.manage`). */
+  meetingDefaults(teamId: Uuid): Observable<MeetingDefaults> {
+    return this.http.get<MeetingDefaults>(`${this.base}/teams/${teamId}/meeting-defaults`, {
       context: skipLoading(),
     });
   }
@@ -1397,7 +1370,7 @@ export class ApiClient {
       .pipe(map(mapMeeting));
   }
 
-  /** POST /votes/{id}/open — open a vote, a live one too (gremium `vote.manage` or
+  /** POST /votes/{id}/open — open a vote, a live one too (team `vote.manage` or
    *  `session.manage`). */
   openVote(voteId: Uuid): Observable<void> {
     return this.http.post<void>(`${this.base}/votes/${voteId}/open`, {});
@@ -1499,7 +1472,7 @@ export class ApiClient {
 
   /** PATCH /protocols/{id} — hold a protocol back from the public page, or publish it
    *  again (`publicWithheld`). It works on a final protocol too; it needs the right to
-   *  finalize in the gremium. */
+   *  finalize in the team. */
   setProtocolWithheld(protocolId: Uuid, publicWithheld: boolean): Observable<Protocol> {
     return this.http
       .patch<ProtocolOutWire>(`${this.base}/protocols/${protocolId}`, { publicWithheld })
@@ -1508,7 +1481,7 @@ export class ApiClient {
 
   /**
    * POST /protocols/{id}/draft-mail — send the PDF of a draft, with the watermark
-   * "Entwurf", to the members of the Gremium (spec 000925). The state stays `draft`.
+   * "Entwurf", to the members of the Team (spec 000925). The state stays `draft`.
    */
   sendProtocolDraft(
     protocolId: Uuid,
@@ -1553,7 +1526,7 @@ export class ApiClient {
   }
 
   /** POST /protocols/{id}/finalize — →PDF (typst) → MinIO, without a mail (spec 003019).
-   *  `publicWithheld` keeps the protocol of a public gremium off the public page. */
+   *  `publicWithheld` keeps the protocol of a public team off the public page. */
   finalizeProtocol(
     protocolId: Uuid,
     opts: { publicWithheld?: boolean } = {},

@@ -2,7 +2,7 @@
  * The display label of a person: the name, else the e-mail, else a fallback text.
  *
  * Each page keeps its own fallback ("Ohne Namen", "Unbekanntes Mitglied", "—", …), so the
- * fallback is an option. The label of an actor of a change (system, applicant, Gremium)
+ * fallback is an option. The label of an actor of a change (system, applicant, Team)
  * is `actorLabel` in `actor-label.util.ts`.
  */
 import type { PersonRef } from '@core/api/models';

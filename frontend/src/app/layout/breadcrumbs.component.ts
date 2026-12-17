@@ -90,7 +90,7 @@ export class BreadcrumbsComponent {
   /**
    * The crumbs to show. A parent that the frame around the page shows already is left
    * out: the root of the frame and every page below it (the admin navigation shows
-   * "Verwaltung" and marks "Gremien" on a gremium sub-page), so every page in the frame
+   * "Verwaltung" and marks "Teams" on a team sub-page), so every page in the frame
    * starts its title at the same place. A label that the page gives for its own URL
    * replaces the label of the current crumb.
    */

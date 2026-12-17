@@ -32,9 +32,7 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -60,9 +58,7 @@ async def _seed(session: AsyncSession) -> tuple[uuid.UUID, uuid.UUID]:
     session.add(fy)
     await session.flush()
     session.add(
-        BudgetAllocation(
-            budget_id=budget.id, fiscal_year_id=fy.id, allocated=Decimal("1000.00")
-        )
+        BudgetAllocation(budget_id=budget.id, fiscal_year_id=fy.id, allocated=Decimal("1000.00"))
     )
     await session.flush()
     return budget.id, fy.id
@@ -70,9 +66,7 @@ async def _seed(session: AsyncSession) -> tuple[uuid.UUID, uuid.UUID]:
 
 def _app(budget_id: uuid.UUID, fy_id: uuid.UUID, amount: str) -> SimpleNamespace:
     """Return the three attributes of an application that ``_budget_fits`` reads."""
-    return SimpleNamespace(
-        budget_id=budget_id, fiscal_year_id=fy_id, amount=Decimal(amount)
-    )
+    return SimpleNamespace(budget_id=budget_id, fiscal_year_id=fy_id, amount=Decimal(amount))
 
 
 async def test_income_raises_availability(session: AsyncSession) -> None:
@@ -80,8 +74,11 @@ async def test_income_raises_availability(session: AsyncSession) -> None:
     budget_id, fy_id = await _seed(session)
     session.add(
         BudgetExpense(
-            budget_id=budget_id, fiscal_year_id=fy_id, kind="income",
-            amount=Decimal("500.00"), description="Spende"
+            budget_id=budget_id,
+            fiscal_year_id=fy_id,
+            kind="income",
+            amount=Decimal("500.00"),
+            description="Spende",
         )
     )
     await session.flush()
@@ -93,8 +90,11 @@ async def test_expense_lowers_availability(session: AsyncSession) -> None:
     budget_id, fy_id = await _seed(session)
     session.add(
         BudgetExpense(
-            budget_id=budget_id, fiscal_year_id=fy_id, kind="expense",
-            amount=Decimal("400.00"), description="Miete"
+            budget_id=budget_id,
+            fiscal_year_id=fy_id,
+            kind="expense",
+            amount=Decimal("400.00"),
+            description="Miete",
         )
     )
     await session.flush()
@@ -107,12 +107,18 @@ async def test_mixed_income_and_expense_net(session: AsyncSession) -> None:
     session.add_all(
         [
             BudgetExpense(
-                budget_id=budget_id, fiscal_year_id=fy_id, kind="expense",
-                amount=Decimal("700.00"), description="Miete"
+                budget_id=budget_id,
+                fiscal_year_id=fy_id,
+                kind="expense",
+                amount=Decimal("700.00"),
+                description="Miete",
             ),
             BudgetExpense(
-                budget_id=budget_id, fiscal_year_id=fy_id, kind="income",
-                amount=Decimal("300.00"), description="Spende"
+                budget_id=budget_id,
+                fiscal_year_id=fy_id,
+                kind="income",
+                amount=Decimal("300.00"),
+                description="Spende",
             ),
         ]
     )

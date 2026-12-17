@@ -1,3 +1,4 @@
+import { mockTeams } from './mock-teams';
 import {
   type HttpEvent,
   HttpErrorResponse,
@@ -105,13 +106,13 @@ const MOCK_PRINCIPAL: Principal = {
    * - `application.transition`, `.export`, `.share`, `.archive`, `.delete` and
    *   `.force_status` drive the row menu and the header of the applications page.
    * - `application.create_on_behalf` drives "Antrag erfassen" on the applications page.
-   * - The gremium permissions (`session.manage`, `vote.manage`, `vote.cast`,
+   * - The team permissions (`session.manage`, `vote.manage`, `vote.cast`,
    *   `protocol.write`, `protocol.finalize`) drive the vote views, the beamer, the meeting
    *   management and the protocol editor.
-   * - `admin.site`, `admin.gremien`, `admin.types`, `form.configure`, `flow.configure`,
-   *   `admin.group_mappings` and `webhook.manage` drive the admin UIs. `admin.users` and
+   * - `admin.site`, `admin.teams`, `admin.types`, `form.configure`, `flow.configure`,
+   *   `admin.roles` and `webhook.manage` drive the admin UIs. `admin.users` and
    *   the keys after it drive the other pages of the admin frame: people and rights,
-   *   gremien, the security and data pages.
+   *   teams, the security and data pages.
    * - The `budget.*` keys drive the budget page and its export.
    * - `mcp.use` drives "API-Zugang" in the account menu, the account navigation and the
    *   MCP setup.
@@ -129,41 +130,36 @@ const MOCK_PRINCIPAL: Principal = {
     'application.create_on_behalf',
     'application.change_type',
     'admin.site',
-    'admin.gremien',
+    'admin.teams',
     'admin.types',
     'admin.notifications',
     'admin.roles',
-    'admin.group_mappings',
     'form.configure',
     'flow.configure',
     'webhook.manage',
-    'admin.calendars',
-    'admin.order_statuses',
-    'admin.event_statuses',
-    'admin.paperless',
-    'admin.pretix',
-    'admin.mollie',
+    'admin.integrations',
+    'admin.statuses',
     'admin.documents',
     'document.view',
     'document.manage',
     'pretix.use',
     'admin.features',
-    'admin.link_hosts',
     'paperless.use',
     'calendar.manage',
     'calendar.publish',
     'admin.users',
     'admin.users.merge',
     'admin.users.revoke_groups',
-    'gremien.gremium_roles',
     'admin.cd_variants',
-    'admin.delegations',
+    'admin.offices',
     'admin.deadlines',
     'admin.translations',
     'audit.read',
     'audit.verify',
     'audit.revert',
-    'privacy.manage',
+    'privacy.erase',
+    'privacy.export',
+    'admin.privacy',
     'backup.manage',
     'budget.view',
     'budget.structure',
@@ -174,12 +170,12 @@ const MOCK_PRINCIPAL: Principal = {
     'mcp.use',
   ],
   groups: [],
-  gremien: [
-    { id: 'g0000000-0000-0000-0000-000000000001', name: 'Studierendenparlament', slug: 'stupa' },
-    { id: 'g0000000-0000-0000-0000-000000000002', name: 'Haushaltsausschuss', slug: 'haushalt' },
+  teams: [
+    { id: 'g0000000-0000-0000-0000-000000000001', name: 'Studierendenparlament' },
+    { id: 'g0000000-0000-0000-0000-000000000002', name: 'Haushaltsausschuss' },
   ],
-  session_manage_gremien: ['g0000000-0000-0000-0000-000000000001'],
-  gremium_permissions: {
+  session_manage_teams: ['g0000000-0000-0000-0000-000000000001'],
+  team_permissions: {
     'g0000000-0000-0000-0000-000000000001': [
       'session.manage',
       'vote.manage',
@@ -198,7 +194,7 @@ const MOCK_VOTE: Vote = {
   meetingId: 'd0000000-0000-0000-0000-000000000001',
   agendaItemId: 'ag-s3',
   question: 'Soll der Antrag „Förderung Ersti-Wochenende“ wie beschrieben gefördert werden?',
-  /** A vote names the gremium that votes by its id. */
+  /** A vote names the team that votes by its id. */
   eligibleGroup: 'g0000000-0000-0000-0000-000000000001',
   config: {
     options: ['yes', 'no', 'abstain'],
@@ -732,18 +728,8 @@ const MOCK_APP_ATTACHMENTS: readonly AttachmentOutWire[] = [
   },
 ];
 
-/** The Vorgänger and the link history of every demo application (`GET .../links`). */
-const MOCK_LINKS: ApplicationLinksWire = {
-  predecessor: {
-    id: '33333333-3333-3333-3333-333333333330',
-    title: 'Sommerfest 2025',
-    state: { id: '66666666-6666-6666-6666-666666666666', key: 'approved', label: { de: 'Bewilligt', en: 'Approved' }, color: '#3f8f5a', editAllowed: false },
-    createdAt: '2025-05-12T10:00:00Z',
-    archived: true,
-  },
-  successors: [],
-  events: [],
-};
+/** The versions of every demo application (`GET .../links`): none. */
+const MOCK_LINKS: ApplicationLinksWire = {};
 
 function mockApplication(data: Record<string, unknown> = MOCK_APP_DATA): ApplicationOutWire {
   return {
@@ -752,7 +738,7 @@ function mockApplication(data: Record<string, unknown> = MOCK_APP_DATA): Applica
     typeName: { de: 'Finanzantrag' },
     state: SUBMITTED_STATE,
     stateSince: '2026-06-05T13:00:00Z',
-    gremiumId: null,
+    teamId: null,
     amount: null,
     currency: 'EUR',
     data,
@@ -774,7 +760,7 @@ const MOCK_APPLICATIONS: Page<ApplicationOutWire> = {
       typeId: '11111111-1111-1111-1111-111111111111',
       typeName: { de: 'Finanzantrag' },
       state: { ...SUBMITTED_STATE, editAllowed: false },
-      gremiumId: null,
+      teamId: null,
       amount: '250.00',
       currency: 'EUR',
       data: { title: 'Förderung Ersti-Wochenende' },
@@ -795,7 +781,7 @@ const MOCK_APPLICATIONS: Page<ApplicationOutWire> = {
         color: null,
         editAllowed: true,
       },
-      gremiumId: null,
+      teamId: null,
       amount: null,
       currency: 'EUR',
       data: { title: 'Anschaffung Beamer' },
@@ -831,7 +817,7 @@ const MOCK_TASKS: readonly ApplicationListItemWire[] = [
       editAllowed: false,
       kind: 'vote',
     },
-    gremiumId: null,
+    teamId: null,
     amount: '480.00',
     currency: 'EUR',
     title: 'Hardware für Fachschaftsraum',
@@ -852,7 +838,7 @@ const MOCK_TASKS: readonly ApplicationListItemWire[] = [
       editAllowed: false,
       kind: 'vote',
     },
-    gremiumId: null,
+    teamId: null,
     amount: '1200.00',
     currency: 'EUR',
     title: 'Förderung Sommerfest',
@@ -864,7 +850,7 @@ const MOCK_TASKS: readonly ApplicationListItemWire[] = [
 
 /**
  * The status history of the demo application. The server names the applicant
- * `applicant` (the status page shows "Du") and a member by the Gremium.
+ * `applicant` (the status page shows "Du") and a member by the Team.
  */
 const MOCK_TIMELINE: readonly TimelineEventOutWire[] = [
   {
@@ -883,7 +869,7 @@ const MOCK_TIMELINE: readonly TimelineEventOutWire[] = [
     toState: REVIEW_STATE,
     transitionLabel: { de: 'In Prüfung nehmen', en: 'Move to review' },
     actor: 'Finanzreferat',
-    actorInfo: { kind: 'gremium', displayName: 'Finanzreferat' },
+    actorInfo: { kind: 'team', displayName: 'Finanzreferat' },
     at: '2026-06-05T12:30:00Z',
     note: 'Eingang bestätigt.',
   },
@@ -893,7 +879,7 @@ const MOCK_TIMELINE: readonly TimelineEventOutWire[] = [
     toState: SUBMITTED_STATE,
     transitionLabel: { de: 'Zur Überarbeitung zurückgeben', en: 'Return for changes' },
     actor: 'Finanzreferat',
-    actorInfo: { kind: 'gremium', displayName: 'Finanzreferat' },
+    actorInfo: { kind: 'team', displayName: 'Finanzreferat' },
     at: '2026-06-05T13:00:00Z',
     note: 'Bitte ergänze die Kostenaufstellung.',
   },
@@ -904,7 +890,7 @@ let MOCK_COMMENTS: readonly CommentOutWire[] = [
     id: 'c0000000-0000-0000-0000-000000000001',
     author: 'Finanzreferat',
     authorKind: 'principal',
-    authorInfo: { kind: 'gremium', displayName: 'Finanzreferat' },
+    authorInfo: { kind: 'team', displayName: 'Finanzreferat' },
     body: 'Bitte ergänze die Kostenaufstellung.',
     visibility: 'public',
     at: '2026-06-05T13:00:00Z',
@@ -913,7 +899,7 @@ let MOCK_COMMENTS: readonly CommentOutWire[] = [
     id: 'c0000000-0000-0000-0000-000000000002',
     author: 'Haushaltsausschuss',
     authorKind: 'principal',
-    authorInfo: { kind: 'gremium', displayName: 'Haushaltsausschuss' },
+    authorInfo: { kind: 'team', displayName: 'Haushaltsausschuss' },
     body: 'Das zweite Angebot fehlt noch. Vor der Sitzung nachfragen.',
     visibility: 'internal',
     at: '2026-06-05T13:30:00Z',
@@ -994,8 +980,8 @@ let MOCK_MEETING: MeetingOutWire = {
   startedAt: '2026-06-12T16:04:00Z',
   currentAgendaItem: { position: 3, title: 'Förderung Ersti-Wochenende' },
   agendaItemCount: 6,
-  gremiumId: null,
-  gremiumName: 'Studierendenparlament',
+  teamId: null,
+  teamName: 'Studierendenparlament',
   protocolId: MOCK_PROTOCOL_ID,
   /**
    * The demo user keeps the minutes: an id of the roster below, so that the settings dialog
@@ -1011,7 +997,7 @@ let MOCK_MEETING: MeetingOutWire = {
   canManageVotes: true,
   canFinalize: true,
   canDelete: true,
-  /** The demo user holds `vote.cast` in the gremium of the meeting. */
+  /** The demo user holds `vote.cast` in the team of the meeting. */
   canVote: true,
   /** The demo user keeps the minutes since the start; a handover adds a period. */
   keeperPeriods: [
@@ -1033,7 +1019,7 @@ let MOCK_MEETING: MeetingOutWire = {
   joinCode: '7KQ4MP',
   admittedGuests: 7,
   pendingGuests: 3,
-  /** The Gremium of the live meeting has no quorum and lets guests vote. */
+  /** The Team of the live meeting has no quorum and lets guests vote. */
   guestsVoteAllowed: true,
   votes: [
     {
@@ -1088,9 +1074,9 @@ const MOCK_PLANNED_MEETING: MeetingOutWire = {
   startTime: '17:30:00',
   endTime: '19:00:00',
   status: 'planned',
-  gremiumId: null,
-  gremiumName: 'Haushaltsausschuss',
-  /** This Gremium has a quorum: guests only watch. */
+  teamId: null,
+  teamName: 'Haushaltsausschuss',
+  /** This Team has a quorum: guests only watch. */
   guestsVoteAllowed: false,
   votes: [],
   createdAt: '2026-06-01T10:00:00Z',
@@ -1124,8 +1110,8 @@ let MOCK_DELEGATIONS: readonly Delegation[] = [
     meetingId: MOCK_PLANNED_MEETING.id,
     meetingTitle: MOCK_PLANNED_MEETING.title,
     meetingDate: MOCK_PLANNED_MEETING.date ?? null,
-    gremiumId: 'g0000000-0000-0000-0000-000000000002',
-    gremiumName: 'Haushaltsausschuss',
+    teamId: 'g0000000-0000-0000-0000-000000000002',
+    teamName: 'Haushaltsausschuss',
     delegatorId: 'p-3',
     delegatorName: 'Erika Beispiel',
     delegateId: 'me',
@@ -1141,8 +1127,8 @@ let MOCK_DELEGATIONS: readonly Delegation[] = [
     meetingId: MOCK_MEETING_ID,
     meetingTitle: 'STUPA-Sitzung 12.06.',
     meetingDate: '2026-06-12',
-    gremiumId: 'g0000000-0000-0000-0000-000000000001',
-    gremiumName: 'Studierendenparlament',
+    teamId: 'g0000000-0000-0000-0000-000000000001',
+    teamName: 'Studierendenparlament',
     delegatorId: 'p-6',
     delegatorName: 'Vera Vertretung',
     delegateId: 'p-7',
@@ -1158,8 +1144,8 @@ let MOCK_DELEGATIONS: readonly Delegation[] = [
     meetingId: 'd0000000-0000-0000-0000-000000000106',
     meetingTitle: '35. Sitzung des Studierendenparlaments',
     meetingDate: mockDay(14),
-    gremiumId: 'g0000000-0000-0000-0000-000000000001',
-    gremiumName: 'Studierendenparlament',
+    teamId: 'g0000000-0000-0000-0000-000000000001',
+    teamName: 'Studierendenparlament',
     delegatorId: 'p-8',
     delegatorName: 'Mika Muster',
     delegateId: 'p-9',
@@ -1175,8 +1161,8 @@ let MOCK_DELEGATIONS: readonly Delegation[] = [
     meetingId: 'd0000000-0000-0000-0000-000000000106',
     meetingTitle: '35. Sitzung des Studierendenparlaments',
     meetingDate: mockDay(14),
-    gremiumId: 'g0000000-0000-0000-0000-000000000001',
-    gremiumName: 'Studierendenparlament',
+    teamId: 'g0000000-0000-0000-0000-000000000001',
+    teamName: 'Studierendenparlament',
     delegatorId: 'p-10',
     delegatorName: 'Dana Demo',
     delegateId: 'p-12',
@@ -1189,11 +1175,11 @@ let MOCK_DELEGATIONS: readonly Delegation[] = [
   },
 ];
 
-/** GET /delegations/substitutes: the substitute pool of each Gremium. */
+/** GET /delegations/substitutes: the substitute pool of each Team. */
 let MOCK_SUBSTITUTES = [
   {
     id: 'f1000000-0000-0000-0000-000000000001',
-    gremiumId: 'g0000000-0000-0000-0000-000000000001',
+    teamId: 'g0000000-0000-0000-0000-000000000001',
     memberId: null as string | null,
     memberName: null as string | null,
     substituteId: 'p-12',
@@ -1201,7 +1187,7 @@ let MOCK_SUBSTITUTES = [
   },
   {
     id: 'f1000000-0000-0000-0000-000000000002',
-    gremiumId: 'g0000000-0000-0000-0000-000000000001',
+    teamId: 'g0000000-0000-0000-0000-000000000001',
     memberId: 'p-8' as string | null,
     memberName: 'Mika Muster' as string | null,
     substituteId: 'p-3',
@@ -1223,18 +1209,18 @@ function mockSubstitutes(req: HttpRequest<unknown>, p: string): Observable<HttpE
     return reply({ url: MOCK_CALENDAR_URL });
   }
   if (req.method === 'GET' && p.endsWith('/delegations/substitutes')) {
-    const gremiumId = req.params.get('gremiumId');
-    return reply(MOCK_SUBSTITUTES.filter((s) => s.gremiumId === gremiumId));
+    const teamId = req.params.get('teamId');
+    return reply(MOCK_SUBSTITUTES.filter((s) => s.teamId === teamId));
   }
   if (req.method === 'POST' && p.endsWith('/delegations/substitutes')) {
-    const body = req.body as { gremiumId: string; memberId?: string | null; substituteId: string };
+    const body = req.body as { teamId: string; memberId?: string | null; substituteId: string };
     const memberId = body.memberId ?? null;
-    if (MOCK_SUBSTITUTES.some((s) => s.gremiumId === body.gremiumId && s.substituteId === body.substituteId && s.memberId === memberId)) {
+    if (MOCK_SUBSTITUTES.some((s) => s.teamId === body.teamId && s.substituteId === body.substituteId && s.memberId === memberId)) {
       return mockProblem(409, 'substitute_exists', req.url);
     }
     const row = {
       id: `f1000000-0000-0000-0000-${String(MOCK_SUBSTITUTES.length + 100).padStart(12, '0')}`,
-      gremiumId: body.gremiumId,
+      teamId: body.teamId,
       memberId,
       memberName: memberId,
       substituteId: body.substituteId,
@@ -1259,7 +1245,7 @@ function mockDay(days: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** A meeting of the timeline, with the flags of a Gremium lead. */
+/** A meeting of the timeline, with the flags of a Team lead. */
 function mockTimelineMeeting(
   n: number,
   days: number,
@@ -1277,8 +1263,8 @@ function mockTimelineMeeting(
     endTime: null,
     activeApplicationId: null,
     currentAgendaItemId: null,
-    gremiumId: 'g0000000-0000-0000-0000-000000000001',
-    gremiumName: 'Studierendenparlament',
+    teamId: 'g0000000-0000-0000-0000-000000000001',
+    teamName: 'Studierendenparlament',
     protocolId: status === 'planned' ? null : `e0000000-0000-0000-0000-0000000001${String(n).padStart(2, '0')}`,
     protokollantId: status === 'planned' ? null : MOCK_PRINCIPAL.sub,
     protokollantName: status === 'planned' ? null : MOCK_PRINCIPAL.display_name,
@@ -1303,8 +1289,8 @@ function mockTimeline(): { readonly past: readonly MeetingOutWire[]; readonly up
       agendaItemCount: 9,
     }),
     mockTimelineMeeting(2, -16, '11. Sitzung des Haushaltsausschusses', 'closed', {
-      gremiumName: 'Haushaltsausschuss',
-      gremiumId: 'g0000000-0000-0000-0000-000000000002',
+      teamName: 'Haushaltsausschuss',
+      teamId: 'g0000000-0000-0000-0000-000000000002',
       startedAt: `${mockDay(-16)}T15:32:00Z`,
       closedAt: `${mockDay(-16)}T17:05:00Z`,
       agendaItemCount: 5,
@@ -1328,8 +1314,8 @@ function mockTimeline(): { readonly past: readonly MeetingOutWire[]; readonly up
   const upcoming = [
     live,
     mockTimelineMeeting(5, 3, '12. Sitzung des Haushaltsausschusses', 'planned', {
-      gremiumName: 'Haushaltsausschuss',
-      gremiumId: 'g0000000-0000-0000-0000-000000000002',
+      teamName: 'Haushaltsausschuss',
+      teamId: 'g0000000-0000-0000-0000-000000000002',
       startTime: '17:30:00',
       endTime: '19:00:00',
       protokollantId: MOCK_PRINCIPAL.sub,
@@ -1373,7 +1359,7 @@ interface MockAttendance {
 }
 
 /**
- * The roster of the mock Gremium. The demo user is in it with the id of the principal.
+ * The roster of the mock Team. The demo user is in it with the id of the principal.
  * Vera Vertretung has a delegation for the live meeting, so "present" gives 409. Olga Offen
  * is a member without a vote, so the lead cannot enter a substitute for her. Sven
  * Stellvertreter represents Vera Vertretung; Lea Kurz is no member and represents Fritz Fehlend.
@@ -1414,7 +1400,7 @@ let MOCK_AGENDA: readonly MockAgendaItem[] = [
     startedAt: '2026-06-12T16:04:00Z', estimatedMinutes: 5,
     applicationId: null,
     title: 'Begrüßung und Beschlussfähigkeit',
-    body: 'Die Sitzungsleitung eröffnet die Sitzung. 12 von 15 Mitgliedern sind anwesend; das Gremium ist beschlussfähig.',
+    body: 'Die Sitzungsleitung eröffnet die Sitzung. 12 von 15 Mitgliedern sind anwesend; das Team ist beschlussfähig.',
     position: 0,
     doneAt: '2026-06-08T18:05:00Z',
   },
@@ -1507,7 +1493,7 @@ function mockSearch(q: string): SearchResults {
     kind: 'meeting',
     id: MOCK_MEETING.id,
     title: MOCK_MEETING.title,
-    subtitle: MOCK_MEETING.gremiumName ?? null,
+    subtitle: MOCK_MEETING.teamName ?? null,
     url: `/meetings/${MOCK_MEETING.id}`,
   };
   const principalHit: SearchHit = {
@@ -1671,8 +1657,8 @@ function mockForcedEvents(reason: string | null): readonly ForcedEvent[] {
 const DEMO_APPLICATION_PATH =
   /\/applications\/a1000000-[^/]+(\/(transitions|attachments|flow-states|form|timeline|versions|transition|archive|force-status|outside-decision|approved-amount|type-change))?$/;
 
-/** The Gremium of the demo applications; its planned meetings serve the agenda dialog. */
-const DEMO_GREMIUM = 'g0000000-0000-0000-0000-000000000001';
+/** The Team of the demo applications; its planned meetings serve the agenda dialog. */
+const DEMO_TEAM = 'g0000000-0000-0000-0000-000000000001';
 
 /** The budget routes the demo data in `mock-budget.ts` answers. */
 const BUDGET_MOCK_PATH = /\/budgets(\/[^/]+\/(fiscal-years|applications))?$/;
@@ -1706,7 +1692,7 @@ function mockAnonymous(): boolean {
 
 /**
  * The mock plays a person who just signed in for the first time
- * (`localStorage['mockNewUser'] = '1'`): no gremium, no task, no own application, no
+ * (`localStorage['mockNewUser'] = '1'`): no team, no task, no own application, no
  * vote, no meeting. For the empty states of the start page.
  */
 function mockNewUser(): boolean {
@@ -1725,7 +1711,7 @@ const MOCK_NEW_USER: Principal = {
   roles: ['member'],
   permissions: ['application.read'],
   groups: [],
-  gremien: [],
+  teams: [],
 };
 
 /** The answers of the start page for the new person, or undefined for other requests. */
@@ -1805,14 +1791,14 @@ const MOCK_ACCOUNT_PATH =
 
 /** The routes of the Kalender page and of the admin page `Kalender` (`mock-calendar.ts`). */
 const MOCK_CALENDAR_PATH =
-  /(^|\/)api\/(calendar\/(entries|search|people|external\/[^/]+|appointments(\/[^/]+(\/answer)?)?)|public\/calendar\/(committees|entries|search|(appointments|meetings)\/[^/]+)|admin\/calendars(\/[^/]+(\/fetch)?)?)$/;
+  /(^|\/)api\/(calendar\/(entries|search|people|external\/[^/]+|appointments(\/[^/]+(\/answer)?)?)|public\/calendar\/(teams|entries|search|(appointments|meetings)\/[^/]+)|admin\/calendars(\/[^/]+(\/fetch)?)?)$/;
 
 /** The routes of the public meeting: the guest side and the lead side. */
 const PUBLIC_MEETING_PATH =
   /\/public\/meetings\/|\/meetings\/join\/[^/]+$|\/meetings\/[^/]+\/(guests(\/[^/]+)*|join-link|join-code\/rotate)$/;
 
 /** The public protocol routes (`mock-public-protocols.ts`). */
-const PUBLIC_PROTOCOLS_PATH = /\/public\/(committees|protocols|decisions)(\/|$)/;
+const PUBLIC_PROTOCOLS_PATH = /\/public\/(teams|protocols|decisions)(\/|$)/;
 
 function path(url: string): string {
   return url.split('?')[0];
@@ -1849,6 +1835,19 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
 
   const substitutes = mockSubstitutes(req, p);
   if (substitutes) return substitutes;
+
+  const teams = mockTeams(req.method, p, req.params.get('archived') === 'true', req.body);
+  if (teams && 'problem' in teams) {
+    return throwError(
+      () =>
+        new HttpErrorResponse({
+          status: teams.status,
+          error: { type: `app://error/${teams.problem.code}`, title: 'Error', status: teams.status, ...teams.problem },
+          url: req.url,
+        }),
+    ).pipe(delay(120));
+  }
+  if (teams) return ok(teams.body, teams.status);
 
   if (PUBLIC_MEETING_PATH.test(p)) {
     return from(import('./mock-public-meeting')).pipe(
@@ -1953,7 +1952,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
   if (
     req.method === 'GET' &&
     p.endsWith('/meetings') &&
-    req.params.get('gremiumId') === DEMO_GREMIUM
+    req.params.get('teamId') === DEMO_TEAM
   ) {
     return from(import('./mock-applications')).pipe(mergeMap((m) => ok(m.agendaMeetings())));
   }
@@ -2043,14 +2042,14 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     if (p.endsWith('/meetings/timeline')) {
       const { past, upcoming } = mockTimeline();
       const q = (req.params.get('q') ?? '').trim().toLowerCase();
-      const gremiumId = req.params.get('gremiumId');
+      const teamId = req.params.get('teamId');
       const direction = req.params.get('direction') ?? 'upcoming';
       const found = q
         ? [...upcoming, ...past].filter((m) => m.title.toLowerCase().includes(q))
         : direction === 'upcoming'
           ? upcoming
           : past;
-      const rows = gremiumId ? found.filter((m) => m.gremiumId === gremiumId) : found;
+      const rows = teamId ? found.filter((m) => m.teamId === teamId) : found;
       const offset = Number(req.params.get('cursor') ?? '0') || 0;
       const limit = Number(req.params.get('limit') ?? '15') || 15;
       const page: MeetingPageWire = {
@@ -2061,19 +2060,13 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     }
     if (p.endsWith('/admin/forced-status')) return ok(mockForcedReport(req.params.get('from'), req.params.get('to')));
     if (p.endsWith('/admin/forced-status/events')) return ok(mockForcedEvents(req.params.get('reason')));
-    if (p.endsWith('/api/committees')) {
+    if (p.endsWith('/meetings/teams')) {
       return ok([
         { id: 'g0000000-0000-0000-0000-000000000001', name: 'Studierendenparlament' },
         { id: 'g0000000-0000-0000-0000-000000000002', name: 'Haushaltsausschuss' },
       ]);
     }
-    if (p.endsWith('/meetings/committees')) {
-      return ok([
-        { id: 'g0000000-0000-0000-0000-000000000001', name: 'Studierendenparlament' },
-        { id: 'g0000000-0000-0000-0000-000000000002', name: 'Haushaltsausschuss' },
-      ]);
-    }
-    const defaults = /\/committees\/([^/]+)\/meeting-defaults$/.exec(p);
+    const defaults = /\/teams\/([^/]+)\/meeting-defaults$/.exec(p);
     if (defaults) {
       const quorum = defaults[1] === 'g0000000-0000-0000-0000-000000000001' ? 50 : null;
       return ok({
@@ -2083,7 +2076,7 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
         inviteDaysExtraordinary: 3,
       });
     }
-    if (/\/committees\/[^/]+\/meetings$/.test(p)) {
+    if (/\/teams\/[^/]+\/meetings$/.test(p)) {
       return ok(
         [MOCK_MEETING, plannedMeeting()].map((m) => ({
           id: m.id,
@@ -2102,7 +2095,30 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
         })),
       );
     }
-    if (/\/committees\/[^/]+\/meeting-members$/.test(p)) {
+    if (/\/teams\/[^/]+\/members$/.test(p)) {
+      return ok(
+        MOCK_ATTENDANCE.filter((a) => a.isMember !== false).map((a, i) => ({
+          principalId: a.principalId,
+          displayName: a.displayName,
+          email: a.email,
+          roleId: `r0000000-0000-0000-0000-00000000000${i === 0 ? 1 : 2}`,
+          roleKey: i === 0 ? 'chair' : 'member',
+          roleName: i === 0 ? { de: 'Vorsitz', en: 'Chair' } : { de: 'Mitglied', en: 'Member' },
+          isSelf: i === 0,
+        })),
+      );
+    }
+    if (/\/teams\/[^/]+\/info$/.test(p)) {
+      return ok({
+        bodyMd: '## Über uns\n\nDas Team tagt alle zwei Wochen. Anträge gehen über die Antragsseite ein.',
+        links: [{ label: 'Geschäftsordnung', url: 'https://example.org/go' }],
+        version: 1,
+        updatedAt: '2026-11-02T10:15:00Z',
+        updatedByName: 'Mia Member',
+        canEdit: true,
+      });
+    }
+    if (/\/teams\/[^/]+\/meeting-members$/.test(p)) {
       return ok(
         MOCK_ATTENDANCE.filter((a) => a.isMember !== false).map((a) => ({
           principalId: a.principalId,
@@ -2115,7 +2131,6 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     if (p.endsWith(`/applications/${MOCK_APP_ID}/attachments`)) return ok([...MOCK_APP_ATTACHMENTS]);
     if (p.endsWith('/timeline')) return ok(MOCK_TIMELINE);
     if (p.endsWith('/links')) return ok(MOCK_LINKS);
-    if (p.endsWith('/prefill') && !p.includes('/documents/')) return ok({ typeId: MOCK_TYPES.items[0].id, data: { ...MOCK_APP_DATA } });
     if (p.endsWith('/versions') && !p.includes('/documents/')) return ok([...MOCK_VERSIONS]);
     if (p.endsWith('/comments')) return ok([...MOCK_COMMENTS]);
     if (p.endsWith('/mentionable')) return ok([...MOCK_MENTIONABLE]);
@@ -2148,14 +2163,14 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
     const dateTo = req.params.get('dateTo');
     if (p.endsWith('/meetings') && dateFrom && dateTo) {
       const { past, upcoming } = mockTimeline();
-      const gremiumId = req.params.get('gremiumId');
+      const teamId = req.params.get('teamId');
       return ok(
         [...past, ...upcoming].filter(
           (m) =>
             !!m.date &&
             m.date >= dateFrom &&
             m.date <= dateTo &&
-            (!gremiumId || m.gremiumId === gremiumId),
+            (!teamId || m.teamId === teamId),
         ),
       );
     }

@@ -9,7 +9,7 @@ The rules:
 
 - Every address gets a link, also the address of a platform account. The session is
   an applicant session only: it carries no principal, so it gets no role, permission,
-  Gremium or page of the account. The account login stays the SSO.
+  Team or page of the account. The account login stays the SSO.
 - A link works once. A link from the login page ends 30 minutes after the request. A
   link in the mail after a new application ends with the confirmation window of that
   application. A request ends no other link, because anybody who knows the address

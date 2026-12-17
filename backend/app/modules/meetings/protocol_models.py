@@ -47,7 +47,7 @@ class Protocol(UUIDPkMixin, TimestampMixin, Base):
     __tablename__ = "protocol"
 
     meeting_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("meeting.id", ondelete="CASCADE"))
-    gremium_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("gremium.id", ondelete="CASCADE"))
+    team_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("team.id", ondelete="CASCADE"))
     markdown: Mapped[str] = mapped_column(Text, server_default="")
     pdf_storage_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     #: Redacted public variant, set only when an agenda item is non-public.
@@ -57,13 +57,13 @@ class Protocol(UUIDPkMixin, TimestampMixin, Base):
     #: The moment of the finalization. The public protocols page shows it.
     finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     #: The moment of the mail of the final protocol. NULL when no mail went out,
-    #: because the Gremium has no recipient or the mail queue is off.
+    #: because the Team has no recipient or the mail queue is off.
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    #: CD-variant key of the gremium, snapshotted at creation. `stupa` and `asta`
+    #: CD-variant key of the team, snapshotted at creation. `stupa` and `asta`
     #: select the render variant `protocol-stupa` and `protocol-asta`.
     cd_variant: Mapped[str | None] = mapped_column(Text, nullable=True)
     #: Public protocols page. `public_withheld` holds back this one protocol, also
-    #: when its gremium publishes its protocols. `public_content` is the snapshot of
+    #: when its team publishes its protocols. `public_content` is the snapshot of
     #: the public version (public TOPs, decisions, attendance counts, never a name)
     #: that the public API serves. It is set together with the public PDF, so a
     #: protocol without it never appears publicly. `public_search_text` is the
@@ -76,7 +76,7 @@ class Protocol(UUIDPkMixin, TimestampMixin, Base):
     #: Permanent failures of the public build. The hourly heal job skips a protocol
     #: after a few of them; a successful build resets the count.
     public_render_failures: Mapped[int] = mapped_column(Integer, server_default="0")
-    #: The approval of the final protocol by the Gremium: the moment of the mark, the
+    #: The approval of the final protocol by the Team: the moment of the mark, the
     #: meeting that approved it and the person who set the mark. All NULL without it.
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     approved_meeting_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -85,14 +85,14 @@ class Protocol(UUIDPkMixin, TimestampMixin, Base):
     approved_by: Mapped[str | None] = mapped_column(Text, nullable=True)
     #: The last send of the draft by mail to the members; NULL without a send.
     draft_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    #: The names of the holders of the Gremium roles of the signature fields, stored when
+    #: The names of the holders of the Team roles of the signature fields, stored when
     #: the protocol becomes final; NULL before (spec 003350).
     signer_names: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     __table_args__ = (
         CheckConstraint("status IN ('draft','rendering','final')", name="protocol_status"),
         UniqueConstraint("meeting_id", name="uq_protocol_meeting"),
-        Index("ix_protocol_gremium_id", "gremium_id"),
+        Index("ix_protocol_team_id", "team_id"),
     )
 
 

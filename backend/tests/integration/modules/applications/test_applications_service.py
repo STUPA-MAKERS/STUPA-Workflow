@@ -24,9 +24,9 @@ from app.modules.applications.schemas import ApplicationCreate
 from app.modules.applications.service import ApplicationsService
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -68,11 +68,10 @@ async def _seed_type(
 
     The flow holds an initial state and a locked state.
     """
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(
-        gremium_id=gremium.id,
+        team_id=team.id,
         key=f"t-{uuid.uuid4()}",
         name_i18n={},
         has_budget=has_budget,
@@ -131,7 +130,7 @@ async def test_create_separates_pii_and_writes_v1(session: AsyncSession) -> None
     assert app.current_state_id == draft.id
     assert app.amount == Decimal("100.00")
     assert app.currency == "EUR"
-    assert app.gremium_id == app_type.gremium_id
+    assert app.team_id == app_type.team_id
 
     applicant = (
         await session.execute(select(Applicant).where(Applicant.application_id == app.id))
@@ -313,7 +312,7 @@ async def test_unconfirmed_guest_app_hidden_from_principal_item_reads(
 ) -> None:
     """Hide an unconfirmed guest application from the item routes of a principal.
 
-    The actor "applicant" leaves `email_confirmed_at` NULL. For a principal or a Gremium the
+    The actor "applicant" leaves `email_confirmed_at` NULL. For a principal or a Team the
     router passes `allow_unconfirmed=False`, so every item route gives 404, as the list
     hides it, and leaks no existence oracle. The owning applicant comes through the magic
     link with the default `allow_unconfirmed=True` and reads the application in full.
@@ -430,11 +429,10 @@ async def test_patch_has_budget_context_from_type(session: AsyncSession) -> None
 
 async def _seed_type_for_search(session: AsyncSession) -> ApplicationType:
     """Seed a type for the fuzzy search against real Postgres with pg_trgm."""
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(
-        gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
+        team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
     )
     session.add(app_type)
     await session.commit()

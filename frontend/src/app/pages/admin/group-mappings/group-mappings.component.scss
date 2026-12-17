@@ -28,9 +28,6 @@
 .gm__arrow {
   color: var(--color-text-muted);
 }
-.gm__role {
-  font-weight: var(--fw-semibold);
-}
 
 .gm__actions {
   display: flex;
@@ -44,12 +41,6 @@
 }
 .gm__groupInput ::ng-deep input {
   font-family: var(--font-mono);
-}
-.gm__dialogNote {
-  margin: 0;
-}
-.gm__dialogNote {
-  font-size: var(--fs-sm);
 }
 
 @include w.columns {

@@ -2,12 +2,13 @@
 id: "003065"
 title: team.create creates a team and a team manager creates a sub-team
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-25
-implementation: null
+updated: 2026-12-15
+replaced_by:
+  - "003565"
 scope:
-  - backend/app/modules/gremien
+  - backend/app/modules/teams
   - backend/app/modules/auth
 ---
 

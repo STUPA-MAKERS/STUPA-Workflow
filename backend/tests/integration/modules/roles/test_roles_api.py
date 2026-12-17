@@ -1,0 +1,371 @@
+"""Integration: roles, memberships and OIDC mappings of the organisation model (real Postgres).
+
+(spec 003505): a role with a holder limit refuses a membership over the limit.
+(spec 003517): a role of a team holds team permissions only.
+(spec 003518): a person holds a role through a membership with a term.
+(spec 003704, 003556): an OIDC mapping gives the role; the sync ends a membership with a date.
+(spec 003706): the holder query answers the holders of a date.
+(spec 003539): a role with memberships cannot be deleted.
+(spec 000158): the revoke ends the memberships with the source oidc.
+(spec 003558): the erasure keeps the memberships as history.
+(spec 003551): a membership change by hand is audited and reverts.
+(spec 003547): ``team.roles`` assigns no role with a voting permission.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.modules.admin.principal_revoke import PrincipalRevokeService
+from app.modules.admin.schemas import PrincipalRevokeIn
+from app.modules.audit.models import AuditEntry
+from app.modules.auth.membership_sync import sync_principal_memberships
+from app.modules.auth.models import Principal as PrincipalRow
+from app.modules.auth.principal import Principal
+from app.modules.privacy.service import PrincipalService
+from app.modules.teams.holders import local_today, root_team_id
+from app.modules.teams.members import ensure_meeting_team
+from app.modules.teams.models import Membership, OidcMapping, Role
+from tests._support.teams_db import add_meeting_team, add_membership, principal_of, team_role
+from tests.integration.app_support import ADMIN, Api, add_principal
+
+pytestmark = pytest.mark.integration
+
+
+async def _team(maker: async_sessionmaker[AsyncSession]) -> uuid.UUID:
+    async with maker() as session:
+        row = await add_meeting_team(session, name="Rollenteam")
+        await session.flush()
+        await ensure_meeting_team(session, row.id, row.name)
+        await session.commit()
+        return row.id
+
+
+def _role(client: TestClient, team_id: uuid.UUID, key: str, **body: object) -> str:
+    res = client.post(f"/api/teams/{team_id}/roles", json={"key": key, **body})
+    assert res.status_code == 201, res.text
+    return str(res.json()["id"])
+
+
+def _grant(
+    client: TestClient, role_id: str, person: uuid.UUID, start: date, end: date | None = None
+) -> object:
+    return client.post(
+        f"/api/roles/{role_id}/memberships",
+        json={
+            "principalId": str(person),
+            "validFrom": start.isoformat(),
+            "validUntil": None if end is None else end.isoformat(),
+        },
+    )
+
+
+async def test_holder_limit_terms_and_holders(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """A role with the limit 1 takes a second holder only after the first term ends."""
+    team = await _team(maker)
+    ada = await add_principal(maker, name="Ada")
+    bo = await add_principal(maker, name="Bo")
+    today = local_today()
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        role = _role(client, team, "kasse", name={"de": "Kasse"}, holderLimit=1)
+        first = _grant(client, role, ada, today, today + timedelta(days=9))
+        assert first.status_code == 201, first.text  # type: ignore[attr-defined]
+        full = _grant(client, role, bo, today + timedelta(days=5))
+        assert full.status_code == 409  # type: ignore[attr-defined]
+        assert full.json()["code"] == "holder_limit_exceeded"  # type: ignore[attr-defined]
+        overlap = _grant(client, role, ada, today + timedelta(days=3))
+        assert overlap.json()["code"] == "membership_overlap"  # type: ignore[attr-defined]
+        later = _grant(client, role, bo, today + timedelta(days=10))
+        assert later.status_code == 201, later.text  # type: ignore[attr-defined]
+
+        def holders(day: date) -> set[str]:
+            res = client.get(f"/api/roles/{role}/holders", params={"date": day.isoformat()})
+            assert res.status_code == 200, res.text
+            return {h["principalId"] for h in res.json()}
+
+        assert holders(today) == {str(ada)}
+        assert holders(today + timedelta(days=10)) == {str(bo)}
+        assert len(client.get(f"/api/roles/{role}/memberships").json()) == 2
+
+
+async def test_a_team_role_holds_team_permissions_only(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """An organisation permission in a role of a Team team is 422."""
+    team = await _team(maker)
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        res = client.post(
+            f"/api/teams/{team}/roles", json={"key": "falsch", "permissions": ["admin.users"]}
+        )
+        assert res.status_code == 422, res.text
+        unknown = client.post(
+            f"/api/teams/{team}/roles", json={"key": "neu", "permissions": ["no.such"]}
+        )
+        assert unknown.status_code == 422
+
+
+async def test_a_role_with_memberships_is_not_deleted(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """The delete of a used role is 409; without memberships it goes."""
+    team = await _team(maker)
+    ada = await add_principal(maker, name="Ada")
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        role = _role(client, team, "protokoll", permissions=["protocol.write"])
+        membership = _grant(client, role, ada, local_today())
+        assert membership.status_code == 201  # type: ignore[attr-defined]
+        refused = client.delete(f"/api/roles/{role}")
+        assert refused.status_code == 409
+        assert refused.json()["code"] == "role_has_memberships"
+        mid = membership.json()["id"]  # type: ignore[attr-defined]
+        assert client.delete(f"/api/memberships/{mid}").status_code == 204
+        assert client.delete(f"/api/roles/{role}").status_code == 204
+
+
+async def test_team_roles_assigns_no_voting_role(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """A holder of ``team.roles`` assigns a plain role, but not one with ``vote.cast``."""
+    team = await _team(maker)
+    ada = await add_principal(maker, name="Ada")
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        plain = _role(client, team, "info", permissions=["info.write"])
+        voting = _role(client, team, "stimme", permissions=["vote.cast"])
+    lead = Principal(sub="lead-sub", team_permissions={team: frozenset({"team.roles"})})
+    api.login(lead)
+    with TestClient(api.app) as client:
+        assert _grant(client, plain, ada, local_today()).status_code == 201  # type: ignore[attr-defined]
+        assert _grant(client, voting, ada, local_today()).status_code == 403  # type: ignore[attr-defined]
+
+
+async def test_oidc_mapping_gives_and_ends_the_role(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """The sync starts a membership for a mapped group and ends it with a date."""
+    group = f"grp-{uuid.uuid4().hex[:8]}"
+    ada = await add_principal(maker, name="Ada", groups=[group])
+    async with maker() as session:
+        root = await root_team_id(session)
+    assert root is not None
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        role = _role(client, root, "finanzen", source="oidc", permissions=["budget.book"])
+        res = client.post("/api/admin/oidc-mappings", json={"oidcGroup": group, "roleId": role})
+        assert res.status_code == 201, res.text
+        assert {m["oidcGroup"] for m in client.get("/api/admin/oidc-mappings").json()} >= {group}
+    async with maker() as session:
+        row = await session.get(PrincipalRow, ada)
+        assert row is not None
+        await sync_principal_memberships(session, row)
+        await session.commit()
+        membership = (
+            await session.scalars(select(Membership).where(Membership.principal_id == ada))
+        ).one()
+        assert (membership.source, membership.valid_until) == ("oidc", None)
+        membership.valid_from = local_today() - timedelta(days=30)
+        row.oidc_groups = []
+        await session.commit()
+        await sync_principal_memberships(session, row)
+        await session.commit()
+        await session.refresh(membership)
+        assert membership.valid_until == local_today() - timedelta(days=1)
+
+
+async def test_oidc_membership_of_today_goes_with_its_group(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """A membership with the source oidc that started today goes when its group goes."""
+    group = f"grp-{uuid.uuid4().hex[:8]}"
+    ada = await add_principal(maker, name="Ada", groups=[group])
+    async with maker() as session:
+        root = await root_team_id(session)
+    assert root is not None
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        role = _role(client, root, "heute", source="oidc", permissions=["budget.book"])
+        res = client.post("/api/admin/oidc-mappings", json={"oidcGroup": group, "roleId": role})
+        assert res.status_code == 201, res.text
+    async with maker() as session:
+        row = await session.get(PrincipalRow, ada)
+        assert row is not None
+        await sync_principal_memberships(session, row)
+        await session.commit()
+        today = await session.scalars(select(Membership).where(Membership.principal_id == ada))
+        assert [m.valid_from for m in today.all()] == [local_today()]
+        row.oidc_groups = []
+        await session.commit()
+        assert await sync_principal_memberships(session, row)
+        await session.commit()
+        left = await session.scalars(select(Membership).where(Membership.principal_id == ada))
+        assert left.all() == []
+
+
+async def _memberships(
+    session: AsyncSession, person: uuid.UUID
+) -> dict[str, tuple[str, date | None]]:
+    rows = (
+        await session.execute(
+            select(Role.key, Membership.source, Membership.valid_until)
+            .join(Role, Role.id == Membership.role_id)
+            .where(Membership.principal_id == person)
+        )
+    ).tuples()
+    return {key: (source, until) for key, source, until in rows}
+
+
+async def test_revoke_ends_the_oidc_memberships_only(
+    maker: async_sessionmaker[AsyncSession],
+) -> None:
+    """(spec 000158): the revoke ends the two oidc memberships; the manual one stays."""
+    group = f"grp-{uuid.uuid4().hex[:8]}"
+    ada = await add_principal(maker, name="Ada", groups=[group])
+    team = await _team(maker)
+    since = local_today() - timedelta(days=30)
+    async with maker() as session:
+        for key, source in (("a", "oidc"), ("b", "oidc"), ("c", "manual")):
+            role = Role(team_id=team, key=key, name_i18n={}, source=source)
+            session.add(role)
+            await session.flush()
+            if source == "oidc":
+                session.add(OidcMapping(oidc_group=group, role_id=role.id))
+            session.add(
+                Membership(principal_id=ada, role_id=role.id, valid_from=since, source=source)
+            )
+        await session.commit()
+    async with maker() as session:
+        out = await PrincipalRevokeService(session).revoke(
+            ada, PrincipalRevokeIn(), actor="admin-sub"
+        )
+    assert out.ended_memberships == 2
+    yesterday = local_today() - timedelta(days=1)
+    async with maker() as session:
+        assert await _memberships(session, ada) == {
+            "a": ("oidc", yesterday),
+            "b": ("oidc", yesterday),
+            "c": ("manual", None),
+        }
+        row = await session.get(PrincipalRow, ada)
+        assert row is not None and row.oidc_groups == []
+
+
+async def test_erasure_keeps_the_memberships_as_history(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """(spec 003558): the running membership ends yesterday; the history shows no name."""
+    ada = await add_principal(maker, name="Ada Erased")
+    team = await _team(maker)
+    today = local_today()
+    async with maker() as session:
+        role = Role(team_id=team, key="kasse", name_i18n={}, source="manual")
+        session.add(role)
+        await session.flush()
+        role_id = role.id
+        session.add_all(
+            [
+                Membership(
+                    principal_id=ada,
+                    role_id=role_id,
+                    valid_from=today - timedelta(days=400),
+                    valid_until=today - timedelta(days=200),
+                    source="manual",
+                ),
+                Membership(
+                    principal_id=ada,
+                    role_id=role_id,
+                    valid_from=today - timedelta(days=100),
+                    source="manual",
+                ),
+            ]
+        )
+        await session.commit()
+    async with maker() as session:
+        await PrincipalService(session).erase(ada, actor="admin-sub")
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        history = client.get(f"/api/roles/{role_id}/memberships").json()
+    assert sorted(m["validUntil"] for m in history) == sorted(
+        [
+            (today - timedelta(days=200)).isoformat(),
+            (today - timedelta(days=1)).isoformat(),
+        ]
+    )
+    assert all(m["displayName"] != "Ada Erased" for m in history)
+
+
+async def test_membership_changes_are_audited_and_revert(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """(spec 003551): add, change, remove give three entries; the revert follows the rules."""
+    team = await _team(maker)
+    ada = await add_principal(maker, name="Ada")
+    bo = await add_principal(maker, name="Bo")
+    today = local_today()
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        role = _role(client, team, "vorsitz", holderLimit=1)
+        added = _grant(client, role, ada, today - timedelta(days=10))
+        mid = added.json()["id"]  # type: ignore[attr-defined]
+        end = (today + timedelta(days=30)).isoformat()
+        assert client.patch(f"/api/memberships/{mid}", json={"validUntil": end}).status_code == 200
+        assert client.delete(f"/api/memberships/{mid}").status_code == 204
+        async with maker() as session:
+            entries = (
+                await session.scalars(
+                    select(AuditEntry)
+                    .where(AuditEntry.target_type == "team_membership", AuditEntry.target_id == mid)
+                    .order_by(AuditEntry.id)
+                )
+            ).all()
+        assert [e.data["change"] for e in entries] == ["added", "changed", "ended"]
+        ended = entries[-1].id
+        assert client.post(f"/api/admin/audit/{ended}/revert").status_code == 200
+        async with maker() as session:
+            row = await session.get(Membership, uuid.UUID(mid))
+            assert row is not None and row.valid_until == today + timedelta(days=30)
+        assert _grant(client, role, bo, today + timedelta(days=31)).status_code == 201  # type: ignore[attr-defined]
+        changed = entries[1].id
+        refused = client.post(f"/api/admin/audit/{changed}/revert")
+        assert refused.status_code == 409, refused.text
+        assert refused.json()["code"] == "holder_limit_exceeded"
+
+
+async def test_team_view_of_a_root_role_reads_each_team(
+    maker: async_sessionmaker[AsyncSession],
+) -> None:
+    """``team.view`` in a root role acts in each team, also beside ``member`` (spec 003538).
+
+    The role ``member`` gives ``team.view`` only in the root team (spec 003540).
+    """
+    team = await _team(maker)
+    async with maker() as session:
+        root = await root_team_id(session)
+        assert root is not None
+        reader = PrincipalRow(sub=f"tv-{uuid.uuid4().hex[:8]}", display_name="Tilda")
+        plain = PrincipalRow(sub=f"pl-{uuid.uuid4().hex[:8]}", display_name="Pia")
+        session.add_all([reader, plain])
+        await session.flush()
+        member = await team_role(session, root, "member")
+        viewer = await team_role(session, root, f"viewer-{uuid.uuid4().hex[:6]}", ("team.view",))
+        for row in (reader, plain):
+            await add_membership(session, row.id, member)
+        await add_membership(session, reader.id, viewer)
+        await session.commit()
+    async with maker() as session:
+        sees = await principal_of(session, reader.sub)
+        not_sees = await principal_of(session, plain.sub)
+    assert sees.has("team.view") and sees.has_in(team, "team.view")
+    assert not not_sees.has("team.view")
+    assert not not_sees.has_in(team, "team.view")
+    assert not_sees.has_in(root, "team.view")

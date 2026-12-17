@@ -92,7 +92,7 @@ async def test_cast_ends_the_transaction(maker: async_sessionmaker[AsyncSession]
         session.add(PrincipalRow(sub=sub, display_name="V", email=f"{sub}@x.de"))
         await session.commit()
 
-    voter = Principal(sub=sub, groups={vote_group_key(s.gremium_id)})
+    voter = Principal(sub=sub, groups={vote_group_key(s.team_id)})
     async with maker() as session:
         conn = _connection(session, s.meeting_id, voter)
         published: list[Any] = []

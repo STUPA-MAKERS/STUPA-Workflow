@@ -574,16 +574,13 @@ async def test_transfer_keeps_a_done_card_done_and_opens_it_elsewhere() -> None:
 
 
 async def test_a_shared_card_never_moves_into_a_personal_board() -> None:
-    """Refuse a transfer from a gremium or team board into a personal board."""
+    """Refuse a transfer from a team board into a personal board."""
     session, b, _col, c, service = _setup()
     personal, _first, _done = _target(session, kind="personal", team_id=None, owner_id=ME)
     with pytest.raises(ForbiddenError) as exc:
         await service.transfer(c.id, _transfer(personal), USER)
     assert exc.value.code == "transfer_to_personal"
     assert c.board_id == b.id and session.committed == 0
-    b.kind, b.team_id = "free", None
-    with pytest.raises(ForbiddenError):
-        await service.transfer(c.id, _transfer(personal), USER)
 
 
 async def test_a_card_of_my_personal_board_takes_me_as_assignee() -> None:

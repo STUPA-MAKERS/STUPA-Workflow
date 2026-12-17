@@ -20,7 +20,7 @@
       {{ chosen.name }}
     </app-chip>
   } @else {
-    <app-gremium-person-picker
+    <app-team-person-picker
       [placeholder]="'orders.buyer.search' | t"
       [persons]="findPeople"
       (picked)="onPicked($event)"

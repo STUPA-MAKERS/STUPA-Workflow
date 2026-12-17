@@ -90,5 +90,5 @@ BUILTIN_TEAM_BODY_HTML = {
 
 #: Author label of an applicant comment without a known display name.
 APPLICANT_AUTHOR_FALLBACK = {"de": "Antragsteller:in", "en": "Applicant"}
-#: Author label of a member comment on an application without a Gremium (as in the UI).
-COMMITTEE_AUTHOR_FALLBACK = {"de": "Gremium", "en": "Committee"}
+#: Author label of a member comment on an application without a Team (as in the UI).
+TEAM_AUTHOR_FALLBACK = {"de": "Team", "en": "Team"}

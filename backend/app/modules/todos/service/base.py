@@ -38,7 +38,6 @@ from app.modules.todos.service.common import (
     _Facts,
     _in_column_order,
     _invalid,
-    _not_archived,
     _now,
     card_links,
 )
@@ -91,9 +90,9 @@ class TodoServiceBase:
     async def _writable(self, board: TodoBoard, principal: Principal) -> None:
         """Raise 403 ``todo_write_required`` for a readable board that is not writable.
 
-        An archived board is read-only: 409 ``board_archived`` (spec 001068).
+        The board of an archived team is read-only: 409 ``team_archived`` (spec 003568).
         """
-        _not_archived(board)
+        await self.access.require_active(board)
         if not await self.access.can_write(board, principal):
             raise ForbiddenError(
                 "Changing the cards of this board needs todo.write.",
@@ -103,9 +102,9 @@ class TodoServiceBase:
     async def _editable(self, board: TodoBoard, card: TodoCard, principal: Principal) -> None:
         """Raise 403 ``todo_write_required`` unless the principal edits the card (spec 003294).
 
-        An archived board is read-only: 409 ``board_archived`` (spec 001068).
+        The board of an archived team is read-only: 409 ``team_archived`` (spec 003568).
         """
-        _not_archived(board)
+        await self.access.require_active(board)
         if not await self.access.can_edit_card(board, card.id, principal):
             raise ForbiddenError(
                 "Changing this card needs todo.write or an assignment.",
@@ -115,25 +114,22 @@ class TodoServiceBase:
     async def _commentable(self, board: TodoBoard, principal: Principal) -> None:
         """Raise 403 ``todo_write_required`` for a reader without a role (spec 003293).
 
-        An archived board is read-only: 409 ``board_archived`` (spec 001068).
+        The board of an archived team is read-only: 409 ``team_archived`` (spec 003568).
         """
-        _not_archived(board)
+        await self.access.require_active(board)
         if not await self.access.can_comment(board, principal):
             raise ForbiddenError(
                 "Commenting on the cards of this board needs a role on the board.",
                 code="todo_write_required",
             )
 
-    async def _configurable(
-        self, board_id: uuid.UUID, principal: Principal, *, archived: bool = False
-    ) -> TodoBoard:
+    async def _configurable(self, board_id: uuid.UUID, principal: Principal) -> TodoBoard:
         """Load a board that the principal configures (403 ``todo_configure_required``).
 
-        An archived board is read-only (409 ``board_archived``) unless ``archived``.
+        The board of an archived team is read-only (409 ``team_archived``).
         """
         board = await self._board(board_id, principal)
-        if not archived:
-            _not_archived(board)
+        await self.access.require_active(board)
         if not await self.access.can_configure(board, principal):
             raise ForbiddenError(
                 "Changing this board needs todo.configure.", code="todo_configure_required"
@@ -395,7 +391,6 @@ class TodoServiceBase:
             name=board.name,
             kind=board.kind,  # pyright: ignore[reportArgumentType]
             team_id=board.team_id,
-            gremium_id=await self.access.gremium_of(board),
             archive_after_days=board.archive_after_days,
             can_write=await self.access.can_write(board, principal),
             can_configure=await self.access.can_configure(board, principal),
@@ -403,8 +398,8 @@ class TodoServiceBase:
             labels=tuple(_label_out(label) for label in labels),
             cards=await self.tiles(cards, principal),
             archived_count=int(archived or 0),
-            archived=board.archived_at is not None,
-            agenda_gremium_ids=tuple(sorted(await self.access.agenda_gremien(board), key=str)),
+            archived=await self.access.team_archived(board),
+            agenda_team_ids=tuple(sorted(await self.access.agenda_teams(board), key=str)),
         )
 
     def _mail(
@@ -427,7 +422,7 @@ class TodoServiceBase:
             )
 
     async def _shared_boards(self, principal: Principal) -> list[TodoBoard]:
-        """The live team and free boards that the principal reads."""
+        """The team boards of the lists that the principal reads."""
         if not token_reads(principal):
             return []
         scope = await self.access.scope(principal)
@@ -437,7 +432,6 @@ class TodoServiceBase:
                     select(TodoBoard).where(
                         scope.condition(),
                         TodoBoard.kind != "personal",
-                        TodoBoard.archived_at.is_(None),
                     )
                 )
             ).all()

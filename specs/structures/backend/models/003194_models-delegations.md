@@ -9,8 +9,8 @@ diagram: class
 implementation:
   - backend/app/modules/auth/models.py
   - backend/app/modules/delegations/models.py
-  - backend/app/modules/gremien/models.py
   - backend/app/modules/meetings/models.py
+  - backend/app/modules/teams/models.py
 scope:
   - backend/app/modules/delegations
 ---
@@ -25,7 +25,7 @@ The SQLAlchemy models of the module `delegations` must agree with this diagram: 
 classDiagram
   class MeetingDelegation {
     +meeting_id: CHAR
-    +gremium_id: CHAR
+    +team_id: CHAR
     +delegator_principal_id: CHAR
     +delegate_principal_id: CHAR
     +delegate_voting: BOOLEAN
@@ -34,13 +34,13 @@ classDiagram
     +id: CHAR PK
     +created_at: DATETIME
   }
-  class Gremium
   class Meeting
   class Principal
-  MeetingDelegation "*" --> "1" Gremium : gremium_id, CASCADE
+  class Team
   MeetingDelegation "*" --> "1" Meeting : meeting_id, CASCADE
   MeetingDelegation "*" --> "1" Principal : delegate_principal_id, CASCADE
   MeetingDelegation "*" --> "1" Principal : delegator_principal_id, CASCADE
+  MeetingDelegation "*" --> "1" Team : team_id, CASCADE
 ```
 
 ## Elements
@@ -48,9 +48,9 @@ classDiagram
 | Element | Path | Meaning |
 | --- | --- | --- |
 | `MeetingDelegation` | backend/app/modules/delegations/models.py | Delegation for a single meeting that transfers the voting right. |
-| `Gremium` | backend/app/modules/gremien/models.py | The model of the table gremium of the module gremien. |
 | `Meeting` | backend/app/modules/meetings/models.py | The model of the table meeting of the module meetings. |
 | `Principal` | backend/app/modules/auth/models.py | The model of the table principal of the module auth. |
+| `Team` | backend/app/modules/teams/models.py | The model of the table team of the module teams. |
 
 Reason: The diagram shows the tables of the module and how they hang together with the tables of other modules.
 

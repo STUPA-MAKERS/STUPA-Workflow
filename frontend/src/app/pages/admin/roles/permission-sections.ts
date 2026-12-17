@@ -19,7 +19,7 @@ const SECTIONS: readonly {
   {
     key: 'meetings',
     title: 'admin.roles.section.meetings',
-    prefixes: ['meeting.', 'gremium.', 'vote.', 'protocol.', 'session.'],
+    prefixes: ['meeting.', 'team.view', 'agenda.', 'vote.', 'protocol.', 'session.'],
   },
   {
     key: 'admin',

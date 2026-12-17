@@ -1,22 +1,22 @@
 ---
 id: "002600"
-title: Gremium verwalten opens the Gremium on the Gremien page
+title: Team verwalten opens the own page of the team in the Verwaltung
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-23
+updated: 2026-12-16
 tests:
-  - "frontend/src/app/features/gremien/gremium-detail/gremium-detail.component.spec.ts:GremiumDetailComponent"
+  - "frontend/src/app/features/teams/team-detail/team-detail.component.spec.ts:TeamDetailComponent"
 implementation:
-  - frontend/src/app/features/gremien/gremium-detail/gremium-detail.component.ts
+  - frontend/src/app/features/teams/team-detail/team-detail.component.ts
 scope:
-  - frontend/src/app/features/gremien
+  - frontend/src/app/features/teams
 ---
 
-# Gremium verwalten opens the Gremium on the Gremien page
+# Team verwalten opens the own page of the team in the Verwaltung
 
-The action "Gremium verwalten" of the detail page of a Gremium must open the Gremien page of the Verwaltung (`/admin/committees`) with the query parameter `open=<gremium id>`. The action must not open the members page of the Gremium. The button in the head and the entry in the ⋮ menu of the phone are the same action.
+The action "Team verwalten" of the page of a team must open the own page of the team in the Verwaltung (spec 003598) at the address `/admin/teams/<team id>`. Only a person with `admin.teams` must see the action. The button in the head and the entry in the ⋮ menu of the phone are the same action.
 
-Reason: The settings and the roles of a Gremium are on the Gremien page. The members page shows only one part of the Gremium.
+Reason: Each setting of a team is on its own page in the Verwaltung (spec 003598).
 
-Test: A frontend test that the button and the menu entry open `/admin/committees?open=<id>`.
+Test: A frontend test that the button and the menu entry open `/admin/teams/<id>`.

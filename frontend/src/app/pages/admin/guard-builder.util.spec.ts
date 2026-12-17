@@ -30,7 +30,7 @@ describe('validateGuard (mirror of backend validate_guard)', () => {
   /** These conditions are also allowed on automatic transitions. */
   it('accepts whitelist condition + actor operators', () => {
     expect(() => validateGuard({ roleIs: 'stupa' })).not.toThrow();
-    expect(() => validateGuard({ budgetHasDecisionGremium: true })).not.toThrow();
+    expect(() => validateGuard({ budgetHasDecisionTeam: true })).not.toThrow();
     expect(() => validateGuard({ hasField: 'iban' })).not.toThrow();
     expect(() =>
       validateGuard({ compare: { field: 'amount', op: '>', value: 100 } }),
@@ -51,7 +51,7 @@ describe('validateGuard (mirror of backend validate_guard)', () => {
   });
 
   it('requires exactly one operator', () => {
-    expect(reason(() => validateGuard({ roleIs: 'a', budgetHasDecisionGremium: true })).key).toBe(
+    expect(reason(() => validateGuard({ roleIs: 'a', budgetHasDecisionTeam: true })).key).toBe(
       'admin.flow.err.guardOneOperator',
     );
   });
@@ -62,10 +62,10 @@ describe('validateGuard (mirror of backend validate_guard)', () => {
       key: 'admin.flow.err.guardActorManualOnly',
       params: { op: 'roleIs' },
     });
-    expect(reason(() => validateGuard({ isInCommittee: 'g' }, false)).key).toBe(
+    expect(reason(() => validateGuard({ isInTeam: 'g' }, false)).key).toBe(
       'admin.flow.err.guardActorManualOnly',
     );
-    expect(() => validateGuard({ budgetHasDecisionGremium: true }, false)).not.toThrow();
+    expect(() => validateGuard({ budgetHasDecisionTeam: true }, false)).not.toThrow();
   });
 
   /**
@@ -101,7 +101,7 @@ describe('validateGuard (mirror of backend validate_guard)', () => {
       'admin.flow.err.guardActorManualOnly',
     );
     expect(() =>
-      validateGuard({ or: [{ budgetHasDecisionGremium: true }, { hasField: 'iban' }] }, false),
+      validateGuard({ or: [{ budgetHasDecisionTeam: true }, { hasField: 'iban' }] }, false),
     ).not.toThrow();
     expect(reason(() => validateGuard({}))).toEqual({
       key: 'admin.flow.err.guardOneOperator',
@@ -122,9 +122,9 @@ describe('validateGuard (mirror of backend validate_guard)', () => {
 
   it('checks combinator arity and children', () => {
     expect(
-      reason(() => validateGuard({ not: [{ budgetHasDecisionGremium: true }, { roleIs: 'x' }] })).key,
+      reason(() => validateGuard({ not: [{ budgetHasDecisionTeam: true }, { roleIs: 'x' }] })).key,
     ).toBe('admin.flow.err.guardNotOneChild');
-    expect(() => validateGuard({ not: { budgetHasDecisionGremium: true } })).not.toThrow();
+    expect(() => validateGuard({ not: { budgetHasDecisionTeam: true } })).not.toThrow();
     expect(reason(() => validateGuard({ and: [] }))).toEqual({
       key: 'admin.flow.err.guardNeedsChild',
       params: { op: 'and' },
@@ -138,22 +138,22 @@ describe('validateAction (mirror of backend validate_action)', () => {
     expect(() =>
       validateAction({ type: 'notify', recipients: [{ kind: 'applicant' }] }),
     ).not.toThrow();
-    expect(() => validateAction({ type: 'addToNextSession', gremiumId: 'g1' })).not.toThrow();
+    expect(() => validateAction({ type: 'addToNextSession', teamId: 'g1' })).not.toThrow();
     expect(() => validateAction({ type: 'assignBudget', budgetId: 'b1' })).not.toThrow();
     expect(() => validateAction({ type: 'assignBudgetFromField', field: 'ziel_ks' })).not.toThrow();
   });
 
-  /** The gremium of addToNextSession is optional; a present but empty one is wrong. */
+  /** The team of addToNextSession is optional; a present but empty one is wrong. */
   it('rejects missing required fields', () => {
     expect(reason(() => validateAction({ type: 'notify', recipients: [] })).key).toBe(
       'admin.flow.err.notifyRecipients',
     );
     expect(
-      reason(() => validateAction({ type: 'notify', recipients: [{ kind: 'gremium' }] })),
-    ).toEqual({ key: 'admin.flow.err.notifyRecipientValue', params: { kind: 'gremium' } });
+      reason(() => validateAction({ type: 'notify', recipients: [{ kind: 'team' }] })),
+    ).toEqual({ key: 'admin.flow.err.notifyRecipientValue', params: { kind: 'team' } });
     expect(() => validateAction({ type: 'addToNextSession' })).not.toThrow();
-    expect(reason(() => validateAction({ type: 'addToNextSession', gremiumId: '' })).key).toBe(
-      'admin.flow.err.actionGremium',
+    expect(reason(() => validateAction({ type: 'addToNextSession', teamId: '' })).key).toBe(
+      'admin.flow.err.actionTeam',
     );
     expect(reason(() => validateAction({ type: 'assignBudget' })).key).toBe(
       'admin.flow.err.actionBudget',
@@ -180,7 +180,7 @@ describe('validateAction (mirror of backend validate_action)', () => {
       validateAction({
         type: 'notify',
         recipients: [
-          { kind: 'gremium', ref: 'g1' },
+          { kind: 'team', ref: 'g1' },
           { kind: 'applicant' },
           { kind: 'email', ref: 'a@b.c' },
           { kind: 'role', ref: 'r1' },
@@ -202,34 +202,34 @@ describe('validateAction (mirror of backend validate_action)', () => {
   });
 });
 
-describe('flow variant B (gremium from the cost center)', () => {
+describe('flow variant B (team from the cost center)', () => {
   it('accepts the new guard operators with a boolean only', () => {
-    expect(() => validateGuard({ budgetHasDecisionGremium: true }, false)).not.toThrow();
-    expect(() => validateGuard({ budgetHasDecisionGremium: false }, false)).not.toThrow();
-    expect(() => validateGuard({ isInVoteGremium: true })).not.toThrow();
-    expect(reason(() => validateGuard({ isInVoteGremium: 'yes' }))).toEqual({
+    expect(() => validateGuard({ budgetHasDecisionTeam: true }, false)).not.toThrow();
+    expect(() => validateGuard({ budgetHasDecisionTeam: false }, false)).not.toThrow();
+    expect(() => validateGuard({ isInVoteTeam: true })).not.toThrow();
+    expect(reason(() => validateGuard({ isInVoteTeam: 'yes' }))).toEqual({
       key: 'admin.flow.err.guardNeedsBool',
-      params: { op: 'isInVoteGremium' },
+      params: { op: 'isInVoteTeam' },
     });
-    expect(reason(() => validateGuard({ budgetHasDecisionGremium: 1 })).key).toBe(
+    expect(reason(() => validateGuard({ budgetHasDecisionTeam: 1 })).key).toBe(
       'admin.flow.err.guardNeedsBool',
     );
   });
 
-  it('allows isInVoteGremium on manual transitions only (actor gate)', () => {
-    expect(reason(() => validateGuard({ isInVoteGremium: true }, false))).toEqual({
+  it('allows isInVoteTeam on manual transitions only (actor gate)', () => {
+    expect(reason(() => validateGuard({ isInVoteTeam: true }, false))).toEqual({
       key: 'admin.flow.err.guardActorManualOnly',
-      params: { op: 'isInVoteGremium' },
+      params: { op: 'isInVoteTeam' },
     });
   });
 
-  it('checks assignBudgetFromApplicantGremium: parentId optional, never empty', () => {
-    expect(() => validateAction({ type: 'assignBudgetFromApplicantGremium' })).not.toThrow();
+  it('checks assignBudgetFromApplicantTeam: parentId optional, never empty', () => {
+    expect(() => validateAction({ type: 'assignBudgetFromApplicantTeam' })).not.toThrow();
     expect(() =>
-      validateAction({ type: 'assignBudgetFromApplicantGremium', parentId: 'b1' }),
+      validateAction({ type: 'assignBudgetFromApplicantTeam', parentId: 'b1' }),
     ).not.toThrow();
     expect(
-      reason(() => validateAction({ type: 'assignBudgetFromApplicantGremium', parentId: ' ' }))
+      reason(() => validateAction({ type: 'assignBudgetFromApplicantTeam', parentId: ' ' }))
         .key,
     ).toBe('admin.flow.err.actionParent');
   });
@@ -259,18 +259,18 @@ describe('flow variant B (gremium from the cost center)', () => {
     ).toEqual({ key: 'admin.flow.err.actionMapBudget', params: { value: 'a' } });
   });
 
-  it('takes the recipient kinds voteGremium and budgetGremium without a ref', () => {
+  it('takes the recipient kinds voteTeam and budgetTeam without a ref', () => {
     expect(() =>
       validateAction({
         type: 'notify',
-        recipients: [{ kind: 'voteGremium' }, { kind: 'budgetGremium' }],
+        recipients: [{ kind: 'voteTeam' }, { kind: 'budgetTeam' }],
       }),
     ).not.toThrow();
     expect(
       reason(() =>
-        validateAction({ type: 'notify', recipients: [{ kind: 'voteGremium', ref: 'g1' }] }),
+        validateAction({ type: 'notify', recipients: [{ kind: 'voteTeam', ref: 'g1' }] }),
       ),
-    ).toEqual({ key: 'admin.flow.err.notifyRecipientNoRef', params: { kind: 'voteGremium' } });
+    ).toEqual({ key: 'admin.flow.err.notifyRecipientNoRef', params: { kind: 'voteTeam' } });
     expect(
       reason(() =>
         validateAction({ type: 'notify', recipients: [{ kind: 'applicant', ref: 'x' }] }),

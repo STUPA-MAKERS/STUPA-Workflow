@@ -35,7 +35,7 @@ async def search(
     q: Annotated[str, Query(max_length=200)] = "",
     lang: Annotated[str, Query(max_length=8)] = "de",
 ) -> SearchResults:
-    """Search applications, meetings, budget records, committees and people.
+    """Search applications, meetings, budget records, teams and people.
 
     A query shorter than two characters returns nothing rather than an error: the
     palette calls this on every keystroke and the first one is not a mistake.

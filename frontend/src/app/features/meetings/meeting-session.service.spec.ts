@@ -176,7 +176,7 @@ describe('MeetingSessionService', () => {
     const req = http.expectOne('/api/protocols/p-1');
     expect(req.request.body).toEqual({ publicWithheld: true });
     expect(session.publicationSaving()).toBe(true);
-    req.flush({ ...PROTOCOL, status: 'final', publicWithheld: true, gremiumProtocolsPublic: true });
+    req.flush({ ...PROTOCOL, status: 'final', publicWithheld: true, teamProtocolsPublic: true });
     expect(session.protocol()?.publicWithheld).toBe(true);
     expect(toasts()).toContain('Das Protokoll ist nicht mehr öffentlich.');
 
@@ -215,7 +215,7 @@ describe('MeetingSessionService', () => {
     session.sendProtocolDraft();
     http.expectOne('/api/protocols/p-1/draft-mail').flush({ recipients: 0, draftSentAt: null });
     expect(session.protocol()?.draftSentAt).toBeUndefined();
-    expect(toasts()).toContain('Kein Mitglied des Gremiums hat eine E-Mail-Adresse. Der Entwurf ging an niemanden.');
+    expect(toasts()).toContain('Kein Mitglied des Teams hat eine E-Mail-Adresse. Der Entwurf ging an niemanden.');
     expect(toasts()).not.toContain('Entwurf an 0 Adressen gesendet.');
     session.sendProtocolDraft();
     http.expectOne('/api/protocols/p-1/draft-mail').flush({}, { status: 503, statusText: 'Unavailable' });
@@ -299,7 +299,7 @@ describe('MeetingSessionService', () => {
       .flush({ code: 'protocol_no_recipients' }, { status: 409, statusText: 'Conflict' });
     expect(session.finalSending()).toBe(false);
     expect(toasts()).toContain(
-      'Das Gremium hat keine Empfänger mit E-Mail-Adresse. Das Protokoll ging an niemanden.',
+      'Das Team hat keine Empfänger mit E-Mail-Adresse. Das Protokoll ging an niemanden.',
     );
     http.match(() => true);
   });

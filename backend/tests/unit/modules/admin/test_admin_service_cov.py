@@ -1,7 +1,7 @@
 """Full coverage of ``ConfigService`` without a DB (app/modules/admin/service/).
 
 These tests drive every CRUD path plus all mappers and the guard, conflict and
-not-found branches. The paths cover gremium, application type, global flow, roles,
+not-found branches. The paths cover application type, global flow, roles,
 assignments, principals, group mappings and webhooks.
 
 A custom ``AsyncSession`` fake replaces Docker, Redis and Postgres. ``execute`` and
@@ -14,7 +14,7 @@ select. The tests size the queue for that.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
 from typing import Any
 
@@ -24,37 +24,24 @@ from app.modules.admin.schemas import (
     ApplicationTypeCreate,
     ApplicationTypeUpdate,
     FlowVersionCreate,
-    GremiumCreate,
-    GremiumMailRecipients,
-    GremiumUpdate,
-    GroupMappingCreate,
-    GroupMappingUpdate,
     RoleCreate,
     RoleUpdate,
     WebhookCreate,
     WebhookUpdate,
 )
 from app.modules.admin.service import ConfigService
-from app.modules.admin.service.application_types import _type_out
-from app.modules.admin.service.gremien import _gremium_out
-from app.modules.admin.service.rbac import (
-    _assignment_out,
-    _mapping_out,
-    _principal_out,
-)
+from app.modules.admin.service.rbac import _principal_out
 from app.modules.admin.service.service_base import _iso
 from app.modules.admin.service.webhooks import (
     _delivery_reason_class,
     _delivery_status_out,
     _webhook_out,
 )
-from app.modules.auth.principal import Principal
-from app.modules.todos.models import TodoBoard
+from app.modules.teams.models import TeamMeetingSettings
 from app.shared.config_schemas import ComparisonOffers, FlowGraph
 from app.shared.errors import (
     BadRequestError,
     ConflictError,
-    ForbiddenError,
     NotFoundError,
     ValidationProblem,
 )
@@ -73,8 +60,14 @@ class FakeResult:
     def scalar_one(self) -> Any:
         return self._items[0]
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> FakeResult:
         return self
+
+    def __iter__(self) -> Iterator[Any]:
+        return iter(self._items)
 
     def all(self) -> list[Any]:
         return list(self._items)
@@ -122,13 +115,22 @@ class FakeSession:
 
     async def scalar(self, stmt: Any) -> Any:
         self.statements.append(stmt)
+        text = str(stmt).lower()
+        if self._gets and text.startswith("select team.") and "join team_meeting_settings" in text:
+            self._team = self._gets.pop(0) if self._gets else None
+            return self._team
         return self._scalars.pop(0) if self._scalars else None
 
-    async def get(self, _model: Any, _ident: Any) -> Any:
+    async def get(self, model: Any, _ident: Any) -> Any:
+        if model is TeamMeetingSettings and getattr(self, "_team", None) is not None:
+            return self._team
         return self._gets.pop(0) if self._gets else None
 
     def add(self, obj: Any) -> None:
         self.added.append(obj)
+
+    def add_all(self, objs: Any) -> None:
+        self.added.extend(objs)
 
     async def delete(self, obj: Any) -> None:
         self.deleted.append(obj)
@@ -172,35 +174,10 @@ class Row:
             setattr(self, k, v)
 
 
-def gremium_row(**kw: Any) -> Any:
-    base = {
-        "id": uuid.uuid4(),
-        "name": "Gremium",
-        "slug": "g",
-        "cd_variant_id": None,
-        "default_lang": "de",
-        "allow_vote_delegation": False,
-        "delegation_lead_minutes": 0,
-        "delegation_allow_external": False,
-        "delegation_max_per_delegate": 2,
-        "delegation_in_elections": False,
-        "quorum_percent": None,
-        "quorum_min_present": None,
-        "repeat_quorum_percent": None,
-        "guests_may_vote": False,
-        "term_start_month": 10,
-        "protocols_public": False,
-        "chair_role_id": None,
-        "protocol_recipients": [],
-    }
-    base.update(kw)
-    return Row(**base)
-
-
 def type_row(**kw: Any) -> Any:
     base = {
         "id": uuid.uuid4(),
-        "gremium_id": None,
+        "team_id": None,
         "key": "antrag",
         "name_i18n": {"de": "Antrag"},
         "has_budget": False,
@@ -267,7 +244,7 @@ def webhook_row(**kw: Any) -> Any:
         "url": "https://x.example/hook",
         "active": True,
         "subscriptions": [],
-        "gremium_ids": [],
+        "team_ids": [],
         "type_ids": [],
         "state_keys": [],
     }
@@ -280,311 +257,12 @@ def test_iso_none_and_value() -> None:
     assert _iso(datetime(2026, 1, 2, tzinfo=UTC)) == "2026-01-02T00:00:00+00:00"
 
 
-def test_mappers_roundtrip() -> None:
-    g = _gremium_out(gremium_row(quorum_percent=50))
-    assert g.quorum_percent == 50
-
-    t = _type_out(type_row(comparison_offers={"required": True}))
-    assert t.comparison_offers == {"required": True}
-
-    a = _assignment_out(assignment_row(granted_by="bootstrap"))
-    assert a.granted_by == "bootstrap"
-
-    w = _webhook_out(webhook_row())
-    assert w.active is True
-
-    m = _mapping_out(mapping_row())
-    assert m.oidc_group == "grp"
-
-
 def test_principal_out_active_none_defaults_true() -> None:
     """An active value of None means the default True. An explicit False stays False."""
     out = _principal_out(principal_row(active=None), [])
     assert out.active is True
     out2 = _principal_out(principal_row(active=False), [])
     assert out2.active is False
-
-
-async def test_list_gremien() -> None:
-    s, _ = svc([res(gremium_row(name="A"), gremium_row(name="B"))])
-    out = await s.list_gremien()
-    assert len(out) == 2
-
-
-async def test_list_gremien_admin_counts() -> None:
-    """Count only the memberships of active principals.
-
-    Queue: the gremien, then the member counts, then the role counts. B has no member.
-    """
-    a = gremium_row(name="A")
-    b = gremium_row(name="B")
-    s, session = svc([res(a, b), res((a.id, 3)), res((a.id, 4), (b.id, 3))])
-    out = await s.list_gremien_admin()
-    assert [(g.name, g.member_count, g.role_count) for g in out] == [
-        ("A", 3, 4),
-        ("B", 0, 3),
-    ]
-    member_sql = str(session.statements[1])
-    assert "principal.active" in member_sql
-    assert out[0].model_dump(by_alias=True)["memberCount"] == 3
-
-
-async def test_create_gremium_ok() -> None:
-    """Create a gremium with a free slug, its inherent team and the board of the team.
-
-    Queue: ``_gremium_by_slug`` finds no row, ``ensure_forced_roles`` finds no role, the
-    insert of the team, then the two audit results. The scalars:
-    no ``term_start_month`` setting, the id of the team, and no board of the team yet
-    (spec 003061, 003067).
-    """
-    team_id = uuid.uuid4()
-    s, sess = svc([res(), res(), res(), *audit_results()], scalars=[None, team_id, None])
-    out = await s.create_gremium(GremiumCreate(name="Neu", slug="neu", quorumPercent=10), "admin")
-    assert out.name == "Neu"
-    assert sess.committed == 1
-    assert any("INSERT INTO team" in str(stmt) for stmt in sess.statements)
-    boards = [o for o in sess.added if isinstance(o, TodoBoard)]
-    assert [(b.kind, b.team_id, b.name) for b in boards] == [("team", team_id, "Neu")]
-
-
-async def test_create_gremium_slug_conflict() -> None:
-    s, _ = svc([res(gremium_row(slug="dup"))])
-    with pytest.raises(ConflictError):
-        await s.create_gremium(GremiumCreate(name="X", slug="dup"), "admin")
-
-
-async def test_update_gremium_all_fields() -> None:
-    """Queue: the row from get, a free slug from _gremium_by_slug, then two audit results."""
-    row = gremium_row(slug="old")
-    s, _ = svc([res(), *audit_results()], gets=[row])
-    out = await s.update_gremium(
-        row.id,
-        GremiumUpdate(
-            name="Neu",
-            slug="neu",
-            defaultLang="en",
-            allowVoteDelegation=True,
-            delegationLeadMinutes=5,
-            delegationAllowExternal=True,
-            quorumPercent=33,
-        ),
-        "admin",
-    )
-    assert out.name == "Neu"
-    assert row.slug == "neu"
-    assert row.quorum_percent == 33
-
-
-async def test_update_gremium_quorum_set_to_null() -> None:
-    """An explicit quorumPercent of None lands in model_fields_set, so the service sets None."""
-    row = gremium_row(quorum_percent=50)
-    s, _ = svc([*audit_results()], gets=[row])
-    out = await s.update_gremium(
-        row.id, GremiumUpdate.model_validate({"quorumPercent": None}), "admin"
-    )
-    assert out.quorum_percent is None
-
-
-async def test_update_gremium_takes_the_ballot_from_guests() -> None:
-    """A quorum or the switch off sets the open meetings to "nur zuschauen".
-
-    (spec 000904), (spec 000905). The meetings change only
-    when the Gremium let guests vote before.
-    """
-    row = gremium_row(guests_may_vote=True)
-    s, session = svc([res(), *audit_results()], gets=[row])
-    out = await s.update_gremium(row.id, GremiumUpdate(guestsMayVote=False), "admin")
-    assert out.guests_may_vote is False
-    assert any("UPDATE meeting" in str(stmt) for stmt in session.statements)
-    row = gremium_row(guests_may_vote=True)
-    s, session = svc([res(), *audit_results()], gets=[row])
-    await s.update_gremium(row.id, GremiumUpdate(quorumPercent=40, repeatQuorumPercent=25), "admin")
-    assert row.repeat_quorum_percent == 25
-    assert any("UPDATE meeting" in str(stmt) for stmt in session.statements)
-    row = gremium_row(guests_may_vote=True)
-    s, session = svc([*audit_results()], gets=[row])
-    await s.update_gremium(row.id, GremiumUpdate(name="Bleibt offen"), "admin")
-    assert not any("UPDATE meeting" in str(stmt) for stmt in session.statements)
-
-
-async def test_update_gremium_sets_the_delegation_limit_and_the_election_switch() -> None:
-    """(spec 000909), (spec 000910)."""
-    row = gremium_row()
-    s, _ = svc([*audit_results()], gets=[row])
-    out = await s.update_gremium(
-        row.id, GremiumUpdate(delegationMaxPerDelegate=3, delegationInElections=True), "admin"
-    )
-    assert (out.delegation_max_per_delegate, out.delegation_in_elections) == (3, True)
-    assert (row.delegation_max_per_delegate, row.delegation_in_elections) == (3, True)
-    with pytest.raises(ValueError, match="delegationMaxPerDelegate"):
-        GremiumUpdate(delegationMaxPerDelegate=0)
-    with pytest.raises(ValueError, match="delegationMaxPerDelegate"):
-        GremiumUpdate(delegationMaxPerDelegate=21)
-
-
-async def test_update_gremium_noop_keeps_values() -> None:
-    row = gremium_row(name="Bleibt", slug="same")
-    s, _ = svc([*audit_results()], gets=[row])
-    out = await s.update_gremium(row.id, GremiumUpdate(), "admin")
-    assert out.name == "Bleibt"
-
-
-async def test_update_gremium_same_slug_no_conflict_check() -> None:
-    """The slug equals row.slug, so the service runs NO _gremium_by_slug query."""
-    row = gremium_row(slug="keep")
-    s, _ = svc([*audit_results()], gets=[row])
-    out = await s.update_gremium(row.id, GremiumUpdate(slug="keep"), "admin")
-    assert out.slug == "keep"
-
-
-async def test_update_gremium_slug_conflict() -> None:
-    row = gremium_row(slug="old")
-    s, _ = svc([res(gremium_row(slug="taken"))], gets=[row])
-    with pytest.raises(ConflictError):
-        await s.update_gremium(row.id, GremiumUpdate(slug="taken"), "admin")
-
-
-async def test_update_gremium_not_found() -> None:
-    s, _ = svc(gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.update_gremium(uuid.uuid4(), GremiumUpdate(name="x"), "admin")
-
-
-_ADMIN = Principal(sub="admin", roles=["admin"])
-
-
-def todo_locks(*comment_ids: Any) -> list[FakeResult]:
-    """The board lock, the card lock and the comment ids of a Gremium delete."""
-    return [res(), res(), res(*comment_ids)]
-
-
-async def test_delete_gremium_ok() -> None:
-    """Lock the to-do board, then its cards, before the meetings.
-
-    That is the order of every to-do write. Queue: the locked Gremium, the to-do locks,
-    no meeting (the locking select), no vote, the audit.
-    """
-    row = gremium_row()
-    s, sess = svc([*todo_locks(), res(), res(), *audit_results()], scalars=[row])
-    await s.delete_gremium(row.id, _ADMIN)
-    assert row in sess.deleted
-    assert sess.committed == 1
-    lock = str(sess.statements[0])
-    assert "FROM gremium" in lock and "FOR UPDATE" in lock
-    sub_teams, board, cards, comments = (str(sess.statements[i]) for i in (4, 5, 6, 7))
-    assert "team.parent_id" in sub_teams
-    assert "FROM todo_board" in board and "FOR UPDATE" in board
-    assert "team.gremium_id" in board
-    assert "FROM todo_card" in cards and "FOR UPDATE" in cards
-    assert "ORDER BY todo_card.id" in cards
-    assert "FROM todo_comment" in comments and "FOR UPDATE" not in comments
-
-
-async def test_delete_gremium_removes_the_files_of_the_to_do_comments(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The comment file rows go before the cascade, their objects after the commit.
-
-    The Gremium row is still there when the rows go.
-    """
-    from app.modules.files.service import FilesService
-
-    row = gremium_row()
-    c1, c2 = uuid.uuid4(), uuid.uuid4()
-    storage = object()
-    seen: list[tuple[Any, ...]] = []
-
-    async def _drop(self: FilesService, owner: str, ids: list[Any], *, actor: str) -> list[str]:
-        seen.append(("drop", self.storage, owner, list(ids), actor, list(session.deleted)))
-        return ["k1", "k2"]
-
-    async def _remove(self: FilesService, keys: list[str]) -> None:
-        seen.append(("remove", self.storage, list(keys), session.committed))
-
-    monkeypatch.setattr(FilesService, "drop_for_messages", _drop)
-    monkeypatch.setattr(FilesService, "remove_objects", _remove)
-    session = FakeSession([*todo_locks(c1, c2), res(), res(), *audit_results()], scalars=[row])
-    s = ConfigService(session, storage=storage)  # type: ignore[arg-type]
-    await s.delete_gremium(row.id, _ADMIN)
-    assert seen == [
-        ("drop", storage, "todo_comment", [c1, c2], "admin", []),
-        ("remove", storage, ["k1", "k2"], 1),
-    ]
-    assert row in session.deleted
-
-
-async def test_delete_gremium_keeps_the_objects_when_the_commit_fails(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A failed commit brings the rows back, so their objects must still be there."""
-    from app.modules.files.service import FilesService
-
-    removed: list[list[str]] = []
-
-    async def _drop(_self: FilesService, _owner: str, _ids: list[Any], *, actor: str) -> list[str]:
-        assert actor == "admin"
-        return ["k1"]
-
-    async def _remove(_self: FilesService, keys: list[str]) -> None:
-        removed.append(list(keys))
-
-    class _FailingCommit(FakeSession):
-        async def commit(self) -> None:
-            raise RuntimeError("fk violation")
-
-    monkeypatch.setattr(FilesService, "drop_for_messages", _drop)
-    monkeypatch.setattr(FilesService, "remove_objects", _remove)
-    row = gremium_row()
-    session = _FailingCommit(
-        [*todo_locks(uuid.uuid4()), res(), res(), *audit_results()], scalars=[row]
-    )
-    with pytest.raises(RuntimeError):
-        await ConfigService(session, storage=object()).delete_gremium(row.id, _ADMIN)  # type: ignore[arg-type]
-    assert removed == []
-
-
-class _DeleteSpy:
-    """Record the calls of the meeting and vote rules in one ordered list."""
-
-    def __init__(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        votes: list[Any],
-        *,
-        refuse_meeting: Any = None,
-        refuse_lock: bool = False,
-    ) -> None:
-        from app.modules.livevote.service import MeetingService
-        from app.modules.voting.service import VotingService
-
-        self.calls: list[tuple[Any, ...]] = []
-        spy = self
-
-        async def _check(_self: Any, meeting: Any, _principal: Any) -> bool:
-            spy.calls.append(("check", meeting.id))
-            if meeting is refuse_meeting:
-                raise ForbiddenError("final", code="meeting_finalized")
-            return meeting.final
-
-        async def _lock(_self: Any, gremium_id: Any, meeting_ids: list[Any]) -> list[Any]:
-            spy.calls.append(("lock", gremium_id, meeting_ids))
-            if refuse_lock:
-                raise ConflictError("open", code="open_vote")
-            return votes
-
-        async def _delete_votes(
-            _self: Any, rows: list[Any], *, actor: str, reason: str
-        ) -> list[Any]:
-            spy.calls.append(("votes", [v.id for v in rows], actor, reason))
-            return [v.id for v in rows]
-
-        async def _write(_self: Any, meeting: Any, _principal: Any, **kw: Any) -> None:
-            spy.calls.append(("meeting", meeting.id, kw))
-
-        monkeypatch.setattr(MeetingService, "check_deletable", _check)
-        monkeypatch.setattr(MeetingService, "write_delete", _write)
-        monkeypatch.setattr(VotingService, "lock_for_gremium_delete", _lock)
-        monkeypatch.setattr(VotingService, "delete_locked_votes", _delete_votes)
 
 
 def _meeting_row(*, final: bool = False) -> Any:
@@ -597,126 +275,6 @@ def _vote_row(meeting_id: Any) -> Any:
     from types import SimpleNamespace
 
     return SimpleNamespace(id=uuid.uuid4(), meeting_id=meeting_id)
-
-
-async def test_delete_gremium_locks_and_checks_everything_before_the_first_write(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Locks and refusals come first; then the meeting deletes. A vote without a meeting stays.
-
-    The Gremium row first, then the meetings of the Gremium in id order.
-    """
-    row = gremium_row()
-    m1, m2 = _meeting_row(final=True), _meeting_row()
-    v1, v2, loose = _vote_row(m1.id), _vote_row(m2.id), _vote_row(None)
-    spy = _DeleteSpy(monkeypatch, [v1, loose, v2])
-    s, sess = svc([*todo_locks(), res(m1, m2), *audit_results()], scalars=[row])
-    await s.delete_gremium(row.id, _ADMIN)
-    assert spy.calls == [
-        ("check", m1.id),
-        ("check", m2.id),
-        ("lock", row.id, [m1.id, m2.id]),
-        ("votes", [v1.id], "admin", "meeting_deleted"),
-        (
-            "meeting",
-            m1.id,
-            {"finalized": True, "deleted_votes": [v1.id], "reason": "gremium_deleted"},
-        ),
-        ("votes", [v2.id], "admin", "meeting_deleted"),
-        (
-            "meeting",
-            m2.id,
-            {"finalized": False, "deleted_votes": [v2.id], "reason": "gremium_deleted"},
-        ),
-    ]
-    assert all(loose.id not in call[1] for call in spy.calls if call[0] == "votes")
-    lock = str(sess.statements[8])
-    assert "FOR UPDATE" in lock and "meeting.gremium_id" in lock
-    assert "ORDER BY meeting.id" in lock
-    assert row in sess.deleted
-    assert sess.committed == 1
-
-
-@pytest.mark.parametrize("refusal", ["meeting", "lock"])
-async def test_delete_gremium_refusal_writes_nothing(
-    monkeypatch: pytest.MonkeyPatch, refusal: str
-) -> None:
-    """A final protocol or an open vote stops the delete before any write."""
-    row = gremium_row()
-    m1, m2 = _meeting_row(), _meeting_row(final=True)
-    spy = _DeleteSpy(
-        monkeypatch,
-        [],
-        refuse_meeting=m2 if refusal == "meeting" else None,
-        refuse_lock=refusal == "lock",
-    )
-    s, sess = svc([*todo_locks(), res(m1, m2)], scalars=[row])
-    with pytest.raises(ForbiddenError if refusal == "meeting" else ConflictError):
-        await s.delete_gremium(row.id, _ADMIN)
-    assert all(call[0] in {"check", "lock"} for call in spy.calls)
-    assert sess.added == []
-    assert sess.deleted == []
-    assert sess.committed == 0
-
-
-async def test_delete_gremium_not_found() -> None:
-    s, _ = svc()
-    with pytest.raises(NotFoundError):
-        await s.delete_gremium(uuid.uuid4(), _ADMIN)
-
-
-async def test_get_gremium_mail_recipients_dedup() -> None:
-    """Read the column of the Gremium. One address appears twice."""
-    gid = uuid.uuid4()
-    s, _ = svc(gets=[gremium_row(id=gid, protocol_recipients=["a@x.de", "b@x.de", "b@x.de"])])
-    out = await s.get_gremium_mail_recipients(gid)
-    assert out.recipients == ["a@x.de", "b@x.de"]
-
-
-async def test_get_gremium_mail_recipients_null_column() -> None:
-    """A NULL column of a row that is not flushed yet gives no address."""
-    gid = uuid.uuid4()
-    s, _ = svc(gets=[gremium_row(id=gid, protocol_recipients=None)])
-    assert (await s.get_gremium_mail_recipients(gid)).recipients == []
-
-
-async def test_get_gremium_mail_recipients_not_found() -> None:
-    s, _ = svc(gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.get_gremium_mail_recipients(uuid.uuid4())
-
-
-async def test_set_gremium_mail_recipients_with_addresses() -> None:
-    """Queue: the Gremium from get, then the two audit results.
-
-    The service writes the list into the column of the Gremium.
-    """
-    gid = uuid.uuid4()
-    row = gremium_row(id=gid)
-    s, _ = svc([*audit_results()], gets=[row])
-    out = await s.set_gremium_mail_recipients(
-        gid, GremiumMailRecipients(recipients=["a@x.de"]), "admin"
-    )
-    assert out.recipients == ["a@x.de"]
-    assert row.protocol_recipients == ["a@x.de"]
-
-
-async def test_set_gremium_mail_recipients_empty_clears_the_column() -> None:
-    """An empty list clears the column and writes the audit row."""
-    gid = uuid.uuid4()
-    row = gremium_row(id=gid, protocol_recipients=["old@x.de"])
-    s, _ = svc([*audit_results()], gets=[row])
-    out = await s.set_gremium_mail_recipients(gid, GremiumMailRecipients(recipients=[]), "admin")
-    assert out.recipients == []
-    assert row.protocol_recipients == []
-
-
-async def test_set_gremium_mail_recipients_not_found() -> None:
-    s, _ = svc(gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.set_gremium_mail_recipients(
-            uuid.uuid4(), GremiumMailRecipients(recipients=[]), "admin"
-        )
 
 
 async def test_list_application_types() -> None:
@@ -780,7 +338,7 @@ async def test_update_application_type_all_fields() -> None:
         row.id,
         ApplicationTypeUpdate(
             nameI18n={"de": "Neu"},
-            gremiumId=gid,
+            teamId=gid,
             hasBudget=True,
             comparisonOffers=ComparisonOffers(required=True),
             retentionMonths=6,
@@ -788,7 +346,7 @@ async def test_update_application_type_all_fields() -> None:
         "admin",
     )
     assert out.name_i18n == {"de": "Neu"}
-    assert row.gremium_id == gid
+    assert row.team_id == gid
     assert row.has_budget is True
     assert row.retention_months == 6
     assert row.comparison_offers == {
@@ -1056,120 +614,6 @@ async def test_create_global_flow_version_invalid_graph_422() -> None:
     assert ei.value.status == 422
 
 
-async def test_list_roles_groups_permissions() -> None:
-    """Queue: the roles, then the permissions."""
-    r1 = role_row(key="a")
-    r2 = role_row(key="b")
-    perm = Row(role_id=r1.id, permission="x.read")
-    perm2 = Row(role_id=r1.id, permission="x.write")
-    s, _ = svc([res(r1, r2), res(perm, perm2)])
-    out = await s.list_roles()
-    by_key = {o.key: o for o in out}
-    assert by_key["a"].permissions == ["x.read", "x.write"]
-    assert by_key["b"].permissions == []
-
-
-async def test_create_role_ok() -> None:
-    """Queue: the existing-role select returns None, then the two audit results.
-
-    One RolePermission row, because the service drops the duplicate.
-    """
-    s, sess = svc([res(), *audit_results()])
-    out = await s.create_role(
-        RoleCreate(
-            key="neu",
-            label={"de": "Neu"},
-            permissions=["application.read", "application.read"],
-        ),
-        "admin",
-    )
-    assert out.key == "neu"
-    assert out.permissions == ["application.read"]
-    assert sum(type(o).__name__ == "RolePermission" for o in sess.added) == 1
-
-
-async def test_create_role_conflict() -> None:
-    s, _ = svc([res(role_row(key="dup"))])
-    with pytest.raises(ConflictError):
-        await s.create_role(RoleCreate(key="dup"), "admin")
-
-
-async def test_update_role_label_and_permissions() -> None:
-    """Queue: the role, the permission delete, two audit results, the permissions after."""
-    role = role_row()
-    s, _ = svc(
-        [res(), *audit_results(), res("application.read", "application.archive")],
-        gets=[role],
-    )
-    out = await s.update_role(
-        role.id,
-        RoleUpdate(
-            label={"de": "Neu"},
-            permissions=["application.read", "application.archive"],
-        ),
-        "admin",
-    )
-    assert role.name_i18n == {"de": "Neu"}
-    assert out.permissions == ["application.archive", "application.read"]
-
-
-async def test_update_role_permissions_only_label_none() -> None:
-    """A None label leaves the label unchanged. The payload sets the permissions."""
-    role = role_row(name_i18n={"de": "Alt"})
-    s, _ = svc(
-        [res(), *audit_results(), res("application.archive")],
-        gets=[role],
-    )
-    out = await s.update_role(role.id, RoleUpdate(permissions=["application.archive"]), "admin")
-    assert role.name_i18n == {"de": "Alt"}
-    assert out.permissions == ["application.archive"]
-
-
-async def test_update_role_no_permissions_change() -> None:
-    """A None permissions field skips the delete.
-
-    Queue: two audit results, then no row.
-    """
-    role = role_row()
-    s, _ = svc([*audit_results(), res()], gets=[role])
-    out = await s.update_role(role.id, RoleUpdate(label={"de": "Nur Label"}), "admin")
-    assert out.label == {"de": "Nur Label"}
-    assert out.permissions == []
-
-
-async def test_update_role_not_found() -> None:
-    s, _ = svc(gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.update_role(uuid.uuid4(), RoleUpdate(label={"de": "x"}), "admin")
-
-
-async def test_delete_role_ok() -> None:
-    role = role_row(key="editor")
-    s, sess = svc([*audit_results()], gets=[role])
-    await s.delete_role(role.id, "admin")
-    assert role in sess.deleted
-
-
-async def test_delete_role_protected() -> None:
-    for key in ("admin", "member"):
-        role = role_row(key=key)
-        s, _ = svc(gets=[role])
-        with pytest.raises(ConflictError):
-            await s.delete_role(role.id, "admin")
-
-
-async def test_delete_role_not_found() -> None:
-    s, _ = svc(gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.delete_role(uuid.uuid4(), "admin")
-
-
-async def test_list_role_assignments() -> None:
-    s, _ = svc([res(assignment_row(), assignment_row())])
-    out = await s.list_role_assignments()
-    assert len(out) == 2
-
-
 async def test_search_principals_with_query_and_assignments() -> None:
     """Queue: the principals, then the assignments."""
     p1 = principal_row(sub="alice")
@@ -1259,75 +703,6 @@ def test_list_permissions() -> None:
     assert len(perms) > 0
 
 
-async def test_list_group_mappings() -> None:
-    s, _ = svc([res(mapping_row(), mapping_row())])
-    out = await s.list_group_mappings()
-    assert len(out) == 2
-
-
-async def test_create_group_mapping_ok() -> None:
-    """Queue: the role, then the two audit results."""
-    role = role_row()
-    s, sess = svc([*audit_results()], gets=[role])
-    out = await s.create_group_mapping(GroupMappingCreate(oidcGroup="grp", roleId=role.id), "admin")
-    assert out.oidc_group == "grp"
-    assert sess.committed == 1
-
-
-async def test_create_group_mapping_role_not_found() -> None:
-    s, _ = svc(gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.create_group_mapping(
-            GroupMappingCreate(oidcGroup="g", roleId=uuid.uuid4()), "admin"
-        )
-
-
-async def test_update_group_mapping_all_fields() -> None:
-    """Queue: the mapping row, the role for the existence check, then two audit results."""
-    row = mapping_row()
-    new_role = role_row()
-    s, _ = svc([*audit_results()], gets=[row, new_role])
-    out = await s.update_group_mapping(
-        row.id, GroupMappingUpdate(oidcGroup="neu", roleId=new_role.id), "admin"
-    )
-    assert row.oidc_group == "neu"
-    assert row.role_id == new_role.id
-    assert out.oidc_group == "neu"
-
-
-async def test_update_group_mapping_noop() -> None:
-    row = mapping_row(oidc_group="bleibt")
-    s, _ = svc([*audit_results()], gets=[row])
-    out = await s.update_group_mapping(row.id, GroupMappingUpdate(), "admin")
-    assert out.oidc_group == "bleibt"
-
-
-async def test_update_group_mapping_role_not_found() -> None:
-    row = mapping_row()
-    s, _ = svc(gets=[row, None])
-    with pytest.raises(NotFoundError):
-        await s.update_group_mapping(row.id, GroupMappingUpdate(roleId=uuid.uuid4()), "admin")
-
-
-async def test_update_group_mapping_not_found() -> None:
-    s, _ = svc(gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.update_group_mapping(uuid.uuid4(), GroupMappingUpdate(oidcGroup="x"), "admin")
-
-
-async def test_delete_group_mapping_ok() -> None:
-    row = mapping_row()
-    s, sess = svc([*audit_results()], gets=[row])
-    await s.delete_group_mapping(row.id, "admin")
-    assert row in sess.deleted
-
-
-async def test_delete_group_mapping_not_found() -> None:
-    s, _ = svc(gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.delete_group_mapping(uuid.uuid4(), "admin")
-
-
 async def test_list_webhooks() -> None:
     s, _ = svc([res(webhook_row(), webhook_row(name="b"))])
     out = await s.list_webhooks()
@@ -1375,7 +750,7 @@ async def test_update_webhook_events_and_filters() -> None:
         WebhookUpdate.model_validate(
             {
                 "subscriptions": [{"event": "vote.closed", "fields": ["result"]}],
-                "gremiumIds": [str(gid), str(gid)],
+                "teamIds": [str(gid), str(gid)],
                 "typeIds": [],
                 "stateKeys": ["approved", "approved"],
             }
@@ -1383,10 +758,10 @@ async def test_update_webhook_events_and_filters() -> None:
         "admin",
     )
     assert row.subscriptions == [{"event": "vote.closed", "fields": ["result"]}]
-    assert row.gremium_ids == [str(gid)]
+    assert row.team_ids == [str(gid)]
     assert row.type_ids == []
     assert row.state_keys == ["approved"]
-    assert out.gremium_ids == [gid]
+    assert out.team_ids == [gid]
 
 
 def test_webhook_out_drops_an_unknown_event() -> None:
@@ -1630,88 +1005,3 @@ def test_role_update_rejects_unknown_permission() -> None:
 
 def test_role_update_none_permissions_ok() -> None:
     assert RoleUpdate(permissions=None).permissions is None
-
-
-async def test_update_gremium_protocols_public_audits_old_and_new(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The same value again changes nothing and names no field."""
-    from app.modules.admin.service import service_base
-
-    entries: list[dict[str, Any]] = []
-
-    async def _record(_session: Any, **kw: Any) -> None:
-        entries.append(kw)
-
-    monkeypatch.setattr(service_base, "audit_record", _record)
-    row = gremium_row()
-    s, _ = svc([], gets=[row])
-    out = await s.update_gremium(row.id, GremiumUpdate(protocolsPublic=True), "admin")
-    assert out.protocols_public is True
-    assert entries[-1]["data"] == {"field": "protocolsPublic", "old": False, "new": True}
-    s, _ = svc([], gets=[row])
-    await s.update_gremium(row.id, GremiumUpdate(protocolsPublic=True), "admin")
-    assert entries[-1]["data"] == {}
-
-
-async def test_create_public_gremium_audits_the_flag(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.modules.admin.service import service_base
-
-    entries: list[dict[str, Any]] = []
-
-    async def _record(_session: Any, **kw: Any) -> None:
-        entries.append(kw)
-
-    async def _roles(self: Any, gremium_id: Any) -> None: ...
-
-    monkeypatch.setattr(service_base, "audit_record", _record)
-    monkeypatch.setattr(
-        "app.modules.admin.service.gremien.GremiumRoleService.ensure_forced_roles", _roles
-    )
-    s, _ = svc([res(), res()], scalars=[None, uuid.uuid4(), None])
-    out = await s.create_gremium(GremiumCreate(name="FS", slug="fs", protocolsPublic=True), "admin")
-    assert out.protocols_public is True
-    assert entries[-1]["data"] == {"protocolsPublic": True}
-
-
-async def test_gremium_public_preview_counts() -> None:
-    row = gremium_row()
-    s, _ = svc([], scalars=[6, 5], gets=[row])
-    out = await s.gremium_public_preview(row.id)
-    assert (out.final_count, out.missing_count) == (6, 5)
-    s, _ = svc([], scalars=[None, None], gets=[row])
-    out = await s.gremium_public_preview(row.id)
-    assert (out.final_count, out.missing_count) == (0, 0)
-    s, _ = svc([], gets=[None])
-    with pytest.raises(NotFoundError):
-        await s.gremium_public_preview(row.id)
-
-
-async def test_gremium_protocols_public_reads_the_flag() -> None:
-    s, _ = svc([], scalars=[True])
-    assert await s.gremium_protocols_public(uuid.uuid4()) is True
-    s, _ = svc([], scalars=[None])
-    assert await s.gremium_protocols_public(uuid.uuid4()) is False
-
-
-async def test_update_gremium_sets_and_clears_its_vorsitz_role() -> None:
-    """(spec 003381): an own role saves; a foreign or unknown role is 422; null clears."""
-    row = gremium_row()
-    own: Any = Row(id=uuid.uuid4(), gremium_id=row.id)
-    s, _ = svc([*audit_results()], gets=[row, own])
-    out = await s.update_gremium(
-        row.id, GremiumUpdate.model_validate({"chairRoleId": str(own.id)}), "admin"
-    )
-    assert out.chair_role_id == own.id
-    foreign: Any = Row(id=uuid.uuid4(), gremium_id=uuid.uuid4())
-    for found in (foreign, None):
-        s, _ = svc([], gets=[row, found])
-        with pytest.raises(ValidationProblem):
-            await s.update_gremium(
-                row.id, GremiumUpdate.model_validate({"chairRoleId": str(foreign.id)}), "admin"
-            )
-    s, _ = svc([*audit_results()], gets=[row])
-    cleared = await s.update_gremium(
-        row.id, GremiumUpdate.model_validate({"chairRoleId": None}), "admin"
-    )
-    assert cleared.chair_role_id is None

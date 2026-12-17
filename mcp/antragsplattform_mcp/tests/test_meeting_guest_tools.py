@@ -58,7 +58,7 @@ def test_guest_lead_tools_forward_to_the_lead_routes(fake_api: _FakeApi) -> None
 
 
 def test_meeting_schemas_carry_the_public_fields() -> None:
-    create = S.MeetingCreate(gremiumId="g", title="t", publicJoin=True, guestsMode="watch")
+    create = S.MeetingCreate(teamId="g", title="t", publicJoin=True, guestsMode="watch")
     assert S.dump_create(create)["guestsMode"] == "watch"
     patch = S.MeetingPatch(publicJoin=False)
     assert S.dump_patch(patch) == {"publicJoin": False}

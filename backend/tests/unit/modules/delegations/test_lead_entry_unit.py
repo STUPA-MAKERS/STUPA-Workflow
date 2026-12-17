@@ -24,30 +24,32 @@ from app.modules.delegations.service import DelegationService
 from app.settings import load_settings
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 from tests._support.flow_fakes import FakeSession, fake_session, result
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
-GREMIUM_ID = uuid4()
+TEAM_ID = uuid4()
 MEETING_ID = uuid4()
 FUTURE = (datetime.now(UTC) + timedelta(days=30)).date()
-_ADMIN = {"admin.delegations"}
+_ADMIN = {"admin.offices"}
 
 
 def _svc(db: Any, *, voting: bool = True) -> DelegationService:
     return DelegationService(db, load_settings(delegation_voting_enabled=voting))
 
 
-def _actor(sub: str = "lead", perms: set[str] | None = None) -> Principal:
-    return Principal(sub=sub, roles=["member"], permissions=perms or set())
+def _actor(sub: str = "lead", perms: set[str] | None = None, *, lead: bool = True) -> Principal:
+    teams = {TEAM_ID: frozenset({"session.manage"})} if lead else {}
+    return Principal(sub=sub, roles=["member"], permissions=perms or set(), team_permissions=teams)
 
 
-def _lead_roles(gremium_id: UUID = GREMIUM_ID) -> Any:
-    """Result of `active_gremium_roles`: a role with `session.manage` in the gremium."""
-    return result((gremium_id, SimpleNamespace(permissions=["session.manage"])))
+def _lead_roles(team_id: UUID = TEAM_ID) -> Any:
+    """Result of `active_team_roles`: a role with `session.manage` in the team."""
+    return result((team_id, SimpleNamespace(permissions=["session.manage"])))
 
 
 def _meeting(status: str = "live", meeting_date: date | None = FUTURE) -> SimpleNamespace:
     return SimpleNamespace(
         id=MEETING_ID,
-        gremium_id=GREMIUM_ID,
+        team_id=TEAM_ID,
         title="Sitzung",
         date=meeting_date,
         start_time=time(18, 0),
@@ -55,10 +57,9 @@ def _meeting(status: str = "live", meeting_date: date | None = FUTURE) -> Simple
     )
 
 
-def _gremium(*, allow: bool = True) -> SimpleNamespace:
+def _team(*, allow: bool = True) -> SimpleNamespace:
     return SimpleNamespace(
-        id=GREMIUM_ID,
-        name="StuPa",
+        team_id=TEAM_ID,
         allow_vote_delegation=allow,
         delegation_lead_minutes=0,
         delegation_allow_external=False,
@@ -75,11 +76,11 @@ def _lead_payload(a: Any, b: Any) -> DelegationCreate:
     return DelegationCreate(meetingId=MEETING_ID, delegateId=b.id, delegatorId=a.id)
 
 
-def _lead_db(*tail: Any, meeting: Any = None, gremium: Any = None) -> FakeSession:
-    """Queue the reads of a lead entry: meeting, gremium, then the locked meeting."""
-    db = fake_session(_lead_roles(), *tail)
+def _lead_db(*tail: Any, meeting: Any = None, team: Any = None) -> FakeSession:
+    """Queue the reads of a lead entry: meeting, team, then the locked meeting."""
+    db = fake_session(*tail)
     meeting = meeting or _meeting()
-    db.get_results = [meeting, gremium or _gremium(), meeting]
+    db.get_results = [meeting, team or _team(), meeting]
     return db
 
 
@@ -147,13 +148,13 @@ async def test_lead_entry_without_attendance_record() -> None:
 async def test_lead_entry_needs_the_lead() -> None:
     """Refuse the lead entry to a caller without `session.manage`."""
     db = fake_session(result())
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     with pytest.raises(ForbiddenError, match="meeting lead"):
-        await _svc(db).create(_lead_payload(_person("a"), _person("b")), _actor())
+        await _svc(db).create(_lead_payload(_person("a"), _person("b")), _actor(lead=False))
 
 
-async def test_lead_entry_needs_the_gremium_gate() -> None:
-    db = _lead_db(gremium=_gremium(allow=False))
+async def test_lead_entry_needs_the_team_gate() -> None:
+    db = _lead_db(team=_team(allow=False))
     with pytest.raises(ForbiddenError, match="not enabled"):
         await _svc(db).create(_lead_payload(_person("a"), _person("b")), _actor())
 
@@ -198,13 +199,12 @@ async def test_lead_entry_locks_the_meeting_row() -> None:
     """The lead entry reads the meeting FOR UPDATE before the attendance read."""
     a, b = _person("a"), _person("b")
     db = _LockSpySession(
-        _lead_roles(),
         result(a),
         result(b),
         result(["vote.cast"]),
         result(b.id),
     )
-    db.get_results = [_meeting(), _gremium(), _meeting()]
+    db.get_results = [_meeting(), _team(), _meeting()]
     db.scalar_results = ["present"]
     with pytest.raises(ValidationProblem, match="present"):
         await _svc(db).create(_lead_payload(a, b), _actor())
@@ -214,8 +214,8 @@ async def test_lead_entry_locks_the_meeting_row() -> None:
 
 async def test_lead_entry_rechecks_the_status_under_the_lock() -> None:
     """A meeting that closed before the lock gives 422, though the first read saw it live."""
-    db = fake_session(_lead_roles())
-    db.get_results = [_meeting("live"), _gremium(), _meeting("closed")]
+    db = fake_session()
+    db.get_results = [_meeting("live"), _team(), _meeting("closed")]
     with pytest.raises(ValidationProblem, match="live"):
         await _svc(db).create(_lead_payload(_person("a"), _person("b")), _actor())
 
@@ -265,23 +265,21 @@ async def test_lead_entry_reads_the_pool_of_the_member(
     a, b = _person("a"), _person("b")
     seen: list[dict[str, Any]] = []
 
-    async def spy(
-        _session: Any, gremium_id: UUID, member_id: UUID, *_a: Any, **kw: Any
-    ) -> set[UUID]:
-        seen.append({"gremium": gremium_id, "member": member_id, **kw})
+    async def spy(_session: Any, team_id: UUID, member_id: UUID, *_a: Any, **kw: Any) -> set[UUID]:
+        seen.append({"team": team_id, "member": member_id, **kw})
         return set()
 
     monkeypatch.setattr(service_mod, "substitutes_for", spy)
     db = _lead_db(result(a), result(b), result(["vote.cast"]))
     with pytest.raises(ForbiddenError, match="pool substitute"):
         await _svc(db).create(_lead_payload(a, b), _actor())
-    assert seen == [{"gremium": GREMIUM_ID, "member": a.id}]
+    assert seen == [{"team": TEAM_ID, "member": a.id}]
 
 
 def _lead_view_db(*tail: Any) -> FakeSession:
     """Queue the reads of the lead recipient list: view guard, then the lead check."""
-    db = fake_session(_lead_roles(), _lead_roles(), *tail)
-    db.get_results = [_meeting(), _gremium()]
+    db = fake_session(*tail)
+    db.get_results = [_meeting(), _team()]
     return db
 
 
@@ -324,11 +322,10 @@ async def test_lead_recipients_filter_by_the_needle() -> None:
 
 async def test_lead_recipients_need_the_lead() -> None:
     """A member sees the roster but cannot list the pool of another member (403)."""
-    member = result((GREMIUM_ID, SimpleNamespace(permissions=[])))
-    db = fake_session(member, result())
-    db.get_results = [_meeting(), _gremium()]
+    db = fake_session(result(TEAM_ID), result())
+    db.get_results = [_meeting(), _team()]
     with pytest.raises(ForbiddenError, match="meeting lead"):
-        await _svc(db).recipients(MEETING_ID, "", _actor("m"), uuid4())
+        await _svc(db).recipients(MEETING_ID, "", _actor("m", lead=False), uuid4())
 
 
 async def test_list_for_the_lead_shows_the_whole_meeting() -> None:
@@ -341,7 +338,7 @@ async def test_list_for_the_lead_shows_the_whole_meeting() -> None:
     other = SimpleNamespace(
         id=uuid4(),
         meeting_id=MEETING_ID,
-        gremium_id=GREMIUM_ID,
+        team_id=TEAM_ID,
         delegator_principal_id=uuid4(),
         delegate_principal_id=uuid4(),
         delegate_voting=True,
@@ -350,15 +347,14 @@ async def test_list_for_the_lead_shows_the_whole_meeting() -> None:
     )
     db = fake_session(
         result(me),
-        _lead_roles(),
-        result((other, _meeting(), _gremium())),
+        result((other, _meeting(), "StuPa")),
         result(),
     )
     db.get_results = [_meeting()]
     out = await _svc(db).list(_actor(), MEETING_ID)
     assert [o.id for o in out] == [other.id]
     assert out[0].revocable is True
-    where = str(db.statements[2]).split("WHERE", 1)[1]
+    where = str(db.statements[1]).split("WHERE", 1)[1]
     assert "delegator_principal_id" not in where
 
 
@@ -366,7 +362,7 @@ def _row(delegator: UUID, delegate: UUID) -> SimpleNamespace:
     return SimpleNamespace(
         id=uuid4(),
         meeting_id=MEETING_ID,
-        gremium_id=GREMIUM_ID,
+        team_id=TEAM_ID,
         delegator_principal_id=delegator,
         delegate_principal_id=delegate,
         delegate_voting=True,
@@ -383,8 +379,7 @@ async def test_list_for_the_lead_before_the_start_marks_only_own_rows() -> None:
     own = _row(me.id, uuid4())
     db = fake_session(
         result(me),
-        _lead_roles(),
-        result((foreign, planned, _gremium()), (own, planned, _gremium())),
+        result((foreign, planned, "StuPa"), (own, planned, "StuPa")),
         result(),
     )
     db.get_results = [planned]
@@ -397,7 +392,7 @@ async def test_list_for_the_admin_marks_foreign_rows_before_the_start() -> None:
     me = _person("root")
     planned = _meeting("planned")
     foreign = _row(uuid4(), uuid4())
-    db = fake_session(result(me), result((foreign, planned, _gremium())), result())
+    db = fake_session(result(me), result((foreign, planned, "StuPa")), result())
     out = await _svc(db).list(_actor("root", _ADMIN))
     assert [o.revocable for o in out] == [True]
 
@@ -416,7 +411,7 @@ async def test_list_unknown_meeting_is_empty() -> None:
 
 async def test_revoke_by_lead_while_live() -> None:
     row = SimpleNamespace(id=uuid4(), meeting_id=MEETING_ID, delegator_principal_id=uuid4())
-    db = fake_session(_lead_roles(), result(), result())
+    db = fake_session(result(), result())
     db.get_results = [row, _meeting()]
     await _svc(db).revoke(row.id, _actor())
     assert db.deleted == [row]
@@ -470,7 +465,7 @@ def test_router_passes_the_delegator_id() -> None:
 
 
 async def test_lead_entry_by_the_admin_role() -> None:
-    """The admin role passes the lead check through the bypass, without a gremium role."""
+    """The admin role passes the lead check through the bypass, without a team role."""
     a, b = _person("a"), _person("b")
     db = fake_session(
         result(a),
@@ -483,7 +478,7 @@ async def test_lead_entry_by_the_admin_role() -> None:
         result(),
         result(),
     )
-    db.get_results = [_meeting(), _gremium(), _meeting()]
-    admin = Principal(sub="root", roles=["admin"])
+    db.get_results = [_meeting(), _team(), _meeting()]
+    admin = Principal(sub="root", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     out = await _svc(db).create(_lead_payload(a, b), admin)
     assert out.delegator_id == a.id

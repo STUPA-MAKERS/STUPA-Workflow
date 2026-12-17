@@ -3,7 +3,7 @@
 The invoice list has four segments: all, "Eingang" (open, no booking), "Verbucht"
 (open, with a booking) and "Bezahlt" (paid). ``booked`` filters on a linked booking,
 and ``counts`` gives the size of each segment under the other filters. A booking on a
-cost centre outside the scope of a gremium-scoped reader does not count.
+cost centre outside the scope of a team-scoped reader does not count.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from app.modules.budget.tree_schemas import (
     InvoiceCreate,
     InvoiceUpdate,
 )
-from app.modules.gremien.models import Gremium
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -44,19 +44,18 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 async def test_segments_and_counts(session: AsyncSession) -> None:
     """The segment counts ignore the segment filter itself but follow the other filters.
 
-    Two top cost centres exist, and the gremium sees the first one only. The invoices
+    Two top cost centres exist, and the team sees the first one only. The invoices
     use a day that no other test uses, so the date filter isolates them. For a
-    gremium-scoped reader the booking on the hidden cost centre does not count. A reader
+    team-scoped reader the booking on the hidden cost centre does not count. A reader
     without any visible cost centre sees no booking at all.
     """
     svc = BudgetTreeService(session)
     suffix = uuid.uuid4().hex[:6]
-    gremium = Gremium(name="Kulturreferat", slug=f"g-{suffix}")
-    session.add(gremium)
+    team = await add_meeting_team(session, name="Kulturreferat")
     await session.commit()
 
     seen = await svc.create_node(BudgetNodeCreate(key=f"S{suffix}", name="Kultur"))
-    await svc.update_node(seen.id, BudgetNodeUpdate(viewGremiumId=gremium.id))
+    await svc.update_node(seen.id, BudgetNodeUpdate(viewTeamId=team.id))
     hidden = await svc.create_node(BudgetNodeCreate(key=f"H{suffix}", name="Sport"))
     fy_seen = await svc.create_fiscal_year(seen.id, FiscalYearCreate(year=2026))
     fy_hidden = await svc.create_fiscal_year(hidden.id, FiscalYearCreate(year=2026))
@@ -65,9 +64,7 @@ async def test_segments_and_counts(session: AsyncSession) -> None:
 
     async def invoice(number: str, gross: str) -> uuid.UUID:
         out = await svc.create_invoice(
-            InvoiceCreate(
-                number=f"{number}-{suffix}", issueDate=day, grossAmount=Decimal(gross)
-            ),
+            InvoiceCreate(number=f"{number}-{suffix}", issueDate=day, grossAmount=Decimal(gross)),
             actor="t",
         )
         return out.id
@@ -84,8 +81,11 @@ async def test_segments_and_counts(session: AsyncSession) -> None:
     ):
         await svc.book_expense(
             ExpenseCreate(
-                amount=Decimal("5.00"), description="Anzahlung", budgetId=budget_id,
-                fiscalYearId=fy_id, invoiceId=invoice_id,
+                amount=Decimal("5.00"),
+                description="Anzahlung",
+                budgetId=budget_id,
+                fiscalYearId=fy_id,
+                invoiceId=invoice_id,
             ),
             actor="t",
         )
@@ -119,17 +119,21 @@ async def test_segments_and_counts(session: AsyncSession) -> None:
     assert big.counts.model_dump() == {"all": 2, "inbox": 0, "booked": 1, "paid": 1}
 
     scoped = await svc.list_invoices_paged(
-        issue_from=day.isoformat(), issue_to=day.isoformat(),
-        visible_gremium_ids={gremium.id},
+        issue_from=day.isoformat(),
+        issue_to=day.isoformat(),
+        visible_team_ids={team.id},
     )
     assert scoped.counts.model_dump() == {"all": 4, "inbox": 2, "booked": 1, "paid": 1}
     scoped_inbox = await svc.list_invoices_paged(
-        issue_from=day.isoformat(), issue_to=day.isoformat(), status="open", booked=False,
-        visible_gremium_ids={gremium.id},
+        issue_from=day.isoformat(),
+        issue_to=day.isoformat(),
+        status="open",
+        booked=False,
+        visible_team_ids={team.id},
     )
     assert {i.id for i in scoped_inbox.items} == {inbox, booked_hidden}
 
     blind = await svc.list_invoices_paged(
-        issue_from=day.isoformat(), issue_to=day.isoformat(), visible_gremium_ids=set()
+        issue_from=day.isoformat(), issue_to=day.isoformat(), visible_team_ids=set()
     )
     assert blind.counts.model_dump() == {"all": 4, "inbox": 3, "booked": 0, "paid": 1}

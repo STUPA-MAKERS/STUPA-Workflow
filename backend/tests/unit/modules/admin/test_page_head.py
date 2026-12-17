@@ -164,7 +164,7 @@ async def test_the_manifest_takes_the_description_of_the_branding() -> None:
 def test_the_short_name_and_its_file_name_part() -> None:
     assert app_short_name(Branding()) == "STUPA"
     assert app_short_name(Branding(appShortName=" AStA ")) == "AStA"
-    assert name_slug("AStA Gremien") == "asta-gremien"
+    assert name_slug("AStA Teams") == "asta-teams"
     assert name_slug("Fußball Ä") == "fussball-ae"
     assert name_slug("—") == "stupa"
 
@@ -227,15 +227,15 @@ async def test_the_feed_names(monkeypatch: pytest.MonkeyPatch) -> None:
     """Rule: (spec 001094). The short name names a feed; an empty one gives "Kalender"."""
     from app.modules.site_config import names
 
-    branding = Branding(appShortName="AStA Gremien")
+    branding = Branding(appShortName="AStA Teams")
 
     async def active(_session: Any) -> Branding:
         return branding
 
     monkeypatch.setattr(names, "active_branding", active)
     assert await names.feed_names(None, "Sitzungen", "sitzungen") == (  # type: ignore[arg-type]
-        "AStA Gremien — Sitzungen",
-        "asta-gremien-sitzungen.ics",
+        "AStA Teams — Sitzungen",
+        "asta-teams-sitzungen.ics",
     )
     branding = Branding(appShortName="  ")
     assert await names.feed_names(None, "Sitzungen", "sitzungen") == ("Kalender", "kalender.ics")  # type: ignore[arg-type]

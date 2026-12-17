@@ -30,7 +30,7 @@ from app.modules.voting.schemas import (
 )
 from app.modules.voting.service.access import VoteAccessOps
 from app.modules.voting.service.base import (
-    VOTE_GREMIUM_MISMATCH,
+    VOTE_TEAM_MISMATCH,
     _check_closable,
     _orphaned,
 )
@@ -95,10 +95,10 @@ class VoteCloseOps(VotePlanOps, VoteDeleteOps, VoteAccessOps):
         """End the votes of a plan version that moves back to draft, without a commit.
 
         A draft vote is deleted, and an open vote is cancelled, because the plan can
-        change again and the Gremium must not decide on the old text. A closed or
-        cancelled vote stays as the record of the Gremium. One statement locks the
+        change again and the Team must not decide on the old text. A closed or
+        cancelled vote stays as the record of the Team. One statement locks the
         votes in id order before the first audit entry, for the reason
-        `lock_for_gremium_delete` gives.
+        `lock_for_team_delete` gives.
         """
         rows = (
             (
@@ -601,10 +601,10 @@ class VoteCloseOps(VotePlanOps, VoteDeleteOps, VoteAccessOps):
         a missing branch transition rolls back only the branch. The method then writes
         ``vote_branch_blocked`` and returns no staged fire.
 
-        Defence in depth: a vote whose Gremium does not decide the current vote state
-        of the application (``application.vote_gremium_id``) never fires the branch,
-        reason ``vote_gremium_mismatch``. An example is a stale agenda item of a
-        meeting of another Gremium. Such a vote also writes no decision.
+        Defence in depth: a vote whose Team does not decide the current vote state
+        of the application (``application.vote_team_id``) never fires the branch,
+        reason ``vote_team_mismatch``. An example is a stale agenda item of a
+        meeting of another Team. Such a vote also writes no decision.
 
         ``decide`` (a passed vote) writes the proposal of the vote as the decision of
         the application before the SAVEPOINT. The guard `budgetFitsApplication`
@@ -614,14 +614,14 @@ class VoteCloseOps(VotePlanOps, VoteDeleteOps, VoteAccessOps):
         A current state without the branch (a misconfigured flow, or a vote outside its
         vote state) gives the reason ``no_branch``.
         """
-        mismatch = await self.vote_gremium_mismatch(vote)
+        mismatch = await self.vote_team_mismatch(vote)
         decision = (
             await self._record_proposal(vote, application_id, principal)
             if decide and not mismatch
             else None
         )
         staged, reason = (
-            (None, VOTE_GREMIUM_MISMATCH)
+            (None, VOTE_TEAM_MISMATCH)
             if mismatch
             else await self._try_stage(
                 flow, application_id, branch_name, principal, note=note, vote_id=vote.id

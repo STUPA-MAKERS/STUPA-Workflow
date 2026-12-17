@@ -14,18 +14,16 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import GremiumMembership
-from app.modules.teams.models import TeamMember
 from app.modules.todos.models import TodoAssignee
+from tests._support.teams_db import drop_memberships
 from tests.integration.modules.todos.conftest import (
     Api,
-    add_gremium,
     add_member,
     add_person,
+    add_team,
     add_team_board,
 )
 
@@ -56,9 +54,9 @@ async def test_the_rows_hold_only_my_live_cards_on_boards_i_read(
     the rows of another person. Without the membership, the AStA board is gone, although the
     card still names me. Without the team membership, the board Plattform is gone too.
     """
-    stupa, stupa_board = await add_gremium(maker, "StuPa")
-    asta, asta_board = await add_gremium(maker, "AStA")
-    _fsi, fsi_board = await add_gremium(maker, "FSI")
+    stupa, stupa_board = await add_team(maker, "StuPa")
+    asta, asta_board = await add_team(maker, "AStA")
+    _fsi, fsi_board = await add_team(maker, "FSI")
     me, me_id = await add_person(maker, "Mara")
     team_board = await add_team_board(maker, me_id)
     other, other_id = await add_person(maker, "Olaf")
@@ -121,13 +119,9 @@ async def test_the_rows_hold_only_my_live_cards_on_boards_i_read(
         assert client.get(ROWS, headers={"If-None-Match": etag}).status_code == 200
 
     async with maker() as session:
-        await session.execute(
-            delete(GremiumMembership).where(
-                GremiumMembership.gremium_id == asta, GremiumMembership.principal_id == me_id
-            )
-        )
-        await session.execute(delete(TeamMember).where(TeamMember.principal_id == me_id))
+        await drop_memberships(session, me_id)
         await session.commit()
+    await add_member(maker, stupa, me_id, "todo.write")
     with TestClient(api.app) as client:
         api.login(me)
         rows = _ok(client.get(ROWS))

@@ -4,7 +4,7 @@ title: A dialog with a search or a list has a tight body
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-24
+updated: 2026-12-16
 implementation:
   - frontend/vendor/ui-kit/src/lib/dialog/dialog.component.scss
   - frontend/src/app/features/meetings/delegation-dialog/delegation-dialog.component.html
@@ -14,7 +14,7 @@ implementation:
   - frontend/src/app/features/apply/observers-dialog/observers-dialog.component.html
   - frontend/src/app/pages/applications/agenda-dialog/agenda-dialog.component.html
   - frontend/src/app/pages/todos/archived-boards/todo-archived-boards.component.html
-  - frontend/src/app/pages/admin/committees/substitute-pool.component.html
+  - frontend/src/app/pages/admin/teams/substitute-pool.component.html
   - frontend/src/app/pages/admin/users/user-merge/user-merge.component.html
 scope:
   - frontend/src/app/features

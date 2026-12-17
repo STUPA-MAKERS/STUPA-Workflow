@@ -1,16 +1,20 @@
 ---
 id: "000364"
-title: Only an eligible member delegates
+title: Only a voting member delegates
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-15
 implementation:
   - backend/app/modules/delegations/service.py
 scope:
   - backend/app/modules/delegations
 ---
 
-# Only an eligible member delegates
+# Only a voting member delegates
 
-Only a member whose Gremium role holds `vote.cast` must be able to delegate. A global role or an OIDC group must not count.
+Only a voting member of the team (spec 003543) must be able to delegate. A substitute without `vote.cast` and a raw OIDC group must not count.
+
+Reason: A person can give only a vote that the person has.
+
+Test: An integration test makes a delegation as a voting member and gets 201. A substitute without `vote.cast` gets 403.

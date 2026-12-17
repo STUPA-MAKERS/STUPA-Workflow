@@ -53,9 +53,7 @@ def _entry(
 async def test_record_genesis_has_no_prev() -> None:
     """Record the genesis entry without prev: the lock, then an empty prev query."""
     db = fake_session(result(), result())
-    entry = await AuditService(db).record(
-        actor="admin-1", action=AuditAction.LOGIN, at=_AT
-    )
+    entry = await AuditService(db).record(actor="admin-1", action=AuditAction.LOGIN, at=_AT)
     assert entry.prev_hash is None
     expected = compute_hash(
         None,

@@ -2,13 +2,14 @@ import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import type { Attendance, Meeting } from '@core/api/models';
 import { ATTENDANCE, WITH_VOTER, meeting } from '../../../../testing/meeting-fixtures';
-import { KeeperMenuViewComponent } from '@stupa-makers/ui-kit/views/meeting';
+import { KeeperMenuViewComponent, type Meeting as KitMeeting } from '@stupa-makers/ui-kit/views/meeting';
+import { kitView } from '@core/kit/kit-names';
 
 async function setup(m: Meeting, attendance: Attendance[] = ATTENDANCE, inSheet = false) {
   const pick = jest.fn();
   const discard = jest.fn();
   const view = await render(KeeperMenuViewComponent, {
-    inputs: { meeting: m, attendance, inSheet },
+    inputs: { meeting: kitView<KitMeeting>(m), attendance, inSheet },
     on: { pick, discard },
   });
   return { ...view, pick, discard };

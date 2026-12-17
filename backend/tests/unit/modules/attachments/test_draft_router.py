@@ -93,9 +93,7 @@ def client(app: FastAPI) -> TestClient:
 def test_anonymous_first_upload_needs_altcha(
     client: TestClient, drafts: _FakeDrafts, verifier: _Verifier
 ) -> None:
-    r = client.post(
-        "/api/apply/attachments", files={"file": ("a.pdf", b"%PDF", "application/pdf")}
-    )
+    r = client.post("/api/apply/attachments", files={"file": ("a.pdf", b"%PDF", "application/pdf")})
     assert r.status_code == 400
     assert r.headers["content-type"].startswith("application/problem+json")
     assert r.json()["code"] == "altcha_failed"
@@ -103,9 +101,7 @@ def test_anonymous_first_upload_needs_altcha(
     assert verifier.seen == [None]
 
 
-def test_anonymous_first_upload_with_altcha(
-    client: TestClient, drafts: _FakeDrafts
-) -> None:
+def test_anonymous_first_upload_with_altcha(client: TestClient, drafts: _FakeDrafts) -> None:
     r = client.post(
         "/api/apply/attachments",
         files={"file": ("a.pdf", b"%PDF", "application/pdf")},
@@ -171,9 +167,7 @@ def test_logged_in_first_upload_needs_no_altcha(
     app: FastAPI, client: TestClient, drafts: _FakeDrafts, verifier: _Verifier
 ) -> None:
     app.dependency_overrides[get_current_principal] = lambda: Principal(sub="p-1")
-    r = client.post(
-        "/api/apply/attachments", files={"file": ("a.pdf", b"%PDF", "application/pdf")}
-    )
+    r = client.post("/api/apply/attachments", files={"file": ("a.pdf", b"%PDF", "application/pdf")})
     assert r.status_code == 201, r.text
     assert drafts.uploads[0]["by"] == "p-1"
     assert verifier.seen == []

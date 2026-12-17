@@ -76,8 +76,8 @@
               <app-empty-state icon="key" rows="3" [heading]="'admin.users.revoke.nothing' | t" />
             }
 
-            @if (p.gremien.length) {
-              <app-section class="ur__sec" [heading]="'admin.users.revoke.gremien' | t">
+            @if (p.teams.length) {
+              <app-section class="ur__sec" [heading]="'admin.users.revoke.teams' | t">
                 <app-button-group ngProjectAs="[sectionAction]">
                   <app-button
                     sectionAction
@@ -94,7 +94,7 @@
                   >
                 </app-button-group>
                 <ul class="rowgroup ur__items">
-                  @for (g of p.gremien; track g.gremiumId) {
+                  @for (g of p.teams; track g.teamId) {
                     @let e = gEntry(g);
                     <li class="ur__item">
                       <div class="ur__body">
@@ -107,7 +107,7 @@
                           >{{ g.name }}</app-checkbox
                         >
                         <ul class="ur__lines">
-                          @for (line of gremiumLines(g); track $index) {
+                          @for (line of teamLines(g); track $index) {
                             <li class="ur__line" [class.ur__line--kept]="line.kept">
                               <app-icon class="ur__lineIcon" name="right" [size]="14" />
                               <span class="ur__lineText">

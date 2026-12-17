@@ -70,7 +70,7 @@ FEATURES_REVERT_PERM = "admin.features"
 #: The permission of each page that saves one part of the site config, and of its revert.
 SECTION_REVERT_PERM: dict[str, str] = {
     "features": FEATURES_REVERT_PERM,
-    "linkHosts": "admin.link_hosts",
+    "linkHosts": "admin.integrations",
 }
 
 
@@ -153,6 +153,8 @@ class RevertService:
             return await self._revert_budget(entry, actor, principal)
         if entry.action in REVERTABLE_ORDER_ACTIONS:
             return await self._revert_order(entry, actor, principal)
+        if entry.action == AuditAction.ROLE_CHANGE and entry.target_type == "team_membership":
+            return await self._revert_membership(entry, actor, principal)
         raise ConflictError("This audit entry is not revertable.", code="not_revertable")
 
     @staticmethod
@@ -281,6 +283,19 @@ class RevertService:
         await OrderService(self.session).revert_audit(entry, actor)
         return RevertResult(
             entity_type="order", entity_id=entry.target_id or "", reverted_audit_id=entry.id
+        )
+
+    async def _revert_membership(
+        self, entry: AuditEntry, actor: str, principal: Principal | None
+    ) -> RevertResult:
+        """Take back a membership change by hand (spec 003551)."""
+        from app.modules.roles.service import RoleService
+
+        await RoleService(self.session).revert_membership(entry, actor, principal)
+        return RevertResult(
+            entity_type="team_membership",
+            entity_id=entry.target_id or "",
+            reverted_audit_id=entry.id,
         )
 
     async def _revert_budget(

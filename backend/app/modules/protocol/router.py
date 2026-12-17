@@ -1,13 +1,13 @@
 """Protocol API router.
 
-The server authorizes every endpoint per gremium and fails closed. Each
+The server authorizes every endpoint per team and fails closed. Each
 endpoint gates authentication with `require_principal()` and delegates the
 authorization to `MeetingService`, through the helpers of `ProtocolService`.
 These are the same scope rules as the live stack under `/api/meetings/…`.
 
 A gate on global permissions alone would lock out a secretary who holds the
-permission through a gremium role. `resolve_principal` deliberately does NOT
-merge gremium-role permissions into `principal.permissions`, so the router
+permission through a team role. `resolve_principal` deliberately does NOT
+merge team-role permissions into `principal.permissions`, so the router
 delegates to the service.
 
 The router wires the service with the shared render infrastructure. Object
@@ -31,6 +31,7 @@ from app.deps import (
     SettingsDep,
     require_principal,
 )
+from app.feature_gate import MEETINGS_ON
 from app.modules.auth.principal import Principal
 from app.modules.document_store.service import build_printer
 from app.modules.files.storage import ObjectStorage
@@ -55,7 +56,7 @@ from app.shared.antiabuse import rate_limit_pdf_render
 from app.shared.errors import ProblemDetail
 from app.shared.preview import file_response
 
-router = APIRouter(tags=["protocol"])
+router = APIRouter(tags=["protocol"], dependencies=[MEETINGS_ON])
 logger = logging.getLogger("app.protocol")
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
@@ -89,12 +90,12 @@ ServiceDep = Annotated[ProtocolService, Depends(get_protocol_service)]
 
 
 async def schedule_public_backfill(
-    request: Request, session: AsyncSession, settings: Settings, gremium_id: UUID
+    request: Request, session: AsyncSession, settings: Settings, team_id: UUID
 ) -> None:
-    """Start the build of the missing public versions after a gremium went public.
+    """Start the build of the missing public versions after a team went public.
 
     With Redis the arq worker runs the job. Without Redis (development, contract
-    CI) the request runs it inline. The gremium change is already committed, so an
+    CI) the request runs it inline. The team change is already committed, so an
     error here only logs: the protocols without a public version stay hidden.
 
     The hourly heal job builds the missing versions later.
@@ -102,9 +103,9 @@ async def schedule_public_backfill(
     pool = getattr(request.app.state, "arq_pool", None)
     if pool is not None:
         try:
-            await enqueue_public_backfill(pool, gremium_id)
+            await enqueue_public_backfill(pool, team_id)
         except Exception:
-            logger.exception("public backfill enqueue failed (gremium=%s)", gremium_id)
+            logger.exception("public backfill enqueue failed (team=%s)", team_id)
         return
     storage: ObjectStorage | None = getattr(request.app.state, "object_storage", None)
     service = ProtocolService(
@@ -114,13 +115,13 @@ async def schedule_public_backfill(
         settings=settings,
     )
     try:
-        await service.backfill_public(gremium_id)
+        await service.backfill_public(team_id)
     except Exception:
-        logger.exception("inline public backfill failed (gremium=%s)", gremium_id)
+        logger.exception("inline public backfill failed (team=%s)", team_id)
 
 
 #: This dependency only requires authentication. Each endpoint checks the
-#: per-gremium authorization through ProtocolService and MeetingService.
+#: per-team authorization through ProtocolService and MeetingService.
 PrincipalDep = Annotated[Principal, Depends(require_principal())]
 
 
@@ -148,8 +149,8 @@ async def get_protocol(
     """Read the protocol of the meeting, or 404 when none exists.
 
     This is the reload and poll path. The read scope is the meeting view
-    (`assert_can_read`): gremium members, pool substitutes, delegation
-    recipients, plus the global `meeting.view_all` and admin.
+    (`assert_can_read`): team members, pool substitutes, delegation
+    recipients, plus the global `meeting.view` and admin.
     """
     await service.authorize_read_meeting(meeting_id, principal)
     return await service.get_by_meeting(meeting_id)
@@ -262,8 +263,8 @@ async def finalize_protocol(
 ) -> ProtocolOut:
     """Start the finalization: set `status=rendering` and enqueue `render_protocol`.
 
-    The caller needs write access AND the gremium permission `protocol.finalize`
-    in the gremium of the meeting (or the admin role). This is stricter than a
+    The caller needs write access AND the team permission `protocol.finalize`
+    in the team of the meeting (or the admin role). This is stricter than a
     write to the draft.
 
     The meeting must be closed (409 `meeting_not_closed`), and the
@@ -314,8 +315,8 @@ async def send_protocol(
 ) -> ProtocolSendOut:
     """Mail the stored PDF of a final protocol to its mailing list (spec 003019).
 
-    The caller needs ``protocol.finalize`` in the Gremium. A protocol that is not final
-    answers 409 ``protocol_not_final``, a Gremium without a recipient 409
+    The caller needs ``protocol.finalize`` in the Team. A protocol that is not final
+    answers 409 ``protocol_not_final``, a Team without a recipient 409
     ``protocol_no_recipients``, and a platform without a mail queue 503. A repeat sends
     again. The send sets ``sentAt`` and writes ``protocol_send`` with the number of
     recipients.
@@ -334,7 +335,7 @@ async def send_protocol(
 async def send_protocol_draft(
     protocol_id: UUID, service: ServiceDep, principal: PrincipalDep
 ) -> ProtocolDraftMailOut:
-    """Send the PDF of a draft to the members of the Gremium.
+    """Send the PDF of a draft to the members of the Team.
 
     Each page of the PDF has the watermark "Entwurf". The send changes nothing on the
     protocol but the time of the send (``draftSentAt``): it stays a draft. The caller
@@ -393,7 +394,7 @@ async def reopen_protocol(
 ) -> ProtocolOut:
     """Set a final protocol back to draft (spec 000983).
 
-    The caller needs ``protocol.finalize`` in the Gremium. A protocol that is not final
+    The caller needs ``protocol.finalize`` in the Team. A protocol that is not final
     answers 409 ``protocol_not_final``, a protocol with an approval mark 409
     ``protocol_approved``. The protocol leaves the public pages until its next
     finalization, which sends the PDF again. Writes ``protocol_reopen``.
@@ -417,9 +418,9 @@ async def approve_protocol(
 ) -> ProtocolOut:
     """Mark a final protocol as approved and name the meeting that approved it.
 
-    The caller needs ``protocol.finalize`` in the Gremium. A protocol that is not final
+    The caller needs ``protocol.finalize`` in the Team. A protocol that is not final
     answers 409 ``protocol_not_final``. The meeting must be another meeting of the same
-    Gremium (422 ``invalid_approval_meeting``). The mark writes ``protocol_approval``.
+    Team (422 ``invalid_approval_meeting``). The mark writes ``protocol_approval``.
     """
     await service.authorize_finalize(protocol_id, principal)
     out = await service.set_approval(

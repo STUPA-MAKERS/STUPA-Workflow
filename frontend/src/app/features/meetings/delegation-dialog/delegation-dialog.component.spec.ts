@@ -28,7 +28,7 @@ const RECIPIENTS: DelegationRecipient[] = [
 function ctx(over: Partial<MeetingDelegationContext> = {}): MeetingDelegationContext {
   return {
     meetingId: 'mt-1',
-    gremiumId: 'g-1',
+    teamId: 'g-1',
     allowVoteDelegation: true,
     delegationAllowExternal: false,
     deadline: '2026-10-13T15:00:00Z',

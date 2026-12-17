@@ -218,7 +218,7 @@ class EditOps(ApplicationsServiceBase):
             target_id=str(app.id),
             data={
                 "typeId": str(app.type_id),
-                "gremiumId": str(app.gremium_id) if app.gremium_id else None,
+                "teamId": str(app.team_id) if app.team_id else None,
                 "currentStateId": (str(app.current_state_id) if app.current_state_id else None),
             },
         )
@@ -264,7 +264,7 @@ class EditOps(ApplicationsServiceBase):
             target_id=str(app.id),
             data={
                 "typeId": str(app.type_id),
-                "gremiumId": str(app.gremium_id) if app.gremium_id else None,
+                "teamId": str(app.team_id) if app.team_id else None,
                 "currentStateId": (str(app.current_state_id) if app.current_state_id else None),
                 "fiscalYearId": (str(app.fiscal_year_id) if app.fiscal_year_id else None),
                 "budgetId": str(app.budget_id) if app.budget_id else None,
@@ -290,7 +290,7 @@ class EditOps(ApplicationsServiceBase):
         A full reader gets ``data``, ``diff`` and ``changedKeys``. With
         ``strip_pii`` the ``isPII`` fields leave all three. The
         ``applicant_view`` gets the metadata only: number, time and
-        changed keys, no values. Its ``changedBy`` names the Gremium for every edit
+        changed keys, no values. Its ``changedBy`` names the Team for every edit
         that the applicant did not do. ``magic_link_view`` marks the
         magic-link reader; see `_applicant_actors`.
 

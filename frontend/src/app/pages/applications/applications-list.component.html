@@ -419,7 +419,7 @@
   [applicationTitle]="outsideTitle()"
   [requested]="outsideFor()?.amount ?? null"
   [currency]="outsideFor()?.currency ?? 'EUR'"
-  [gremiumId]="outsideFor()?.voteGremiumId ?? outsideFor()?.gremiumId ?? null"
+  [teamId]="outsideFor()?.voteTeamId ?? outsideFor()?.teamId ?? null"
   [(open)]="outsideOpen"
   (done)="onOutsideDone()"
 />

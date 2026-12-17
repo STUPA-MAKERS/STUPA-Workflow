@@ -38,7 +38,7 @@ describe('AnswerViewComponent', () => {
     ['daterange', { key: 'f', type: 'daterange', label: { de: 'Feld' } }, { from: '2026-10-16', to: '2026-10-18' }, '16.10.2026 – 18.10.2026'],
     ['select', { key: 'f', type: 'select', label: { de: 'Feld' }, options: opts(['a', 'Kultur']) }, 'a', 'Kultur'],
     ['select unknown', { key: 'f', type: 'select', label: { de: 'Feld' }, options: opts(['a', 'Kultur']) }, 'zzz', 'zzz'],
-    ['gremium_select', { key: 'f', type: 'gremium_select', label: { de: 'Feld' }, options: opts(['g1', 'StuPa']) }, 'g1', 'StuPa'],
+    ['team_select', { key: 'f', type: 'team_select', label: { de: 'Feld' }, options: opts(['g1', 'StuPa']) }, 'g1', 'StuPa'],
     ['budget_select', { key: 'f', type: 'budget_select', label: { de: 'Feld' }, options: opts(['b1', 'Kultur (HH-1)']) }, 'b1', 'Kultur (HH-1)'],
     ['multiselect', { key: 'f', type: 'multiselect', label: { de: 'Feld' }, options: opts(['x', 'Party'], ['y', 'Erstis']) }, ['x', 'y', 'z'], 'Party, Erstis, z'],
     ['multiselect scalar', { key: 'f', type: 'multiselect', label: { de: 'Feld' }, options: opts(['x', 'Party']) }, 'x', 'Party'],

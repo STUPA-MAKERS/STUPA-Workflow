@@ -16,6 +16,13 @@ import { searchWords, textsMatch } from './list-search';
 import { skipLoading } from '@stupa-makers/ui-kit';
 import { Injectable, inject, signal } from '@angular/core';
 import { type Observable, map, of, throwError } from 'rxjs';
+import {
+  roleRow,
+  teamRow,
+  type RoleWire,
+  type TeamMemberWire,
+  type TeamWire,
+} from './admin-team-wire';
 import { API_BASE_URL, USE_MOCK_API } from '@core/api/api.config';
 import { I18nService } from '@core/i18n/i18n.service';
 import { mapDiff } from '@core/api/mappers';
@@ -48,7 +55,7 @@ import {
   type ConfigRevisionDiffWire,
   type NotificationSettings,
   type GuestSettings,
-  type GremiumDefaults,
+  type TeamDefaults,
   type MeetingPeriods,
   type MeetingSettings,
   type FeatureSwitches,
@@ -74,22 +81,19 @@ import {
   type FormDraft,
   type FormOverviewItem,
   type FormStatus,
-  type Gremium,
-  type GremiumCreateBody,
-  type GremiumPublicPreview,
-  type GremiumMembership,
-  type GremiumMembershipMapping,
-  type GremiumMembershipMappingBody,
-  type GremiumRoleMapping,
-  type GremiumRoleMappingBody,
+  type Team,
+  type TeamMembership,
+  type TeamMembershipMapping,
+  type TeamRoleMapping,
+  type OidcMapping,
+  type OidcMappingBody,
+  type TeamRoleOption,
   type ErasureRequest,
   type PrincipalErasure,
   type ErasureStatus,
   type PrivacySettings,
-  type GremiumRole,
-  type GremiumUpdateBody,
+  type TeamRole,
   type GroupMapping,
-  type GroupMappingBody,
   type MailPreview,
   type MailPreviewPayload,
   type MailTemplate,
@@ -125,16 +129,14 @@ import {
   MOCK_FLOW,
   MOCK_FORM_DRAFTS,
   MOCK_FORMS,
-  MOCK_GREMIEN,
-  MOCK_GREMIUM_MAIL_RECIPIENTS,
-  MOCK_GREMIUM_MEMBERSHIP_MAPPINGS,
-  MOCK_GREMIUM_MEMBERSHIPS,
-  MOCK_GREMIUM_ROLE_MAPPINGS,
-  MOCK_GREMIUM_ROLES,
-  MOCK_GREMIUM_STUPA_ID,
+  MOCK_TEAMS,
+  MOCK_TEAM_MEMBERSHIP_MAPPINGS,
+  MOCK_TEAM_MEMBERSHIPS,
+  MOCK_TEAM_ROLE_MAPPINGS,
+  MOCK_TEAM_ROLES,
   MOCK_GROUP_MAPPINGS,
   MOCK_GUEST_SETTINGS,
-  MOCK_GREMIUM_DEFAULTS,
+  MOCK_TEAM_DEFAULTS,
   MOCK_MEETING_PERIODS,
   MOCK_MEETING_SETTINGS,
   MOCK_FEATURES,
@@ -168,7 +170,7 @@ export interface ApplicationTypeOption {
 interface ApplicationTypeOutWire {
   readonly id: Uuid;
   readonly nameI18n?: Record<string, string> | null;
-  readonly gremiumId?: Uuid | null;
+  readonly teamId?: Uuid | null;
   readonly hasBudget?: boolean;
   readonly signatureRows?: readonly SignatureRow[];
   readonly attachmentRequired?: boolean;
@@ -193,7 +195,7 @@ function mapTypeFull(t: ApplicationTypeOutWire): ApplicationTypeFull {
   return {
     id: t.id,
     name: (t.nameI18n ?? {}) as I18nMap,
-    gremiumId: t.gremiumId ?? null,
+    teamId: t.teamId ?? null,
     hasBudget: t.hasBudget ?? false,
     signatureRows: t.signatureRows ?? [],
     attachmentRequired: t.attachmentRequired ?? false,
@@ -259,20 +261,19 @@ export class AdminApiService {
   private readonly i18n = inject(I18nService);
 
   private readonly store = mockTable({
-    gremien: structuredCopy(MOCK_GREMIEN),
+    teams: structuredCopy(MOCK_TEAMS),
     appTypes: structuredCopy(MOCK_APP_TYPES),
     appTypeGroups: structuredCopy(MOCK_APP_TYPE_GROUPS),
     formDrafts: structuredCopy(MOCK_FORM_DRAFTS) as Record<string, FormDraft>,
     flow: structuredCopy(MOCK_FLOW) as FlowGraph,
-    gremiumRoles: structuredCopy(MOCK_GREMIUM_ROLES),
+    teamRoles: structuredCopy(MOCK_TEAM_ROLES),
     groupMappings: structuredCopy(MOCK_GROUP_MAPPINGS),
-    membershipMappings: structuredCopy(MOCK_GREMIUM_MEMBERSHIP_MAPPINGS),
-    roleMappings: structuredCopy(MOCK_GREMIUM_ROLE_MAPPINGS),
-    mailRecipients: structuredCopy(MOCK_GREMIUM_MAIL_RECIPIENTS),
+    membershipMappings: structuredCopy(MOCK_TEAM_MEMBERSHIP_MAPPINGS),
+    roleMappings: structuredCopy(MOCK_TEAM_ROLE_MAPPINGS),
     guestSettings: structuredCopy(MOCK_GUEST_SETTINGS) as GuestSettings,
     meetingSettings: structuredCopy(MOCK_MEETING_SETTINGS) as MeetingSettings,
     meetingPeriods: structuredCopy(MOCK_MEETING_PERIODS) as MeetingPeriods,
-    gremiumDefaults: structuredCopy(MOCK_GREMIUM_DEFAULTS) as GremiumDefaults,
+    teamDefaults: structuredCopy(MOCK_TEAM_DEFAULTS) as TeamDefaults,
     loginSettings: structuredCopy(MOCK_LOGIN_SETTINGS) as LoginSettings,
     help: structuredCopy(MOCK_HELP) as HelpSettings,
     cdVariants: structuredCopy(MOCK_CD_VARIANTS) as CdVariant[],
@@ -285,7 +286,7 @@ export class AdminApiService {
     webhooks: structuredCopy(MOCK_WEBHOOKS),
     roles: structuredCopy(MOCK_ROLES),
     principals: structuredCopy([...MOCK_PRINCIPALS, MOCK_REVOKE_PRINCIPAL]),
-    /** "Rechte entziehen": the Gremien cleared per person, the pool and delegations. */
+    /** "Rechte entziehen": the Teams cleared per person, the pool and delegations. */
     revoked: {} as Record<Uuid, Uuid[]>,
     revokeExtras: mockRevokeExtras(),
     oauthGrants: structuredCopy(MOCK_OAUTH_GRANTS),
@@ -300,100 +301,16 @@ export class AdminApiService {
     return this.http.get<ConfigSchemas>(`${this.base}/admin/config-schemas`);
   }
 
-  /** `quiet` = the gremien page shows its own loading indicator (no overlay). */
-  listGremien(opts: { quiet?: boolean } = {}): Observable<Gremium[]> {
-    if (this.mock) {
-      return of(
-        structuredCopy(this.store.gremien).map((g) => ({
-          ...g,
-          memberCount: new Set(
-            MOCK_GREMIUM_MEMBERSHIPS.filter((m) => m.gremiumId === g.id).map((m) => m.principalId),
-          ).size,
-          roleCount: this.store.gremiumRoles.filter((r) => r.gremiumId === g.id).length,
-        })),
-      );
-    }
-    return this.http.get<Gremium[]>(`${this.base}/admin/committees`, {
-      context: opts.quiet ? skipLoading() : undefined,
-    });
-  }
-
   /**
-   * Gremien master data as a dropdown source — GET `/committees`. Any logged-in principal
-   * can call it. No admin right is necessary. Unlike {@link listGremien}
-   * (`/admin/committees`, P `admin.gremien`), it also works for "create meeting" and for
-   * budget, where the actor only holds a gremium role or `budget.*`.
+   * Teams master data as a dropdown source — GET `/teams`. Any logged-in principal
+   * can call it. No admin right is necessary, so it also works for "create meeting" and for
+   * budget, where the actor only holds a team role or `budget.*`.
    */
-  listGremienOptions(): Observable<Gremium[]> {
-    if (this.mock) return of(structuredCopy(this.store.gremien));
-    return this.http.get<Gremium[]>(`${this.base}/committees`);
-  }
-
-  /** POST /admin/committees — create a gremium (P `admin.gremien`). */
-  createGremium(body: GremiumCreateBody): Observable<Gremium> {
-    if (this.mock) {
-      const created: Gremium = { id: `g-${this.store.gremien.length + 1}`, allowVoteDelegation: false, ...body };
-      this.store.gremien.push(mockRow(created));
-      this.store.gremiumRoles = [
-        ...this.store.gremiumRoles,
-        ...MOCK_GREMIUM_ROLES.filter((r) => r.gremiumId === MOCK_GREMIUM_STUPA_ID && r.forced).map((r) => ({
-          ...mockTable(r),
-          id: `${created.id}-${r.key}`,
-          gremiumId: created.id,
-        })),
-      ];
-      return of(structuredCopy(created));
-    }
-    return this.http.post<Gremium>(`${this.base}/admin/committees`, body);
-  }
-
-  /** PATCH /admin/committees/{id} — edit a gremium (P `admin.gremien`). */
-  updateGremium(id: Uuid, body: GremiumUpdateBody): Observable<Gremium> {
-    if (this.mock) {
-      const row = this.store.gremien.find((g) => g.id === id);
-      if (row) Object.assign(row, body);
-      return of(structuredCopy(row ?? this.store.gremien[0]));
-    }
-    return this.http.patch<Gremium>(`${this.base}/admin/committees/${id}`, body);
-  }
-
-  deleteGremium(id: Uuid): Observable<void> {
-    if (this.mock) {
-      this.store.gremien = this.store.gremien.filter((g) => g.id !== id);
-      return of(void 0);
-    }
-    return this.http.delete<void>(`${this.base}/admin/committees/${id}`);
-  }
-
-  /** GET /admin/committees/{id}/public-preview — what the switch to "public" publishes. */
-  getGremiumPublicPreview(id: Uuid): Observable<GremiumPublicPreview> {
-    if (this.mock) return of({ finalCount: 6, missingCount: 5 });
-    return this.http.get<GremiumPublicPreview>(`${this.base}/admin/committees/${id}/public-preview`, {
-      context: skipLoading(),
-    });
-  }
-
-  /** GET /admin/committees/{id}/mail-recipients — extra protocol recipients. */
-  getGremiumMailRecipients(id: Uuid): Observable<{ recipients: string[] }> {
-    if (this.mock) return of({ recipients: [...(this.store.mailRecipients[id] ?? [])] });
-    return this.http.get<{ recipients: string[] }>(
-      `${this.base}/admin/committees/${id}/mail-recipients`,
-    );
-  }
-
-  /** PUT /admin/committees/{id}/mail-recipients — replace extra recipients (idempotent). */
-  setGremiumMailRecipients(
-    id: Uuid,
-    recipients: readonly string[],
-  ): Observable<{ recipients: string[] }> {
-    if (this.mock) {
-      this.store.mailRecipients[id] = [...recipients];
-      return of({ recipients: [...recipients] });
-    }
-    return this.http.put<{ recipients: string[] }>(
-      `${this.base}/admin/committees/${id}/mail-recipients`,
-      { recipients },
-    );
+  listTeamsOptions(): Observable<Team[]> {
+    if (this.mock) return of(structuredCopy(this.store.teams));
+    return this.http
+      .get<readonly TeamWire[]>(`${this.base}/teams`)
+      .pipe(map((teams) => teams.map((t) => teamRow(t))));
   }
 
   /**
@@ -419,7 +336,7 @@ export class AdminApiService {
     return this.http.patch<CdVariant>(`${this.base}/admin/cd-variants/${id}`, body);
   }
 
-  /** DELETE /admin/cd-variants/{id} — 409 while a gremium still references it. */
+  /** DELETE /admin/cd-variants/{id} — 409 while a team still references it. */
   deleteCdVariant(id: Uuid): Observable<void> {
     return this.http.delete<void>(`${this.base}/admin/cd-variants/${id}`);
   }
@@ -460,8 +377,8 @@ export class AdminApiService {
   }
 
   /**
-   * GET /cd-variants — slim list (id, key, name) as the source of the gremium
-   * dropdown. `admin.gremien` is enough for it, `admin.cd_variants` is not needed.
+   * GET /cd-variants — slim list (id, key, name) as the source of the team
+   * dropdown. `admin.teams` is enough for it, `admin.cd_variants` is not needed.
    */
   listCdVariantOptions(): Observable<CdVariantOption[]> {
     if (this.mock) return of(mockTable(MOCK_CD_VARIANT_OPTIONS));
@@ -476,99 +393,96 @@ export class AdminApiService {
   }
 
   /**
-   * OIDC group → global role.
-   *
-   * There are three separate kinds of group mapping: group → global role, group → gremium
-   * membership and group → gremium role. All need P(`admin.group_mappings`). The backend
-   * answers 409 for a duplicate, 404 for an unknown role or gremium, and 422 for a group
-   * name with the reserved `vote:` prefix.
+   * The OIDC mappings (`/admin/oidc-mappings`, spec 003704): one OIDC group to one role of
+   * any team. Only `admin.roles` reads and writes them. The backend answers 409
+   * `oidc_mapping_exists` for a duplicate, 404 for an unknown role, and 422 for a role with
+   * the source `manual` or a group with the reserved prefix.
    */
+  listOidcMappings(): Observable<OidcMapping[]> {
+    if (this.mock) return of(this.mockOidcMappings());
+    return this.http.get<OidcMapping[]>(`${this.base}/admin/oidc-mappings`);
+  }
+  createOidcMapping(body: OidcMappingBody): Observable<OidcMapping> {
+    if (this.mock) {
+      const teamId = this.mockRoleTeam(body.roleId);
+      const id = `grm-${this.store.roleMappings.length + 1}-${Date.now()}`;
+      this.store.roleMappings = [...this.store.roleMappings, { id, teamId, teamRoleId: body.roleId, oidcGroup: body.oidcGroup }];
+      return of(this.mockOidcMappings().find((m) => m.id === id)!);
+    }
+    return this.http.post<OidcMapping>(`${this.base}/admin/oidc-mappings`, body);
+  }
+  deleteOidcMapping(id: Uuid): Observable<void> {
+    if (this.mock) {
+      this.store.roleMappings = this.store.roleMappings.filter((m) => m.id !== id);
+      this.store.membershipMappings = this.store.membershipMappings.filter((m) => m.id !== id);
+      return of(void 0);
+    }
+    return this.http.delete<void>(`${this.base}/admin/oidc-mappings/${id}`);
+  }
+
+  /** The roles of every team (`GET /roles`), each with its team and its source. */
+  listAllRoles(): Observable<TeamRoleOption[]> {
+    if (this.mock) {
+      return of(
+        this.store.teamRoles.map((r) => ({
+          ...r,
+          teamName: this.store.teams.find((t) => t.id === r.teamId)?.name ?? '',
+          source: 'oidc' as const,
+        })),
+      );
+    }
+    return this.http
+      .get<readonly (RoleWire & Pick<TeamRoleOption, 'teamName' | 'source'>)[]>(`${this.base}/roles`)
+      .pipe(map((roles) => roles.map((r) => ({ ...roleRow(r), teamName: r.teamName, source: r.source }))));
+  }
+
+  /** The OIDC mappings as group → global role rows, for the groups of a person (Benutzer). */
   listGroupMappings(): Observable<GroupMapping[]> {
-    if (this.mock) return of(structuredCopy(this.store.groupMappings));
-    return this.http.get<GroupMapping[]>(`${this.base}/admin/group-mappings`);
-  }
-  createGroupMapping(body: GroupMappingBody): Observable<GroupMapping> {
-    if (this.mock) return mockInsert(this.store.groupMappings, 'gm', body);
-    return this.http.post<GroupMapping>(`${this.base}/admin/group-mappings`, body);
-  }
-  updateGroupMapping(id: Uuid, body: Partial<GroupMappingBody>): Observable<GroupMapping> {
-    if (this.mock) return mockPatch(this.store.groupMappings, id, body);
-    return this.http.patch<GroupMapping>(`${this.base}/admin/group-mappings/${id}`, body);
-  }
-  deleteGroupMapping(id: Uuid): Observable<void> {
-    if (this.mock) return mockRemove(this.store.groupMappings, id);
-    return this.http.delete<void>(`${this.base}/admin/group-mappings/${id}`);
+    return this.listOidcMappings().pipe(
+      map((all) => all.map((m) => ({ id: m.id, oidcGroup: m.oidcGroup, roleId: m.roleId }))),
+    );
   }
 
-  /** OIDC group → gremium membership (default gremium role `member`). */
-  listMembershipMappings(): Observable<GremiumMembershipMapping[]> {
-    if (this.mock) return of(structuredCopy(this.store.membershipMappings));
-    return this.http.get<GremiumMembershipMapping[]>(
-      `${this.base}/admin/committee-membership-mappings`,
+  /** The OIDC mappings to the role `member` of a team. */
+  listMembershipMappings(): Observable<TeamMembershipMapping[]> {
+    return this.listOidcMappings().pipe(
+      map((all) =>
+        all
+          .filter((m) => m.roleKey === 'member')
+          .map((m) => ({ id: m.id, teamId: m.teamId, oidcGroup: m.oidcGroup })),
+      ),
     );
-  }
-  createMembershipMapping(body: GremiumMembershipMappingBody): Observable<GremiumMembershipMapping> {
-    if (this.mock) return mockInsert(this.store.membershipMappings, 'gmm', body);
-    return this.http.post<GremiumMembershipMapping>(
-      `${this.base}/admin/committee-membership-mappings`,
-      body,
-    );
-  }
-  updateMembershipMapping(
-    id: Uuid,
-    body: Partial<GremiumMembershipMappingBody>,
-  ): Observable<GremiumMembershipMapping> {
-    if (this.mock) return mockPatch(this.store.membershipMappings, id, body);
-    return this.http.patch<GremiumMembershipMapping>(
-      `${this.base}/admin/committee-membership-mappings/${id}`,
-      body,
-    );
-  }
-  deleteMembershipMapping(id: Uuid): Observable<void> {
-    if (this.mock) return mockRemove(this.store.membershipMappings, id);
-    return this.http.delete<void>(`${this.base}/admin/committee-membership-mappings/${id}`);
   }
 
-  /**
-   * OIDC group → role of one gremium. The role applies only to members of that
-   * gremium. `gremiumId` in the answer is the gremium of the role.
-   */
-  listRoleMappings(): Observable<GremiumRoleMapping[]> {
-    if (this.mock) return of(structuredCopy(this.store.roleMappings));
-    return this.http.get<GremiumRoleMapping[]>(`${this.base}/admin/committee-role-mappings`);
-  }
-  createRoleMapping(body: GremiumRoleMappingBody): Observable<GremiumRoleMapping> {
-    if (this.mock) {
-      return mockInsert(this.store.roleMappings, 'grm', {
-        ...body,
-        gremiumId: this.mockRoleGremium(body.gremiumRoleId),
-      });
-    }
-    return this.http.post<GremiumRoleMapping>(`${this.base}/admin/committee-role-mappings`, body);
-  }
-  updateRoleMapping(
-    id: Uuid,
-    body: Partial<GremiumRoleMappingBody>,
-  ): Observable<GremiumRoleMapping> {
-    if (this.mock) {
-      const patch: Partial<GremiumRoleMapping> = body.gremiumRoleId
-        ? { ...body, gremiumId: this.mockRoleGremium(body.gremiumRoleId) }
-        : { ...body };
-      return mockPatch(this.store.roleMappings, id, patch);
-    }
-    return this.http.patch<GremiumRoleMapping>(
-      `${this.base}/admin/committee-role-mappings/${id}`,
-      body,
+  /** The OIDC mappings to a role of a team. */
+  listRoleMappings(): Observable<TeamRoleMapping[]> {
+    return this.listOidcMappings().pipe(
+      map((all) => all.map((m) => ({ id: m.id, teamId: m.teamId, teamRoleId: m.roleId, oidcGroup: m.oidcGroup }))),
     );
   }
-  deleteRoleMapping(id: Uuid): Observable<void> {
-    if (this.mock) return mockRemove(this.store.roleMappings, id);
-    return this.http.delete<void>(`${this.base}/admin/committee-role-mappings/${id}`);
+
+  /** The mock OIDC mappings: the role mappings, and the membership mappings to the role `member`. */
+  private mockOidcMappings(): OidcMapping[] {
+    const role = (id: Uuid) => this.store.teamRoles.find((r) => r.id === id);
+    const teamName = (id: Uuid) => this.store.teams.find((t) => t.id === id)?.name ?? '';
+    const members = this.store.membershipMappings.map((m) => {
+      const r = this.store.teamRoles.find((x) => x.teamId === m.teamId && x.key === 'member');
+      return { id: m.id, oidcGroup: m.oidcGroup, roleId: r?.id ?? '', roleKey: 'member', teamId: m.teamId, teamName: teamName(m.teamId) };
+    });
+    const roles = this.store.roleMappings.map((m) => ({
+      id: m.id,
+      oidcGroup: m.oidcGroup,
+      roleId: m.teamRoleId,
+      roleKey: role(m.teamRoleId)?.key ?? '',
+      teamId: m.teamId,
+      teamName: teamName(m.teamId),
+    }));
+    return [...members, ...roles];
   }
 
-  /** The gremium of a gremium role in the mock store (empty for an unknown role). */
-  private mockRoleGremium(roleId: Uuid): Uuid {
-    return this.store.gremiumRoles.find((r) => r.id === roleId)?.gremiumId ?? '';
+  /** The team of a team role in the mock store (empty for an unknown role). */
+  private mockRoleTeam(roleId: Uuid): Uuid {
+    return this.store.teamRoles.find((r) => r.id === roleId)?.teamId ?? '';
   }
 
   listMailTemplates(): Observable<MailTemplate[]> {
@@ -641,7 +555,7 @@ export class AdminApiService {
   }
 
   /**
-   * Overview of active forms: name/gremium/status/version.
+   * Overview of active forms: name/team/status/version.
    *
    * `/admin/application-types` returns `ApplicationTypeOut`, not the FE view, so the rows are
    * mapped instead of cast; after a raw cast the table shows an empty name and `status.undefined`.
@@ -655,7 +569,7 @@ export class AdminApiService {
           list.map((t) => ({
             id: t.id,
             name: t.nameI18n ?? {},
-            gremiumId: t.gremiumId ?? null,
+            teamId: t.teamId ?? null,
             status: (t.activeFormVersionId ? 'active' : 'draft') as FormStatus,
             version: 0,
           })),
@@ -808,20 +722,20 @@ export class AdminApiService {
   private revokeStore(): RevokeMockStore {
     return {
       principals: this.store.principals,
-      gremien: this.store.gremien,
-      gremiumRoles: this.store.gremiumRoles,
+      teams: this.store.teams,
+      teamRoles: this.store.teamRoles,
       roles: this.store.roles,
       groupMappings: this.store.groupMappings,
       membershipMappings: this.store.membershipMappings,
       roleMappings: this.store.roleMappings,
-      memberships: MOCK_GREMIUM_MEMBERSHIPS,
+      memberships: MOCK_TEAM_MEMBERSHIPS,
       revoked: this.store.revoked,
       extras: this.store.revokeExtras,
     };
   }
 
   /**
-   * What the person has, per Gremium and per global role — GET
+   * What the person has, per Team and per global role — GET
    * /admin/principals/{id}/revoke-preview. Needs `admin.users.revoke_groups`.
    */
   previewPrincipalRevoke(principalId: Uuid): Observable<RevokePreview> {
@@ -833,7 +747,7 @@ export class AdminApiService {
   }
 
   /**
-   * Clear the selected Gremien and remove the selected global roles — POST
+   * Clear the selected Teams and remove the selected global roles — POST
    * /admin/principals/{id}/revoke. A shared SSO group that also leads to an entry that is
    * not selected answers 422 `revoke_incomplete`; the own account 409.
    */
@@ -897,7 +811,7 @@ export class AdminApiService {
     return this.http.delete<void>(`${this.base}/admin/oauth-grants/${grantId}`);
   }
 
-  /** Application types as an edit view (id + i18n name + gremium + budget flag). */
+  /** Application types as an edit view (id + i18n name + team + budget flag). */
   listApplicationTypesFull(): Observable<ApplicationTypeFull[]> {
     if (this.mock) return of(structuredCopy([...byPosition(this.store.appTypes)]));
     return this.http
@@ -1007,7 +921,7 @@ export class AdminApiService {
       const created: (typeof this.store.appTypes)[number] = {
         id: `f-${body.key || this.store.appTypes.length + 1}`,
         name: { ...body.name },
-        gremiumId: body.gremiumId ?? null,
+        teamId: body.teamId ?? null,
         hasBudget: body.hasBudget ?? false,
         activeFormVersionId: null,
         groupId: body.groupId ?? null,
@@ -1020,20 +934,20 @@ export class AdminApiService {
       .post<ApplicationTypeOutWire>(`${this.base}/admin/application-types`, {
         key: body.key,
         nameI18n: body.name,
-        gremiumId: body.gremiumId ?? null,
+        teamId: body.teamId ?? null,
         hasBudget: body.hasBudget ?? false,
         groupId: body.groupId ?? null,
       })
       .pipe(map(mapTypeFull));
   }
 
-  /** Edit application-type master data (title/gremium/budget) — PATCH. */
+  /** Edit application-type master data (title/team/budget) — PATCH. */
   updateApplicationType(id: Uuid, body: ApplicationTypeUpdateBody): Observable<void> {
     if (this.mock) {
       const row = this.store.appTypes.find((t) => t.id === id);
       if (row) {
         if (body.name) row.name = { ...body.name };
-        if (body.gremiumId !== undefined) row.gremiumId = body.gremiumId;
+        if (body.teamId !== undefined) row.teamId = body.teamId;
         if (body.hasBudget !== undefined) row.hasBudget = body.hasBudget;
       }
       const audience = {
@@ -1053,7 +967,7 @@ export class AdminApiService {
     }
     const payload: Record<string, unknown> = {
       ...(body.name ? { nameI18n: body.name } : {}),
-      ...(body.gremiumId !== undefined ? { gremiumId: body.gremiumId } : {}),
+      ...(body.teamId !== undefined ? { teamId: body.teamId } : {}),
       ...(body.hasBudget !== undefined ? { hasBudget: body.hasBudget } : {}),
       ...(body.signatureRows !== undefined ? { signatureRows: body.signatureRows } : {}),
       ...(body.attachmentRequired !== undefined
@@ -1194,63 +1108,78 @@ export class AdminApiService {
   }
 
   /** `quiet` = the caller shows its own loading state (no overlay). */
-  listGremiumRoles(gremiumId: Uuid, opts: { quiet?: boolean } = {}): Observable<GremiumRole[]> {
-    if (this.mock) return of(structuredCopy(this.store.gremiumRoles.filter((r) => r.gremiumId === gremiumId)));
-    return this.http.get<GremiumRole[]>(`${this.base}/admin/committees/${gremiumId}/roles`, {
-      context: opts.quiet ? skipLoading() : undefined,
-    });
+  listTeamRoles(teamId: Uuid, opts: { quiet?: boolean } = {}): Observable<TeamRole[]> {
+    if (this.mock) return of(structuredCopy(this.store.teamRoles.filter((r) => r.teamId === teamId)));
+    return this.http
+      .get<readonly RoleWire[]>(`${this.base}/roles`, {
+        params: new HttpParams().set('teamId', teamId),
+        context: opts.quiet ? skipLoading() : undefined,
+      })
+      .pipe(map((roles) => roles.map(roleRow)));
   }
 
-  createGremiumRole(
-    gremiumId: Uuid,
+  createTeamRole(
+    teamId: Uuid,
     body: { key: string; name: I18nMap; permissions?: string[] },
-  ): Observable<GremiumRole> {
+  ): Observable<TeamRole> {
     if (this.mock) {
-      const row = { id: `gr-${this.store.gremiumRoles.length + 1}`, gremiumId, ...body };
-      this.store.gremiumRoles = [...this.store.gremiumRoles, row];
+      const row = { id: `gr-${this.store.teamRoles.length + 1}`, teamId, ...body };
+      this.store.teamRoles = [...this.store.teamRoles, row];
       return of(structuredCopy(row));
     }
-    return this.http.post<GremiumRole>(`${this.base}/admin/committees/${gremiumId}/roles`, body);
+    return this.http.post<RoleWire>(`${this.base}/teams/${teamId}/roles`, body).pipe(map(roleRow));
   }
 
-  updateGremiumRole(
+  updateTeamRole(
     id: Uuid,
     body: { name?: I18nMap; permissions?: string[] },
-  ): Observable<GremiumRole> {
+  ): Observable<TeamRole> {
     if (this.mock) {
-      const row = this.store.gremiumRoles.find((r) => r.id === id);
+      const row = this.store.teamRoles.find((r) => r.id === id);
       if (row) Object.assign(row, body);
-      return of(structuredCopy(row ?? { id, gremiumId: '', key: '', name: body.name ?? {} }));
+      return of(structuredCopy(row ?? { id, teamId: '', key: '', name: body.name ?? {} }));
     }
-    return this.http.patch<GremiumRole>(`${this.base}/admin/committee-roles/${id}`, body);
+    return this.http.patch<RoleWire>(`${this.base}/roles/${id}`, body).pipe(map(roleRow));
   }
 
-  /** Set a gremium role's granular permissions. */
-  saveGremiumRolePermissions(id: Uuid, permissions: string[]): Observable<GremiumRole> {
-    return this.updateGremiumRole(id, { permissions });
+  /** Set a team role's granular permissions. */
+  saveTeamRolePermissions(id: Uuid, permissions: string[]): Observable<TeamRole> {
+    return this.updateTeamRole(id, { permissions });
   }
 
-  deleteGremiumRole(id: Uuid): Observable<void> {
+  deleteTeamRole(id: Uuid): Observable<void> {
     if (this.mock) {
-      this.store.gremiumRoles = (this.store.gremiumRoles ?? []).filter((r) => r.id !== id);
+      this.store.teamRoles = (this.store.teamRoles ?? []).filter((r) => r.id !== id);
       return of(void 0);
     }
-    return this.http.delete<void>(`${this.base}/admin/committee-roles/${id}`);
+    return this.http.delete<void>(`${this.base}/roles/${id}`);
   }
 
-  /** Memberships of one gremium (read-only). The OIDC group sync writes them. */
-  listGremiumMemberships(gremiumId: Uuid): Observable<GremiumMembership[]> {
+  /** Memberships of one team (read-only). The OIDC group sync writes them. */
+  listTeamMemberships(teamId: Uuid): Observable<TeamMembership[]> {
     if (this.mock) {
       const byId = new Map(this.store.principals.map((p) => [p.id, p]));
       return of(
-        structuredCopy(MOCK_GREMIUM_MEMBERSHIPS.filter((m) => m.gremiumId === gremiumId)).map((m) => ({
+        structuredCopy(MOCK_TEAM_MEMBERSHIPS.filter((m) => m.teamId === teamId)).map((m) => ({
           ...m,
           displayName: byId.get(m.principalId)?.displayName ?? null,
           email: byId.get(m.principalId)?.email ?? null,
         })),
       );
     }
-    return this.http.get<GremiumMembership[]>(`${this.base}/admin/committees/${gremiumId}/memberships`);
+    return this.http.get<readonly TeamMemberWire[]>(`${this.base}/teams/${teamId}/members`).pipe(
+      map((rows) =>
+        rows.map((m) => ({
+          id: `${m.roleId}:${m.principalId}`,
+          principalId: m.principalId,
+          teamId,
+          teamRoleId: m.roleId,
+          displayName: m.displayName,
+          email: m.email,
+          active: true,
+        })),
+      ),
+    );
   }
 
   /**
@@ -1526,21 +1455,21 @@ export class AdminApiService {
     return this.http.put<MeetingPeriods>(`${this.base}/admin/meeting-periods`, body);
   }
 
-  /** GET /admin/gremium-defaults — the values that the form of a new Gremium starts with. */
-  getGremiumDefaults(): Observable<GremiumDefaults> {
-    if (this.mock) return of(structuredCopy(this.store.gremiumDefaults));
-    return this.http.get<GremiumDefaults>(`${this.base}/admin/gremium-defaults`, {
+  /** GET /admin/meeting-defaults — the values that the form of a new Team starts with. */
+  getTeamDefaults(): Observable<TeamDefaults> {
+    if (this.mock) return of(structuredCopy(this.store.teamDefaults));
+    return this.http.get<TeamDefaults>(`${this.base}/admin/meeting-defaults`, {
       context: skipLoading(),
     });
   }
 
   /**
-   * PUT /admin/gremium-defaults — replaces all values. No Gremium that exists changes.
+   * PUT /admin/meeting-defaults — replaces all values. No Team that exists changes.
    * The mock answers the body and stores nothing.
    */
-  putGremiumDefaults(body: GremiumDefaults): Observable<GremiumDefaults> {
+  putTeamDefaults(body: TeamDefaults): Observable<TeamDefaults> {
     if (this.mock) return of(structuredCopy(body));
-    return this.http.put<GremiumDefaults>(`${this.base}/admin/gremium-defaults`, body);
+    return this.http.put<TeamDefaults>(`${this.base}/admin/meeting-defaults`, body);
   }
 
   private readonly mockStatuses = signal<Readonly<Record<StatusListKind, readonly StatusDef[]>>>({
@@ -1617,7 +1546,7 @@ export class AdminApiService {
   /** The list of the page Link-Hosts in the mock mode. */
   private readonly mockLinkHosts = signal<LinkHostsSettings>({ hosts: ['*.example.org', 'wiki.example.net'] });
 
-  /** GET /admin/link-hosts — the hosts of web links (spec 003394, P(admin.link_hosts)). */
+  /** GET /admin/link-hosts — the hosts of web links (spec 003394, P(admin.integrations)). */
   getLinkHosts(): Observable<LinkHostsSettings> {
     if (this.mock) return of(structuredCopy(this.mockLinkHosts()));
     return this.http.get<LinkHostsSettings>(`${this.base}/admin/link-hosts`, { context: skipLoading() });
@@ -1637,7 +1566,7 @@ export class AdminApiService {
 
   /**
    * GET /admin/paperless — the Paperless connection and the switch of the insert, without
-   * the token. Every route of the page needs P(admin.paperless).
+   * the token. Every route of the page needs P(admin.integrations).
    */
   getPaperless(): Observable<PaperlessConnection> {
     if (this.mock) return of(this.mockPaperless());
@@ -1709,7 +1638,7 @@ export class AdminApiService {
 
   /**
    * The DSGVO erasure requests. `quiet` = the caller shows its own loading state (no
-   * overlay). Every DSGVO/privacy endpoint needs P(privacy.manage).
+   * overlay). Every DSGVO/privacy endpoint needs P(privacy.erase).
    */
   listErasures(
     status?: ErasureStatus,
@@ -2001,39 +1930,6 @@ function withParams(
   pairs: readonly (readonly [string, string | null])[],
 ): HttpParams {
   return pairs.reduce((acc, [key, value]) => (value === null ? acc : acc.set(key, value)), params);
-}
-
-/** Deep copy without assuming `structuredClone` is available (jsdom-safe). */
-let mockSeq = 0;
-
-/** Mock store: add a row with a fresh id. */
-function mockInsert<T extends { readonly id: Uuid }>(
-  rows: T[],
-  prefix: string,
-  body: Omit<T, 'id'>,
-): Observable<T> {
-  const row = { ...body, id: `${prefix}-new-${++mockSeq}` } as T;
-  rows.push(row);
-  return of(structuredCopy(row));
-}
-
-/** Mock store: change one row. An unknown id answers 404 like the backend. */
-function mockPatch<T extends { readonly id: Uuid }>(
-  rows: T[],
-  id: Uuid,
-  patch: Partial<NoInfer<T>>,
-): Observable<T> {
-  const row = rows.find((r) => r.id === id);
-  if (!row) return throwError(() => ({ status: 404 }));
-  Object.assign(row, patch);
-  return of(structuredCopy(row));
-}
-
-/** Mock store: remove one row. An unknown id is a no-op. */
-function mockRemove<T extends { readonly id: Uuid }>(rows: T[], id: Uuid): Observable<void> {
-  const i = rows.findIndex((r) => r.id === id);
-  if (i >= 0) rows.splice(i, 1);
-  return of(void 0);
 }
 
 /** Types a value as a mock-store row. It copies nothing. */

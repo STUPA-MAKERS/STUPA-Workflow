@@ -51,11 +51,11 @@ describe('ExpandRowComponent', () => {
   it('follows the open input and reports a flip through openChange', async () => {
     const openChange = jest.fn();
     const { rerender } = await setup(
-      `<app-expand-row title="Gremium" [open]="open" (openChange)="openChange($event)"><p>Mitglieder</p></app-expand-row>`,
+      `<app-expand-row title="Team" [open]="open" (openChange)="openChange($event)"><p>Mitglieder</p></app-expand-row>`,
       { open: true, openChange },
     );
     expect(screen.getByText('Mitglieder')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: /Gremium/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Team/ }));
     expect(openChange).toHaveBeenCalledWith(false);
     expect(screen.queryByText('Mitglieder')).toBeNull();
     await rerender({ componentProperties: { open: false, openChange } });

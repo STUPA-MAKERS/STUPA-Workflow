@@ -4,7 +4,7 @@ title: Actor gates apply only to manual transitions
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-16
 implementation:
   - backend/app/shared/guards.py
 scope:
@@ -15,4 +15,4 @@ scope:
 
 # Actor gates apply only to manual transitions
 
-`roleIs`, `isInCommittee`, `actorIsApplicant` and `isInVoteGremium` check the person who fires a transition. An automatic transition must not use them. An automatic run sees no actor, so such a gate cannot pass.
+`roleIs`, `isInTeam`, `actorIsApplicant` and `isInVoteTeam` check the person who fires a transition. An automatic transition must not use them. An automatic run sees no actor, so such a gate cannot pass.

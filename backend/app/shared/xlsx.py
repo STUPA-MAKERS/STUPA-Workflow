@@ -77,7 +77,7 @@ class _ApplicationRow(Protocol):
     @property
     def state(self) -> _State | None: ...
     @property
-    def gremium_id(self) -> UUID | None: ...
+    def team_id(self) -> UUID | None: ...
     @property
     def amount(self) -> Decimal | None: ...
     @property
@@ -182,7 +182,7 @@ def build_budget_workbook(
     """Build the budget tree as `.xlsx` bytes, with one sheet per fiscal year.
 
     Args:
-        roots: The tree, already reduced to the visible selection of Gremium or
+        roots: The tree, already reduced to the visible selection of Team or
             subtree.
         fiscal_year_labels: Maps a fiscal year id to the sheet title. A year without an
             entry gets the sheet title `HHJ`.
@@ -296,7 +296,7 @@ def build_applications_workbook(
     items: Sequence[_ApplicationRow],
     *,
     type_names: dict[Any, str],
-    gremium_names: dict[Any, str],
+    team_names: dict[Any, str],
     locale: str = "de",
 ) -> bytes:
     """Build the application list as `.xlsx` bytes, in the order and filter as passed."""
@@ -306,7 +306,7 @@ def build_applications_workbook(
         "Titel",
         "Antragstyp",
         "Status",
-        "Gremium",
+        "Team",
         "Beantragt",
         "Genehmigt",
         "Währung",
@@ -325,7 +325,7 @@ def build_applications_workbook(
                 item.title or "",
                 type_names.get(item.type_id, ""),
                 _state_label(item, locale),
-                gremium_names.get(item.gremium_id, "") if item.gremium_id else "",
+                team_names.get(item.team_id, "") if item.team_id else "",
                 _num(item.amount),
                 _num(_approved(item)),
                 item.currency or "",

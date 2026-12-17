@@ -23,7 +23,7 @@ import {
 /** The nodes that load by themselves; then "Mehr laden" loads the next ones (spec github.com/STUPA-MAKERS/ui-kit:001426). */
 export const AUTO_NODES = 300;
 
-/** The feature that a kind needs (spec 001432); an Antrag, a Gremium and a card need none. */
+/** The feature that a kind needs (spec 001432); an Antrag, a Team and a card need none. */
 export const KIND_FEATURE: Readonly<Partial<Record<GraphKind, FeatureKey>>> = {
   meeting: 'meetings',
   agenda_item: 'meetings',

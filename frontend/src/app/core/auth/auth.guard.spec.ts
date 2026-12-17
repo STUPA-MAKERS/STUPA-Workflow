@@ -143,54 +143,54 @@ describe('authGuard', () => {
   });
 
   /** The route data mirrors the real /meetings route. */
-  it('allows a committee member onto allowCommitteeMember routes without the permission', () => {
-    const inCommittee: Principal = {
+  it('allows a team member onto allowTeamMember routes without the permission', () => {
+    const inTeam: Principal = {
       ...MEMBER,
       permissions: [],
-      gremien: [{ id: 'g1', name: 'StuPa', slug: 'stupa' }],
+      teams: [{ id: 'g1', name: 'StuPa' }],
     };
-    const data = { gremiumPermission: ['session.manage'], allowCommitteeMember: true };
-    expect(run(data, inCommittee)).toBe(true);
+    const data = { teamPermission: ['session.manage'], allowTeamMember: true };
+    expect(run(data, inTeam)).toBe(true);
   });
 
-  it('still forbids allowCommitteeMember routes when the user is in no committee', () => {
-    const noCommittee: Principal = { ...MEMBER, permissions: [], gremien: [] };
-    const data = { gremiumPermission: ['session.manage'], allowCommitteeMember: true };
-    expect(run(data, noCommittee)).toBeInstanceOf(UrlTree);
+  it('still forbids allowTeamMember routes when the user is in no team', () => {
+    const noTeam: Principal = { ...MEMBER, permissions: [], teams: [] };
+    const data = { teamPermission: ['session.manage'], allowTeamMember: true };
+    expect(run(data, noTeam)).toBeInstanceOf(UrlTree);
   });
 
-  /** The route data mirrors the real /teams route (spec 003076). */
+  /** The route data mirrors the real /teams route (spec 003571). */
   it('lets a member of any team onto allowTeamMember routes', () => {
-    const data = { permission: ['gremium.view_all', 'team.create'], allowTeamMember: true };
+    const data = { permission: ['team.view', 'team.create'], allowTeamMember: true };
     expect(run(data, { ...MEMBER, permissions: [], in_any_team: true })).toBe(true);
   });
 
   it('forbids allowTeamMember routes to a person in no team', () => {
-    const data = { permission: ['gremium.view_all', 'team.create'], allowTeamMember: true };
+    const data = { permission: ['team.view', 'team.create'], allowTeamMember: true };
     expect(run(data, { ...MEMBER, permissions: [], in_any_team: false })).toBeInstanceOf(UrlTree);
   });
 
-  it('allows gremiumPermission routes with the permission in any gremium', () => {
+  it('allows teamPermission routes with the permission in any team', () => {
     const chair: Principal = {
       ...MEMBER,
-      gremium_permissions: { g1: ['session.manage'] },
+      team_permissions: { g1: ['session.manage'] },
     };
-    expect(run({ gremiumPermission: 'session.manage' }, chair)).toBe(true);
+    expect(run({ teamPermission: 'session.manage' }, chair)).toBe(true);
   });
 
-  it('forbids gremiumPermission routes without the permission in any gremium', () => {
-    const member: Principal = { ...MEMBER, gremium_permissions: { g1: ['vote.cast'] } };
-    expect(run({ gremiumPermission: 'session.manage' }, member)).toBeInstanceOf(UrlTree);
+  it('forbids teamPermission routes without the permission in any team', () => {
+    const member: Principal = { ...MEMBER, team_permissions: { g1: ['vote.cast'] } };
+    expect(run({ teamPermission: 'session.manage' }, member)).toBeInstanceOf(UrlTree);
   });
 
-  it('lets the admin onto gremiumPermission routes', () => {
+  it('lets the admin onto teamPermission routes', () => {
     const admin: Principal = { ...MEMBER, roles: ['admin'] };
-    expect(run({ gremiumPermission: 'session.manage' }, admin)).toBe(true);
+    expect(run({ teamPermission: 'session.manage' }, admin)).toBe(true);
   });
 
-  it('accepts either a global or a gremium permission when a route names both', () => {
-    const viewer: Principal = { ...MEMBER, permissions: ['meeting.view_all'] };
-    const data = { permission: ['meeting.view_all'], gremiumPermission: ['session.manage'] };
+  it('accepts either a global or a team permission when a route names both', () => {
+    const viewer: Principal = { ...MEMBER, permissions: ['meeting.view'] };
+    const data = { permission: ['meeting.view'], teamPermission: ['session.manage'] };
     expect(run(data, viewer)).toBe(true);
   });
 
@@ -215,13 +215,13 @@ describe('authGuard', () => {
   });
 
   it('lets any authenticated user onto allowAuthenticated routes', () => {
-    const anyUser: Principal = { ...MEMBER, permissions: [], gremien: [] };
+    const anyUser: Principal = { ...MEMBER, permissions: [], teams: [] };
     const data = { permission: ['budget.view'], allowAuthenticated: true };
     expect(run(data, anyUser)).toBe(true);
   });
 
   /**
-   * A reader with `application.read` and no gremium voting right opens a vote at /voting/:id. Every
+   * A reader with `application.read` and no team voting right opens a vote at /voting/:id. Every
    * way back goes to /voting, so the list child must let them in too. The empty-path child inherits
    * the data of its parent (`emptyOnly`).
    */
@@ -229,7 +229,7 @@ describe('authGuard', () => {
     const shell = routes.find((r) => r.children?.some((c) => c.path === 'voting'));
     const voting = shell!.children!.find((c) => c.path === 'voting')!;
     const child = (path: string) => voting.children!.find((c) => c.path === path)!;
-    const reader: Principal = { ...MEMBER, gremien: [] };
+    const reader: Principal = { ...MEMBER, teams: [] };
 
     it('lets them onto the list (/voting)', () => {
       expect(run({ ...voting.data, ...child('').data }, reader)).toBe(true);

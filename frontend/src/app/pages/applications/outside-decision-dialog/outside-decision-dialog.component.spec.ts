@@ -16,7 +16,7 @@ import { kindSpies } from '../../../../testing/toast';
     <app-outside-decision-dialog
       [applicationId]="id()"
       [requested]="requested()"
-      [gremiumId]="gremium"
+      [teamId]="team"
       [(open)]="open"
       (done)="done = done + 1"
     />
@@ -25,13 +25,13 @@ import { kindSpies } from '../../../../testing/toast';
 class Host {
   readonly id = signal<string | null>('app-1');
   readonly requested = signal<string | null>('250.00');
-  readonly gremium = 'g1';
+  readonly team = 'g1';
   readonly open = signal(false);
   done = 0;
 }
 
 const URL = '/api/applications/app-1/outside-decision';
-const GREMIEN = [
+const TEAMS = [
   { id: 'g1', name: 'StuPa' },
   { id: 'g2', name: 'AStA' },
 ];
@@ -52,7 +52,7 @@ async function setup() {
   const openIt = () => {
     host.open.set(true);
     view.detectChanges();
-    http.expectOne('/api/committees').flush(GREMIEN);
+    http.expectOne('/api/teams').flush(TEAMS);
     http.expectOne((r) => r.url === '/api/meetings').flush(MEETINGS);
     view.detectChanges();
   };
@@ -66,13 +66,13 @@ async function setup() {
 describe('OutsideDecisionDialogComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  /** Spec 001600: the Gremium is preset with the Gremium of the vote state. */
-  it('presets the Gremium and lists its meetings, the newest first', async () => {
+  /** Spec 001600: the Team is preset with the Team of the vote state. */
+  it('presets the Team and lists its meetings, the newest first', async () => {
     const { cmp, openIt } = await setup();
     openIt();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(cmp.gremium()).toBe('g1');
-    expect(cmp.gremiumOptions().map((o) => o.label)).toEqual(['StuPa', 'AStA']);
+    expect(cmp.team()).toBe('g1');
+    expect(cmp.teamOptions().map((o) => o.label)).toEqual(['StuPa', 'AStA']);
     expect(cmp.meetingOptions().map((o) => o.label)).toEqual([
       '34. Sitzung · 11.11.2026',
       '33. Sitzung · 01.10.2026',
@@ -80,7 +80,7 @@ describe('OutsideDecisionDialogComponent', () => {
     ]);
   });
 
-  it('needs the result, a date not after today and a Gremium', async () => {
+  it('needs the result, a date not after today and a Team', async () => {
     const { http, cmp, openIt } = await setup();
     openIt();
     cmp.submit();
@@ -90,7 +90,7 @@ describe('OutsideDecisionDialogComponent', () => {
     expect(cmp.dateError()).toBe('Das Datum darf nicht nach heute liegen.');
     cmp.date.set(localToday());
     expect(cmp.ready()).toBe(true);
-    cmp.pickGremium('');
+    cmp.pickTeam('');
     expect(cmp.ready()).toBe(false);
     http.verify();
   });
@@ -122,7 +122,7 @@ describe('OutsideDecisionDialogComponent', () => {
     expect(post.request.body).toEqual({
       result: 'passed',
       meetingDate: '2026-11-18',
-      gremiumId: 'g1',
+      teamId: 'g1',
       yes: 7,
       no: null,
       abstain: null,
@@ -179,13 +179,13 @@ describe('OutsideDecisionDialogComponent', () => {
     const { http, host, cmp, detectChanges } = await setup();
     host.open.set(true);
     detectChanges();
-    http.expectOne('/api/committees').flush({}, { status: 500, statusText: 'x' });
+    http.expectOne('/api/teams').flush({}, { status: 500, statusText: 'x' });
     const stale = http.expectOne((r) => r.url === '/api/meetings');
-    cmp.pickGremium('g2');
+    cmp.pickTeam('g2');
     stale.flush(MEETINGS);
     expect(cmp.meetingOptions()).toEqual([]);
     http.expectOne((r) => r.url === '/api/meetings').flush({}, { status: 500, statusText: 'x' });
-    expect(cmp.gremiumOptions()).toEqual([]);
+    expect(cmp.teamOptions()).toEqual([]);
     cmp.close();
     expect(host.open()).toBe(false);
   });

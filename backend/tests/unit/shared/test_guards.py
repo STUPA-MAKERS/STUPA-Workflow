@@ -26,10 +26,10 @@ def test_role_is() -> None:
     assert eval_guard({"roleIs": "admin"}, ctx) is False
 
 
-def test_is_in_committee() -> None:
-    ctx = GuardContext(actor_committees=frozenset({"g-1"}))
-    assert eval_guard({"isInCommittee": "g-1"}, ctx) is True
-    assert eval_guard({"isInCommittee": "g-2"}, ctx) is False
+def test_is_in_team() -> None:
+    ctx = GuardContext(actor_teams=frozenset({"g-1"}))
+    assert eval_guard({"isInTeam": "g-1"}, ctx) is True
+    assert eval_guard({"isInTeam": "g-2"}, ctx) is False
 
 
 def test_actor_is_applicant() -> None:
@@ -43,21 +43,21 @@ def test_actor_is_applicant() -> None:
 
 
 def test_actor_is_applicant_is_actor_gate() -> None:
-    """Allow the gate on manual transitions only, like roleIs and isInCommittee."""
+    """Allow the gate on manual transitions only, like roleIs and isInTeam."""
     validate_guard({"actorIsApplicant": True}, allow_actor_ops=True)
     with pytest.raises(GuardError):
         validate_guard({"actorIsApplicant": True}, allow_actor_ops=False)
 
 
-def test_applicant_role_and_committee() -> None:
+def test_applicant_role_and_team() -> None:
     ctx = GuardContext(
         applicant_roles=frozenset({"student"}),
-        applicant_committees=frozenset({"g-9"}),
+        applicant_teams=frozenset({"g-9"}),
     )
     assert eval_guard({"applicantRoleIs": "student"}, ctx) is True
     assert eval_guard({"applicantRoleIs": "staff"}, ctx) is False
-    assert eval_guard({"applicantCommitteeIs": "g-9"}, ctx) is True
-    assert eval_guard({"applicantCommitteeIs": "g-0"}, ctx) is False
+    assert eval_guard({"applicantTeamIs": "g-9"}, ctx) is True
+    assert eval_guard({"applicantTeamIs": "g-0"}, ctx) is False
 
 
 def test_application_type_is() -> None:
@@ -186,12 +186,12 @@ def test_validate_guard_ok() -> None:
 
 
 def test_validate_guard_rejects_actor_op_on_automatic() -> None:
-    """Reject roleIs and isInCommittee on an automatic transition."""
+    """Reject roleIs and isInTeam on an automatic transition."""
     validate_guard({"roleIs": "x"}, allow_actor_ops=True)
     with pytest.raises(GuardError, match="only allowed on manual"):
         validate_guard({"roleIs": "x"}, allow_actor_ops=False)
     with pytest.raises(GuardError, match="only allowed on manual"):
-        validate_guard({"and": [{"isInCommittee": "g"}]}, allow_actor_ops=False)
+        validate_guard({"and": [{"isInTeam": "g"}]}, allow_actor_ops=False)
 
 
 def test_validate_guard_rejects_unknown_and_bad_structure() -> None:
@@ -216,7 +216,7 @@ def test_validate_guard_rejects_bad_leaf_value_types() -> None:
     with pytest.raises(GuardError, match="non-empty string"):
         validate_guard({"roleIs": ["admin"]})
     with pytest.raises(GuardError, match="non-empty string"):
-        validate_guard({"isInCommittee": 7})
+        validate_guard({"isInTeam": 7})
     with pytest.raises(GuardError, match="non-empty string"):
         validate_guard({"hasField": ""})
     with pytest.raises(GuardError, match="non-empty string"):
@@ -231,7 +231,7 @@ def test_validate_action_ok() -> None:
     validate_action(
         {"type": "notify", "recipients": [{"kind": "applicant"}, {"kind": "email", "ref": "a@b.c"}]}
     )
-    validate_action({"type": "addToNextSession", "gremiumId": "g-1"})
+    validate_action({"type": "addToNextSession", "teamId": "g-1"})
     validate_action({"type": "assignBudget", "budgetId": "b-1"})
     validate_action({"type": "assignBudgetFromField", "field": "ziel_kostenstelle"})
 
@@ -242,7 +242,7 @@ def test_validate_action_required_fields() -> None:
     with pytest.raises(GuardError, match="unknown notify recipient kind"):
         validate_action({"type": "notify", "recipients": [{"kind": "nope"}]})
     with pytest.raises(GuardError, match="requires 'ref'"):
-        validate_action({"type": "notify", "recipients": [{"kind": "gremium"}]})
+        validate_action({"type": "notify", "recipients": [{"kind": "team"}]})
     with pytest.raises(GuardError, match="budgetId"):
         validate_action({"type": "assignBudget"})
     with pytest.raises(GuardError, match="field"):
@@ -259,7 +259,7 @@ def test_validate_action_rejects_unknown_and_missing() -> None:
     with pytest.raises(GuardError, match="unknown action type"):
         validate_action({"type": "deleteEverything"})
     with pytest.raises(GuardError, match="missing 'type'"):
-        validate_action({"group": "gremium"})
+        validate_action({"group": "team"})
     with pytest.raises(GuardError):
         validate_action("notadict")  # type: ignore[arg-type]
 
@@ -267,7 +267,7 @@ def test_validate_action_rejects_unknown_and_missing() -> None:
 def test_whitelists_exact() -> None:
     assert {
         "applicantRoleIs",
-        "applicantCommitteeIs",
+        "applicantTeamIs",
         "applicationTypeIs",
         "attachmentPresent",
         "budgetIs",
@@ -275,20 +275,20 @@ def test_whitelists_exact() -> None:
         "hasField",
         "compare",
         "roleIs",
-        "isInCommittee",
+        "isInTeam",
         "actorIsApplicant",
         "and",
         "or",
         "not",
-        "isInVoteGremium",
-        "budgetHasDecisionGremium",
+        "isInVoteTeam",
+        "budgetHasDecisionTeam",
     } == GUARD_OPERATORS
     assert {
         "notify",
         "addToNextSession",
         "assignBudget",
         "assignBudgetFromField",
-        "assignBudgetFromApplicantGremium",
+        "assignBudgetFromApplicantTeam",
         "assignBudgetFromMap",
     } == ACTION_TYPES
 

@@ -69,9 +69,7 @@ async def test_job_retries_a_storage_error(
 
 
 async def test_job_gives_up_after_the_last_try(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        cd_builtin, "convert_builtin_cd_logos", _fake_convert(StorageError("down"))
-    )
+    monkeypatch.setattr(cd_builtin, "convert_builtin_cd_logos", _fake_convert(StorageError("down")))
     assert await migrate_builtin_cd_logos(_ctx(job_try=5)) == "failed"
 
 

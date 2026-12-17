@@ -1,7 +1,7 @@
 """Integration: the public calendar (spec 000730, 000731, 000732, 000733, 000734).
 
 Covers the switch "Öffentlich" of a Termin, the reads without a session, the meetings
-of a Gremium with public protocols, the public feed and its cache, and noindex.
+of a Team with public protocols, the public feed and its cache, and noindex.
 """
 
 from __future__ import annotations
@@ -19,11 +19,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.auth.principal import Principal
 from app.modules.calendar.models import ExternalCalendar, ExternalEntry
 from app.modules.calendar.public_router import get_public_feed_cache
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
+from app.modules.teams.models import TeamMeetingSettings
 from tests.integration.modules.calendar.conftest import CalendarApi
-from tests.integration.modules.todos.conftest import add_gremium, add_person, team_of
+from tests.integration.modules.todos.conftest import add_person, add_team, team_of
 
 pytestmark = pytest.mark.integration
 
@@ -70,14 +70,16 @@ def _with(principal: Principal, *permissions: str) -> Principal:
 
 
 async def _meeting(
-    maker: async_sessionmaker[AsyncSession], gremium_id: Any, title: str, *, public: bool
+    maker: async_sessionmaker[AsyncSession], team_id: Any, title: str, *, public: bool
 ) -> Meeting:
     async with maker() as session:
         await session.execute(
-            update(Gremium).where(Gremium.id == gremium_id).values(protocols_public=public)
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id == team_id)
+            .values(protocols_public=public)
         )
         meeting = Meeting(
-            gremium_id=gremium_id,
+            team_id=team_id,
             title=title,
             date=date(2031, 5, 12),
             start_time=time(18, 0),
@@ -105,8 +107,8 @@ async def test_public_termin(api: CalendarApi, maker: async_sessionmaker[AsyncSe
     """
     anna, anna_id = await add_person(maker, "Anna")
     bert, _ = await add_person(maker, "Bert")
-    gremium_id, _ = await add_gremium(maker, "AStA")
-    team_id = await team_of(maker, gremium_id)
+    team_id, _ = await add_team(maker, "AStA")
+    team_id = await team_of(maker, team_id)
     with TestClient(api.app) as client:
         api.login(anna)
         _ok(client.post("/api/calendar/appointments", json={**TERMIN, "public": True}), 403)
@@ -148,7 +150,7 @@ async def test_public_termin(api: CalendarApi, maker: async_sessionmaker[AsyncSe
         }
         _ok(client.get(f"/api/public/calendar/appointments/{private['id']}"), 404)
         entries = _ok(client.get("/api/public/calendar/entries", params=SPAN))["items"]
-        assert [(e["kind"], e["title"], e["gremiumIds"], e["source"]) for e in entries] == [
+        assert [(e["kind"], e["title"], e["teamIds"], e["source"]) for e in entries] == [
             ("appointment", "Vollversammlung", [], None)
         ]
 
@@ -156,12 +158,12 @@ async def test_public_termin(api: CalendarApi, maker: async_sessionmaker[AsyncSe
 async def test_public_meetings_and_no_other_kind(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """(spec 000731), 000732: the meetings of a Gremium with public protocols.
+    """(spec 000731), 000732: the meetings of a Team with public protocols.
 
     A meeting shows its open TOPs. No card, no Event and no external entry is public.
     """
-    open_id, _ = await add_gremium(maker, "StuPa")
-    closed_id, _ = await add_gremium(maker, "Vorstand")
+    open_id, _ = await add_team(maker, "StuPa")
+    closed_id, _ = await add_team(maker, "Vorstand")
     shown = await _meeting(maker, open_id, "12. Sitzung", public=True)
     hidden = await _meeting(maker, closed_id, "Klausur", public=False)
     async with maker() as session:
@@ -179,7 +181,7 @@ async def test_public_meetings_and_no_other_kind(
         await session.commit()
     api.login(None)
     with TestClient(api.app) as client:
-        assert _ok(client.get("/api/public/calendar/committees")) == [
+        assert _ok(client.get("/api/public/calendar/teams")) == [
             {"id": str(open_id), "name": "StuPa"}
         ]
         entries = _ok(client.get("/api/public/calendar/entries", params=SPAN))["items"]
@@ -187,7 +189,7 @@ async def test_public_meetings_and_no_other_kind(
             ("meeting", "12. Sitzung", "StuPa")
         ]
         filtered = client.get(
-            "/api/public/calendar/entries", params={**SPAN, "gremium": str(closed_id)}
+            "/api/public/calendar/entries", params={**SPAN, "teamId": str(closed_id)}
         )
         assert _ok(filtered)["items"] == []
         out = _ok(client.get(f"/api/public/calendar/meetings/{shown.id}"))
@@ -197,7 +199,7 @@ async def test_public_meetings_and_no_other_kind(
             "day": "2031-05-12",
             "startTime": "18:00:00",
             "endTime": "20:00:00",
-            "gremium": "StuPa",
+            "team": "StuPa",
             "tops": ["Berichte", "Haushalt"],
             "protocolId": None,
         }
@@ -220,7 +222,7 @@ async def test_public_meetings_and_no_other_kind(
         session.add(
             Protocol(
                 meeting_id=shown.id,
-                gremium_id=open_id,
+                team_id=open_id,
                 status="final",
                 public_content={"tops": []},
             )
@@ -234,8 +236,8 @@ async def test_public_meetings_and_no_other_kind(
 async def test_public_search(api: CalendarApi, maker: async_sessionmaker[AsyncSession]) -> None:
     """(spec 000731): the search finds public entries by title and place."""
     anna, _ = await add_person(maker, "Anna")
-    gremium_id, _ = await add_gremium(maker, "StuPa")
-    await _meeting(maker, gremium_id, "Wahlsitzung", public=True)
+    team_id, _ = await add_team(maker, "StuPa")
+    await _meeting(maker, team_id, "Wahlsitzung", public=True)
     with TestClient(api.app) as client:
         api.login(_with(anna, "calendar.publish"))
         _ok(
@@ -262,8 +264,8 @@ async def test_public_feed(api: CalendarApi, maker: async_sessionmaker[AsyncSess
     and sends noindex.
     """
     anna, anna_id = await add_person(maker, "Anna")
-    gremium_id, _ = await add_gremium(maker, "StuPa")
-    await _meeting(maker, gremium_id, "12. Sitzung", public=True)
+    team_id, _ = await add_team(maker, "StuPa")
+    await _meeting(maker, team_id, "12. Sitzung", public=True)
     cache = _Cache()
     api.app.dependency_overrides[get_public_feed_cache] = lambda: cache
     with TestClient(api.app) as client:

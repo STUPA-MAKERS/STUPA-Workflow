@@ -57,8 +57,8 @@ def can_return_to_draft(state: str) -> bool:
 def step_snapshot(steps: Sequence[tuple[str, UUID | None]]) -> list[dict[str, Any]]:
     """Return the steps of a budget as the record a version keeps, none passed."""
     return [
-        {"name": name, "gremiumId": str(gremium_id) if gremium_id else None, "passedAt": None}
-        for name, gremium_id in steps
+        {"name": name, "teamId": str(team_id) if team_id else None, "passedAt": None}
+        for name, team_id in steps
     ]
 
 
@@ -82,15 +82,15 @@ def with_step_requested(
     ]
 
 
-def waiting_gremium(state: str, steps: Sequence[Mapping[str, Any]]) -> str | None:
-    """Return the id of the Gremium that a version waits for, or `None`.
+def waiting_team(state: str, steps: Sequence[Mapping[str, Any]]) -> str | None:
+    """Return the id of the Team that a version waits for, or `None`.
 
     A version waits when it is in progress and the decision of its next step was asked
-    for. A meeting of that Gremium then takes the plan as an agenda item.
+    for. A meeting of that Team then takes the plan as an agenda item.
     """
     index = next_step(steps) if state == "in_progress" else None
     step = steps[index] if index is not None else {}
-    return step.get("gremiumId") if step.get("requestedAt") else None
+    return step.get("teamId") if step.get("requestedAt") else None
 
 
 def with_step_vote(
@@ -128,7 +128,7 @@ def is_last_passed(steps: Sequence[Mapping[str, Any]], index: int) -> bool:
 def with_step_reopened(steps: Sequence[Mapping[str, Any]], index: int) -> list[dict[str, Any]]:
     """Return `steps` with the step at `index` open again and without its vote.
 
-    The step keeps `requestedAt`, so it waits for its Gremium again (`waiting_gremium`).
+    The step keeps `requestedAt`, so it waits for its Team again (`waiting_team`).
     """
     return [
         {k: v for k, v in step.items() if k != "voteId"} | {"passedAt": None}
@@ -237,7 +237,7 @@ def steps_by_hand(
             else {**step, "passedAt": now, "byHand": True}
         )
         if i < passed
-        else {"name": step["name"], "gremiumId": step.get("gremiumId"), "passedAt": None}
+        else {"name": step["name"], "teamId": step.get("teamId"), "passedAt": None}
         for i, step in enumerate(steps)
     ]
 

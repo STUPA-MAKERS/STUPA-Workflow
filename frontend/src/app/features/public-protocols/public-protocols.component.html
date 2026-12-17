@@ -33,7 +33,8 @@
                         role="listitem"
                         [title]="p.title"
                         [sub]="when(p)"
-                        [link]="['/protocols', p.gremium.slug, p.id]"
+                        [link]="['/protocols', p.id]"
+                        linkQueryParamsHandling="preserve"
                         [selected]="p.id === selectedId()"
                       >
                         <app-date-block lead [date]="dateOf(p)" />

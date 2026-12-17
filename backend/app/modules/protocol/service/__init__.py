@@ -3,8 +3,8 @@
 The service binds to an `AsyncSession` and drives the protocol lifecycle.
 
 * `get_or_create` creates or loads the protocol of a meeting. It is idempotent
-  through the UNIQUE `meeting_id`. It takes `gremium_id` and `cd_variant` from
-  the meeting and the Gremium.
+  through the UNIQUE `meeting_id`. It takes `team_id` and `cd_variant` from
+  the meeting and the Team.
 * `update_markdown` updates the editor body. It accepts a draft only.
 * `embed_votes` appends votes as Markdown snippets and writes
   `protocol_vote_ref`. It is idempotent and skips an already referenced vote. A

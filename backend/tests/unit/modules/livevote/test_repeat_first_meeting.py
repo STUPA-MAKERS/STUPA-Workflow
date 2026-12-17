@@ -33,14 +33,12 @@ def _store(*meetings: Any) -> Any:
 
 
 def _meeting(**over: Any) -> Any:
-    return SimpleNamespace(
-        **{"id": uuid4(), "gremium_id": GID, "date": date(2026, 11, 6), **over}
-    )
+    return SimpleNamespace(**{"id": uuid4(), "team_id": GID, "date": date(2026, 11, 6), **over})
 
 
 async def _first(db: Any, first_id: UUID | None, **over: Any) -> UUID | None:
     return await first_meeting_id(
-        db, **{"kind": "repeat", "gremium_id": GID, "first_id": first_id, "day": DAY, **over}
+        db, **{"kind": "repeat", "team_id": GID, "first_id": first_id, "day": DAY, **over}
     )
 
 
@@ -52,11 +50,11 @@ async def test_a_repeat_meeting_without_a_first_meeting_is_refused() -> None:
     assert raised.value.code == REPEAT_NEEDS_FIRST
 
 
-async def test_the_first_meeting_is_an_earlier_meeting_of_the_same_gremium() -> None:
+async def test_the_first_meeting_is_an_earlier_meeting_of_the_same_team() -> None:
     """(spec 000940): each other meeting gives `repeat_first_meeting_invalid`."""
     earlier, undated = _meeting(), _meeting(date=None)
     later = _meeting(date=date(2026, 11, 21))
-    foreign = _meeting(gremium_id=uuid4())
+    foreign = _meeting(team_id=uuid4())
     db = _store(earlier, undated, later, foreign)
     assert await _first(db, earlier.id) == earlier.id
     assert await _first(db, undated.id) == undated.id
@@ -80,7 +78,7 @@ async def test_another_kind_stores_no_first_meeting() -> None:
 def test_the_bodies_take_the_first_meeting() -> None:
     first = uuid4()
     body = MeetingCreate(
-        gremiumId=GID,
+        teamId=GID,
         title="Wiederholung",
         date=DAY,
         startTime=time(18, 0),

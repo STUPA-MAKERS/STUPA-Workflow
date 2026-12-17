@@ -28,8 +28,8 @@ async function setup(opts: { managed?: string[] } = {}) {
         useValue: {
           can: () => false,
           isAdmin: () => false,
-          gremien: () => [{ id: 'g-1', name: 'StuPa' }],
-          sessionManageGremien: () => opts.managed ?? ['g-1'],
+          teams: () => [{ id: 'g-1', name: 'StuPa' }],
+          sessionManageTeams: () => opts.managed ?? ['g-1'],
           inSubstitutePool: () => false,
         },
       },
@@ -38,7 +38,7 @@ async function setup(opts: { managed?: string[] } = {}) {
   });
   const injector = view.fixture.debugElement.injector;
   const http = injector.get(HttpTestingController);
-  http.match('/api/meetings/committees').forEach((r) => r.flush([]));
+  http.match('/api/meetings/teams').forEach((r) => r.flush([]));
   return { ...view, http };
 }
 
@@ -56,7 +56,7 @@ describe('MeetingsOverviewComponent', () => {
     const { http } = await setup();
     await userEvent.click(screen.getByRole('button', { name: 'Sitzung anlegen' }));
     expect(screen.getByRole('dialog', { name: 'Sitzung anlegen' })).toBeInTheDocument();
-    http.match('/api/committees').forEach((r) => r.flush([]));
+    http.match('/api/teams').forEach((r) => r.flush([]));
   });
 
   it('offers no create without the right', async () => {

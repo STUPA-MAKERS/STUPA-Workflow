@@ -187,7 +187,7 @@ async function chooseVoteMenu(name: string): Promise<void> {
 
 describe('MeetingPageComponent', () => {
   describe('header', () => {
-    it('shows title, status, Gremium, date and the real start', async () => {
+    it('shows title, status, Team, date and the real start', async () => {
       const { on } = await setup();
       const bar = screen.getByRole('toolbar', { name: 'Sitzungssteuerung' });
       expect(
@@ -203,7 +203,7 @@ describe('MeetingPageComponent', () => {
 
     it('shows the planned start before the opening and start and close after the close', async () => {
       const { fixture } = await setup({
-        meeting: meeting({ status: 'planned', gremiumName: null }),
+        meeting: meeting({ status: 'planned', teamName: null }),
       });
       expect(screen.getByText(/^Do, 15\.10\.2026 · 18:00$/)).toBeInTheDocument();
       fixture.componentRef.setInput(
@@ -356,7 +356,7 @@ describe('MeetingPageComponent', () => {
       );
       http
         .expectOne((r) => r.url.endsWith('/api/todos/boards'))
-        .flush([{ id: 'b-1', name: 'StuPa', kind: 'team', gremiumId: 'g-1', canWrite: true }]);
+        .flush([{ id: 'b-1', name: 'StuPa', kind: 'team', teamId: 'g-1', canWrite: true }]);
       fixture.detectChanges();
       const sheet = await screen.findByRole('dialog', { name: 'Verknüpft' });
       expect(
@@ -679,7 +679,7 @@ describe('MeetingPageComponent', () => {
       });
 
       it('sets a final protocol back to draft and holds a public one back', async () => {
-        const { session, choose } = await withSession(final({ gremiumProtocolsPublic: true }));
+        const { session, choose } = await withSession(final({ teamProtocolsPublic: true }));
         await choose('Zurück in Entwurf');
         const ask = screen.getByRole('dialog', { name: 'Protokoll zurück in den Entwurf setzen?' });
         await userEvent.click(within(ask).getByRole('button', { name: 'Zurück in Entwurf' }));
@@ -1015,8 +1015,8 @@ describe('MeetingPageComponent', () => {
               meetingId: 'm-1',
               meetingTitle: 'x',
               meetingDate: '2026-10-15',
-              gremiumId: 'g-1',
-              gremiumName: 'StuPa',
+              teamId: 'g-1',
+              teamName: 'StuPa',
               delegatorId: 'pr-2',
               delegatorName: 'Mika Mitglied',
               delegateId: 'pr-3',
@@ -1397,7 +1397,7 @@ describe('MeetingPageComponent', () => {
         .match((r) => r.url.endsWith('/api/todos/boards'))
         .forEach((req) =>
           req.flush([
-            { id: 'b-1', name: 'StuPa', kind: 'team', gremiumId: 'g-1', canWrite: true },
+            { id: 'b-1', name: 'StuPa', kind: 'team', teamId: 'g-1', canWrite: true },
           ]),
         );
       fixture.detectChanges();

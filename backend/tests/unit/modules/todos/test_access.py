@@ -1,8 +1,12 @@
-"""Board rules: the role per board kind, the read scope and the members (spec 001078, 003067)."""
+"""Board rules: the rights from the team permissions, the read scope and the members.
+
+Specs 003067, 003585, 003587.
+"""
 
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -10,76 +14,44 @@ import pytest
 from app.modules.auth.principal import Principal
 from app.modules.todos import access as access_mod
 from app.modules.todos.access import BoardAccess, ReadScope
+from app.shared.errors import ConflictError
 from tests.unit.modules.todos.fakes import ME, OTHER, ScriptedSession, board
 
 G1 = uuid.UUID(int=11)
 G2 = uuid.UUID(int=12)
-G3 = uuid.UUID(int=13)
-FREE = uuid.UUID(int=21)
-
-
-class Grants:
-    """What the lookups answer: team memberships, managed teams and entry roles."""
-
-    def __init__(self) -> None:
-        self.member: set[uuid.UUID] = {G1}
-        self.manage: set[uuid.UUID] = set()
-        self.entries: dict[uuid.UUID, int] = {}
-        self.calls: list[str] = []
-
-
-@pytest.fixture
-def grants(monkeypatch: pytest.MonkeyPatch) -> Grants:
-    """Patch the membership, the manager and the entry lookups of ``access``."""
-    table = Grants()
-
-    async def _members(_session: Any, _principal: Principal) -> frozenset[uuid.UUID]:
-        table.calls.append("member")
-        return frozenset(table.member)
-
-    async def _managed(_session: Any, _principal: Principal) -> frozenset[uuid.UUID]:
-        table.calls.append("manage")
-        return frozenset(table.manage)
-
-    async def _entries(_session: Any, _me: uuid.UUID | None, _gremien: Any) -> dict[uuid.UUID, int]:
-        table.calls.append("entries")
-        return dict(table.entries)
-
-    monkeypatch.setattr(access_mod, "member_team_ids", _members)
-    monkeypatch.setattr(access_mod, "managed_team_ids", _managed)
-    monkeypatch.setattr(access_mod, "entry_roles", _entries)
-    return table
-
-
-def _p(**kw: Any) -> Principal:
-    return Principal(sub=kw.pop("sub", "me-sub"), **kw)
-
-
-def _free(**kw: Any) -> Any:
-    return board(id=kw.pop("id", FREE), kind="free", team_id=None, **kw)
-
+OFF = uuid.UUID(int=13)
+GONE = uuid.UUID(int=14)
 
 _PERSONAL_MINE = {"kind": "personal", "team_id": None, "owner_id": ME}
 _PERSONAL_OTHER = {"kind": "personal", "team_id": None, "owner_id": OTHER}
 
 
-def test_read_scope_condition_and_allows() -> None:
-    empty = ReadScope()
-    assert str(empty.condition()) == "false"
-    full = ReadScope(all_shared=True, owner_id=ME)
-    sql = str(full.condition())
-    assert "todo_board.kind" in sql and "owner_id" in sql
-    assert "archived_at IS NULL" in sql
-    some = ReadScope(team_ids={G1}, board_ids={FREE})
-    assert "team_id IN" in str(some.condition()) and "todo_board.id IN" in str(some.condition())
-    assert some.allows(board(team_id=G1))
-    assert not some.allows(board(team_id=G2))
-    assert some.allows(_free())
-    assert not some.allows(_free(id=uuid.uuid4()))
-    assert full.allows(board(team_id=G2))
-    assert full.allows(_free(id=uuid.uuid4()))
-    assert full.allows(board(**_PERSONAL_MINE))
-    assert not some.allows(board(**_PERSONAL_MINE))
+def _p(*, team: dict[uuid.UUID, set[str]] | None = None, **kw: Any) -> Principal:
+    """A principal with root permissions (``permissions``) and team permissions."""
+    teams = {tid: frozenset(perms) for tid, perms in (team or {}).items()}
+    return Principal(sub=kw.pop("sub", "me-sub"), team_permissions=teams, **kw)
+
+
+def _access(*, scalar: list[Any] | None = None) -> BoardAccess:
+    """An access whose teams G1 and G2 have ``board`` on and OFF has it off."""
+    access = BoardAccess(ScriptedSession(scalar=scalar or [ME]))  # type: ignore[arg-type]
+    access._teams.update(
+        {
+            G1: access_mod._TeamState(board_on=True, archived=False),
+            G2: access_mod._TeamState(board_on=True, archived=True),
+            OFF: access_mod._TeamState(board_on=False, archived=False),
+        }
+    )
+    return access
+
+
+def test_read_scope_condition() -> None:
+    assert str(ReadScope().condition()) == "false"
+    full = str(ReadScope(all_teams=True, owner_id=ME).condition())
+    assert "todo_board.kind" in full and "owner_id" in full
+    assert "team.archived_at IS NULL" in full and "features" in full
+    some = str(ReadScope(team_ids={G1}).condition())
+    assert "todo_board.team_id IN" in some and "owner_id" not in some
 
 
 async def test_me_is_cached_per_sub() -> None:
@@ -90,207 +62,142 @@ async def test_me_is_cached_per_sub() -> None:
     assert len(session.statements) == 1
 
 
-async def test_every_member_of_the_team_edits_its_board(grants: Grants) -> None:
-    """Let each member edit the team board, whatever the role (spec 001078, 003067)."""
-    access = BoardAccess(ScriptedSession(scalar=[ME]))  # type: ignore[arg-type]
-    user = _p()
-    assert await access.role(board(team_id=G1), user) == access_mod.EDIT
-    assert await access.can_write(board(team_id=G1), user)
-    assert not await access.can_configure(board(team_id=G1), user)
-    assert not await access.can_read(board(team_id=G2), user)
-    assert grants.calls.count("member") == 1
-
-
-async def test_a_manager_of_the_team_manages_its_board(grants: Grants) -> None:
-    grants.manage = {G1}
-    access = BoardAccess(ScriptedSession(scalar=[ME]))  # type: ignore[arg-type]
-    assert await access.can_configure(board(team_id=G1), _p())
-    writer = _p(scope_permissions=frozenset({"todo.write"}))
-    assert not await access.can_configure(board(team_id=G1), writer)
-    assert await access.can_write(board(team_id=G1), writer)
-
-
-async def test_an_entry_adds_its_role_to_a_team_board(grants: Grants) -> None:
-    """Give a person outside the team the role of an entry (spec 001077)."""
-    grants.member = set()
-    reader = board(team_id=G2)
-    editor = board(team_id=G3)
-    grants.entries = {reader.id: access_mod.READ, editor.id: access_mod.EDIT}
-    access = BoardAccess(ScriptedSession(scalar=[ME]))  # type: ignore[arg-type]
-    assert await access.can_read(reader, _p())
-    assert not await access.can_write(reader, _p())
-    assert await access.can_write(editor, _p())
-    assert not await access.can_configure(editor, _p())
-
-
-async def test_a_free_board_follows_its_entries(grants: Grants) -> None:
-    """Read, write and configure a free board by the best entry role (spec 001062)."""
-    access = BoardAccess(ScriptedSession(scalar=[ME]))  # type: ignore[arg-type]
-    assert not await access.can_read(_free(), _p())
-    for rank, reads, writes, manages in (
-        (access_mod.READ, True, False, False),
-        (access_mod.EDIT, True, True, False),
-        (access_mod.MANAGE, True, True, True),
-    ):
-        grants.entries = {FREE: rank}
-        fresh = BoardAccess(ScriptedSession(scalar=[ME]))  # type: ignore[arg-type]
-        assert await fresh.can_read(_free(), _p()) is reads
-        assert await fresh.can_write(_free(), _p()) is writes
-        assert await fresh.can_configure(_free(), _p()) is manages
-
-
-async def test_personal_boards(grants: Grants) -> None:
-    access = BoardAccess(ScriptedSession(scalar=[ME]))  # type: ignore[arg-type]
-    user = _p()
-    assert await access.can_configure(board(**_PERSONAL_MINE), user)
-    assert not await access.can_read(board(**_PERSONAL_OTHER), user)
-    assert not await access.can_read(board(kind="personal", team_id=None, owner_id=None), user)
-
-
-async def test_the_admin_manages_every_shared_board_but_no_foreign_personal_one(
-    grants: Grants,
-) -> None:
-    access = BoardAccess(ScriptedSession(scalar=[ME]))  # type: ignore[arg-type]
-    admin = _p(roles=["admin"])
-    assert await access.can_configure(board(team_id=G2), admin)
-    assert await access.can_configure(_free(), admin)
-    assert not await access.can_read(board(**_PERSONAL_OTHER), admin)
-
-
-async def test_a_token_without_the_scope_reads_nothing(grants: Grants) -> None:
-    access = BoardAccess(ScriptedSession())  # type: ignore[arg-type]
-    token = _p(roles=["admin"], scope_permissions=frozenset({"vote.cast"}))
-    assert not await access.can_read(board(team_id=G1), token)
-    assert not await access.can_configure(board(team_id=G1), token)
-    scope = await access.scope(token)
-    assert scope == ReadScope()
-    assert await access.scope(token) is scope
-
-
-async def test_scope_of_a_member_and_of_an_admin(grants: Grants) -> None:
-    grants.entries = {FREE: access_mod.READ}
-    session = ScriptedSession(scalar=[ME])
+async def test_the_team_state_is_read_once() -> None:
+    session = ScriptedSession(execute=[[(True, datetime(2026, 1, 1, tzinfo=UTC))], []])
     access = BoardAccess(session)  # type: ignore[arg-type]
-    scope = await access.scope(_p())
-    assert scope == ReadScope(all_shared=False, team_ids={G1}, owner_id=ME, board_ids={FREE})
-    session = ScriptedSession(scalar=[ME])
-    scope = await BoardAccess(session).scope(_p(roles=["admin"]))  # type: ignore[arg-type]
-    assert scope.all_shared and scope.team_ids == set() and scope.board_ids == set()
+    assert await access.team_archived(board(team_id=G1))
+    assert await access.team_archived(board(team_id=G1))
+    assert not await access.team_archived(board(team_id=GONE))
+    assert not await access.team_archived(board(**_PERSONAL_MINE))
+    assert len(session.statements) == 2
+    with pytest.raises(ConflictError) as err:
+        await access.require_active(board(team_id=G1))
+    assert err.value.code == "team_archived"
+    await access.require_active(board(**_PERSONAL_MINE))
 
 
 @pytest.mark.parametrize(
-    ("key", "writes"),
-    [("todo.read_all", False), ("todo.all", True)],
+    ("perms", "reads", "writes", "configures"),
+    [
+        (set(), False, False, False),
+        ({"todo.read"}, True, False, False),
+        ({"todo.read", "todo.write"}, True, True, False),
+        ({"todo.read", "todo.write", "todo.configure"}, True, True, True),
+        ({"todo.write", "todo.configure"}, False, False, False),
+    ],
 )
-async def test_a_global_key_reads_every_shared_board_and_no_foreign_personal_one(
-    grants: Grants, key: str, writes: bool
+async def test_the_team_permissions_give_the_rights(
+    perms: set[str], reads: bool, writes: bool, configures: bool
 ) -> None:
-    """Let a global key read every shared board, free boards too (spec 001066).
+    """``todo.read`` reads, ``todo.write`` writes, ``todo.configure`` configures (003587)."""
+    access = _access()
+    user = _p(team={G1: perms})
+    assert await access.can_read(board(team_id=G1), user) is reads
+    assert await access.can_write(board(team_id=G1), user) is writes
+    assert await access.can_configure(board(team_id=G1), user) is configures
+    assert await access.can_comment(board(team_id=G1), user) is reads
+    assert not await access.can_read(board(team_id=G2), user)
 
-    Neither key configures a board. The own personal board keeps the owner rule.
-    """
-    grants.member = set()
-    access = BoardAccess(ScriptedSession(scalar=[ME]))  # type: ignore[arg-type]
-    holder = _p(permissions={key})
-    for shared in (board(team_id=G2), _free()):
-        assert await access.can_read(shared, holder)
-        assert await access.can_write(shared, holder) is writes
-        assert not await access.can_configure(shared, holder)
-    assert not await access.can_read(board(**_PERSONAL_OTHER), holder)
-    assert await access.can_write(board(**_PERSONAL_MINE), holder)
+
+async def test_a_root_role_acts_in_each_team() -> None:
+    """A permission of a role of the root team acts in each team (spec 003538)."""
+    access = _access()
+    root = _p(permissions={"todo.read", "todo.write"})
+    assert await access.can_write(board(team_id=G1), root)
+    assert await access.can_read(board(team_id=G2), root)
+    assert not await access.can_configure(board(team_id=G1), root)
+    assert await access.scope(root) == ReadScope(all_teams=True, owner_id=ME)
+
+
+async def test_a_team_without_the_feature_board_gives_no_right() -> None:
+    """The board of a team with ``board`` off answers 404 to each person (spec 003534)."""
+    access = _access()
+    user = _p(permissions={"todo.read", "todo.write", "todo.configure"})
+    assert not await access.can_read(board(team_id=OFF), user)
+    assert not await access.can_read(board(team_id=None), user)
+
+
+async def test_personal_boards_are_for_the_owner_only() -> None:
+    access = _access()
+    user = _p(permissions={"todo.read", "todo.write", "todo.configure"})
+    assert await access.can_configure(board(**_PERSONAL_MINE), user)
+    assert await access.can_write(board(**_PERSONAL_MINE), user)
+    assert not await access.can_read(board(**_PERSONAL_OTHER), user)
+    reader = _p(scope_permissions=frozenset({"todo.read"}))
+    assert not await access.can_read(board(**_PERSONAL_MINE), reader)
 
 
 @pytest.mark.parametrize(
     ("scope", "reads", "writes"),
     [
-        (frozenset({"todo.read_all"}), True, False),
-        (frozenset({"todo.write", "todo.configure", "todo.all"}), True, True),
+        (frozenset({"todo.read"}), True, False),
+        (frozenset({"todo.read", "todo.write"}), True, True),
         (frozenset({"vote.manage"}), False, False),
     ],
 )
-async def test_the_scope_caps_the_global_keys(
-    grants: Grants, scope: frozenset[str], reads: bool, writes: bool
+async def test_the_scope_caps_the_permissions(
+    scope: frozenset[str], reads: bool, writes: bool
 ) -> None:
-    """Cap the global keys with the token scope."""
-    grants.member = set()
-    access = BoardAccess(ScriptedSession(scalar=[ME]))  # type: ignore[arg-type]
-    token = _p(permissions={"todo.all", "todo.read_all"}, scope_permissions=scope)
-    assert await access.can_read(board(team_id=G2), token) is reads
-    assert await access.can_write(board(team_id=G2), token) is writes
-    assert await access.can_read(_free(), token) is reads
+    access = _access()
+    token = _p(team={G1: {"todo.read", "todo.write"}}, scope_permissions=scope)
+    assert await access.can_read(board(team_id=G1), token) is reads
+    assert await access.can_write(board(team_id=G1), token) is writes
 
 
-async def test_an_admin_read_token_reads_every_team_board_but_writes_none(
-    grants: Grants,
-) -> None:
-    access = BoardAccess(ScriptedSession(scalar=[ME]))  # type: ignore[arg-type]
-    token = _p(roles=["admin"], scope_permissions=frozenset({"todo.read_all", "meeting.view_all"}))
-    assert await access.can_read(board(team_id=G2), token)
-    assert not await access.can_write(board(team_id=G2), token)
-    assert not await access.can_read(board(**_PERSONAL_MINE), token)
-    assert await access.can_read(_free(), token)
-    assert not await access.can_write(_free(), token)
-    scope = await access.scope(token)
-    assert scope == ReadScope(all_shared=True)
+async def test_the_scope_of_a_team_member() -> None:
+    access = _access()
+    member = _p(team={G1: {"todo.read"}, G2: {"todo.write"}})
+    assert await access.scope(member) == ReadScope(team_ids=frozenset({G1}), owner_id=ME)
+    assert await access.scope(member) is await access.scope(member)
+    token = _p(team={G1: {"todo.read"}}, scope_permissions=frozenset({"todo.read"}))
+    assert await access.scope(token) == ReadScope(team_ids=frozenset({G1}))
 
 
-@pytest.mark.parametrize("key", ["todo.read_all", "todo.all"])
-async def test_the_read_scope_of_a_global_key_holds_every_shared_board(
-    grants: Grants, key: str
-) -> None:
-    session = ScriptedSession(scalar=[ME])
-    scope = await BoardAccess(session).scope(_p(permissions={key}))  # type: ignore[arg-type]
-    assert scope == ReadScope(all_shared=True, owner_id=ME)
-    assert scope.allows(board(team_id=G2))
-    assert scope.allows(_free(id=uuid.uuid4()))
-    assert not scope.allows(board(**_PERSONAL_OTHER))
+async def test_an_assignee_with_a_read_right_edits_the_own_card() -> None:
+    card = uuid.uuid4()
+    access = _access(scalar=[ME, card, None])
+    reader = _p(team={G1: {"todo.read"}})
+    assert await access.can_edit_card(board(team_id=G1), card, reader)
+    assert not await access.can_edit_card(board(team_id=G1), uuid.uuid4(), reader)
+    assignees = {card: frozenset({ME}), uuid.uuid4(): frozenset({OTHER})}
+    assert await access.editable_cards(board(team_id=G1), assignees, reader) == {card}
+    assert await access.editable_cards(board(team_id=G2), assignees, reader) == frozenset()
+    writer = _p(team={G1: {"todo.read", "todo.write"}})
+    assert await access.editable_cards(board(team_id=G1), assignees, writer) == set(assignees)
+    assert await access.can_edit_card(board(team_id=G1), card, writer)
+    assert not await access.can_edit_card(board(team_id=G2), card, _p())
 
 
-async def test_members_of_each_kind() -> None:
+async def test_members_are_the_owner_or_the_readers_of_the_team() -> None:
     session = ScriptedSession(
-        scalars=[[uuid.UUID(int=41), None], []],
-        execute=[
-            [(ME, "Ada", None)],
-            [(OTHER, None, None), (ME, "Ada", None)],
-            [(ME, "Ada", None)],
-        ],
+        execute=[[(ME, "Ada", None)], [(OTHER, None, "o@x.de"), (ME, "Ada", None)]]
     )
     access = BoardAccess(session)  # type: ignore[arg-type]
     personal = await access.members(board(**_PERSONAL_MINE))
     assert [(m.principal_id, m.display_name) for m in personal] == [(ME, "Ada")]
-    assert await access.member_ids(board()) == {ME, OTHER}
-    sql = str(session.statements[-1])
-    assert "gremium_membership" in sql and "team_member" in sql and "todo_board_entry" in sql
-    assert await access.member_ids(_free()) == {ME}
+    assert await access.member_ids(board(team_id=G1)) == {ME, OTHER}
+    assert "team_membership" in str(session.statements[-1])
+    assert await access.member_ids(board(team_id=None)) == set()
 
 
-async def test_agenda_gremien_are_the_gremien_of_the_inherent_teams(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The Gremium of each inherent team of the board: own team and entries (spec 001069)."""
-    gremium_of = {G1: uuid.UUID(int=31), G3: uuid.UUID(int=33)}
+async def test_agenda_teams_need_the_feature_meetings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Only a team with ``meetings`` on takes a card on its own agenda (spec 003585)."""
 
-    async def _gremien(_session: Any, teams: Any) -> dict[uuid.UUID, uuid.UUID]:
-        return {t: gremium_of[t] for t in teams if t in gremium_of}
+    async def _on(_session: Any, team: uuid.UUID, _feature: str) -> bool:
+        return team in {G1, G2}
 
-    monkeypatch.setattr(access_mod, "gremien_of_teams", _gremien)
-    session = ScriptedSession(scalars=[[G2, None], [G3]])
-    access = BoardAccess(session)  # type: ignore[arg-type]
-    assert await access.agenda_gremien(board(team_id=G1)) == {gremium_of[G1]}
-    assert await access.agenda_gremien(_free()) == {gremium_of[G3]}
-    assert await access.agenda_gremien(board(**_PERSONAL_MINE)) == set()
-    assert await access.gremium_of(board(team_id=G1)) == gremium_of[G1]
-    assert await access.gremium_of(_free()) is None
+    monkeypatch.setattr(access_mod.features, "is_on", _on)
+    access = BoardAccess(ScriptedSession())  # type: ignore[arg-type]
+    assert await access.agenda_teams(board(team_id=G1)) == {G1}
+    assert await access.agenda_teams(board(team_id=G2)) == {G2}
+    assert await access.agenda_teams(board(team_id=OFF)) == set()
+    assert await access.agenda_teams(board(**_PERSONAL_MINE)) == set()
 
 
 def test_the_token_gate_lets_every_read_key_through() -> None:
     assert access_mod.token_reads(_p())
-    for key in ("todo.write", "todo.all", "todo.read_all"):
+    for key in ("todo.write", "todo.read"):
         assert access_mod.token_reads(_p(scope_permissions=frozenset({key})))
     assert not access_mod.token_reads(_p(scope_permissions=frozenset({"todo.configure"})))
-
-
-def test_who_creates_a_free_board() -> None:
-    assert access_mod.can_create_board(_p(roles=["admin"]))
-    assert access_mod.can_create_board(_p(permissions={"todo.create_board"}))
-    assert not access_mod.can_create_board(_p(permissions={"todo.all"}))
+    assert access_mod.reads_all(_p(permissions={"todo.read"}))
+    assert not access_mod.reads_all(_p(permissions={"todo.write"}))

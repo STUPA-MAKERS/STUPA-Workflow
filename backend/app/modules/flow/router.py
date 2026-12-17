@@ -57,7 +57,7 @@ MANAGE_PERMISSION = "application.transition"
 #: `application.transition` because it is an audited override.
 FORCE_PERMISSION = "application.force_status"
 
-#: Record a decision that a Gremium made outside the platform (spec 001603). It follows
+#: Record a decision that a Team made outside the platform (spec 001603). It follows
 #: the flow, so it is separate from `application.force_status`.
 RECORD_DECISION_PERMISSION = "application.record_decision"
 
@@ -100,7 +100,7 @@ async def require_transition_principal(
     """Admit a principal with `application.transition` who can read the application.
 
     The permission is global. The read check (`resolve_app_read`) limits it to the
-    applications that the principal may open: `application.read`, the Gremium read
+    applications that the principal may open: `application.read`, the Team read
     scope or the own application. Without the check a holder of the permission lists
     and fires transitions of applications that the holder cannot open. The task list
     (`ListingOps.list_tasks`) applies the same two checks, so a task is always a
@@ -171,7 +171,7 @@ async def fire_transition(
     With `meetingId` the application goes on the agenda of that meeting in the same
     transaction. The call gives 422 when the transition has no `addToNextSession`
     action, its target is not a vote state, or the meeting is not visible, not
-    `planned` or of another Gremium.
+    `planned` or of another Team.
     """
     return await service.fire(
         application_id,
@@ -244,7 +244,7 @@ async def outside_decision(
     The result fires the `pass` or the `fail` branch of the vote state with its
     actions and mails and cancels the open votes. The route gives 409 outside a vote
     state (`not_in_vote_state`) or without the branch (`no_branch`), and 422 for a
-    meeting date after today, an unknown Gremium or meeting, or an approval into an
+    meeting date after today, an unknown Team or meeting, or an approval into an
     approved state without the approved amount (`approved_amount_required`).
     """
     staged = await record_outside_decision(service, application_id, payload, principal)

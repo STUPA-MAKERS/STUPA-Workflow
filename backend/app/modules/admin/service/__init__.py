@@ -1,4 +1,4 @@
-"""Admin config service: gremien, application types, global flow, RBAC, webhooks.
+"""Admin config service: teams, application types, global flow, RBAC, webhooks.
 
 The server is authoritative. The frontend is only a UX gate. The router enforces
 the permissions. The service validates the inputs strictly and checks the flow
@@ -10,7 +10,7 @@ version by state key. The ``forms`` module owns the form versions.
 Layout:
 
 `.service_base`: the shared constructor, the audit hook and the datetime helpers.
-`.gremien`: gremium CRUD and the protocol mail recipients.
+`.teams`: team CRUD and the protocol mail recipients.
 `.application_types`: application-type CRUD.
 `.flow`: the active global flow graph and the immutable flow versions.
 `.rbac`: roles, role assignments, principals and group mappings.

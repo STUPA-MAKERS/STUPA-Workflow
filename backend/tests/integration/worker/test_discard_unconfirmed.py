@@ -164,7 +164,7 @@ async def test_discard_covers_every_unconfirmed_application(
     by_target = {e.target_id: e for e in entries}
     assert by_target[str(old_guest)].data == {
         "typeId": str(seed.type_id),
-        "gremiumId": str(seed.gremium_id),
+        "teamId": str(seed.team_id),
         "attachments": 2,
         "confirmTtlHours": 12,
     }

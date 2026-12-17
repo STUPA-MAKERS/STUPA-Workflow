@@ -14,7 +14,7 @@ from app.modules.calendar.router import _deliver_mails, get_appointment_mail_sen
 from app.modules.calendar.rules import Span, Targets, Viewer
 from app.settings import load_settings
 
-ME, OTHER, GREMIUM = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+ME, OTHER, TEAM = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
 
 
 def _span(**kw: object) -> Span:
@@ -30,12 +30,12 @@ def _span(**kw: object) -> Span:
 
 def test_read_rule() -> None:
     """(spec 000718), 003069: the creator, the invited, all with the switch."""
-    me = Viewer(id=ME, team_ids=frozenset({GREMIUM}))
+    me = Viewer(id=ME, team_ids=frozenset({TEAM}))
     assert rules.can_read(me, ME, Targets(), for_all=False)
     assert not rules.can_read(me, OTHER, Targets(), for_all=False)
     assert rules.can_read(me, OTHER, Targets(), for_all=True)
     assert rules.can_read(me, OTHER, Targets(principal_ids=frozenset({ME})), for_all=False)
-    assert rules.can_read(me, OTHER, Targets(team_ids=frozenset({GREMIUM})), for_all=False)
+    assert rules.can_read(me, OTHER, Targets(team_ids=frozenset({TEAM})), for_all=False)
     assert rules.can_read(Viewer(id=ME, manages=True), OTHER, Targets(), for_all=False)
     assert not rules.can_read(Viewer(id=None, manages=True), None, Targets(), for_all=True)
     assert not rules.is_creator(Viewer(id=None), None)
@@ -77,9 +77,9 @@ def test_has_ended() -> None:
 def test_forbidden_teams() -> None:
     """F/collaboration/teams/003069: only an own team, every team with calendar.manage."""
     other = uuid.uuid4()
-    assert rules.forbidden_teams([GREMIUM, other], None, []) == frozenset()
-    assert rules.forbidden_teams([GREMIUM, other], [GREMIUM], []) == {other}
-    assert rules.forbidden_teams([GREMIUM, other], [GREMIUM], [other]) == frozenset()
+    assert rules.forbidden_teams([TEAM, other], None, []) == frozenset()
+    assert rules.forbidden_teams([TEAM, other], [TEAM], []) == {other}
+    assert rules.forbidden_teams([TEAM, other], [TEAM], [other]) == frozenset()
 
 
 def test_when_text() -> None:

@@ -1,6 +1,6 @@
 """The routes of the Paperless integration.
 
-`admin_router` (`/admin/paperless`) serves the admin page behind `admin.paperless`: the
+`admin_router` (`/admin/paperless`) serves the admin page behind `admin.integrations`: the
 connection with the switch of the insert and the connection test (spec 002511), the
 settings of the scan import, the tags of Paperless and the state of the import
 (spec 003460, 003461, 003462, 003473).
@@ -46,7 +46,7 @@ __all__ = ["admin_router", "get_connection_service", "router"]
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 _ERRORS: dict[int | str, dict[str, Any]] = {401: _PROBLEM, 403: _PROBLEM}
 
-PaperlessAdmin = Annotated[Principal, Depends(require_principal("admin.paperless"))]
+PaperlessAdmin = Annotated[Principal, Depends(require_principal("admin.integrations"))]
 PaperlessUser = Annotated[Principal, Depends(require_principal("paperless.use"))]
 
 

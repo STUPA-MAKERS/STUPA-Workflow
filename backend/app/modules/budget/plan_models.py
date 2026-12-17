@@ -47,7 +47,7 @@ class BudgetPlanVersion(UUIDPkMixin, CreatedAtMixin, Base):
 
     ``state`` is one of ``draft``, ``in_progress``, ``in_force`` and ``replaced``.
     ``steps`` holds the steps of the budget at the moment the version left the draft,
-    each as ``{"name", "gremiumId", "passedAt"}``, so a later change of the steps of
+    each as ``{"name", "teamId", "passedAt"}``, so a later change of the steps of
     the budget does not change a decided version. It is empty in a draft. The partial
     unique indexes keep at most one version in force and at most one version before
     ``in_force`` per plan, also under concurrent requests.
@@ -89,7 +89,7 @@ class BudgetPlanStep(UUIDPkMixin, CreatedAtMixin, Base):
     """One step that a plan version of a budget passes before it comes into force.
 
     The steps belong to the top-level cost center. ``position`` gives their order.
-    ``gremium_id`` names the Gremium that agrees in the step, or NULL for a step
+    ``team_id`` names the Team that agrees in the step, or NULL for a step
     outside the platform.
     """
 
@@ -98,8 +98,8 @@ class BudgetPlanStep(UUIDPkMixin, CreatedAtMixin, Base):
     budget_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("budget.id", ondelete="CASCADE"))
     position: Mapped[int] = mapped_column(Integer)
     name: Mapped[str] = mapped_column(Text)
-    gremium_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gremium.id", ondelete="SET NULL"), nullable=True
+    team_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("team.id", ondelete="SET NULL"), nullable=True
     )
 
     __table_args__ = (

@@ -13,7 +13,7 @@ of the backend (`app.modules.auth.oauth`). A token without `applications:write` 
 
 Only the storage and the database are fakes: the service records the upload after the
 real `validate_upload` and `sanitize_display_name`, and the session stub knows no creator
-and no Gremium.
+and no Team.
 
 The test needs the backend dependencies. The CI job `mcp` does not install them, so
 there the module skips. Run it from the repository root with the backend venv:
@@ -137,7 +137,7 @@ class _Result:
 
 
 class _Db:
-    """No creator, no Gremium membership, no form version."""
+    """No creator, no Team membership, no form version."""
 
     async def scalar(self, *_a: object, **_k: object) -> None:
         return None
@@ -200,11 +200,7 @@ def test_default_scope_grants_the_upload_right() -> None:
 
 
 def test_upload_through_the_real_router(backend: Any, service: _Service, pdf: Path) -> None:
-    out = asyncio.run(
-        meetings.upload_attachment(
-            str(APP_ID), str(pdf), field_key="offer"
-        )
-    )
+    out = asyncio.run(meetings.upload_attachment(str(APP_ID), str(pdf), field_key="offer"))
     assert out == {
         "id": str(ATT_ID),
         "filename": sanitize_display_name("Angebot 1.pdf"),

@@ -1,10 +1,10 @@
 """Integration (real Postgres): the task list shows only what the principal can do.
 
 `GET /applications/tasks` once loaded every confirmed application. It kept a vote state
-for a voter of the application Gremium or for a plain member of the vote Gremium, and a
+for a voter of the application Team or for a plain member of the vote Team, and a
 firable transition for every holder of the global `application.transition`. It did not
-check the read access. A voter of Gremium A thus saw the title and the amount of an
-application in a vote of Gremium B, and a transition holder saw every application.
+check the read access. A voter of Team A thus saw the title and the amount of an
+application in a vote of Team B, and a transition holder saw every application.
 
 The fixed rule:
 
@@ -22,7 +22,7 @@ listed task must have an accepted action, and an application that is not listed 
 have none.
 
 Test isolation: the `engine` fixture truncates the application, flow and vote tables,
-NOT `principal` and `gremium`. Every unique key there carries a fresh tag per seed.
+NOT `principal` and `team`. Every unique key there carries a fresh tag per seed.
 """
 
 from __future__ import annotations
@@ -59,10 +59,12 @@ from app.modules.flow.dispatch import NullActionDispatcher
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.router import get_action_dispatcher
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
+from app.modules.teams.models import Team
 from app.modules.voting.models import Vote
 from app.settings import Settings, get_settings, load_settings
 from app.shared.config_schemas import FormFieldDef
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_meeting_team, add_membership, meeting_team_role
 
 pytestmark = pytest.mark.integration
 
@@ -110,32 +112,23 @@ def settings(migrated: tuple[str, str]) -> Settings:
 
 
 async def _member(
-    session: AsyncSession, sub: str, gremium: Gremium, perms: list[str], tag: str
+    session: AsyncSession, sub: str, team: Team, perms: list[str], tag: str
 ) -> PrincipalRow:
     """Create a principal with an active membership and a role with ``perms``."""
     row = PrincipalRow(sub=sub, display_name=sub)
-    role = GremiumRole(
-        gremium_id=gremium.id,
-        key=f"r-{sub}-{tag}"[:60],
-        name_i18n={"de": sub},
-        permissions=perms,
-    )
-    session.add_all([row, role])
+    role = await meeting_team_role(session, team.id, f"r-{sub}-{tag}"[:60], perms)
+    session.add_all([row])
     await session.flush()
-    session.add(
-        GremiumMembership(
-            principal_id=row.id, gremium_id=gremium.id, gremium_role_id=role.id
-        )
-    )
+    await add_membership(session, row.id, role)
     return row
 
 
 async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
-    """Seed two Gremien, their principals, a flow and the applications.
+    """Seed two Teams, their principals, a flow and the applications.
 
-    The gremium facts of a principal come from the database through `resolve_principal`; the
+    The team facts of a principal come from the database through `resolve_principal`; the
     global permissions are set on the object. voter_a votes in A without a global right.
-    plain_a is a member of A whose role holds no vote.cast. lead_b holds every gremium right
+    plain_a is a member of A whose role holds no vote.cast. lead_b holds every team right
     in B and the global transition right, but not the global read right. token is an OAuth
     agent token with `application.transition` but without the read right.
 
@@ -151,9 +144,8 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
     world = _World()
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        g_a = Gremium(name="Gremium A", slug=f"a-{tag}")
-        g_b = Gremium(name="Gremium B", slug=f"b-{tag}")
-        session.add_all([g_a, g_b])
+        g_a = await add_meeting_team(session, name="Team A")
+        g_b = await add_meeting_team(session, name="Team B")
         await session.flush()
 
         rows = {
@@ -172,12 +164,8 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
             session.add(rows[key])
         await session.flush()
 
-        type_a = ApplicationType(
-            gremium_id=g_a.id, key=f"ta-{tag}", name_i18n={}, has_budget=False
-        )
-        type_b = ApplicationType(
-            gremium_id=g_b.id, key=f"tb-{tag}", name_i18n={}, has_budget=False
-        )
+        type_a = ApplicationType(team_id=g_a.id, key=f"ta-{tag}", name_i18n={}, has_budget=False)
+        type_b = ApplicationType(team_id=g_b.id, key=f"tb-{tag}", name_i18n={}, has_budget=False)
         session.add_all([type_a, type_b])
         await session.commit()
         for app_type in (type_a, type_b):
@@ -185,9 +173,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
                 app_type.id,
                 FormVersionCreate(
                     fields=[
-                        FormFieldDef(
-                            key="title", type="text", label={"de": "Titel"}, required=True
-                        )
+                        FormFieldDef(key="title", type="text", label={"de": "Titel"}, required=True)
                     ],
                     activate=True,
                 ),
@@ -198,19 +184,29 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
         session.add(flow)
         await session.flush()
         draft = State(
-            flow_version_id=flow.id, key="draft", label_i18n={"de": "Eingang"},
+            flow_version_id=flow.id,
+            key="draft",
+            label_i18n={"de": "Eingang"},
             is_initial=True,
         )
         vote_a = State(
-            flow_version_id=flow.id, key="vote-a", label_i18n={"de": "Abstimmung A"},
-            kind="vote", config={"gremiumId": str(g_a.id)},
+            flow_version_id=flow.id,
+            key="vote-a",
+            label_i18n={"de": "Abstimmung A"},
+            kind="vote",
+            config={"teamId": str(g_a.id)},
         )
         vote_b = State(
-            flow_version_id=flow.id, key="vote-b", label_i18n={"de": "Abstimmung B"},
-            kind="vote", config={"gremiumId": str(g_b.id)},
+            flow_version_id=flow.id,
+            key="vote-b",
+            label_i18n={"de": "Abstimmung B"},
+            kind="vote",
+            config={"teamId": str(g_b.id)},
         )
         done = State(
-            flow_version_id=flow.id, key="done", label_i18n={"de": "Fertig"},
+            flow_version_id=flow.id,
+            key="done",
+            label_i18n={"de": "Fertig"},
             is_terminal=True,
         )
         session.add_all([draft, vote_a, vote_b, done])
@@ -218,16 +214,19 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
 
         def _t(src: State, dst: State, **kw: Any) -> Transition:
             return Transition(
-                flow_version_id=flow.id, from_state_id=src.id, to_state_id=dst.id,
-                label_i18n={"de": "T"}, actions=[], **kw,
+                flow_version_id=flow.id,
+                from_state_id=src.id,
+                to_state_id=dst.id,
+                label_i18n={"de": "T"},
+                actions=[],
+                **kw,
             )
 
         world.transitions = [
             _t(draft, done, requires_action=True),
             _t(draft, done, requires_action=False, order=1),
             _t(draft, done, requires_action=True, guard={"actorIsApplicant": True}, order=2),
-            _t(draft, done, requires_action=True, automatic=True, guard={"hasField": "x"},
-               order=3),
+            _t(draft, done, requires_action=True, automatic=True, guard={"hasField": "x"}, order=3),
             _t(vote_a, done, branch="pass"),
             _t(vote_a, draft, branch="fail"),
             _t(vote_b, done, branch="pass"),
@@ -254,8 +253,8 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
                 .values(
                     current_state_id=state.id,
                     email_confirmed_at=datetime.now(UTC),
-                    vote_gremium_id=(
-                        uuid.UUID(state.config["gremiumId"]) if state.kind == "vote" else None
+                    vote_team_id=(
+                        uuid.UUID(state.config["teamId"]) if state.kind == "vote" else None
                     ),
                 )
             )
@@ -272,18 +271,25 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
             "own": await _app(type_b, draft, "owner"),
             "done": await _app(type_a, done, "other"),
         }
-        for key, gremium in (("a_vote", g_a), ("a_in_b", g_b), ("b_vote", g_b)):
+        for key, team in (("a_vote", g_a), ("a_in_b", g_b), ("b_vote", g_b)):
             vote = Vote(
-                application_id=world.apps[key], eligible_group=str(gremium.id),
-                question="Q", config=_VOTE_CONFIG, status="open", opens_at=datetime.now(UTC),
+                application_id=world.apps[key],
+                eligible_group=str(team.id),
+                question="Q",
+                config=_VOTE_CONFIG,
+                status="open",
+                opens_at=datetime.now(UTC),
             )
             session.add(vote)
             await session.flush()
             world.votes[key] = [vote.id]
         session.add(
             Vote(
-                application_id=world.apps["a_vote_idle"], eligible_group=str(g_a.id),
-                question="Q", config=_VOTE_CONFIG, status="draft",
+                application_id=world.apps["a_vote_idle"],
+                eligible_group=str(g_a.id),
+                question="Q",
+                config=_VOTE_CONFIG,
+                status="draft",
             )
         )
         world.votes["a_vote_idle"] = []
@@ -295,15 +301,15 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
             world.principals[key] = Principal(
                 sub=resolved.sub,
                 roles=[],
-                permissions=(
-                    {"application.transition"} if key == "lead_b" else set()
-                ),
+                permissions=({"application.transition"} if key == "lead_b" else set()),
                 groups=resolved.groups,
             )
         world.principals["mitglied"] = Principal(
             sub=rows["mitglied"].sub, roles=["member"], permissions={"application.read"}
         )
-        world.principals["admin"] = Principal(sub=rows["admin"].sub, roles=["admin"])
+        world.principals["admin"] = Principal(
+            sub=rows["admin"].sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)
+        )
         world.principals["token"] = Principal(
             sub=rows["token"].sub,
             permissions={"application.transition"},
@@ -365,21 +371,19 @@ async def _tasks(api: FastAPI, db_engine: AsyncEngine, principal: Principal) -> 
     return {uuid.UUID(item["id"]) for item in r.json()}
 
 
-async def test_tasks_per_principal(
-    world: _World, api: FastAPI, db_engine: AsyncEngine
-) -> None:
+async def test_tasks_per_principal(world: _World, api: FastAPI, db_engine: AsyncEngine) -> None:
     """Each principal sees exactly the applications that it can read and act on.
 
     Expected tasks:
 
-    - voter_a: the ballot in Gremium A only. Not the idle vote state, and not the
+    - voter_a: the ballot in Team A only. Not the idle vote state, and not the
       application of A in the vote of B (no read access, no vote right there).
     - plain_a: none, because the member reads the vote state of A but lacks vote.cast.
     - lead_b: the ballots of B. The global transition right gives no task on the
       entry-state applications, because lead_b cannot read them.
     - mitglied: none; the member reads everything but has no vote and no transition.
     - admin: the open transition on every entry-state application. The admin is in no
-      Gremium, so no ballot.
+      Team, so no ballot.
     - owner: the applicant transition of the own application.
     - token: none; the agent token reads nothing and never casts.
     """
@@ -412,7 +416,11 @@ async def _accepted_actions(
     accepted: list[str] = []
     for vote_id in world.votes.get(key, []):
         r = await _call(
-            api, db_engine, principal, "POST", f"/api/votes/{vote_id}/ballot",
+            api,
+            db_engine,
+            principal,
+            "POST",
+            f"/api/votes/{vote_id}/ballot",
             {"choice": "yes"},
         )
         if r.status_code == 200:
@@ -422,7 +430,11 @@ async def _accepted_actions(
             continue
         for route in ("transition", "applicant-transition"):
             r = await _call(
-                api, db_engine, principal, "POST", f"/api/applications/{app_id}/{route}",
+                api,
+                db_engine,
+                principal,
+                "POST",
+                f"/api/applications/{app_id}/{route}",
                 {"transitionId": str(t.id)},
             )
             if r.status_code == 200:
@@ -455,17 +467,25 @@ async def test_transition_routes_refuse_an_unreadable_application(
     assert r.status_code == 403
     first = world.transitions[0]
     r = await _call(
-        api, db_engine, lead_b, "POST", f"/api/applications/{app_id}/transition",
+        api,
+        db_engine,
+        lead_b,
+        "POST",
+        f"/api/applications/{app_id}/transition",
         {"transitionId": str(first.id)},
     )
     assert r.status_code == 403
     r = await _call(
-        api, db_engine, world.principals["admin"], "GET",
+        api,
+        db_engine,
+        world.principals["admin"],
+        "GET",
         f"/api/applications/{app_id}/transitions",
     )
     assert r.status_code == 200
     assert {t["id"] for t in r.json()} == {
-        str(world.transitions[0].id), str(world.transitions[1].id)
+        str(world.transitions[0].id),
+        str(world.transitions[1].id),
     }
 
 
@@ -477,12 +497,14 @@ async def test_token_without_read_right_is_refused(
     assert await _tasks(api, db_engine, token) == set()
     for key in ("draft_a", "draft_b", "own"):
         app_id = world.apps[key]
-        r = await _call(
-            api, db_engine, token, "GET", f"/api/applications/{app_id}/transitions"
-        )
+        r = await _call(api, db_engine, token, "GET", f"/api/applications/{app_id}/transitions")
         assert r.status_code == 403, key
         r = await _call(
-            api, db_engine, token, "POST", f"/api/applications/{app_id}/transition",
+            api,
+            db_engine,
+            token,
+            "POST",
+            f"/api/applications/{app_id}/transition",
             {"transitionId": str(world.transitions[0].id)},
         )
         assert r.status_code == 403, key

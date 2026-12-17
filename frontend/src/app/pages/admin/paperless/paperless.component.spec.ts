@@ -74,7 +74,7 @@ interface Page {
 async function setup(opts: { api?: Api; perms?: string[] } = {}) {
   localStorage.setItem('ap.locale', 'de');
   const api = opts.api ?? makeApi();
-  const perms = new Set(opts.perms ?? ['admin.paperless']);
+  const perms = new Set(opts.perms ?? ['admin.integrations']);
   const toast = { success: jest.fn(), error: jest.fn() };
   const view = await render(PaperlessComponent, {
     providers: [

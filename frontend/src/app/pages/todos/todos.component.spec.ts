@@ -20,7 +20,7 @@ import {
 } from '@core/api/todos.service';
 import { AuthService } from '@core/auth/auth.service';
 import { MEDIA, ToastService, PageFrame } from '@stupa-makers/ui-kit';
-import { BOARDS, MEMBERS, asPhone, board, detail, tile } from '../../../testing/todo-fixtures';
+import { BOARDS, MEMBERS, asPhone, assignedBoard, board, detail, tile, type TeamAssignedBoard, type TeamBoard } from '../../../testing/todo-fixtures';
 import { drag, mediaMatching } from '../../../testing/touch';
 import { type FakeTodoLive, provideFakeTodoLive } from '../../../testing/todo-live';
 import { TodoLiveService } from '@core/ws/todo-live.service';
@@ -43,7 +43,7 @@ interface Opts {
   boards?: TodoBoardSummary[];
   boardsFail?: boolean;
   board?: TodoBoard;
-  gremien?: string[];
+  teams?: string[];
   /** The board read never answers: the page stays in its loading state. */
   pending?: boolean;
   rows?: TodoAssignedBoard[];
@@ -115,7 +115,7 @@ async function start(url: string, opts: Opts = {}) {
     id: 'me',
     permissions: [],
     roles: [],
-    gremien: (opts.gremien ?? ['g-1', 'g-2']).map((id) => ({ id, name: id, slug: id })),
+    teams: (opts.teams ?? ['g-1', 'g-2']).map((id) => ({ id, name: id, slug: id })),
   });
   const harness = await RouterTestingHarness.create();
   let cmp: TodosComponent;
@@ -205,13 +205,13 @@ describe('TodosComponent', () => {
     expect(router.url).toBe('/todos/b-2');
   });
 
-  it('opens the board of an own gremium before a foreign one when there is no personal board', async () => {
-    const { router, settle } = await start('/todos', { boards: BOARDS.filter((b) => b.kind !== 'personal'), gremien: ['g-2'] });
+  it('opens the board of an own team before a foreign one when there is no personal board', async () => {
+    const { router, settle } = await start('/todos', { boards: BOARDS.filter((b) => b.kind !== 'personal'), teams: ['g-2'] });
     await settle();
     expect(router.url).toBe('/todos/b-2');
   });
 
-  /** (spec 001061), 001068: a new board opens, an archived one leaves the picker, a restored one joins it. */
+  /** (spec 003586), 001068: a new board opens, an archived one leaves the picker, a restored one joins it. */
   it('opens a new free board, drops an archived one and reads the boards after a restore', async () => {
     const { cmp, router, api, settle } = await start('/todos/b-2');
     cmp.onBoardCreated(board({ id: 'b-9', name: 'Ersti-Woche' }));
@@ -1044,13 +1044,13 @@ describe('TodosComponent', () => {
         id: 'b-0',
         name: 'Meine To-Dos',
         kind: 'personal',
-        gremiumId: null,
+        teamId: null,
         cards: [tile({ id: 'p-1', boardId: 'b-0', columnId: 'c-1', title: 'Privat' })],
       });
     const other = (): TodoAssignedBoard => {
-      const { id, name, kind, gremiumId, canWrite, columns, labels } = board();
+      const { id, name, kind, teamId, canWrite, columns, labels } = board();
       const cards = [tile({ id: 'k-5', columnId: 'c-1', title: 'Plakat drucken', dueDate: '2026-10-01' })];
-      return { id, name, kind, gremiumId, canWrite, columns, labels, cards };
+      return assignedBoard({ id, name, kind, teamId, canWrite, columns, labels, cards });
     };
 
     it('shows the rows under the personal board and counts their matches', async () => {
@@ -1082,8 +1082,8 @@ describe('TodosComponent', () => {
       expect(root.querySelector('.td__body--rows')).not.toBeNull();
       expect(root.querySelectorAll('.td__skelChip')).toHaveLength(2);
       TestBed.resetTestingModule();
-      const gremium = await start('/todos/b-1', { pending: true });
-      const other = gremium.harness.routeNativeElement!;
+      const team = await start('/todos/b-1', { pending: true });
+      const other = team.harness.routeNativeElement!;
       expect(other.querySelector('app-todo-board-skeleton-view')).not.toHaveClass('bv-host--natural');
       expect(other.querySelectorAll('.td__skelChip')).toHaveLength(3);
     });
@@ -1107,7 +1107,7 @@ describe('TodosComponent', () => {
         id: 'b-0',
         name: 'Meine To-Dos',
         kind: 'personal',
-        gremiumId: null,
+        teamId: null,
         cards: [],
         columns: [
           { id: 'c-1', name: 'Offen', position: 0, isDone: false, cardCount: 0 },
@@ -1269,10 +1269,10 @@ describe('TodosComponent', () => {
       expect(late.cmp.board()).toBe(newer);
     });
 
-    it('has no rows on a gremium board or in the list view', async () => {
-      const gremium = await start('/todos/b-1', { rows: [other()] });
-      expect(gremium.cmp.withRows()).toBe(false);
-      expect(gremium.api.pollMineBoards).not.toHaveBeenCalled();
+    it('has no rows on a team board or in the list view', async () => {
+      const team = await start('/todos/b-1', { rows: [other()] });
+      expect(team.cmp.withRows()).toBe(false);
+      expect(team.api.pollMineBoards).not.toHaveBeenCalled();
       TestBed.resetTestingModule();
       const list = await start('/todos/b-0?view=list', { board: personal(), rows: [other()] });
       expect(list.cmp.withRows()).toBe(false);
@@ -1311,9 +1311,9 @@ describe('TodosComponent', () => {
   });
 
   describe('"Alle"', () => {
-    const row = (over: Partial<TodoAssignedBoard>): TodoAssignedBoard => {
-      const { id, name, kind, gremiumId, canWrite, columns, labels } = board();
-      return { id, name, kind, gremiumId, canWrite, columns, labels, cards: [], ...over };
+    const row = (over: Partial<TeamAssignedBoard>): TodoAssignedBoard => {
+      const { id, name, kind, teamId, canWrite, columns, labels } = board();
+      return assignedBoard({ id, name, kind, teamId, canWrite, columns, labels, cards: [], ...over });
     };
     const urgent = { id: 'l-1', name: 'Eilig', color: 'red' as const };
     const boards = () => [
@@ -1321,7 +1321,7 @@ describe('TodosComponent', () => {
         id: 'b-0',
         name: 'Meine To-Dos',
         kind: 'personal',
-        gremiumId: null,
+        teamId: null,
         labels: [{ id: 'l-p', name: 'eilig', color: 'blue' }],
         cards: [tile({ id: 'p-1', boardId: 'b-0', columnId: 'c-1', title: 'Privat', labelIds: ['l-p'] })],
       }),
@@ -1539,19 +1539,19 @@ describe('TodosComponent', () => {
     });
 
     describe('lists of "Meine To-Dos" and "Alle"', () => {
-      const personal = (over: Partial<TodoBoard> = {}) =>
+      const personal = (over: Partial<TeamBoard> = {}) =>
         board({
           id: 'b-0',
           name: 'Meine To-Dos',
           kind: 'personal',
-          gremiumId: null,
+          teamId: null,
           cards: [tile({ id: 'p-1', boardId: 'b-0', columnId: 'c-1', title: 'Privat' })],
           ...over,
         });
       const other = (): TodoAssignedBoard => {
-        const { id, name, kind, gremiumId, canWrite, columns, labels } = board();
+        const { id, name, kind, teamId, canWrite, columns, labels } = board();
         const cards = [tile({ id: 'k-5', columnId: 'c-1', title: 'Plakat drucken', assignees: [{ principalId: 'p-1', displayName: 'Selin Yıldız' }] })];
-        return { id, name, kind, gremiumId, canWrite, columns, labels, cards };
+        return assignedBoard({ id, name, kind, teamId, canWrite, columns, labels, cards });
       };
 
       it('shows the personal board as the first section of the list, without tabs and without sideways scroll', async () => {
@@ -1762,7 +1762,7 @@ describe('TodosComponent', () => {
        * the pages reach the bottom bar. A page does not fade: it runs under the head and
        * the tab line, and the bottom bar cuts it (spec github.com/STUPA-MAKERS/ui-kit:002010).
        */
-      it('keeps the tab board for a gremium board and its list view', async () => {
+      it('keeps the tab board for a team board and its list view', async () => {
         const { cmp, harness } = await start('/todos/b-1');
         expect(cmp.phoneList()).toBe(false);
         expect(cmp.phonePages()).toBe(true);
@@ -1779,7 +1779,7 @@ describe('TodosComponent', () => {
   });
 
   it('keeps the board with rows on the desktop: no list, no sheet', async () => {
-    const own = board({ id: 'b-0', name: 'Meine To-Dos', kind: 'personal', gremiumId: null });
+    const own = board({ id: 'b-0', name: 'Meine To-Dos', kind: 'personal', teamId: null });
     const { cmp, harness } = await start('/todos/b-0', { board: own });
     expect(cmp.phoneList()).toBe(false);
     expect(cmp.lead()).toBeNull();

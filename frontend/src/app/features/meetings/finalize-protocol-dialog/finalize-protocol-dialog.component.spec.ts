@@ -2,11 +2,11 @@ import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { FinalizeProtocolDialogComponent } from './finalize-protocol-dialog.component';
 
-async function setup(initialWithheld = false, publicGremium = true) {
+async function setup(initialWithheld = false, publicTeam = true) {
   const closed = jest.fn();
   const confirmed = jest.fn();
   const view = await render(FinalizeProtocolDialogComponent, {
-    inputs: { open: true, meetingTitle: '34. Sitzung', finalizing: false, initialWithheld, publicGremium },
+    inputs: { open: true, meetingTitle: '34. Sitzung', finalizing: false, initialWithheld, publicTeam },
     on: { closed, confirmed },
   });
   return { ...view, closed, confirmed };
@@ -27,8 +27,8 @@ describe('FinalizeProtocolDialogComponent', () => {
     );
   });
 
-  /** askBeforeFinalize (spec 000952): a gremium without public protocols gets the bare question. */
-  it('asks without the public notice for a gremium that does not publish', async () => {
+  /** askBeforeFinalize (spec 000952): a team without public protocols gets the bare question. */
+  it('asks without the public notice for a team that does not publish', async () => {
     const { confirmed } = await setup(false, false);
     const dialog = screen.getByRole('dialog', { name: 'Protokoll finalisieren?' });
     expect(dialog).toHaveTextContent('Danach ist es nicht mehr änderbar.');

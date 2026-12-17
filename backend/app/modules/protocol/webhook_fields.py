@@ -11,8 +11,8 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from app.modules.applications.webhook_fields import link, ref
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
+from app.modules.teams.members import meeting_team
 from app.modules.webhooks.events import WebhookEvent, emit_event
 
 if TYPE_CHECKING:
@@ -30,10 +30,10 @@ async def emit_protocol_finalized(session: AsyncSession, protocol: Protocol) -> 
 
     async def fields() -> Mapping[str, Any]:
         meeting = await session.get(Meeting, protocol.meeting_id)
-        gremium = await session.get(Gremium, protocol.gremium_id)
+        team = await meeting_team(session, protocol.team_id)
         return {
             "meetingTitle": None if meeting is None else meeting.title,
-            "gremium": None if gremium is None else ref(gremium.id, gremium.name),
+            "team": None if team is None else ref(team.id, team.name),
             "finalizedAt": None
             if protocol.finalized_at is None
             else protocol.finalized_at.isoformat(),
@@ -46,6 +46,6 @@ async def emit_protocol_finalized(session: AsyncSession, protocol: Protocol) -> 
             name="protocol.finalized",
             ids={"protocolId": protocol.id, "meetingId": protocol.meeting_id},
             fields=fields,
-            gremium_id=protocol.gremium_id,
+            team_id=protocol.team_id,
         ),
     )

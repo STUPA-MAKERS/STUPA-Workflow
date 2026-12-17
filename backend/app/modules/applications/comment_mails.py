@@ -11,10 +11,10 @@ comment.
 
 A comment from the applicant sends a mail to everyone who can act at the
 current state (task semantics). For a `vote` state these are the members of the
-voting Gremium. For any other state these are exactly the principals that can
+voting Team. For any other state these are exactly the principals that can
 fire at least one manual `requires_action` transition.
 
-The mail to the applicant names the Gremium of the application as the author, not
+The mail to the applicant names the Team of the application as the author, not
 the member. This matches the applicant view of the comment list. Only
 the mail to the team keeps a display name.
 
@@ -33,7 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.applications.mail_data import application_specs, resolve_application_lang
 from app.modules.applications.models import Application
-from app.modules.applications.service.service_base import gremium_actor_name
+from app.modules.applications.service.service_base import team_actor_name
 from app.modules.flow.actionable import actionable_principal_emails
 from app.modules.flow.models import State
 from app.modules.notifications.chat_mail import initials
@@ -50,7 +50,7 @@ from app.modules.notifications.texts.comments import (
     BUILTIN_TEAM_BODY_HTML,
     BUILTIN_TEAM_SUBJECT,
     COMMENT_EXCERPT_LEN,
-    COMMITTEE_AUTHOR_FALLBACK,
+    TEAM_AUTHOR_FALLBACK,
     TEAM_TEMPLATE_KEY,
 )
 from app.settings import Settings
@@ -74,7 +74,7 @@ async def send_comment_notifications(
     """Send the comment mails.
 
     The function uses ``author_name`` only for the mail to the team. The mail to
-    the applicant names the Gremium of the application instead.
+    the applicant names the Team of the application instead.
 
     Returns:
         The number of mail jobs that went to the queue.
@@ -82,7 +82,7 @@ async def send_comment_notifications(
     An internal member comment sends no mail at all, because applicants never see it; the
     check comes first, because it makes every other read pointless. The applicant gets the
     mail in the language of the application, the team in the configured default. The
-    applicant never sees a member name: a member comment names the Gremium, an applicant
+    applicant never sees a member name: a member comment names the Team, an applicant
     comment keeps the display name or the localized fallback, as in the web UI. The link
     opens the comments at this comment: for a guest the public applicant page, for an
     account and for the team the application.
@@ -92,14 +92,14 @@ async def send_comment_notifications(
             select(
                 Application.data,
                 Application.current_state_id,
-                Application.gremium_id,
+                Application.team_id,
                 Application.created_by,
             ).where(Application.id == application_id)
         )
     ).first()
     if app_row is None:
         return 0
-    data, state_id, gremium_id, created_by = app_row
+    data, state_id, team_id, created_by = app_row
     if author_kind == "principal" and visibility != "public":
         return 0
     title = (data or {}).get("title")
@@ -119,11 +119,9 @@ async def send_comment_notifications(
     status_label = (resolve_i18n(labels, lang) or "") if isinstance(labels, dict) and labels else ""
 
     named_author = (
-        (await gremium_actor_name(session, gremium_id) or "")
-        if to_applicant
-        else (author_name or "")
+        (await team_actor_name(session, team_id) or "") if to_applicant else (author_name or "")
     ).strip()
-    fallback = COMMITTEE_AUTHOR_FALLBACK if to_applicant else APPLICANT_AUTHOR_FALLBACK
+    fallback = TEAM_AUTHOR_FALLBACK if to_applicant else APPLICANT_AUTHOR_FALLBACK
     author_label = named_author or pick_lang(fallback, lang)
 
     link = application_link(

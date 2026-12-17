@@ -58,8 +58,8 @@ interface Opts {
   exportFail?: boolean;
   /** The feature Abstimmungen is off. */
   votingOff?: boolean;
-  /** The read of the Gremien fails. */
-  gremienFail?: boolean;
+  /** The read of the Teams fails. */
+  teamsFail?: boolean;
   /** The read of the plan of a version fails. */
   versionFail?: boolean;
 }
@@ -97,7 +97,7 @@ async function setup(opts: Opts = {}) {
     listFiscalYears: jest.fn((_id: string) => of(opts.years ?? [FY25, FY26])),
     deleteNode: jest.fn((_id: string) => of(undefined)),
   };
-  const gremien = jest.fn(() => (opts.gremienFail ? throwError(() => problem(500)) : of([{ id: 'g1', name: 'StuPa' }])));
+  const teams = jest.fn(() => (opts.teamsFail ? throwError(() => problem(500)) : of([{ id: 'g1', name: 'StuPa' }])));
   const params = new BehaviorSubject(convertToParamMap(opts.query ?? {}));
   const view = await render(BudgetPlanComponent, {
     providers: [
@@ -106,7 +106,7 @@ async function setup(opts: Opts = {}) {
       { provide: BudgetTreeApi, useValue: treeApi },
       { provide: AuthService, useValue: { can: (p: string) => perms.includes(p) } },
       { provide: FeatureService, useValue: { isOn: () => !opts.votingOff } },
-      { provide: AdminApiService, useValue: { listGremienOptions: gremien } },
+      { provide: AdminApiService, useValue: { listTeamsOptions: teams } },
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: params.value }, queryParamMap: params } },
     ],
   });
@@ -116,15 +116,15 @@ async function setup(opts: Opts = {}) {
   const toast = TestBed.inject(ToastService);
   const success = jest.spyOn(kindSpies(toast), 'success');
   const error = jest.spyOn(kindSpies(toast), 'error');
-  return { ...view, api, treeApi, gremien, router, navigate, success, error, params, back };
+  return { ...view, api, treeApi, teams, router, navigate, success, error, params, back };
 }
 
 type View = Awaited<ReturnType<typeof setup>>;
 
-/** The steps of a version: the Beschluss of the StuPa, then the Genehmigung without a Gremium. */
+/** The steps of a version: the Beschluss of the StuPa, then the Genehmigung without a Team. */
 const STEPS: readonly PlanStep[] = [
-  { name: 'Beschluss', gremiumId: 'g1', gremiumName: 'StuPa', passedAt: null },
-  { name: 'Genehmigung', gremiumId: null, passedAt: null },
+  { name: 'Beschluss', teamId: 'g1', teamName: 'StuPa', passedAt: null },
+  { name: 'Genehmigung', teamId: null, passedAt: null },
 ];
 const passed = (count: number) => STEPS.map((s, i) => (i < count ? { ...s, passedAt: `2026-01-${14 + i}T00:00:00Z` } : s));
 const ASKED = { ...STEPS[0], requestedAt: '2026-01-10T00:00:00Z' };
@@ -430,7 +430,7 @@ describe('BudgetPlanComponent', () => {
           { provide: BudgetPlanApi, useValue: {} },
           { provide: BudgetTreeApi, useValue: { tree: () => throwError(() => problem(500)), changed: new Subject<void>() } },
           { provide: AuthService, useValue: { can: () => true } },
-          { provide: AdminApiService, useValue: { listGremienOptions: () => of([]) } },
+          { provide: AdminApiService, useValue: { listTeamsOptions: () => of([]) } },
         ],
       });
       expect(view.container.querySelector('app-load-error')).not.toBeNull();
@@ -444,7 +444,7 @@ describe('BudgetPlanComponent', () => {
           { provide: BudgetPlanApi, useValue: {} },
           { provide: BudgetTreeApi, useValue: { tree: () => new Subject<BudgetTreeNode[]>(), changed: new Subject<void>() } },
           { provide: AuthService, useValue: { can: () => true } },
-          { provide: AdminApiService, useValue: { listGremienOptions: () => of([]) } },
+          { provide: AdminApiService, useValue: { listTeamsOptions: () => of([]) } },
         ],
       });
       const page = view.container;
@@ -1013,7 +1013,7 @@ describe('BudgetPlanComponent', () => {
       expect(screen.queryByTestId('bp-primary')).toBeNull();
       expect(await openMenu()).toEqual(FILES);
       expect(input(reader, 'amount-grants')).toBeNull();
-      expect(reader.gremien).not.toHaveBeenCalled();
+      expect(reader.teams).not.toHaveBeenCalled();
     });
 
     it('names the cause of a refused write and shows the saved plan again', async () => {
@@ -1288,8 +1288,8 @@ describe('BudgetPlanComponent', () => {
   });
 
   describe('steps', () => {
-    it('(spec 000792) (spec 000825) (spec 000840) (spec 000841): passes a step without a Gremium by hand after the confirmation', async () => {
-      const steps = STEPS.map((step) => ({ ...step, gremiumId: null }));
+    it('(spec 000792) (spec 000825) (spec 000840) (spec 000841): passes a step without a Team by hand after the confirmation', async () => {
+      const steps = STEPS.map((step) => ({ ...step, teamId: null }));
       const view = await setup({ plans: { 'fy-26': plan([version({ steps })]) } });
       expect(primary()).toHaveAccessibleName('Schritt abschließen: Beschluss');
       await userEvent.click(primary());
@@ -1367,7 +1367,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.error).toHaveBeenCalledWith('Nur ein Entwurf kann geändert werden.');
     });
 
-    it('(spec 000838): asks the Gremium of the next step for its decision', async () => {
+    it('(spec 000838): asks the Team of the next step for its decision', async () => {
       const view = await setup({ plans: { 'fy-26': plan([version({ steps: STEPS })]) } });
       expect(primary()).toHaveAccessibleName('Beschluss anfragen');
       expect(await openMenu()).toEqual(['Zeile hinzufügen', ...FILES, 'Entwurf löschen']);
@@ -1392,7 +1392,7 @@ describe('BudgetPlanComponent', () => {
       expect(view.error).toHaveBeenCalledWith('Der Beschluss ist schon angefragt.');
     });
 
-    it('(spec 000838): a step that waits shows that it waits for a meeting of its Gremium', async () => {
+    it('(spec 000838): a step that waits shows that it waits for a meeting of its Team', async () => {
       const view = await setup({ plans: { 'fy-26': waiting() } });
       expect(text(view.container.querySelector('.bp__stepper'))).toContain('Wartet auf eine Sitzung: StuPa');
       expect(screen.queryByTestId('bp-primary')).toBeNull();
@@ -1441,7 +1441,7 @@ describe('BudgetPlanComponent', () => {
       expect(await openMenu()).toEqual(['Zur Abstimmung', 'Zurück in den Entwurf', ...FILES]);
     });
 
-    it('(spec 000838): offers no request for a step without a Gremium or with Abstimmungen off', async () => {
+    it('(spec 000838): offers no request for a step without a Team or with Abstimmungen off', async () => {
       await setup({ plans: { 'fy-26': plan([version({ state: 'in_progress', steps: passed(1) })]) } });
       expect(primary()).toHaveAccessibleName('Schritt abschließen: Genehmigung');
       expect(await openMenu()).toEqual(['Zurück in den Entwurf', ...FILES]);
@@ -1554,7 +1554,7 @@ describe('BudgetPlanComponent', () => {
       const view = await setup({ query: { costCentre: 'fees' } });
       const settings = view.fixture.debugElement.query(By.directive(CostCentreSettingsComponent)).componentInstance as CostCentreSettingsComponent;
       expect(settings.node().name).toBe('Beiträge');
-      expect(settings.gremiumOptions()).toEqual([{ value: 'g1', label: 'StuPa' }]);
+      expect(settings.teamOptions()).toEqual([{ value: 'g1', label: 'StuPa' }]);
       const before = view.api.plan.mock.calls.length;
       settings.saved.emit(true);
       expect(view.treeApi.tree).toHaveBeenCalledTimes(2);
@@ -1611,10 +1611,10 @@ describe('BudgetPlanComponent', () => {
       expect(page.tree()[0].name).toBe('Neu');
     });
 
-    it('has no Gremien to choose when their read fails', async () => {
-      const view = await setup({ gremienFail: true, query: { costCentre: 'fees' } });
+    it('has no Teams to choose when their read fails', async () => {
+      const view = await setup({ teamsFail: true, query: { costCentre: 'fees' } });
       const settings = view.fixture.debugElement.query(By.directive(CostCentreSettingsComponent)).componentInstance as CostCentreSettingsComponent;
-      expect(settings.gremiumOptions()).toEqual([]);
+      expect(settings.teamOptions()).toEqual([]);
     });
 
     it('(spec 000832) (spec 000840): deletes a Kostenstelle after the confirmation and shows its parent', async () => {

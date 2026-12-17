@@ -56,9 +56,7 @@ async def test_revert_status_passes_the_status_event(
 ) -> None:
     seen: list[uuid.UUID | None] = []
 
-    async def _revert_status(
-        self: FlowService, _app_id: uuid.UUID, **kw: Any
-    ) -> uuid.UUID:
+    async def _revert_status(self: FlowService, _app_id: uuid.UUID, **kw: Any) -> uuid.UUID:
         seen.append(kw["reverted_status_event_id"])
         return uuid.uuid4()
 
@@ -101,9 +99,7 @@ async def test_revert_status_passes_the_decision_swap_back(
     """A revert of a reversed entry that swapped decisions swaps them back (redo)."""
     seen: list[DecisionSwap | None] = []
 
-    async def _revert_status(
-        self: FlowService, _app_id: uuid.UUID, **kw: Any
-    ) -> uuid.UUID:
+    async def _revert_status(self: FlowService, _app_id: uuid.UUID, **kw: Any) -> uuid.UUID:
         seen.append(kw["decision_swap"])
         return uuid.uuid4()
 

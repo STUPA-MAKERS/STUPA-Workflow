@@ -10,12 +10,13 @@ A new spec starts with `spezi new <kind> <area>/<topic> <name> "<title>" --scope
 specs/
   requirements/
     functional/
-      administration/  accounts, admin, audit, backups, files, privacy, translations
+      administration/  accounts, admin, audit, backups, files, offices, privacy, translations
       applications/    applications, dashboard, flow, forms
       collaboration/   activity, committees, events, graph, links, notifications, search, teams, tickets, todos, web-links
       finance/         budget, invoices, orders
       integrations/    documents, external, mcp, mollie, nextcloud, paperless, pretix, ticket-mail, webhooks
       meetings/        calendar, delegations, meetings, protocols, voting
+      organisation/    model
       public/          public-pages
     non-functional/
       accessibility/  documents, interaction, language, perception, statement
@@ -27,13 +28,13 @@ specs/
   protocols/
     integrations/  webhooks
   structures/
-    backend/  layers, lifecycles, models
+    backend/  layers, lifecycles, models, organisation
     deploy/   stack
   style/
     backend/   database, functional, python
     docs/      uml
     frontend/  angular, functional
-    shared/    api, functional, git, testing, tooling
+    shared/    api, functional, git, naming, testing, tooling
     specs/     content, format, protocols, structure
   .upstream/
     github.com/STUPA-MAKERS/ui-kit/
@@ -46,16 +47,16 @@ specs/
 
 | ID | Title | Status |
 | --- | --- | --- |
-| [000154](requirements/functional/administration/accounts/000154_roles-from-oidc.md) | Memberships and roles come from OIDC groups | approved |
-| [000155](requirements/functional/administration/accounts/000155_admin-role.md) | The admin role has every permission | approved |
+| [000154](requirements/functional/administration/accounts/000154_roles-from-oidc.md) | A membership has a fixed list of write paths | approved |
+| [000155](requirements/functional/administration/accounts/000155_admin-role.md) | The admin role has every permission | replaced |
 | [000156](requirements/functional/administration/accounts/000156_login-lifetime.md) | Login lifetime is an admin setting | approved |
 | [000157](requirements/functional/administration/accounts/000157_account-merge.md) | An admin merges two accounts | approved |
-| [000158](requirements/functional/administration/accounts/000158_revoke-without-login.md) | Role assignments can be revoked without a login | approved |
+| [000158](requirements/functional/administration/accounts/000158_revoke-without-login.md) | Memberships from the IdP can be ended without a login | approved |
 | [000159](requirements/functional/administration/accounts/000159_ohne-namen.md) | An account without a name shows Ohne Namen | approved |
-| [000160](requirements/functional/administration/accounts/000160_membership-sync.md) | Membership sync deletes rows without history | approved |
+| [000160](requirements/functional/administration/accounts/000160_membership-sync.md) | Membership sync deletes rows without history | replaced |
 | [000265](requirements/functional/administration/accounts/000265_refused-logins.md) | A deactivated or merged account cannot log in | approved |
 | [000266](requirements/functional/administration/accounts/000266_member-role.md) | Every user holds the member role | replaced |
-| [000267](requirements/functional/administration/accounts/000267_gremium-rights.md) | Gremium rights come only from the membership | approved |
+| [000267](requirements/functional/administration/accounts/000267_gremium-rights.md) | Gremium rights come only from the membership | replaced |
 | [000268](requirements/functional/administration/accounts/000268_magic-link-lifetime.md) | A magic link is valid until an event ends it | approved |
 | [000269](requirements/functional/administration/accounts/000269_applicant-edit.md) | An applicant session can edit | approved |
 | [000270](requirements/functional/administration/accounts/000270_return-to.md) | The login returns to the page | approved |
@@ -81,7 +82,7 @@ specs/
 | [000164](requirements/functional/administration/admin/000164_translations.md) | Admins edit UI texts and add languages | replaced |
 | [000166](requirements/functional/administration/admin/000166_dsgvo-delete.md) | A privacy erasure starts from Benutzer | approved |
 | [000368](requirements/functional/administration/admin/000368_role-keys.md) | Role keys are fixed lower case | approved |
-| [000369](requirements/functional/administration/admin/000369_page-permissions.md) | Each admin page has its own permission | approved |
+| [000369](requirements/functional/administration/admin/000369_page-permissions.md) | Each admin page needs a permission | approved |
 | [000370](requirements/functional/administration/admin/000370_self-lockout.md) | An admin cannot deactivate the own account | approved |
 | [000371](requirements/functional/administration/admin/000371_repin-by-key.md) | A flow save moves Anträge by state key | approved |
 | [000383](requirements/functional/administration/admin/000383_revert-forward.md) | A config revert goes forward | approved |
@@ -96,7 +97,7 @@ specs/
 | [000762](requirements/functional/administration/admin/000762_features-page.md) | The admin page Funktionen holds the feature switches | approved |
 | [000891](requirements/functional/administration/admin/000891_export-logo.md) | Exported PDFs carry the export logo of the branding | approved |
 | [000892](requirements/functional/administration/admin/000892_pdf-footer-graphic.md) | Every PDF carries the footer graphic of the branding | approved |
-| [000906](requirements/functional/administration/admin/000906_gremium-defaults.md) | A new Gremium starts with the meeting defaults | approved |
+| [000906](requirements/functional/administration/admin/000906_gremium-defaults.md) | A team starts its meetings with the meeting defaults | approved |
 | [000917](requirements/functional/administration/admin/000917_meeting-periods.md) | The meeting settings hold the periods of the Geschäftsordnung | approved |
 | [000942](requirements/functional/administration/admin/000942_periods-fixed-at-start.md) | A changed period does not reach a started case | approved |
 | [000980](requirements/functional/administration/admin/000980_embedded-pdfs-follow-sitzungen.md) | The embedded PDFs belong to the feature Sitzungen | approved |
@@ -107,12 +108,12 @@ specs/
 | [001093](requirements/functional/administration/admin/001093_branding-description.md) | The branding holds the description of the platform | approved |
 | [001230](requirements/functional/administration/admin/001230_platform-name-from-branding.md) | Every visible name of the platform comes from the branding | approved |
 | [001231](requirements/functional/administration/admin/001231_seeded-mail-subject-branding.md) | The seeded subject of the access link mail names the branding | approved |
-| [002601](requirements/functional/administration/admin/002601_gremien-page-opens-asked-row.md) | The Gremien page opens and shows the Gremium of the link | approved |
-| [002620](requirements/functional/administration/admin/002620_users-no-group-mapping-link.md) | Benutzer and Gremien have no link to the Gruppen-Zuordnung | approved |
+| [002601](requirements/functional/administration/admin/002601_gremien-page-opens-asked-row.md) | The admin page of the teams opens and shows the team of the link | removed |
+| [002620](requirements/functional/administration/admin/002620_users-no-group-mapping-link.md) | Benutzer and Teams have no link to the tab Zuordnungen | approved |
 | [002691](requirements/functional/administration/admin/002691_admin-list-search.md) | The search of a Verwaltung list finds the text of a row | approved |
 | [002693](requirements/functional/administration/admin/002693_audit-log-search.md) | The Audit-Log searches on the server | approved |
-| [003017](requirements/functional/administration/admin/003017_permission-names.md) | Every global permission has a German and an English name | approved |
-| [003018](requirements/functional/administration/admin/003018_roles-page-permission-names.md) | The page Rollen & Rechte shows the name of a permission with its key | approved |
+| [003017](requirements/functional/administration/admin/003017_permission-names.md) | Every organisation permission has a German and an English name | approved |
+| [003018](requirements/functional/administration/admin/003018_roles-page-permission-names.md) | The page of a role shows the name of a permission with its key | approved |
 | [003035](requirements/functional/administration/admin/003035_status-lists.md) | The statuses of an element are a list in the admin configuration | approved |
 | [003036](requirements/functional/administration/admin/003036_status-phases.md) | Each status has the kind open, done or void | approved |
 | [003037](requirements/functional/administration/admin/003037_status-date.md) | A status of a Bestellung can set a date | removed |
@@ -121,9 +122,12 @@ specs/
 | [003040](requirements/functional/administration/admin/003040_status-editor.md) | The pages Bestellzustände and Veranstaltungszustände edit a list without a sequence | approved |
 | [003280](requirements/functional/administration/admin/003280_report-link.md) | Problem melden opens a configured address | approved |
 | [003285](requirements/functional/administration/admin/003285_statute-rules-in-settings.md) | The meeting settings hold the rules of the statute | approved |
-| [003381](requirements/functional/administration/admin/003381_gremium-chair-role.md) | A Gremium can name its Vorsitz role | approved |
+| [003381](requirements/functional/administration/admin/003381_gremium-chair-role.md) | A team can name its Vorsitz role | approved |
 | [003394](requirements/functional/administration/admin/003394_link-hosts-page.md) | The admin page Link-Hosts holds the allowed hosts of web links | approved |
 | [003440](requirements/functional/administration/admin/003440_status-chip.md) | The chip Status of a list shows the statuses of its status list | approved |
+| [003580](requirements/functional/administration/admin/003580_admin-statuses.md) | admin.statuses edits each status list | approved |
+| [003581](requirements/functional/administration/admin/003581_admin-integrations.md) | admin.integrations opens each page of a connection to a different system | approved |
+| [003591](requirements/functional/administration/admin/003591_team-permission-names.md) | Every team permission has a German and an English name | approved |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
 | [000293](requirements/functional/administration/audit/000293_three-permissions.md) | Read, check and revert are separate permissions | approved |
@@ -141,6 +145,26 @@ specs/
 | [000341](requirements/functional/administration/files/000341_file-access.md) | File access follows the access to the Antrag | approved |
 | [000342](requirements/functional/administration/files/000342_drafts.md) | Wizard uploads are drafts | approved |
 | [000464](requirements/functional/administration/files/000464_draft-caps.md) | Wizard drafts are capped and expire | approved |
+| [003504](requirements/functional/administration/offices/003504_role-source.md) | A role has the source oidc or manual | approved |
+| [003505](requirements/functional/administration/offices/003505_holder-limit.md) | A manual role can have a holder limit | approved |
+| [003506](requirements/functional/administration/offices/003506_assign-office.md) | admin.offices and team.roles assign a manual role | approved |
+| [003507](requirements/functional/administration/offices/003507_office-term.md) | A membership has a term | approved |
+| [003508](requirements/functional/administration/offices/003508_manual-role-equal.md) | A manual role acts like a role from an OIDC group | replaced |
+| [003509](requirements/functional/administration/offices/003509_office-effect.md) | A change of a membership acts without a new login | approved |
+| [003510](requirements/functional/administration/offices/003510_office-read.md) | The API answers the memberships and the holders of a role | approved |
+| [003511](requirements/functional/administration/offices/003511_office-merge-erase.md) | A merge of accounts joins the memberships | approved |
+| [003512](requirements/functional/administration/offices/003512_default-term-end.md) | A manual role can have a default end of the term | approved |
+| [003541](requirements/functional/administration/offices/003541_role-delete-memberships.md) | A role with a membership is not deleted | approved |
+| [003544](requirements/functional/administration/offices/003544_role-delete-references.md) | A role that a configuration names is not deleted | approved |
+| [003547](requirements/functional/administration/offices/003547_admin-role-assign.md) | Only admin.roles assigns a role with an admin permission | approved |
+| [003548](requirements/functional/administration/offices/003548_no-own-office.md) | A person with admin.offices does not assign a role to the own account | approved |
+| [003549](requirements/functional/administration/offices/003549_holders-section.md) | The page of a role has a section of its holders | approved |
+| [003550](requirements/functional/administration/offices/003550_membership-overlap.md) | Two memberships of one person in one role do not overlap | approved |
+| [003551](requirements/functional/administration/offices/003551_membership-audit.md) | Each change of a membership by hand is in the audit log and can be reverted | approved |
+| [003552](requirements/functional/administration/offices/003552_membership-removal.md) | The removal of a running membership sets its end to yesterday | approved |
+| [003553](requirements/functional/administration/offices/003553_role-source-change.md) | A change of the source of a role needs a role without valid holders | approved |
+| [003554](requirements/functional/administration/offices/003554_mcp-reads-only.md) | The MCP only reads teams, roles, holders and OIDC mappings | approved |
+| [003558](requirements/functional/administration/offices/003558_membership-erasure.md) | The erasure of an account keeps its memberships as history | approved |
 | [000457](requirements/functional/administration/privacy/000457_erasure-request.md) | An applicant can request the erasure of an Antrag | approved |
 | [000458](requirements/functional/administration/privacy/000458_data-export.md) | The data export is an audited XLSX | approved |
 | [002532](requirements/functional/administration/privacy/002532_erasure-lists-paperless.md) | An erasure names the filed Paperless documents | removed |
@@ -148,7 +172,8 @@ specs/
 | [002747](requirements/functional/administration/privacy/002747_erasure-lists-ticket-mails.md) | An erasure names the mails that stay on the mail server | removed |
 | [002748](requirements/functional/administration/privacy/002748_export-holds-mail-tickets.md) | The data export holds the mail tickets of the addresses of the person | removed |
 | [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | approved |
-| [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.manage deletes a document that an erasure names | approved |
+| [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.erase deletes a document that an erasure names | approved |
+| [003584](requirements/functional/administration/privacy/003584_privacy-permissions.md) | privacy.erase, privacy.export and admin.privacy split the privacy rights | approved |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | replaced |
 | [000337](requirements/functional/administration/translations/000337_language-lifecycle.md) | A new language starts inactive | approved |
@@ -160,7 +185,7 @@ specs/
 | [000124](requirements/functional/applications/applications/000124_match-by-email.md) | A guest e-mail of an active account becomes that account | approved |
 | [000125](requirements/functional/applications/applications/000125_unconfirmed-guest.md) | An unconfirmed guest Antrag rests | approved |
 | [000126](requirements/functional/applications/applications/000126_transition-notes.md) | Transition notes are visible to the applicant | approved |
-| [000127](requirements/functional/applications/applications/000127_applicant-view.md) | The applicant sees the Gremium as actor | approved |
+| [000127](requirements/functional/applications/applications/000127_applicant-view.md) | The applicant sees the team as actor | approved |
 | [000128](requirements/functional/applications/applications/000128_timeline-vote-link.md) | The timeline links the deciding vote | approved |
 | [000129](requirements/functional/applications/applications/000129_keep-open-after-transition.md) | An Antrag stays open after a transition in Aufgaben | approved |
 | [000130](requirements/functional/applications/applications/000130_pii-fields.md) | PII fields need application.read | approved |
@@ -171,11 +196,11 @@ specs/
 | [000377](requirements/functional/applications/applications/000377_state-since.md) | The time in a state is shown | approved |
 | [000441](requirements/functional/applications/applications/000441_capture-mail.md) | The applicant gets a mail about a captured Antrag | approved |
 | [000442](requirements/functional/applications/applications/000442_capture-detail.md) | The detail names who captured the Antrag | approved |
-| [000542](requirements/functional/applications/applications/000542_one-predecessor.md) | An Antrag can have one Vorgänger | approved |
-| [000543](requirements/functional/applications/applications/000543_predecessor-picker-scope.md) | The Vorgänger picker lists only readable Anträge | approved |
-| [000544](requirements/functional/applications/applications/000544_predecessor-prefill.md) | A Vorgänger chosen at creation prefills the form | approved |
-| [000545](requirements/functional/applications/applications/000545_link-later.md) | A Vorgänger linked later adds only the link | approved |
-| [000546](requirements/functional/applications/applications/000546_detail-links.md) | The detail shows Vorgänger and Folgeanträge | approved |
+| [000542](requirements/functional/applications/applications/000542_one-predecessor.md) | An Antrag can have one Vorgänger | removed |
+| [000543](requirements/functional/applications/applications/000543_predecessor-picker-scope.md) | The Vorgänger picker lists only readable Anträge | removed |
+| [000544](requirements/functional/applications/applications/000544_predecessor-prefill.md) | A Vorgänger chosen at creation prefills the form | removed |
+| [000545](requirements/functional/applications/applications/000545_link-later.md) | A Vorgänger linked later adds only the link | removed |
+| [000546](requirements/functional/applications/applications/000546_detail-links.md) | The detail shows Vorgänger and Folgeanträge | removed |
 | [000588](requirements/functional/applications/applications/000588_my-applications.md) | Meine Anträge lists the Anträge of the address | approved |
 | [000751](requirements/functional/applications/applications/000751_observers.md) | An Antrag can have observers | approved |
 | [000752](requirements/functional/applications/applications/000752_observer-reads.md) | An observer reads the Antrag and does not change it | approved |
@@ -251,7 +276,7 @@ specs/
 | [000240](requirements/functional/applications/flow/000240_implicit-mails.md) | Every state change sends the implicit mails | approved |
 | [000241](requirements/functional/applications/flow/000241_minute-cron.md) | The minute cron advances and cleans up | approved |
 | [000242](requirements/functional/applications/flow/000242_revert-status.md) | A status revert works only from the reverted state | approved |
-| [000243](requirements/functional/applications/flow/000243_vote-gremium-snapshot.md) | The vote Gremium is a snapshot | approved |
+| [000243](requirements/functional/applications/flow/000243_vote-gremium-snapshot.md) | The vote team is a snapshot | approved |
 | [000244](requirements/functional/applications/flow/000244_budget-locked-by-vote.md) | The cost centre is locked during a budget vote | approved |
 | [000245](requirements/functional/applications/flow/000245_applicant-transitions.md) | Applicant transitions need actorIsApplicant | approved |
 | [000459](requirements/functional/applications/flow/000459_vote-state-branches.md) | A vote state has exactly one pass and one fail branch | approved |
@@ -323,18 +348,18 @@ specs/
 | [001301](requirements/functional/collaboration/activity/001301_apply-button-in-activity-header.md) | Antrag stellen stands in the header of the activity page | replaced |
 | [001302](requirements/functional/collaboration/activity/001302_live-meeting-on-activity.md) | The activity page shows a running meeting above the list | approved |
 | [001307](requirements/functional/collaboration/activity/001307_no-system-archive.md) | The automatic archive of a to-do card is not an activity | approved |
-| [001010](requirements/functional/collaboration/committees/001010_info-tab.md) | A Gremium has an Info tab | approved |
-| [001011](requirements/functional/collaboration/committees/001011_info-edit-permission.md) | Only info.write edits the Info of a Gremium | approved |
+| [001010](requirements/functional/collaboration/committees/001010_info-tab.md) | The Info tab is the first tab of a team | approved |
+| [001011](requirements/functional/collaboration/committees/001011_info-edit-permission.md) | Only info.write edits the Info of a team | approved |
 | [001012](requirements/functional/collaboration/committees/001012_info-links.md) | An Info link has a label and a web address | approved |
 | [001013](requirements/functional/collaboration/committees/001013_info-markdown.md) | The Info text is sanitized Markdown | approved |
 | [001014](requirements/functional/collaboration/committees/001014_info-save.md) | An Info save is versioned and audited | approved |
 | [001015](requirements/functional/collaboration/committees/001015_info-empty.md) | An empty Info tab shows only to its editors | approved |
-| [001850](requirements/functional/collaboration/committees/001850_notify-members.md) | A Gremium notifies its members | approved |
+| [001850](requirements/functional/collaboration/committees/001850_notify-members.md) | A team notifies its members | approved |
 | [001851](requirements/functional/collaboration/committees/001851_notify-permission.md) | Only members.notify sends a message to the members | approved |
-| [001852](requirements/functional/collaboration/committees/001852_notify-recipients.md) | The message goes to the members and the substitute pool | approved |
+| [001852](requirements/functional/collaboration/committees/001852_notify-recipients.md) | The message goes to the voting members | approved |
 | [001853](requirements/functional/collaboration/committees/001853_notify-template.md) | The members message is a mail template | approved |
 | [001854](requirements/functional/collaboration/committees/001854_notify-checks.md) | A members message is checked and audited | approved |
-| [002600](requirements/functional/collaboration/committees/002600_manage-opens-gremien-page.md) | Gremium verwalten opens the Gremium on the Gremien page | approved |
+| [002600](requirements/functional/collaboration/committees/002600_manage-opens-gremien-page.md) | Team verwalten opens the own page of the team in the Verwaltung | approved |
 | [003078](requirements/functional/collaboration/committees/003078_info-edit-action.md) | The edit action of a filled Info sits under it | approved |
 | [003276](requirements/functional/collaboration/committees/003276_attendance-month-without-meeting.md) | A month without a meeting is a narrow column with a dash | approved |
 | [003277](requirements/functional/collaboration/committees/003277_attendance-cell-badges.md) | An attendance cell holds its badges | approved |
@@ -372,13 +397,14 @@ specs/
 | [001403](requirements/functional/collaboration/links/001403_card-links-move.md) | The card links move to the new table | approved |
 | [001404](requirements/functional/collaboration/links/001404_link-rights.md) | A person links what the person reads and writes on one end | approved |
 | [001405](requirements/functional/collaboration/links/001405_only-card-grants.md) | Only a card gives read access to its links | approved |
-| [001406](requirements/functional/collaboration/links/001406_predecessor-stays.md) | The Vorgänger stays its own relation | approved |
+| [001406](requirements/functional/collaboration/links/001406_predecessor-stays.md) | The Vorgänger stays its own relation | removed |
 | [001407](requirements/functional/collaboration/links/001407_one-linked-section.md) | Each element shows all its links in Verknüpft | approved |
 | [001408](requirements/functional/collaboration/links/001408_one-picker.md) | Verknüpfen searches every kind | approved |
 | [001409](requirements/functional/collaboration/links/001409_links-api.md) | The links have their own API | approved |
 | [001410](requirements/functional/collaboration/links/001410_cost-centre-needs-budget-write.md) | A cost centre link needs a budget write right | approved |
 | [002923](requirements/functional/collaboration/links/002923_link-audit.md) | Each added or removed link has an audit entry | approved |
 | [003360](requirements/functional/collaboration/links/003360_document-link-kind.md) | A document is a link kind | approved |
+| [003523](requirements/functional/collaboration/links/003523_predecessor-links-become-links.md) | Each stored Vorgänger becomes a link | approved |
 | [000151](requirements/functional/collaboration/notifications/000151_task-mail-recipients.md) | Task mails go only to who can act | approved |
 | [000152](requirements/functional/collaboration/notifications/000152_team-mails-opt-in.md) | Team mails about Anträge are off by default | approved |
 | [000153](requirements/functional/collaboration/notifications/000153_sandboxed-templates.md) | Mail placeholders use camelCase | approved |
@@ -410,27 +436,28 @@ specs/
 | [000328](requirements/functional/collaboration/search/000328_reuse-gates.md) | Search reuses the gate of each module | approved |
 | [000329](requirements/functional/collaboration/search/000329_query-length.md) | Search needs two characters | approved |
 | [000330](requirements/functional/collaboration/search/000330_per-kind-cap.md) | Search shows 5 hits per kind | approved |
-| [003060](requirements/functional/collaboration/teams/003060_team-entity.md) | A team is a named group of persons | approved |
-| [003061](requirements/functional/collaboration/teams/003061_gremium-inherent-team.md) | Every Gremium has exactly one inherent team | approved |
-| [003062](requirements/functional/collaboration/teams/003062_sub-teams.md) | A team can have sub-teams | approved |
-| [003063](requirements/functional/collaboration/teams/003063_free-team-members.md) | The managers of a team add its members by hand | approved |
-| [003064](requirements/functional/collaboration/teams/003064_sub-team-members-separate.md) | A sub-team does not add its members to the parent team | approved |
-| [003065](requirements/functional/collaboration/teams/003065_create-team.md) | team.create creates a team and a team manager creates a sub-team | approved |
-| [003066](requirements/functional/collaboration/teams/003066_gremium-team-managers.md) | team.manage in a Gremium role manages the inherent team | approved |
-| [003067](requirements/functional/collaboration/teams/003067_team-board.md) | Every team has its own board | approved |
-| [003068](requirements/functional/collaboration/teams/003068_board-entry-team.md) | A board entry names a team or a person | approved |
+| [003060](requirements/functional/collaboration/teams/003060_team-entity.md) | A team is a named group of persons | replaced |
+| [003061](requirements/functional/collaboration/teams/003061_gremium-inherent-team.md) | Every Gremium has exactly one inherent team | replaced |
+| [003062](requirements/functional/collaboration/teams/003062_sub-teams.md) | A team can have sub-teams | replaced |
+| [003063](requirements/functional/collaboration/teams/003063_free-team-members.md) | The managers of a team add its members by hand | replaced |
+| [003064](requirements/functional/collaboration/teams/003064_sub-team-members-separate.md) | A sub-team does not add its members to the parent team | replaced |
+| [003065](requirements/functional/collaboration/teams/003065_create-team.md) | team.create creates a team and a team manager creates a sub-team | replaced |
+| [003066](requirements/functional/collaboration/teams/003066_gremium-team-managers.md) | team.manage in a Gremium role manages the inherent team | replaced |
+| [003067](requirements/functional/collaboration/teams/003067_team-board.md) | Every team with the feature board has its own board | approved |
+| [003068](requirements/functional/collaboration/teams/003068_board-entry-team.md) | A board entry names a team or a person | replaced |
 | [003069](requirements/functional/collaboration/teams/003069_termin-invite-team.md) | A Termin invites teams and persons | approved |
 | [003070](requirements/functional/collaboration/teams/003070_external-calendar-team.md) | An external calendar belongs to a team | approved |
-| [003071](requirements/functional/collaboration/teams/003071_team-person-picker.md) | The picker offers teams and persons | approved |
-| [003072](requirements/functional/collaboration/teams/003072_teams-tab.md) | The tab Gremien is the tab Teams | approved |
+| [003071](requirements/functional/collaboration/teams/003071_team-person-picker.md) | The picker of a Termin offers teams and persons | approved |
+| [003072](requirements/functional/collaboration/teams/003072_teams-tab.md) | The tab Gremien is the tab Teams | replaced |
 | [003073](requirements/functional/collaboration/teams/003073_permission-board-kind.md) | The board kind of a permission is called permission | removed |
-| [003074](requirements/functional/collaboration/teams/003074_team-api-mcp.md) | Teams have an API and MCP tools | approved |
-| [003076](requirements/functional/collaboration/teams/003076_teams-tab-visibility.md) | Every team member sees the tab Teams | approved |
-| [003077](requirements/functional/collaboration/teams/003077_free-team-info.md) | A free team has an Info tab | approved |
+| [003074](requirements/functional/collaboration/teams/003074_team-api-mcp.md) | Teams have an API and read tools in the MCP | approved |
+| [003076](requirements/functional/collaboration/teams/003076_teams-tab-visibility.md) | Every team member sees the tab Teams | replaced |
+| [003077](requirements/functional/collaboration/teams/003077_free-team-info.md) | A team with the feature info has an Info tab | approved |
 | [003282](requirements/functional/collaboration/teams/003282_platform-board-team.md) | The board Plattform becomes the board of a team | approved |
 | [003283](requirements/functional/collaboration/teams/003283_tickets-removed.md) | The platform has no tickets | approved |
 | [003418](requirements/functional/collaboration/teams/003418_team-list-row-menu.md) | Each row of the Teams has the menu of its detail | approved |
 | [003419](requirements/functional/collaboration/teams/003419_team-meetings-row-menu.md) | Each row of the tab Sitzungen of a team has the menu of its meeting | approved |
+| [003705](requirements/functional/collaboration/teams/003705_meeting-settings-routes.md) | The meeting settings of a team and the meeting defaults have their own routes | approved |
 | [000150](requirements/functional/collaboration/tickets/000150_public-report.md) | Anyone can report a help ticket | removed |
 | [000313](requirements/functional/collaboration/tickets/000313_reporter-view.md) | A reporter account follows its tickets | removed |
 | [000314](requirements/functional/collaboration/tickets/000314_team-work.md) | The team works on tickets | replaced |
@@ -457,7 +484,7 @@ specs/
 | [002717](requirements/functional/collaboration/tickets/002717_new-ticket-mail.md) | A new ticket is mailed to the team of its Bereich | removed |
 | [002718](requirements/functional/collaboration/tickets/002718_assigned-mail.md) | The new assignee gets a mail | removed |
 | [002719](requirements/functional/collaboration/tickets/002719_existing-tickets.md) | The tickets from before the Bereiche belong to Plattform | removed |
-| [000147](requirements/functional/collaboration/todos/000147_board-kinds.md) | Boards per team, per person, per permission and free boards | approved |
+| [000147](requirements/functional/collaboration/todos/000147_board-kinds.md) | Boards per team and per person | approved |
 | [000149](requirements/functional/collaboration/todos/000149_no-status-sync.md) | No status sync between ticket and card | removed |
 | [000318](requirements/functional/collaboration/todos/000318_board-rights.md) | Board rights depend on the board kind | replaced |
 | [000319](requirements/functional/collaboration/todos/000319_unreadable-404.md) | An unreadable board is not found | approved |
@@ -487,7 +514,7 @@ specs/
 | [000547](requirements/functional/collaboration/todos/000547_create-card-from-element.md) | A card is created from the detail of an element | approved |
 | [000548](requirements/functional/collaboration/todos/000548_link-card-from-element.md) | An element is linked to a card from its detail | replaced |
 | [000549](requirements/functional/collaboration/todos/000549_due-cards-in-calendar.md) | A due card of a person is in their calendar | approved |
-| [000551](requirements/functional/collaboration/todos/000551_meeting-gremium-linked.md) | A meeting shows its links and a Gremium its board | approved |
+| [000551](requirements/functional/collaboration/todos/000551_meeting-gremium-linked.md) | A meeting shows its links and a team its board | approved |
 | [000552](requirements/functional/collaboration/todos/000552_cost-centre-link.md) | A card can link a cost centre | approved |
 | [000553](requirements/functional/collaboration/todos/000553_card-to-agenda.md) | A card is put on the agenda from the card | approved |
 | [000554](requirements/functional/collaboration/todos/000554_duplicate-card.md) | A card can be duplicated | approved |
@@ -495,29 +522,34 @@ specs/
 | [000573](requirements/functional/collaboration/todos/000573_card-links-both-ways.md) | A link between two cards shows on both cards | replaced |
 | [000735](requirements/functional/collaboration/todos/000735_termin-link.md) | A card can link a Termin | approved |
 | [000736](requirements/functional/collaboration/todos/000736_event-times.md) | The start and the end of an Event can have a time | approved |
-| [001060](requirements/functional/collaboration/todos/001060_free-boards.md) | A free board belongs to no single team | approved |
-| [001061](requirements/functional/collaboration/todos/001061_free-board-create.md) | Admins and holders of todo.create_board create a free board | approved |
-| [001062](requirements/functional/collaboration/todos/001062_free-board-roles.md) | Each member entry of a free board has a role | approved |
+| [001060](requirements/functional/collaboration/todos/001060_free-boards.md) | A free board belongs to no single team | replaced |
+| [001061](requirements/functional/collaboration/todos/001061_free-board-create.md) | Admins and holders of todo.create_board create a free board | replaced |
+| [001062](requirements/functional/collaboration/todos/001062_free-board-roles.md) | Each member entry of a free board has a role | replaced |
 | [001063](requirements/functional/collaboration/todos/001063_gremium-entry-live.md) | A Gremium entry stands for the members of the Gremium at the time of the read | replaced |
-| [001064](requirements/functional/collaboration/todos/001064_free-board-manage.md) | Members with Verwalten and admins manage a free board | approved |
+| [001064](requirements/functional/collaboration/todos/001064_free-board-manage.md) | Members with Verwalten and admins manage a free board | replaced |
 | [001065](requirements/functional/collaboration/todos/001065_free-board-assignees.md) | Assignees of a free board are its members who edit | replaced |
-| [001066](requirements/functional/collaboration/todos/001066_free-board-global-keys.md) | todo.all and todo.read_all reach free boards | approved |
-| [001067](requirements/functional/collaboration/todos/001067_free-boards-in-picker.md) | Free boards show in the board picker after the team boards | approved |
-| [001068](requirements/functional/collaboration/todos/001068_free-board-archive.md) | A manager archives a free board and only an admin deletes it | approved |
-| [001069](requirements/functional/collaboration/todos/001069_free-board-agenda.md) | A card of a free board goes on the agenda of each of its Gremien | approved |
-| [001070](requirements/functional/collaboration/todos/001070_gremium-tab-own-board.md) | The To-Dos tab of a team shows only the board of the team | approved |
-| [001071](requirements/functional/collaboration/todos/001071_free-board-added-mail.md) | A person added to a free board by name gets a mail | approved |
-| [001072](requirements/functional/collaboration/todos/001072_gremium-boards-stay.md) | The board of a team stays its own kind | approved |
+| [001066](requirements/functional/collaboration/todos/001066_free-board-global-keys.md) | todo.all and todo.read_all reach free boards | replaced |
+| [001067](requirements/functional/collaboration/todos/001067_free-boards-in-picker.md) | Free boards show in the board picker after the team boards | replaced |
+| [001068](requirements/functional/collaboration/todos/001068_free-board-archive.md) | A manager archives a free board and only an admin deletes it | replaced |
+| [001069](requirements/functional/collaboration/todos/001069_free-board-agenda.md) | A card of a free board goes on the agenda of each of its Gremien | replaced |
+| [001070](requirements/functional/collaboration/todos/001070_gremium-tab-own-board.md) | The To-Dos tab of a team shows only the board of the team | replaced |
+| [001071](requirements/functional/collaboration/todos/001071_free-board-added-mail.md) | A person added to a board by hand gets a mail | approved |
+| [001072](requirements/functional/collaboration/todos/001072_gremium-boards-stay.md) | The board of a team stays its own kind | replaced |
 | [001073](requirements/functional/collaboration/todos/001073_team-board-stays.md) | The team board Plattform stays a team board | removed |
-| [001075](requirements/functional/collaboration/todos/001075_free-board-transfer.md) | A card moves between a free board and other shared boards | approved |
-| [001076](requirements/functional/collaboration/todos/001076_free-board-api.md) | Free boards are created and managed through the API and MCP | approved |
-| [001077](requirements/functional/collaboration/todos/001077_gremium-board-entries.md) | A board of a team takes more teams and persons | approved |
-| [001078](requirements/functional/collaboration/todos/001078_board-rights.md) | Board rights depend on the board kind and its entries | approved |
+| [001075](requirements/functional/collaboration/todos/001075_free-board-transfer.md) | A card moves between a free board and other shared boards | replaced |
+| [001076](requirements/functional/collaboration/todos/001076_free-board-api.md) | Free boards are created and managed through the API and MCP | replaced |
+| [001077](requirements/functional/collaboration/todos/001077_gremium-board-entries.md) | A board of a team takes more teams and persons | replaced |
+| [001078](requirements/functional/collaboration/todos/001078_board-rights.md) | Board rights depend on the board kind and its entries | replaced |
 | [001096](requirements/functional/collaboration/todos/001096_system-entry-name.md) | A system entry names the short name | approved |
 | [003130](requirements/functional/collaboration/todos/003130_team-boards-group.md) | The board picker calls the group of the team boards Teams | approved |
-| [003292](requirements/functional/collaboration/todos/003292_readers-are-assignees.md) | Every person with a role on a board can be assigned | approved |
-| [003293](requirements/functional/collaboration/todos/003293_readers-comment.md) | Every person with a role on a board writes comments | approved |
+| [003292](requirements/functional/collaboration/todos/003292_readers-are-assignees.md) | Every member of a team who reads its board can be assigned | approved |
+| [003293](requirements/functional/collaboration/todos/003293_readers-comment.md) | Every member of a board writes comments | approved |
 | [003294](requirements/functional/collaboration/todos/003294_assignee-edits-own-card.md) | An assigned reader works on the own card | approved |
+| [003585](requirements/functional/collaboration/todos/003585_free-board-is-team.md) | A free board is a team with only the feature board | approved |
+| [003586](requirements/functional/collaboration/todos/003586_new-board-makes-team.md) | The Boards tab has no action that makes a board | approved |
+| [003587](requirements/functional/collaboration/todos/003587_board-rights.md) | The to-do permissions of a team give the rights on its board | approved |
+| [003588](requirements/functional/collaboration/todos/003588_free-board-migration.md) | The migration makes a team of each free board and roles of its entries | approved |
+| [003589](requirements/functional/collaboration/todos/003589_board-picker-groups.md) | The board picker has the groups Persönlich and Teams | approved |
 | [003390](requirements/functional/collaboration/web-links/003390_web-link-kind.md) | A web address is a kind of link end | approved |
 | [003395](requirements/functional/collaboration/web-links/003395_paste-address.md) | Verknüpfen takes a pasted web address | approved |
 | [003396](requirements/functional/collaboration/web-links/003396_web-link-rights.md) | A web link shows to each reader of the other element | approved |
@@ -537,7 +569,7 @@ specs/
 | [000247](requirements/functional/finance/budget/000247_roll-up.md) | Allocation flows down, consumption flows up | approved |
 | [000248](requirements/functional/finance/budget/000248_available-formula.md) | The available amount can be negative | approved |
 | [000249](requirements/functional/finance/budget/000249_state-classes.md) | Flow states classify the amount of an Antrag | replaced |
-| [000250](requirements/functional/finance/budget/000250_decision-gremium.md) | The deciding Gremium is inherited | approved |
+| [000250](requirements/functional/finance/budget/000250_decision-gremium.md) | The deciding team is inherited | approved |
 | [000251](requirements/functional/finance/budget/000251_fiscal-year-bounds.md) | A fiscal year starts on a day from 1 to 28 | approved |
 | [000252](requirements/functional/finance/budget/000252_closed-year-refuses.md) | A closed fiscal year refuses money changes | approved |
 | [000253](requirements/functional/finance/budget/000253_euro-only.md) | Amounts are euro only | approved |
@@ -546,7 +578,7 @@ specs/
 | [000256](requirements/functional/finance/budget/000256_transfer-pair.md) | A transfer is a pair of bookings | approved |
 | [000257](requirements/functional/finance/budget/000257_income-no-application.md) | An income never belongs to an Antrag | approved |
 | [000258](requirements/functional/finance/budget/000258_sub-bookings.md) | A booking can have sub-bookings | approved |
-| [000259](requirements/functional/finance/budget/000259_gremium-view.md) | Gremium members see their cost centres | approved |
+| [000259](requirements/functional/finance/budget/000259_gremium-view.md) | Team members see the cost centres of their team | approved |
 | [000629](requirements/functional/finance/budget/000629_booking-lowers-bound.md) | A booking lowers the bound amount of its Antrag | approved |
 | [000790](requirements/functional/finance/budget/000790_cost-centre-side.md) | A Kostenstelle below the top level has a side | replaced |
 | [000791](requirements/functional/finance/budget/000791_budget-plan.md) | A fiscal year has one Haushaltsplan with versions | approved |
@@ -595,12 +627,12 @@ specs/
 | [000835](requirements/functional/finance/budget/000835_plan-version-delete.md) | A draft version can be deleted | approved |
 | [000836](requirements/functional/finance/budget/000836_fiscal-year-delete-with-plan.md) | A fiscal year with a decided plan cannot be deleted | approved |
 | [000837](requirements/functional/finance/budget/000837_plan-copy-from-year.md) | A new plan can copy the plan of another year | approved |
-| [000838](requirements/functional/finance/budget/000838_plan-step-vote.md) | The vote of a plan step runs in a meeting of its Gremium | approved |
+| [000838](requirements/functional/finance/budget/000838_plan-step-vote.md) | The vote of a plan step runs in a meeting of its team | approved |
 | [000839](requirements/functional/finance/budget/000839_plan-back-to-draft-ends-votes.md) | A version back in draft ends the votes of its steps | approved |
 | [000840](requirements/functional/finance/budget/000840_plan-page-confirmations.md) | The plan page asks before an action that binds or deletes | approved |
 | [000841](requirements/functional/finance/budget/000841_plan-step-named.md) | A request that records a step names the step | approved |
 | [000842](requirements/functional/finance/budget/000842_plan-write-lock.md) | A write in the tree of a budget takes the lock of the budget | approved |
-| [000844](requirements/functional/finance/budget/000844_gremium-with-budget-not-deleted.md) | A Gremium with a budget is not deleted | approved |
+| [000844](requirements/functional/finance/budget/000844_gremium-with-budget-not-deleted.md) | A team with a budget is not deleted | approved |
 | [000845](requirements/functional/finance/budget/000845_fiscal-year-only-through-its-budget.md) | A fiscal year changes only through its own budget | approved |
 | [000846](requirements/functional/finance/budget/000846_allocation-two-decimal-places.md) | An allocation by hand has at most two decimal places | approved |
 | [000848](requirements/functional/finance/budget/000848_plan-page-other-budget.md) | Another budget takes the budget before off the plan page | approved |
@@ -618,8 +650,8 @@ specs/
 | [000878](requirements/functional/finance/budget/000878_path-key-one-hyphen.md) | The path key of a Kostenstelle has one hyphen | approved |
 | [000879](requirements/functional/finance/budget/000879_budget-year-before-cost-centre.md) | A person chooses Haushalt and Haushaltsjahr before the Kostenstelle | approved |
 | [000889](requirements/functional/finance/budget/000889_year-before-needs-plan.md) | The columns of the year before show only when that year has a plan | approved |
-| [000890](requirements/functional/finance/budget/000890_deciding-gremium-reads-haushalt.md) | A Gremium that decides a plan reads the Haushalt | approved |
-| [000927](requirements/functional/finance/budget/000927_gremium-delete-takes-tree-lock.md) | The delete of a Gremium takes the lock of each tree that names it | approved |
+| [000890](requirements/functional/finance/budget/000890_deciding-gremium-reads-haushalt.md) | A team that decides a plan reads the Haushalt | approved |
+| [000927](requirements/functional/finance/budget/000927_gremium-delete-takes-tree-lock.md) | The delete of a team takes the lock of each tree that names it | approved |
 | [000928](requirements/functional/finance/budget/000928_plan-readable-question.md) | A page asks whether the reader reads a plan and gets no 403 | approved |
 | [000929](requirements/functional/finance/budget/000929_plan-line-with-bookings-stays.md) | The line of a Kostenstelle with bookings is not removed | approved |
 | [000930](requirements/functional/finance/budget/000930_fiscal-year-audit.md) | The create and the change of a fiscal year are in the audit log | approved |
@@ -659,8 +691,9 @@ specs/
 | [001290](requirements/functional/finance/invoices/001290_booking-pays-invoice.md) | A new booking sets its invoice to paid | approved |
 | [001291](requirements/functional/finance/invoices/001291_revert-reopens-invoice.md) | The revert of a booking sets the invoice it paid back to open | approved |
 | [001292](requirements/functional/finance/invoices/001292_invoice-menu-books.md) | The head menu of an invoice has "Buchung anlegen" | approved |
-| [003015](requirements/functional/finance/invoices/003015_invoice-permission.md) | The write of an invoice needs invoice.manage or budget.book | approved |
+| [003015](requirements/functional/finance/invoices/003015_invoice-permission.md) | The write of an invoice needs invoice.manage or budget.book | replaced |
 | [003021](requirements/functional/finance/invoices/003021_month-groups-sort-key.md) | A row without the date of its list goes to its own group, not to its entry month | approved |
+| [003582](requirements/functional/finance/invoices/003582_invoice-manage-only.md) | The write of an invoice needs invoice.manage | approved |
 | [002850](requirements/functional/finance/orders/002850_order-belongs-to-antrag.md) | A Bestellung belongs to at most one Antrag | approved |
 | [002851](requirements/functional/finance/orders/002851_order-fields.md) | A Bestellung holds these fields | approved |
 | [002852](requirements/functional/finance/orders/002852_order-kind.md) | A Bestellung is an order or an Auslage | approved |
@@ -733,7 +766,7 @@ specs/
 | [003317](requirements/functional/integrations/documents/003317_protocol-plan-link-kinds.md) | A protocol and a Haushaltsplan are link kinds | approved |
 | [003320](requirements/functional/integrations/documents/003320_list-search.md) | The tab Dokumente searches its documents | approved |
 | [003324](requirements/functional/integrations/documents/003324_document-title.md) | The title of a document names its element or its form | approved |
-| [003325](requirements/functional/integrations/documents/003325_correspondent.md) | The correspondent of a document is the Gremium of its element | approved |
+| [003325](requirements/functional/integrations/documents/003325_correspondent.md) | The correspondent of a document is the team of its element | approved |
 | [003326](requirements/functional/integrations/documents/003326_change-rights.md) | Who can change a document | approved |
 | [003327](requirements/functional/integrations/documents/003327_failed-render.md) | A failed render stores nothing | approved |
 | [003328](requirements/functional/integrations/documents/003328_metadata.md) | Each PDF of the platform names its type, its revision and its document as metadata | approved |
@@ -821,6 +854,7 @@ specs/
 | [003102](requirements/functional/integrations/mcp/003102_pretix-mollie-read-only.md) | A token reads the pretix and Mollie sums only through the Event | approved |
 | [003263](requirements/functional/integrations/mcp/003263_nextcloud-scope.md) | The scope nextcloud:use reaches Nextcloud links | approved |
 | [003431](requirements/functional/integrations/mcp/003431_admin-scope-features.md) | The scope admin:write holds admin.features | approved |
+| [003590](requirements/functional/integrations/mcp/003590_oauth-scopes-new-keys.md) | The OAuth scopes carry the keys of the new catalogue | approved |
 | [003092](requirements/functional/integrations/mollie/003092_connection-page.md) | An admin connects one Mollie account | approved |
 | [003093](requirements/functional/integrations/mollie/003093_feature-switch.md) | Mollie has a feature switch | approved |
 | [003094](requirements/functional/integrations/mollie/003094_read-payments.md) | The worker reads the Mollie payments | approved |
@@ -946,7 +980,7 @@ specs/
 | [002411](requirements/functional/integrations/webhooks/002411_event-catalog.md) | The webhook events come from a fixed catalog | approved |
 | [002412](requirements/functional/integrations/webhooks/002412_payload-fields.md) | A webhook chooses the payload fields per event | approved |
 | [002413](requirements/functional/integrations/webhooks/002413_personal-fields.md) | A personal payload field is marked and off by default | approved |
-| [002414](requirements/functional/integrations/webhooks/002414_filters.md) | A webhook filters by Gremium, Antragsart and target status | approved |
+| [002414](requirements/functional/integrations/webhooks/002414_filters.md) | A webhook filters by team, Antragsart and target status | approved |
 | [002415](requirements/functional/integrations/webhooks/002415_payload-preview.md) | The webhook dialog shows a payload preview | approved |
 | [002416](requirements/functional/integrations/webhooks/002416_test-delivery.md) | A webhook can send a test delivery | approved |
 | [002417](requirements/functional/integrations/webhooks/002417_payload-at-event-time.md) | The payload is built when the event occurs | approved |
@@ -959,7 +993,7 @@ specs/
 | [000710](requirements/functional/meetings/calendar/000710_calendar-tab.md) | The Kalender is its own tab | approved |
 | [000711](requirements/functional/meetings/calendar/000711_calendar-sources.md) | The Kalender shows five kinds of entries | approved |
 | [000712](requirements/functional/meetings/calendar/000712_calendar-due-cards.md) | The Kalender shows every readable card with a due date | approved |
-| [000713](requirements/functional/meetings/calendar/000713_calendar-filters.md) | The Kalender filters by kind and by Gremium | approved |
+| [000713](requirements/functional/meetings/calendar/000713_calendar-filters.md) | The Kalender filters by kind and by team | approved |
 | [000714](requirements/functional/meetings/calendar/000714_calendar-entry-opens.md) | An entry opens its own element | approved |
 | [000715](requirements/functional/meetings/calendar/000715_termin.md) | A Termin has a title and a time span | approved |
 | [000716](requirements/functional/meetings/calendar/000716_termin-create.md) | Each signed-in person creates a Termin | approved |
@@ -976,7 +1010,7 @@ specs/
 | [000729](requirements/functional/meetings/calendar/000729_external-calendars-admin-page.md) | The admin page Kalender lists and edits the external calendars | approved |
 | [000730](requirements/functional/meetings/calendar/000730_public-termin.md) | A Termin can be public | approved |
 | [000731](requirements/functional/meetings/calendar/000731_public-calendar-page.md) | The public calendar page shows the public entries | approved |
-| [000732](requirements/functional/meetings/calendar/000732_public-meetings.md) | The public calendar shows the meetings of Gremien with public protocols | approved |
+| [000732](requirements/functional/meetings/calendar/000732_public-meetings.md) | The public calendar shows the meetings of teams with public protocols | approved |
 | [000733](requirements/functional/meetings/calendar/000733_public-ics-feed.md) | The public calendar has an ICS feed without a token | approved |
 | [000734](requirements/functional/meetings/calendar/000734_public-calendar-noindex.md) | The public calendar is not indexed | approved |
 | [000737](requirements/functional/meetings/calendar/000737_event-as-termin.md) | The Kalender shows an Event like a Termin | replaced |
@@ -985,31 +1019,32 @@ specs/
 | [000973](requirements/functional/meetings/calendar/000973_rule-with-day-times.md) | A recurrence rule with times of the day gives only the first date | approved |
 | [000974](requirements/functional/meetings/calendar/000974_feed-read-time-limit.md) | The read of an external feed has a time limit | approved |
 | [001094](requirements/functional/meetings/calendar/001094_feed-name.md) | A calendar feed is named by the short name | approved |
-| [000110](requirements/functional/meetings/delegations/000110_per-gremium.md) | Vote delegation is a Gremium setting | approved |
+| [000110](requirements/functional/meetings/delegations/000110_per-gremium.md) | Vote delegation is a team setting | approved |
 | [000111](requirements/functional/meetings/delegations/000111_delegation-blocks-presence.md) | A member with an active delegation is not present | approved |
-| [000112](requirements/functional/meetings/delegations/000112_one-pool.md) | The substitute pool is the only substitute rule | approved |
+| [000112](requirements/functional/meetings/delegations/000112_one-pool.md) | The substitute pool is the only substitute rule | replaced |
 | [000113](requirements/functional/meetings/delegations/000113_pool-seats.md) | A pool substitute takes a free seat | approved |
-| [000114](requirements/functional/meetings/delegations/000114_pool-read-scope.md) | Pool substitutes read like members | approved |
+| [000114](requirements/functional/meetings/delegations/000114_pool-read-scope.md) | Pool substitutes read like members | replaced |
 | [000362](requirements/functional/meetings/delegations/000362_meeting-bound.md) | A delegation belongs to one meeting | approved |
 | [000363](requirements/functional/meetings/delegations/000363_moves-vote.md) | A delegation moves the vote | approved |
-| [000364](requirements/functional/meetings/delegations/000364_eligible-delegator.md) | Only an eligible member delegates | approved |
+| [000364](requirements/functional/meetings/delegations/000364_eligible-delegator.md) | Only a voting member delegates | approved |
 | [000365](requirements/functional/meetings/delegations/000365_no-chains.md) | Delegations do not chain | approved |
 | [000366](requirements/functional/meetings/delegations/000366_deadline.md) | A delegation has a deadline | approved |
-| [000367](requirements/functional/meetings/delegations/000367_roster-privacy.md) | Roster names are visible only to the Gremium | approved |
+| [000367](requirements/functional/meetings/delegations/000367_roster-privacy.md) | Roster names are visible only to the team | approved |
 | [000420](requirements/functional/meetings/delegations/000420_lead-enters-substitute.md) | The lead can enter a pool substitute | approved |
 | [000445](requirements/functional/meetings/delegations/000445_pool-seat-cap.md) | Pool seats never exceed the member seats | approved |
 | [000446](requirements/functional/meetings/delegations/000446_pool-seat-free.md) | The member frees the pool seat | approved |
 | [000447](requirements/functional/meetings/delegations/000447_pool-seat-live.md) | Pool seats need only a live meeting | replaced |
-| [000461](requirements/functional/meetings/delegations/000461_external-delegates.md) | External delegates need a Gremium switch | approved |
+| [000461](requirements/functional/meetings/delegations/000461_external-delegates.md) | External delegates need a team switch | approved |
 | [000909](requirements/functional/meetings/delegations/000909_delegate-limit.md) | A delegate holds a limited number of delegations | approved |
 | [000910](requirements/functional/meetings/delegations/000910_no-delegation-in-election.md) | An election takes no delegation ballot | approved |
 | [000938](requirements/functional/meetings/delegations/000938_pool-substitute-votes-in-election.md) | A pool substitute votes in an election | approved |
-| [002692](requirements/functional/meetings/delegations/002692_substitutes-page-per-gremium.md) | The Stellvertretungen of a Gremium have their own page | approved |
+| [002692](requirements/functional/meetings/delegations/002692_substitutes-page-per-gremium.md) | The Stellvertretungen of a Gremium have their own page | replaced |
 | [002900](requirements/functional/meetings/delegations/002900_delegation-carries-the-vote.md) | A delegation always transfers the voting right | approved |
 | [002901](requirements/functional/meetings/delegations/002901_planned-delegations-get-the-vote.md) | Delegations of planned meetings get the voting right | approved |
 | [003150](requirements/functional/meetings/delegations/003150_delegates-in-attendance-list.md) | The attendance list of a meeting shows the delegates | approved |
 | [003151](requirements/functional/meetings/delegations/003151_present-delegate-counts.md) | A present delegate counts as present | approved |
 | [003152](requirements/functional/meetings/delegations/003152_delegate-present-by-seat-or-ballot.md) | A pool seat or a ballot marks a delegate present | approved |
+| [003579](requirements/functional/meetings/delegations/003579_offices-read-delegations.md) | admin.offices reads and revokes each delegation | approved |
 | [000092](requirements/functional/meetings/meetings/000092_open-window.md) | A meeting opens in a configured window | approved |
 | [000093](requirements/functional/meetings/meetings/000093_state-order.md) | Meeting states move only forward | approved |
 | [000094](requirements/functional/meetings/meetings/000094_close-with-open-vote.md) | A meeting with an open vote does not close | approved |
@@ -1026,7 +1061,7 @@ specs/
 | [000107](requirements/functional/meetings/meetings/000107_guest-view.md) | Guests see public TOPs only | approved |
 | [000108](requirements/functional/meetings/meetings/000108_guest-pseudonyms.md) | Guest names become pseudonyms | approved |
 | [000109](requirements/functional/meetings/meetings/000109_list-and-calendar.md) | The meeting list has a list and a calendar | replaced |
-| [000345](requirements/functional/meetings/meetings/000345_gremium-rights.md) | Meeting rights are per Gremium | approved |
+| [000345](requirements/functional/meetings/meetings/000345_gremium-rights.md) | Meeting rights are per team | approved |
 | [000346](requirements/functional/meetings/meetings/000346_open-needs-keeper.md) | A meeting opens only with a protokollant | approved |
 | [000347](requirements/functional/meetings/meetings/000347_keeper-periods.md) | A keeper period follows the current TOP | approved |
 | [000348](requirements/functional/meetings/meetings/000348_vote-needs-state.md) | A vote on an Antrag needs the matching vote state | approved |
@@ -1034,26 +1069,26 @@ specs/
 | [000351](requirements/functional/meetings/meetings/000351_join-code.md) | A join code is short and unambiguous | approved |
 | [000353](requirements/functional/meetings/meetings/000353_guest-vote.md) | A vote with guests has no quorum | approved |
 | [000418](requirements/functional/meetings/meetings/000418_calendar-popover.md) | The calendar subscription is on Sitzungen | replaced |
-| [000419](requirements/functional/meetings/meetings/000419_gremium-delete.md) | A Gremium delete deletes its meetings | approved |
+| [000419](requirements/functional/meetings/meetings/000419_gremium-delete.md) | A Gremium delete deletes its meetings | removed |
 | [000448](requirements/functional/meetings/meetings/000448_vote-deleted-timeline.md) | The timeline shows a deleted vote | approved |
 | [000449](requirements/functional/meetings/meetings/000449_delete-vote-count.md) | A meeting delete names the vote count | approved |
-| [000450](requirements/functional/meetings/meetings/000450_no-global-meeting-key.md) | No global key manages meetings | approved |
+| [000450](requirements/functional/meetings/meetings/000450_no-global-meeting-key.md) | No global key manages meetings | replaced |
 | [000574](requirements/functional/meetings/meetings/000574_live-viewers-avatar.md) | A live viewer shows with the own avatar | approved |
 | [000861](requirements/functional/meetings/meetings/000861_freetext-top-description.md) | A free-text TOP takes a description that opens its text as a quote | approved |
 | [000903](requirements/functional/meetings/meetings/000903_meeting-kind.md) | A meeting has a kind | approved |
-| [000904](requirements/functional/meetings/meetings/000904_guests-may-vote.md) | Guest ballots are a Gremium setting | approved |
-| [000905](requirements/functional/meetings/meetings/000905_public-watch-with-quorum.md) | A Gremium with a quorum can let guests only watch | approved |
+| [000904](requirements/functional/meetings/meetings/000904_guests-may-vote.md) | Guest ballots are a team setting | approved |
+| [000905](requirements/functional/meetings/meetings/000905_public-watch-with-quorum.md) | A team with a quorum can let guests only watch | approved |
 | [000907](requirements/functional/meetings/meetings/000907_meeting-place-form.md) | A meeting has a place and a form | approved |
 | [000918](requirements/functional/meetings/meetings/000918_late-invite-warning.md) | A late meeting date shows a warning | approved |
-| [000920](requirements/functional/meetings/meetings/000920_unexcused-count.md) | The Gremium page counts the unexcused absences of a term | approved |
+| [000920](requirements/functional/meetings/meetings/000920_unexcused-count.md) | The team page counts the unexcused absences of a term | approved |
 | [000921](requirements/functional/meetings/meetings/000921_absence-notice.md) | The lead gets a mail before a member reaches the absence limit | approved |
 | [000922](requirements/functional/meetings/meetings/000922_late-excuse.md) | A member can give an excuse after the meeting | approved |
-| [000923](requirements/functional/meetings/meetings/000923_attendance-export.md) | The attendance of a Gremium exports as XLSX | approved |
+| [000923](requirements/functional/meetings/meetings/000923_attendance-export.md) | The attendance of a team exports as XLSX | approved |
 | [000940](requirements/functional/meetings/meetings/000940_repeat-names-first-meeting.md) | A repeat meeting names its first meeting | approved |
 | [000941](requirements/functional/meetings/meetings/000941_absence-term-choice.md) | The absence count and the export offer each term | approved |
 | [000943](requirements/functional/meetings/meetings/000943_late-excuse-notice.md) | A late excuse sends a mail to the lead | approved |
 | [000946](requirements/functional/meetings/meetings/000946_one-present-count.md) | A meeting shows one count of present members | approved |
-| [000948](requirements/functional/meetings/meetings/000948_term-start-per-gremium.md) | Each Gremium has its own start month of the term | approved |
+| [000948](requirements/functional/meetings/meetings/000948_term-start-per-gremium.md) | Each team with meetings has its own start month of the term | approved |
 | [000951](requirements/functional/meetings/meetings/000951_attendance-until-final.md) | The lead corrects the attendance until the protocol is final | approved |
 | [000982](requirements/functional/meetings/meetings/000982_closed-meeting-open-until-final.md) | A closed meeting stays open for corrections until its protocol is final | approved |
 | [001140](requirements/functional/meetings/meetings/001140_top-duration.md) | A TOP carries an estimated duration | approved |
@@ -1062,17 +1097,18 @@ specs/
 | [001143](requirements/functional/meetings/meetings/001143_live-plan.md) | A live Sitzung computes the plan of the open TOPs again | approved |
 | [001144](requirements/functional/meetings/meetings/001144_planned-end-overrun.md) | The agenda shows no planned end and no overrun | approved |
 | [001145](requirements/functional/meetings/meetings/001145_time-plan-internal.md) | The time plan stays internal | approved |
-| [001310](requirements/functional/meetings/meetings/001310_attendance-pool-rows.md) | The attendance matrix shows the pool substitutes | approved |
+| [001310](requirements/functional/meetings/meetings/001310_attendance-pool-rows.md) | The attendance matrix shows the substitutes | approved |
 | [001311](requirements/functional/meetings/meetings/001311_attendance-pool-cell.md) | A pool cell counts the pool seats | approved |
 | [001312](requirements/functional/meetings/meetings/001312_attendance-average-pool-seats.md) | The attendance average counts the pool seats | approved |
 | [001462](requirements/functional/meetings/meetings/001462_sheet-opens-for-voters.md) | The vote sheet opens by itself for a voter | approved |
 | [001738](requirements/functional/meetings/meetings/001738_live-channel-reconnects.md) | The meeting page opens a dropped live channel again | approved |
 | [001739](requirements/functional/meetings/meetings/001739_live-resync-on-return.md) | A live meeting page connects and reads again when the page returns | approved |
 | [001804](requirements/functional/meetings/meetings/001804_vote-tab-final-protocol.md) | The vote tab shows for every person, always | approved |
-| [001871](requirements/functional/meetings/meetings/001871_meetings-committee-param.md) | The meeting list reads the Gremium filter from the URL | approved |
+| [001871](requirements/functional/meetings/meetings/001871_meetings-committee-param.md) | The meeting list reads the team filter from the URL | approved |
 | [002980](requirements/functional/meetings/meetings/002980_member-reads-meeting-page.md) | A member reads the meeting on the meeting page | approved |
-| [003318](requirements/functional/meetings/meetings/003318_edit-all.md) | A global right edits every meeting | approved |
+| [003318](requirements/functional/meetings/meetings/003318_edit-all.md) | A global right edits every meeting | replaced |
 | [003417](requirements/functional/meetings/meetings/003417_meeting-list-row-menu.md) | Each row of the Sitzungen has the menu of its meeting page | approved |
+| [003576](requirements/functional/meetings/meetings/003576_meeting-view-agenda-write.md) | meeting.view reads and agenda.write prepares the meetings of a team | approved |
 | [000115](requirements/functional/meetings/protocols/000115_keeper-permission.md) | The keeper holds protocol.write | approved |
 | [000116](requirements/functional/meetings/protocols/000116_finalize.md) | Finalize needs a closed meeting and protocol.finalize | approved |
 | [000117](requirements/functional/meetings/protocols/000117_delete-draft-only.md) | Only a draft protocol is deleted | approved |
@@ -1127,7 +1163,7 @@ specs/
 | [000027](requirements/functional/meetings/voting/000027_election-tie-by-lot.md) | A tie in an election is decided by lot | approved |
 | [000028](requirements/functional/meetings/voting/000028_protokollant-opens-and-closes.md) | Only the protokollant opens and closes a meeting vote | approved |
 | [000029](requirements/functional/meetings/voting/000029_delete-only-draft-or-cancelled.md) | A vote can be deleted only as draft or cancelled | replaced |
-| [000030](requirements/functional/meetings/voting/000030_vote-in-gremium-of-antrag.md) | A vote on an Antrag belongs to the Gremium of the Antrag | approved |
+| [000030](requirements/functional/meetings/voting/000030_vote-in-gremium-of-antrag.md) | A vote on an Antrag belongs to the team of the Antrag | approved |
 | [000031](requirements/functional/meetings/voting/000031_poll-shows-only-counts.md) | A poll shows only counts | approved |
 | [000378](requirements/functional/meetings/voting/000378_db-serializes-cast.md) | The database serializes ballots | approved |
 | [000379](requirements/functional/meetings/voting/000379_close-with-branch.md) | The close and its branch commit together | approved |
@@ -1141,14 +1177,14 @@ specs/
 | [000898](requirements/functional/meetings/voting/000898_members-rule-no-guests.md) | A vote with a members rule has no guest ballots | approved |
 | [000899](requirements/functional/meetings/voting/000899_plan-vote-members-majority.md) | The vote on a Haushaltsplan uses the rule of the settings | approved |
 | [000900](requirements/functional/meetings/voting/000900_quorum-counts-present.md) | The quorum of a meeting vote counts the present members | approved |
-| [000901](requirements/functional/meetings/voting/000901_quorum-min-present.md) | A Gremium can need a least number of present members | approved |
+| [000901](requirements/functional/meetings/voting/000901_quorum-min-present.md) | A team can need a least number of present members | approved |
 | [000902](requirements/functional/meetings/voting/000902_repeat-quorum.md) | A Wiederholungssitzung has its own quorum | approved |
 | [000912](requirements/functional/meetings/voting/000912_election-members-majority.md) | An election for one seat can need the majority of the members | approved |
-| [000914](requirements/functional/meetings/voting/000914_circular-vote.md) | A Gremium can decide by Umlaufverfahren | approved |
+| [000914](requirements/functional/meetings/voting/000914_circular-vote.md) | A team can decide by Umlaufverfahren | approved |
 | [000915](requirements/functional/meetings/voting/000915_circular-objection.md) | An objection ends an Umlaufverfahren | approved |
 | [000932](requirements/functional/meetings/voting/000932_one-cast-for-all-ballots.md) | One cast counts for the own ballot and all represented ballots | approved |
 | [000933](requirements/functional/meetings/voting/000933_turnout-counts-persons.md) | The turnout of a running vote counts persons | approved |
-| [000935](requirements/functional/meetings/voting/000935_quorum-not-per-vote.md) | A vote takes its quorum from the Gremium | approved |
+| [000935](requirements/functional/meetings/voting/000935_quorum-not-per-vote.md) | A vote takes its quorum from the team | approved |
 | [000936](requirements/functional/meetings/voting/000936_cancelled-circular-in-list.md) | The vote list shows a circular vote that an objection ended | approved |
 | [000939](requirements/functional/meetings/voting/000939_member-count-at-open.md) | A vote without a meeting counts the members at its open | approved |
 | [000944](requirements/functional/meetings/voting/000944_circular-mails.md) | A circular vote sends a mail at its open and before its end | approved |
@@ -1167,28 +1203,87 @@ specs/
 | [003145](requirements/functional/meetings/voting/003145_plan-vote-delete-resets-step.md) | The delete of a closed Haushaltsplan vote resets its step | approved |
 | [003146](requirements/functional/meetings/voting/003146_vote-delete-dialog.md) | The delete of a vote asks with its question and result | approved |
 | [003430](requirements/functional/meetings/voting/003430_vote-list-row-menu.md) | Each row of the Abstimmungen has the menu of its vote | approved |
+| [003514](requirements/functional/organisation/model/003514_everything-a-team.md) | Each group of persons is a team | approved |
+| [003515](requirements/functional/organisation/model/003515_team-features.md) | A team has five features that are on or off | approved |
+| [003516](requirements/functional/organisation/model/003516_feature-off-keeps-data.md) | A feature that is switched off keeps its data | approved |
+| [003517](requirements/functional/organisation/model/003517_role-in-team.md) | A role belongs to exactly one team | approved |
+| [003518](requirements/functional/organisation/model/003518_membership.md) | A person holds a role through a membership | approved |
+| [003519](requirements/functional/organisation/model/003519_team-member.md) | A member of a team holds a valid role of it | approved |
+| [003520](requirements/functional/organisation/model/003520_role-acts-by-permissions.md) | A role acts only through its permissions | approved |
+| [003524](requirements/functional/organisation/model/003524_substitute-role.md) | A substitute holds a role with delegation.substitute | approved |
+| [003525](requirements/functional/organisation/model/003525_migration-keeps-ids.md) | The migration to teams keeps the ids | approved |
+| [003526](requirements/functional/organisation/model/003526_admin-teams.md) | admin.teams manages the teams | approved |
+| [003527](requirements/functional/organisation/model/003527_teams-page.md) | The page Teams lists the teams and each team has one page | approved |
+| [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen holds the roles and the OIDC mappings | approved |
+| [003529](requirements/functional/organisation/model/003529_root-team.md) | Exactly one team is the root team | approved |
+| [003530](requirements/functional/organisation/model/003530_parent-orders-list.md) | The parent of a team only orders the list of teams | approved |
+| [003531](requirements/functional/organisation/model/003531_team-slug.md) | Each team has a unique slug | removed |
+| [003532](requirements/functional/organisation/model/003532_substitutes-need-meetings.md) | The feature substitutes needs the feature meetings | approved |
+| [003533](requirements/functional/organisation/model/003533_new-team-features.md) | A new team starts with board and info | approved |
+| [003534](requirements/functional/organisation/model/003534_feature-off-404.md) | A feature that is off answers 404 to each person | approved |
+| [003535](requirements/functional/organisation/model/003535_meetings-off-blocked.md) | A switch-off of meetings needs a team without running use | approved |
+| [003536](requirements/functional/organisation/model/003536_feature-off-hidden.md) | The data of a feature that is off shows in no place | approved |
+| [003537](requirements/functional/organisation/model/003537_permission-catalogue.md) | One permission catalogue gives each permission a scope | approved |
+| [003538](requirements/functional/organisation/model/003538_permission-scope.md) | A permission of the scope team acts only in the team of its role | approved |
+| [003539](requirements/functional/organisation/model/003539_admin-role.md) | The role admin of the root team holds each organisation permission | approved |
+| [003540](requirements/functional/organisation/model/003540_implicit-member-role.md) | Each active account holds the role member of the root team without a membership | approved |
+| [003542](requirements/functional/organisation/model/003542_roles-add-up.md) | The permissions of the roles of a person add up | approved |
+| [003543](requirements/functional/organisation/model/003543_voting-member.md) | A voting member holds vote.cast in the team | approved |
+| [003545](requirements/functional/organisation/model/003545_new-team-roles.md) | A new team gets the roles Leitung and Mitglied | approved |
+| [003546](requirements/functional/organisation/model/003546_role-edit-rights.md) | admin.roles edits each role and team.roles edits the roles of its team | approved |
+| [003555](requirements/functional/organisation/model/003555_oidc-sync.md) | The OIDC sync starts and ends the memberships with the source oidc | approved |
+| [003556](requirements/functional/organisation/model/003556_oidc-sync-triggers.md) | The OIDC sync runs at each event that can change a role from the IdP | approved |
+| [003557](requirements/functional/organisation/model/003557_holder-query-date.md) | The holder query answers today without inactive accounts and the past with them | approved |
+| [003559](requirements/functional/organisation/model/003559_flow-role-picker.md) | The flow editor offers the roles of all teams | approved |
+| [003560](requirements/functional/organisation/model/003560_migration-rows.md) | The migration makes roles, memberships and OIDC mappings from the old rows | approved |
+| [003561](requirements/functional/organisation/model/003561_migration-features.md) | The migration switches on the features that a team used | approved |
+| [003562](requirements/functional/organisation/model/003562_migration-permissions.md) | The migration renames, joins and splits the permissions of the old model | approved |
+| [003563](requirements/functional/organisation/model/003563_represented-members.md) | A substitute membership can name the voting members that it represents | approved |
+| [003564](requirements/functional/organisation/model/003564_old-tables-stay.md) | The team migration deletes the eleven old tables | approved |
+| [003565](requirements/functional/organisation/model/003565_make-team.md) | Only admin.teams makes a team and changes its name | approved |
+| [003566](requirements/functional/organisation/model/003566_team-delete.md) | Only a team without history is deleted | approved |
+| [003567](requirements/functional/organisation/model/003567_team-archive.md) | admin.teams archives a team and ends its memberships | approved |
+| [003568](requirements/functional/organisation/model/003568_archived-team-readonly.md) | An archived team is read-only and out of the lists | approved |
+| [003569](requirements/functional/organisation/model/003569_switch-features.md) | Only admin.teams switches the features of a team | approved |
+| [003570](requirements/functional/organisation/model/003570_archive-blocked.md) | A team in use by the IdP or by a meeting is not archived | approved |
+| [003571](requirements/functional/organisation/model/003571_teams-nav-visibility.md) | The entry Teams shows for each signed-in account | approved |
+| [003572](requirements/functional/organisation/model/003572_members-tab.md) | The tab Mitglieder lists the members by role and the substitutes apart | approved |
+| [003573](requirements/functional/organisation/model/003573_old-role-addresses.md) | An old address of a role page or of the admin page of the teams opens the new place | approved |
+| [003574](requirements/functional/organisation/model/003574_team-visibility.md) | A team is visible to the holders of team.view and to admin.teams | approved |
+| [003575](requirements/functional/organisation/model/003575_no-all-keys.md) | No permission key gives a right in all teams | approved |
+| [003577](requirements/functional/organisation/model/003577_write-includes-read.md) | A permission that writes includes the permission that reads | approved |
+| [003578](requirements/functional/organisation/model/003578_root-role-no-vote.md) | A role of the root team holds neither vote.cast nor delegation.substitute | approved |
+| [003583](requirements/functional/organisation/model/003583_team-manage-and-roles.md) | The permission team.manage does not exist and team.roles changes the roles of a team | approved |
+| [003597](requirements/functional/organisation/model/003597_admin-teams-page.md) | The Verwaltung has the page Teams | approved |
+| [003598](requirements/functional/organisation/model/003598_admin-teams-settings.md) | The own page of a team in the Verwaltung changes each setting of the team | approved |
+| [003599](requirements/functional/organisation/model/003599_admin-teams-make-archive-delete.md) | The page Teams of the Verwaltung makes, archives and deletes a team | approved |
+| [003703](requirements/functional/organisation/model/003703_migration-stored-names.md) | The migration gives each stored name with Gremium or committee its new name | approved |
+| [003704](requirements/functional/organisation/model/003704_one-oidc-mapping.md) | One kind of OIDC mapping links an OIDC group to a role | approved |
+| [003706](requirements/functional/organisation/model/003706_holder-query.md) | One query answers who holds a role or a permission on a date | approved |
+| [003707](requirements/functional/organisation/model/003707_roleis-any-role.md) | The guards roleIs and applicantRoleIs check a role of any team | approved |
 | [000170](requirements/functional/public/public-pages/000170_no-public-meetings.md) | Meetings are never public | replaced |
-| [000171](requirements/functional/public/public-pages/000171_public-protocols.md) | Only final protocols of public Gremien are public | approved |
+| [000171](requirements/functional/public/public-pages/000171_public-protocols.md) | Only final protocols of teams with public protocols are public | approved |
 | [000172](requirements/functional/public/public-pages/000172_public-protocol-content.md) | A public protocol has no names and no non-public TOPs | approved |
 | [000173](requirements/functional/public/public-pages/000173_noindex.md) | Public pages are not indexed | approved |
 | [000589](requirements/functional/public/public-pages/000589_login-choice.md) | Anmelden offers the account login and the e-mail link | approved |
 | [000687](requirements/functional/public/public-pages/000687_blackout-public.md) | The public variants black out a marked segment | approved |
 | [000887](requirements/functional/public/public-pages/000887_blackout-bar-baseline.md) | A black bar in the PDF sits on the baseline of its line | approved |
-| [000926](requirements/functional/public/public-pages/000926_public-decisions.md) | The decisions of a public Gremium are public | approved |
+| [000926](requirements/functional/public/public-pages/000926_public-decisions.md) | The decisions of a public team are public | approved |
 | [000945](requirements/functional/public/public-pages/000945_public-decisions-last-result.md) | The public decisions show the last result of a TOP | approved |
 | [000967](requirements/functional/public/public-pages/000967_blackout-block-public.md) | The public variants show a blackout block as one bar | approved |
 | [001303](requirements/functional/public/public-pages/001303_public-pages-in-navigation.md) | The navigation leads a signed-in person to the public pages | replaced |
-| [002400](requirements/functional/public/public-pages/002400_protocols-per-gremium.md) | The public protocols have one page per Gremium | approved |
-| [002401](requirements/functional/public/public-pages/002401_decisions-per-gremium.md) | The public decisions have one page per Gremium | approved |
+| [002400](requirements/functional/public/public-pages/002400_protocols-per-gremium.md) | The public protocols have one page per team | approved |
+| [002401](requirements/functional/public/public-pages/002401_decisions-per-gremium.md) | The public decisions have one page per team | approved |
 | [002402](requirements/functional/public/public-pages/002402_gremium-pages-link-each-other.md) | The protocols page and the decisions page do not link each other | approved |
-| [002403](requirements/functional/public/public-pages/002403_unknown-gremium-page.md) | An unknown Gremium page shows that it has no protocols | approved |
-| [002404](requirements/functional/public/public-pages/002404_committee-query-redirect.md) | An old Gremium filter link opens the page of the Gremium | approved |
+| [002403](requirements/functional/public/public-pages/002403_unknown-gremium-page.md) | An unknown team page shows that it has no protocols | approved |
+| [002404](requirements/functional/public/public-pages/002404_committee-query-redirect.md) | An old team filter link opens the page of the team | approved |
 | [003495](requirements/functional/public/public-pages/003495_no-public-group.md) | The navigation of a signed-in person has no group Öffentlich | approved |
 | [003499](requirements/functional/public/public-pages/003499_login-tiles.md) | Anmelden shows two tiles side by side | approved |
 | [003500](requirements/functional/public/public-pages/003500_crumbs-in-header.md) | The public header shows the crumbs as a path button group | approved |
-| [003502](requirements/functional/public/public-pages/003502_protocols-list-detail.md) | The protocols of a Gremium are a list beside the open protocol | approved |
-| [003503](requirements/functional/public/public-pages/003503_decisions-list-detail.md) | The decisions of a Gremium are a list beside the open decision | approved |
+| [003502](requirements/functional/public/public-pages/003502_protocols-list-detail.md) | The protocols of a team are a list beside the open protocol | approved |
+| [003503](requirements/functional/public/public-pages/003503_decisions-list-detail.md) | The decisions of a team are a list beside the open decision | approved |
 | [003521](requirements/functional/public/public-pages/003521_start-decisions-tile.md) | The start page has a tile "Beschlüsse" | approved |
+| [003522](requirements/functional/public/public-pages/003522_decision-pane-layout.md) | The panes of a decision and a protocol have their action in the page header | approved |
 | [000524](requirements/non-functional/accessibility/documents/000524_protocol-pdf-ua.md) | The protocol PDF is tagged as PDF/UA-1 | approved |
 | [000525](requirements/non-functional/accessibility/documents/000525_mail-plain-text.md) | Each mail has a plain text part | approved |
 | [000521](requirements/non-functional/accessibility/interaction/000521_no-cognitive-test.md) | The login and the captcha need no cognitive test | approved |
@@ -1214,7 +1309,7 @@ specs/
 | [003273](requirements/non-functional/compatibility/pwa/003273_server-unreachable-bar.md) | The offline bar shows when the server is unreachable | approved |
 | [000190](requirements/non-functional/performance/loading/000190_batch-reads.md) | A list reads its rows in one request | approved |
 | [000847](requirements/non-functional/performance/loading/000847_read-after-write-is-fresh.md) | A read after a write does not stand on a read from before it | approved |
-| [001280](requirements/non-functional/performance/loading/001280_skeleton-until-logos.md) | The Gremien list shows its skeleton until the logos have loaded | approved |
+| [001280](requirements/non-functional/performance/loading/001280_skeleton-until-logos.md) | The Teams list shows its skeleton until the logos have loaded | approved |
 | [002000](requirements/non-functional/performance/loading/002000_read-ahead-on-intent.md) | A list reads the details of a row ahead only on a sign of intent | approved |
 | [002001](requirements/non-functional/performance/loading/002001_navigation-marks-one-read.md) | The marks of the navigation come in one read, not on every page change | approved |
 | [002003](requirements/non-functional/performance/loading/002003_lazy-editor-and-texts.md) | The Markdown editor loads in a chunk of its own | approved |
@@ -1248,7 +1343,7 @@ specs/
 | [000352](requirements/non-functional/security/access/000352_guest-device.md) | A guest joins with one device | approved |
 | [000453](requirements/non-functional/security/access/000453_csrf-token.md) | Cookie writes need the CSRF token | approved |
 | [000460](requirements/non-functional/security/access/000460_default-write-limit.md) | Writes have a default rate limit | approved |
-| [000463](requirements/non-functional/security/access/000463_scope-caps-gremium-rights.md) | A scope caps every gremium right of a token | approved |
+| [000463](requirements/non-functional/security/access/000463_scope-caps-gremium-rights.md) | A scope caps every team right of a token | approved |
 | [000470](requirements/non-functional/security/access/000470_audit-read-global.md) | The audit read is global | approved |
 | [000472](requirements/non-functional/security/access/000472_public-application-post.md) | The public Antrag POST is protected | replaced |
 | [000590](requirements/non-functional/security/access/000590_email-session-live-check.md) | An e-mail session reads its Anträge at each request | approved |
@@ -1312,7 +1407,7 @@ specs/
 | [001480](requirements/non-functional/usability/layout/001480_admin-list-detail.md) | Verwaltung and Konto are ordinary list/detail pages | approved |
 | [001482](requirements/non-functional/usability/layout/001482_admin-editors-full-width.md) | The form editor and the flow editor open without the list | replaced |
 | [002162](requirements/non-functional/usability/layout/002162_section-switch-at-once.md) | A switch between sections shows the new section at once | approved |
-| [002590](requirements/non-functional/usability/layout/002590_role-matrix-one-line-per-role.md) | Each role of the role matrix is one line | approved |
+| [002590](requirements/non-functional/usability/layout/002590_role-matrix-one-line-per-role.md) | Each role of the role matrix is one line | replaced |
 | [002610](requirements/non-functional/usability/layout/002610_settings-no-change-date.md) | A settings screen of Verwaltung shows no change date | approved |
 | [002690](requirements/non-functional/usability/layout/002690_admin-lists-like-users.md) | Every list page of Verwaltung looks like Benutzer | approved |
 | [002800](requirements/non-functional/usability/layout/002800_phone-dock-sheets-full-screen.md) | A sheet from the phone dock of a meeting opens over the whole screen | approved |
@@ -1328,7 +1423,8 @@ specs/
 | [003275](requirements/non-functional/usability/layout/003275_attendance-matrix-row-group.md) | The attendance matrix looks like a row group | approved |
 | [003496](requirements/non-functional/usability/layout/003496_info-content.md) | The menu Info shows the copyright line and the legal links of the branding | approved |
 | [003498](requirements/non-functional/usability/layout/003498_start-full-width.md) | The start page uses the full width | approved |
-| [000963](protocols/integrations/webhooks/000963_webhook-delivery.md) | A webhook delivery is a signed JSON POST | approved |
+| [000963](protocols/integrations/webhooks/000963_webhook-delivery.md) | A webhook delivery is a signed JSON POST | replaced |
+| [003701](protocols/integrations/webhooks/003701_webhook-delivery.md) | A webhook delivery is a signed JSON POST | approved |
 | [000068](style/backend/database/000068_hash-revision.md) | A migration has a hash ID | approved |
 | [000069](style/backend/database/000069_one-head.md) | Alembic has one head | approved |
 | [000070](style/backend/database/000070_idempotent-tables.md) | A migration that adds a table is idempotent | approved |
@@ -1369,7 +1465,7 @@ specs/
 | [000684](style/docs/uml/000684_uml-states.md) | A state spec is written by hand and has the states of its check constraint | approved |
 | [000073](style/frontend/angular/000073_i18n-parity.md) | Every UI text is in both catalogs | approved |
 | [000396](style/frontend/angular/000396_route-guards.md) | A route guard is only for the UX | approved |
-| [000397](style/frontend/angular/000397_gremium-checks.md) | Gremium rights come from the Gremium API | approved |
+| [000397](style/frontend/angular/000397_gremium-checks.md) | Team rights come from the team API | approved |
 | [000398](style/frontend/angular/000398_mock-dev-only.md) | The mock API runs only in dev builds | approved |
 | [000526](style/frontend/angular/000526_use-shared-parts.md) | A view uses the shared components | approved |
 | [000639](style/frontend/angular/000639_admin-folder-is-route.md) | The folder of an admin page has the name of its route | approved |
@@ -1400,6 +1496,7 @@ specs/
 | [000390](style/shared/git/000390_typst-pin.md) | The typst version is pinned in two places | removed |
 | [000434](style/shared/git/000434_environments.md) | Dev follows development, production follows tags | approved |
 | [000477](style/shared/git/000477_readme-links-git-specs.md) | The README links to the git specs | approved |
+| [003702](style/shared/naming/003702_no-gremium-name.md) | No name in the code, the API, the database or the UI says Gremium or committee | approved |
 | [000044](style/shared/testing/000044_test-first.md) | A change comes with its tests | approved |
 | [000045](style/shared/testing/000045_coverage-gates.md) | Coverage gates hold | approved |
 | [000046](style/shared/testing/000046_critical-modules.md) | Critical modules have full branch coverage | approved |
@@ -1454,9 +1551,10 @@ specs/
 | [003179](structures/backend/layers/003179_layer-2.md) | The modules of layer 2 and their imports | approved |
 | [003180](structures/backend/layers/003180_layer-3.md) | The modules of layer 3 and their imports | approved |
 | [003181](structures/backend/layers/003181_layer-4.md) | The modules of layer 4 and their imports | approved |
-| [003182](structures/backend/layers/003182_layer-5.md) | The modules of layer 5 and their imports | approved |
+| [003182](structures/backend/layers/003182_layer-5.md) | The modules of layer 5 and their imports | draft |
 | [003183](structures/backend/layers/003183_layer-6.md) | The modules of layer 6 and their imports | approved |
 | [003184](structures/backend/layers/003184_layer-7.md) | The modules of layer 7 and their imports | approved |
+| [003592](structures/backend/layers/003592_layer-8.md) | The modules of layer 8 and their imports | draft |
 | [003217](structures/backend/lifecycles/003217_backup-status.md) | A backup moves from pending to done or failed | approved |
 | [003218](structures/backend/lifecycles/003218_meeting-status.md) | A meeting moves from planned to live to closed | approved |
 | [003219](structures/backend/lifecycles/003219_meeting-guest-status.md) | A guest of a public meeting waits, is admitted, rejected or removed, or leaves | approved |
@@ -1476,7 +1574,7 @@ specs/
 | [003196](structures/backend/models/003196_models-files.md) | The database models of the module files | approved |
 | [003197](structures/backend/models/003197_models-flow.md) | The database models of the module flow | approved |
 | [003198](structures/backend/models/003198_models-forms.md) | The database models of the module forms | approved |
-| [003199](structures/backend/models/003199_models-gremien.md) | The database models of the module gremien | approved |
+| [003199](structures/backend/models/003199_models-gremien.md) | The database models of the module gremien | removed |
 | [003200](structures/backend/models/003200_models-media.md) | The database models of the module media | approved |
 | [003201](structures/backend/models/003201_models-meetings.md) | The database models of the module meetings | approved |
 | [003202](structures/backend/models/003202_models-mollie.md) | The database models of the module mollie | approved |
@@ -1487,7 +1585,7 @@ specs/
 | [003207](structures/backend/models/003207_models-privacy.md) | The database models of the module privacy | approved |
 | [003208](structures/backend/models/003208_models-site-config.md) | The database models of the module site_config | approved |
 | [003209](structures/backend/models/003209_models-statuses.md) | The database models of the module statuses | approved |
-| [003210](structures/backend/models/003210_models-teams.md) | The database models of the module teams | approved |
+| [003210](structures/backend/models/003210_models-teams.md) | The database models of the module teams | draft |
 | [003211](structures/backend/models/003211_models-tickets.md) | The database models of the module tickets | removed |
 | [003212](structures/backend/models/003212_models-todos.md) | The database models of the module todos | approved |
 | [003213](structures/backend/models/003213_models-translations.md) | The database models of the module translations | approved |
@@ -1497,6 +1595,7 @@ specs/
 | [003286](structures/backend/models/003286_models-nextcloud.md) | The database models of the module nextcloud | draft |
 | [003319](structures/backend/models/003319_models-document-store.md) | The database models of the module document_store | approved |
 | [003401](structures/backend/models/003401_models-web-links.md) | The database models of the module web_links | approved |
+| [003513](structures/backend/organisation/003513_models-organisation.md) | The planned model of teams, roles and memberships | draft |
 | [003216](structures/deploy/stack/003216_compose-stack.md) | The services of the compose stack and their start order | approved |
 
 ## Upstream
@@ -1799,6 +1898,9 @@ The rules of different repositories that apply to this project (spec github.com/
 | [github.com/STUPA-MAKERS/ui-kit:003492](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003492_public-screen-fills.md) | A public screen fills the window like a signed-in page | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003493](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003493_public-title-top-left.md) | A public page shows its title only to a screen reader | approved |
 | [github.com/STUPA-MAKERS/ui-kit:003494](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003494_wizard-fills-window.md) | The wizard screen is one window high with a wide sheet | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003800](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003800_wizard-body-round-frame.md) | The body of the wizard scrolls in a round frame | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003801](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003801_wizard-discard-in-bar.md) | On a phone the wizard discards its draft from the bar | approved |
+| [github.com/STUPA-MAKERS/ui-kit:003802](.upstream/github.com/STUPA-MAKERS/ui-kit/requirements/non-functional/usability/layout/003802_wizard-no-step-line.md) | Beside the stepper the wizard shows no step line | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002219](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/actions/002219_action-model.md) | An action is data, and the screen places it | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002200](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/architecture/002200_apps-fill-screens.md) | An app only fills the screens of the kit | approved |
 | [github.com/STUPA-MAKERS/ui-kit:002201](.upstream/github.com/STUPA-MAKERS/ui-kit/style/framework/architecture/002201_screen-catalogue.md) | The kit has one screen for each page pattern | approved |

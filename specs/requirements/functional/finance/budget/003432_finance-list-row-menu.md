@@ -4,7 +4,7 @@ title: Each row of the Buchungen and Rechnungen has the menu of its detail
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-10
+updated: 2026-12-15
 implementation:
   - frontend/src/app/pages/expenses
   - frontend/src/app/pages/invoices
@@ -34,10 +34,10 @@ A row of an invoice on the page Rechnungen has these entries, in this order:
 
 | Entry | Shown when | What it does |
 | --- | --- | --- |
-| Als bezahlt markieren | The person has `invoice.manage` or `budget.book`, and the invoice is open | Marks the invoice as paid, like the main button of the detail. |
+| Als bezahlt markieren | The person has `invoice.manage` (spec 003582), and the invoice is open | Marks the invoice as paid, like the main button of the detail. |
 | Buchung anlegen | The person has `budget.book` | Opens the dialog "Neue Buchung" with this invoice (spec 001292). |
 | Beleg öffnen | The invoice has a file | Opens the file in the file viewer. |
-| Löschen | The person has `invoice.manage` or `budget.book` | Asks with the dialog of the detail, then deletes the invoice. |
+| Löschen | The person has `invoice.manage` | Asks with the dialog of the detail, then deletes the invoice. |
 
 In the detail of an invoice, "Als bezahlt markieren" stays the main button, and "Beleg öffnen" stays the button in the head of a wide screen.
 

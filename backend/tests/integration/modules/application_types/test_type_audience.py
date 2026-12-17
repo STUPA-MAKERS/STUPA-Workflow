@@ -11,7 +11,7 @@ import uuid
 from collections.abc import AsyncIterator
 
 import pytest
-from sqlalchemy import Engine, delete
+from sqlalchemy import Engine, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.modules.admin.schemas import ApplicationTypeCreate, ApplicationTypeUpdate
@@ -24,8 +24,9 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.forms.models import FormVersion
 from app.modules.teams.members import member_team_ids
-from app.modules.teams.models import Team, TeamMember
+from app.modules.teams.models import Membership, Role, Team
 from app.shared.errors import NotFoundError, ValidationProblem
+from tests._support.teams_db import add_membership, team_role
 
 pytestmark = pytest.mark.integration
 
@@ -69,7 +70,9 @@ async def _team_with_member(session: AsyncSession) -> tuple[uuid.UUID, Principal
     team = Team(name=f"Team {uuid.uuid4().hex[:6]}")
     session.add_all([account, team])
     await session.flush()
-    session.add(TeamMember(team_id=team.id, principal_id=account.id))
+    await add_membership(
+        session, account.id, await team_role(session, team.id, "mitglied", ("team.view",))
+    )
     await session.commit()
     return team.id, Principal(sub=sub)
 
@@ -114,6 +117,11 @@ async def test_admin_sets_the_audience_and_new_types_are_public(session: AsyncSe
         )
     await session.rollback()
 
+    await session.execute(
+        delete(Membership).where(
+            Membership.role_id.in_(select(Role.id).where(Role.team_id == team))
+        )
+    )
     await session.execute(delete(Team).where(Team.id == team))
     await session.commit()
     gone = {t.id: t for t in await svc.list_application_types()}[type_id]

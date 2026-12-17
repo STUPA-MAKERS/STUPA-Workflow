@@ -11,7 +11,7 @@ import { formatMoney } from '@shared/format-money';
 
 /**
  * The lines of a decision made outside the platform (spec 001602): the result, the date
- * and the Gremium, and, when they were given, the counts. The link to the meeting is
+ * and the Team, and, when they were given, the counts. The link to the meeting is
  * not a line; the caller makes it from `meetingId`.
  */
 export function outsideDecisionLines(o: OutsideDecision, locale: string, t: Translate): readonly string[] {
@@ -26,8 +26,8 @@ export function outsideDecisionLines(o: OutsideDecision, locale: string, t: Tran
   ];
   return [
     t('outsideDecision.historyResult', { result }),
-    o.gremiumName
-      ? t('outsideDecision.historyMeeting', { date, gremium: o.gremiumName })
+    o.teamName
+      ? t('outsideDecision.historyMeeting', { date, team: o.teamName })
       : t('outsideDecision.historyDate', { date }),
     ...(counts.length ? [counts.join(' · ')] : []),
   ];
@@ -48,8 +48,8 @@ export function amountChangeLines(
   const money = (v: string | null | undefined) => formatMoney(v, locale, { currency }) || '—';
   const date = c.decisionDate ? dayMonthYear(c.decisionDate, locale) : '';
   const basis =
-    date && c.gremiumName
-      ? [t('amendAmount.historyBasis', { date, gremium: c.gremiumName })]
+    date && c.teamName
+      ? [t('amendAmount.historyBasis', { date, team: c.teamName })]
       : date
         ? [t('outsideDecision.historyDate', { date })]
         : [];
@@ -118,7 +118,7 @@ const SKIP_REASONS: Readonly<Record<string, TranslationKey>> = {
   income: 'applications.history.budgetSkip.income',
   closed_year: 'applications.history.budgetSkip.closedYear',
   in_vote: 'applications.history.budgetSkip.inVote',
-  no_gremium: 'applications.history.budgetSkip.noGremium',
+  no_team: 'applications.history.budgetSkip.noTeam',
   no_match: 'applications.history.budgetSkip.noMatch',
   several: 'applications.history.budgetSkip.several',
   no_map_entry: 'applications.history.budgetSkip.noMapEntry',

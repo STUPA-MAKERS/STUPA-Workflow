@@ -28,12 +28,12 @@ import {
   ToastService,
   DialogBodyDirective,
 } from '@stupa-makers/ui-kit';
-import { GremiumLogoComponent } from '../../gremien/gremium-logo/gremium-logo.component';
+import { TeamLogoComponent } from '../../teams/team-logo/team-logo.component';
 import {
-  GremiumPersonPickerComponent,
+  TeamPersonPickerComponent,
   type PickerTeam,
   type PickerHit,
-} from '../../gremien/gremium-person-picker/gremium-person-picker.component';
+} from '../../teams/team-person-picker/team-person-picker.component';
 import { type AppointmentForm, emptyForm, formError, toInput } from '../calendar.util';
 
 /** The form of an existing Termin. */
@@ -80,8 +80,8 @@ const SAVE_ERRORS: Readonly<Record<string, TranslationKey>> = {
     ChipComponent,
     DatepickerComponent,
     DialogComponent,
-    GremiumLogoComponent,
-    GremiumPersonPickerComponent,
+    TeamLogoComponent,
+    TeamPersonPickerComponent,
     InputComponent,
     SwitchComponent,
     TextareaComponent,

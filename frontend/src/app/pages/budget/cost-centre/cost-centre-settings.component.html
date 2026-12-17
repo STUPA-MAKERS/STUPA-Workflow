@@ -38,19 +38,19 @@
   <div class="ccs__pair ccs__pair--even">
     <app-select
       [name]="'cc-view-' + n.id"
-      [label]="'budget.tree.viewGremium' | t"
-      [placeholder]="'budget.tree.viewGremiumNone' | t"
-      [options]="gremien()"
-      [ngModel]="viewGremium()"
-      (ngModelChange)="saveGremium('viewGremiumId', $event)"
+      [label]="'budget.tree.viewTeam' | t"
+      [placeholder]="'budget.tree.viewTeamNone' | t"
+      [options]="teams()"
+      [ngModel]="viewTeam()"
+      (ngModelChange)="saveTeam('viewTeamId', $event)"
     />
     <app-select
       [name]="'cc-decision-' + n.id"
-      [label]="'budget.tree.decisionGremium' | t"
-      [placeholder]="'budget.tree.decisionGremiumNone' | t"
-      [options]="gremien()"
-      [ngModel]="decisionGremium()"
-      (ngModelChange)="saveGremium('decisionGremiumId', $event)"
+      [label]="'budget.tree.decisionTeam' | t"
+      [placeholder]="'budget.tree.decisionTeamNone' | t"
+      [options]="teams()"
+      [ngModel]="decisionTeam()"
+      (ngModelChange)="saveTeam('decisionTeamId', $event)"
     />
   </div>
 </div>

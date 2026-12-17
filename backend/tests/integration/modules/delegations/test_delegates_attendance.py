@@ -25,7 +25,7 @@ from app.modules.meetings.present import Present, present_count
 from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
 from app.shared.config_schemas import VoteConfig
-from tests.integration.modules.delegations.conftest import act, gremium, meeting, member, person
+from tests.integration.modules.delegations.conftest import act, meeting, member, person, team
 
 pytestmark = pytest.mark.integration
 
@@ -36,7 +36,7 @@ MOTION = VoteConfig.model_validate(
 
 class _World:
     def __init__(self) -> None:
-        self.gremium_id = uuid.uuid4()
+        self.team_id = uuid.uuid4()
         self.meeting_id = uuid.uuid4()
         self.subs: dict[str, str] = {}
         self.ids: dict[str, uuid.UUID] = {}
@@ -48,11 +48,11 @@ async def _world(maker: async_sessionmaker[AsyncSession], *, pool: bool = False)
     Lea is no member. With ``pool`` her delegations are pool seats.
     """
     w = _World()
-    w.gremium_id = await gremium(maker)
+    w.team_id = await team(maker)
     for name in ("Anna", "Max", "Mia"):
-        w.subs[name], w.ids[name] = await member(maker, w.gremium_id, name)
+        w.subs[name], w.ids[name] = await member(maker, w.team_id, name)
     w.subs["Lea"], w.ids["Lea"] = await person(maker, "Lea")
-    w.meeting_id = await meeting(maker, w.gremium_id, status="live")
+    w.meeting_id = await meeting(maker, w.team_id, status="live")
     async with maker() as session:
         session.add(
             MeetingAttendance(meeting_id=w.meeting_id, principal_id=w.ids["Anna"], status="present")
@@ -60,7 +60,7 @@ async def _world(maker: async_sessionmaker[AsyncSession], *, pool: bool = False)
         session.add_all(
             MeetingDelegation(
                 meeting_id=w.meeting_id,
-                gremium_id=w.gremium_id,
+                team_id=w.team_id,
                 delegator_principal_id=w.ids[name],
                 delegate_principal_id=w.ids["Lea"],
                 delegate_voting=True,
@@ -169,7 +169,7 @@ async def test_a_ballot_of_the_delegate_marks_the_delegate_present(
         vote = Vote(
             application_id=None,
             meeting_id=w.meeting_id,
-            eligible_group=str(w.gremium_id),
+            eligible_group=str(w.team_id),
             config=MOTION,
             kind="motion",
             status="open",

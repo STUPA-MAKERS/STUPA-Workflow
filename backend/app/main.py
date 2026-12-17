@@ -34,7 +34,7 @@ from app.middleware import (
 from app.modules.account.router import router as account_router
 from app.modules.activity.router import router as activity_router
 from app.modules.admin.forms_router import router as form_versions_router
-from app.modules.admin.router import authed_router as gremien_authed_router
+from app.modules.admin.router import authed_router as admin_authed_router
 from app.modules.admin.router import public_router as site_config_public_router
 from app.modules.admin.router import router as admin_router
 from app.modules.antiabuse.router import router as antiabuse_router
@@ -82,7 +82,6 @@ from app.modules.forms.router import FormGate, get_budget_options, get_form_gate
 from app.modules.forms.router import router as forms_router
 from app.modules.forms.service import BudgetOptions
 from app.modules.graph.router import router as graph_router
-from app.modules.gremien_overview.router import router as gremien_tab_router
 from app.modules.livevote.broker import RedisBroker
 from app.modules.livevote.locks import RedisLocker
 from app.modules.livevote.public_router import router as public_meeting_router
@@ -114,9 +113,12 @@ from app.modules.protocol.public_images_router import router as public_media_rou
 from app.modules.protocol.public_router import router as public_protocol_router
 from app.modules.protocol.router import router as protocol_router
 from app.modules.push_actions.router import router as push_actions_router
+from app.modules.roles.router import router as roles_router
 from app.modules.search.router import router as search_router
 from app.modules.statuses.router import router as statuses_router
+from app.modules.team_pages.meeting_settings_router import router as meeting_settings_router
 from app.modules.team_pages.router import router as teams_router
+from app.modules.team_pages.tabs_router import router as team_tabs_router
 from app.modules.teams.members import member_team_ids
 from app.modules.todos.links_router import router as links_router
 from app.modules.todos.router import router as todos_router
@@ -202,9 +204,11 @@ api_router.include_router(mollie_admin_router)
 api_router.include_router(todos_router)
 api_router.include_router(links_router)
 api_router.include_router(todos_ws_router)
-api_router.include_router(gremien_authed_router)
-api_router.include_router(gremien_tab_router)
+api_router.include_router(admin_authed_router)
+api_router.include_router(team_tabs_router)
 api_router.include_router(teams_router)
+api_router.include_router(meeting_settings_router)
+api_router.include_router(roles_router)
 api_router.include_router(site_config_public_router)
 api_router.include_router(translations_router)
 api_router.include_router(i18n_public_router)

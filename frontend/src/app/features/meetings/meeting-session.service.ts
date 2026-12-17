@@ -136,17 +136,17 @@ export class MeetingSessionService implements OnDestroy {
   /** The highest draft sequence number seen per agenda item (viewer side). */
   private draftSeen: ReadonlyMap<Uuid, number> = new Map();
 
-  /** The admin manages the meetings of every Gremium. Everybody else manages per
-   *  Gremium through `session.manage`, which the server reports as `canManage`. */
+  /** The admin manages the meetings of every Team. Everybody else manages per
+   *  Team through `session.manage`, which the server reports as `canManage`. */
   readonly canManageAny = computed(() => this.auth.isAdmin());
   readonly canManage = computed(() => this.meeting()?.canManage ?? this.canManageAny());
   readonly canWrite = computed(() => this.meeting()?.canWrite ?? false);
   readonly canManageVotes = computed(() => this.meeting()?.canManageVotes ?? false);
   readonly canVote = computed(() => this.meeting()?.canVote ?? false);
-  /** Global read of every meeting: `meeting.view_all`, or `meeting.edit_all`, which reads
-   *  every meeting it edits (spec 003318). */
+  /** Global read of every meeting: `meeting.view`, or `agenda.write`, which reads
+   *  every meeting it edits (spec 003576). */
   readonly canViewAll = computed(
-    () => this.auth.can('meeting.view_all') || this.auth.can('meeting.edit_all'),
+    () => this.auth.can('meeting.view') || this.auth.can('agenda.write'),
   );
   /** The server resolves this. The FE only knows `principal.sub`, not the principal id. */
   readonly isProtokollant = computed(() => this.meeting()?.isProtokollant ?? false);
@@ -164,8 +164,8 @@ export class MeetingSessionService implements OnDestroy {
    */
   readonly canEditProtocol = computed(() => {
     const m = this.meeting();
-    // `meeting.edit_all` writes the agenda item texts too (spec 003318).
-    if (!m || (!m.canWrite && !this.auth.can('meeting.edit_all'))) return false;
+    // `agenda.write` writes the agenda item texts too (spec 003576).
+    if (!m || (!m.canWrite && !this.auth.can('agenda.write'))) return false;
     if (m.status !== 'live') return true;
     return !m.protokollantId || this.isProtokollant();
   });
@@ -522,7 +522,7 @@ export class MeetingSessionService implements OnDestroy {
   }
 
   /**
-   * Finalize the protocol. `publicWithheld` keeps the protocol of a public gremium off
+   * Finalize the protocol. `publicWithheld` keeps the protocol of a public team off
    * the public protocol page (the finalize dialog asks for it).
    *
    * `isLocked` also covers `rendering`, so there is no second start and no 409 on PATCH. The
@@ -563,7 +563,7 @@ export class MeetingSessionService implements OnDestroy {
 
   /**
    * Hold the protocol back from the public protocol page, or publish it again. The
-   * server checks the right to finalize in the gremium.
+   * server checks the right to finalize in the team.
    */
   setPublicWithheld(withheld: boolean): void {
     const proto = this.protocol();

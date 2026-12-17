@@ -37,7 +37,7 @@ async function setup(
 ) {
   localStorage.setItem('ap.locale', 'de');
   const api = opts.api ?? makeApi();
-  const perms = new Set(opts.perms ?? ['admin.mollie', 'budget.book']);
+  const perms = new Set(opts.perms ?? ['admin.integrations', 'budget.book']);
   const toast = { success: jest.fn(), error: jest.fn() };
   const tree = jest.fn(() =>
     opts.treeFails ? throwError(() => new Error('x')) : of([node({ id: 'fees', name: 'Gebühren' })]),
@@ -159,7 +159,7 @@ describe('MollieComponent', () => {
       unassignedBudgetId: null,
       unassignedBudgetName: null,
     });
-    const { page, tree } = await setup({ api, perms: ['admin.mollie'] });
+    const { page, tree } = await setup({ api, perms: ['admin.integrations'] });
     const rows = page.groups().find((g) => g.key === 'budgetsRead')?.rows ?? [];
     expect(rows.map((r) => [r.key, r.value])).toEqual([
       ['feeBudget', 'Gebühren'],
@@ -190,7 +190,7 @@ describe('MollieComponent', () => {
   });
 
   it('reads no hint without budget.book', async () => {
-    const { storedCostCentres } = await setup({ perms: ['admin.mollie'] });
+    const { storedCostCentres } = await setup({ perms: ['admin.integrations'] });
     expect(storedCostCentres).not.toHaveBeenCalled();
   });
 });

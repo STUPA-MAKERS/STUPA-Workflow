@@ -24,9 +24,9 @@ from app.modules.voting import router as voting_router
 from app.modules.voting.circular import CircularService, check_manual_close, circular_config
 from app.modules.voting.schemas import (
     CircularCreate,
-    GremiumVoteCreate,
     PollCreate,
     TallyOut,
+    TeamVoteCreate,
     VoteOut,
 )
 from app.shared.errors import ConflictError
@@ -109,7 +109,7 @@ _POLL_BODY: dict[str, Any] = {
 
 
 def test_create_body_is_told_apart_by_kind() -> None:
-    adapter: TypeAdapter[Any] = TypeAdapter(GremiumVoteCreate)
+    adapter: TypeAdapter[Any] = TypeAdapter(TeamVoteCreate)
     assert isinstance(adapter.validate_python(_body()), CircularCreate)
     assert isinstance(adapter.validate_python(_POLL_BODY), PollCreate)
     assert isinstance(adapter.validate_python({**_POLL_BODY, "kind": "poll"}), PollCreate)

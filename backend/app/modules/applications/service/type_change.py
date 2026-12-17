@@ -153,11 +153,11 @@ def _field_out(field: FormFieldDef) -> TypeChangeFieldOut:
 
 
 def _move_to_type(plan: _Plan, amount: Decimal | None, currency: str | None) -> None:
-    """Point the application at the new type, its active form, its Gremium and the answers."""
+    """Point the application at the new type, its active form, its Team and the answers."""
     columns = {
         "type_id": plan.new_type.id,
         "form_version_id": plan.new_form_version_id,
-        "gremium_id": plan.new_type.gremium_id,
+        "team_id": plan.new_type.team_id,
         "data": plan.carried,
         "amount": amount,
         "currency": currency,
@@ -283,7 +283,7 @@ class TypeChangeOps(ApplicationsServiceBase):
         Specs: (spec 001660, 001661, 001662, 001663).
 
         The change writes a new version with the carried answers in the active form of the
-        new type, and moves the type, the form version and the Gremium of the type to the
+        new type, and moves the type, the form version and the Team of the type to the
         application. The version holds the old and the new type and the old form version, so
         the history names both types and the labels of the removed fields. The old version
         keeps every value.

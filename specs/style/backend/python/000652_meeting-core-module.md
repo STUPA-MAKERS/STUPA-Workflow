@@ -4,12 +4,12 @@ title: The meeting core is in the module meetings
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-11
+updated: 2026-12-16
 tests:
   - "backend/tests/unit/modules/meetings/test_meeting_core.py:test_import_contract_has_no_exception_for_voting_flow_or_applications"
 implementation:
   - backend/app/modules/meetings
-  - backend/app/modules/gremien/pool.py
+  - backend/app/modules/teams/substitutes.py
   - backend/app/modules/livevote/vote_open_router.py
   - backend/app/modules/privacy/request_router.py
   - backend/pyproject.toml
@@ -30,7 +30,7 @@ The module `meetings` is in layer 3. It must hold the part of a meeting that the
 
 The module `livevote` must keep the live part: the routes, the WebSocket connections, the lifecycle of a meeting, the live vote, the guests, and the handover of the minute taker. It imports `meetings`.
 
-The module `delegations` is in layer 3, because the ballot of `voting` asks it who can vote for whom. The model of the substitute pool and the reads of the pool are in `gremien`, because the pool belongs to a Gremium and gives its read scope.
+The module `delegations` is in layer 3, because the ballot of `voting` asks it who can vote for whom. The reads of the substitutes are in `teams`, because a substitute is a holder of a role of a team (spec 003524).
 
 The modules `voting`, `flow` and `applications` must not import `livevote` or `protocol`. The move must change no URL, no response and no database table.
 

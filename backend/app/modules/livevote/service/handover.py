@@ -18,7 +18,7 @@ that follow the keeper therefore move with the handover: the write access
 
 Rules of the handover route: the meeting is `live` (409 `meeting_not_live`). The
 caller manages the meeting (`can_manage`) or is the current keeper (403). The new
-keeper is an active member of the gremium (403) with the gremium permission
+keeper is an active member of the team (403) with the team permission
 `protocol.write` (422 `protokollant_needs_protocol_write`). Every handover,
 every discard and every start of a planned period writes `protokollant_handover`
 and sends `meeting_state`. The start of a planned period checks the new keeper
@@ -37,13 +37,13 @@ from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.gremium_roles import gremium_member_ids
 from app.modules.livevote.schemas import HandoverMode, MeetingOut
 from app.modules.livevote.service.permissions import PermissionOps
 from app.modules.livevote.service.votes import VoteReadOps
 from app.modules.meetings.agenda_service import agenda_order
 from app.modules.meetings.keepers import KEEPER_PERMISSION, keeper_principal_ids
 from app.modules.meetings.models import Meeting, MeetingAgendaItem, ProtocolKeeperPeriod
+from app.modules.teams.held_roles import team_member_ids
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 
 #: The audit mode of a planned period that a move of the agenda item started.
@@ -55,31 +55,31 @@ _MODE_CANCEL = "cancel"
 class HandoverOps(PermissionOps, VoteReadOps):
     """Periods of the protocol keeper: start, handover, activation and close."""
 
-    async def check_keeper(self, gremium_id: UUID, principal_id: UUID) -> PrincipalRow:
-        """Validate a new protocol keeper of the gremium.
+    async def check_keeper(self, team_id: UUID, principal_id: UUID) -> PrincipalRow:
+        """Validate a new protocol keeper of the team.
 
         Raises:
             NotFoundError: The principal does not exist.
-            ForbiddenError: The principal is not an active member of the gremium.
-            ValidationProblem: The gremium role of the principal does not grant
+            ForbiddenError: The principal is not an active member of the team.
+            ValidationProblem: The team role of the principal does not grant
                 `protocol.write` (`protokollant_needs_protocol_write`).
         """
         row = await self.session.get(PrincipalRow, principal_id)
         if row is None:
             raise NotFoundError(f"principal {principal_id} not found")
-        if gremium_id not in await gremium_member_ids(self.session, row.sub):
-            raise ForbiddenError("protokollant must be an active member of the committee")
-        if principal_id not in await keeper_principal_ids(self.session, gremium_id):
+        if team_id not in await team_member_ids(self.session, row.sub):
+            raise ForbiddenError("protokollant must be an active member of the team")
+        if principal_id not in await keeper_principal_ids(self.session, team_id):
             raise ValidationProblem(
-                f"the protokollant needs the committee permission {KEEPER_PERMISSION}",
+                f"the protokollant needs the team permission {KEEPER_PERMISSION}",
                 code="protokollant_needs_protocol_write",
             )
         return row
 
-    async def _is_valid_keeper(self, gremium_id: UUID, principal_id: UUID) -> bool:
+    async def _is_valid_keeper(self, team_id: UUID, principal_id: UUID) -> bool:
         """Return True when `check_keeper` accepts the principal."""
         try:
-            await self.check_keeper(gremium_id, principal_id)
+            await self.check_keeper(team_id, principal_id)
         except (NotFoundError, ForbiddenError, ValidationProblem):
             return False
         return True
@@ -90,7 +90,7 @@ class HandoverOps(PermissionOps, VoteReadOps):
         The keeper path is scope-capped like every other keeper path: a token
         without `protocol.write` in its scope cannot use it.
         """
-        if await self.can_manage(meeting.gremium_id, principal):
+        if await self.can_manage(meeting.team_id, principal):
             return True
         return principal.scope_allows(KEEPER_PERMISSION) and await self._is_protokollant(
             meeting, principal
@@ -198,7 +198,7 @@ class HandoverOps(PermissionOps, VoteReadOps):
         same item, and a clear of the item keep the planned period.
 
         The method checks the planned keeper again before the start, because
-        the membership or the gremium role can change after the plan. When the
+        the membership or the team role can change after the plan. When the
         check fails, the method deletes the planned period, keeps the running one
         and writes a `protokollant_handover` entry with the mode `cancel`.
 
@@ -214,7 +214,7 @@ class HandoverOps(PermissionOps, VoteReadOps):
             order = await self._agenda_ids(meeting.id)
             if old_item in order and order.index(new_item) <= order.index(old_item):
                 return False
-        if not await self._is_valid_keeper(meeting.gremium_id, planned.principal_id):
+        if not await self._is_valid_keeper(meeting.team_id, planned.principal_id):
             target = planned.principal_id
             await self._drop_planned(meeting.id)
             await self._audit_handover(
@@ -256,7 +256,7 @@ class HandoverOps(PermissionOps, VoteReadOps):
             target_type="meeting",
             target_id=str(meeting.id),
             data={
-                "gremiumId": str(meeting.gremium_id),
+                "teamId": str(meeting.team_id),
                 "mode": mode,
                 "from": None if previous is None else str(previous),
                 "to": None if target is None else str(target),
@@ -300,11 +300,11 @@ class HandoverOps(PermissionOps, VoteReadOps):
                 keeps the minutes already (`already_protokollant`), or `next_item`
                 has no next agenda item (`no_next_item`).
             ForbiddenError: The caller may not hand over, or the target is not an
-                active member of the gremium.
+                active member of the team.
             ValidationProblem: The target lacks `protocol.write`.
         """
         meeting = await self._live_for_handover(meeting_id, principal)
-        await self.check_keeper(meeting.gremium_id, target)
+        await self.check_keeper(meeting.team_id, target)
         if target == meeting.protokollant_id:
             raise ConflictError(
                 "this member keeps the minutes already", code="already_protokollant"

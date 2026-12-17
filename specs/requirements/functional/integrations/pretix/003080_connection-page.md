@@ -4,7 +4,7 @@ title: An admin connects one pretix organizer
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-25
+updated: 2026-12-15
 implementation:
   - backend/app/modules/pretix/connection.py
   - backend/app/modules/event_sales/router.py
@@ -15,7 +15,7 @@ scope:
 ---
 # An admin connects one pretix organizer
 
-The admin page `Pretix` (`/admin/pretix`) must hold the address of a pretix instance, the short name of one organizer and an API token of a team of that organizer. The page must have a button that tests the connection and shows the result. The page must need the permission `admin.pretix` (`Pretix verwalten`). Each save must write an audit entry without the token.
+The admin page `Pretix` (`/admin/pretix`) must hold the address of a pretix instance, the short name of one organizer and an API token of a team of that organizer. The page must have a button that tests the connection and shows the result. The page must need the permission `admin.integrations` (spec 003581). Each save must write an audit entry without the token.
 
 Reason: The integration works with each pretix instance, self-hosted or hosted. One organizer holds the shops of one student government, and one team token gives the rights of the platform in pretix.
 

@@ -25,13 +25,13 @@ Unconfirmed guest applications (`email_confirmed_at IS NULL`) rest in the flow: 
 no automatic transition and no mail until the magic link confirms them. The
 routes pass `allow_unconfirmed=False`, so such an application gives 404 there.
 
-Vote Gremium (flow variant B): every state change stores the Gremium that decides the
-target vote state in `application.vote_gremium_id` and clears it for a non-vote target,
-in the same `UPDATE` as the state. A vote state with `gremiumSource: "budget"` takes the
-effective deciding Gremium of the cost center. Without one it refuses the application
+Vote Team (flow variant B): every state change stores the Team that decides the
+target vote state in `application.vote_team_id` and clears it for a non-vote target,
+in the same `UPDATE` as the state. A vote state with `teamsource: "budget"` takes the
+effective deciding Team of the cost center. Without one it refuses the application
 (fail closed): the manual fire, the force and the audit revert give 409
-`no_vote_gremium`, the transition list hides the transition, and an automatic or
-branch transition does not fire. See `app.modules.flow.vote_gremium`.
+`no_vote_team`, the transition list hides the transition, and an automatic or
+branch transition does not fire. See `app.modules.flow.vote_team`.
 
 Edit lock: it comes from `state.edit_allowed` of the target state. The `patch` path
 checks the lock and returns 409. The engine handles this inline and dispatches nothing.
@@ -78,10 +78,10 @@ from app.modules.flow.dispatch import (
 )
 from app.modules.flow.models import State, Transition
 from app.modules.flow.schemas import TransitionOut, TransitionResult
-from app.modules.flow.vote_gremium import (
-    gremium_from_budget,
-    resolve_vote_gremium,
+from app.modules.flow.vote_team import (
+    resolve_vote_team,
     snapshot_for_entry,
+    team_from_budget,
 )
 from app.shared.errors import (
     ConflictError,
@@ -111,24 +111,24 @@ def _agenda_action(actions: object) -> dict[str, Any] | None:
     )
 
 
-def agenda_gremium_id(actions: object) -> UUID | None:
-    """Return the explicit `gremiumId` of the first `addToNextSession` action, or `None`.
+def agenda_team_id(actions: object) -> UUID | None:
+    """Return the explicit `teamId` of the first `addToNextSession` action, or `None`.
 
-    `None` also comes back when the action has no `gremiumId` (then the Gremium of the
-    vote applies, see `FlowService._agenda_gremium`) or holds no valid Gremium UUID.
+    `None` also comes back when the action has no `teamId` (then the Team of the
+    vote applies, see `FlowService._agenda_team`) or holds no valid Team UUID.
     """
     action = _agenda_action(actions)
     if action is None:
         return None
     try:
-        return UUID(str(action.get("gremiumId")))
+        return UUID(str(action.get("teamId")))
     except ValueError:
         return None
 
 
 def _transition_out(
     t: Transition,
-    gremium_id: UUID | None,
+    team_id: UUID | None,
     *,
     allows_decision: bool = False,
     to_terminal: bool = False,
@@ -141,9 +141,9 @@ def _transition_out(
     terminal state. `requires_amount` tells that the decision must name the approved
     amount (`amount_required`).
 
-    `gremium_id` is the agenda Gremium (`FlowService._agenda_gremium`). It is set only
+    `team_id` is the agenda Team (`FlowService._agenda_team`). It is set only
     when the transition carries an `addToNextSession` action, its target is a vote
-    state and a Gremium resolves. Only then does a fire accept a `meetingId` (see
+    state and a Team resolves. Only then does a fire accept a `meetingId` (see
     `_check_agenda_meeting`), so the UI asks for a meeting only when the server can
     take one. A transition with the action into a normal state fires without a
     meeting, and the action picks the next planned meeting after the commit.
@@ -155,8 +155,8 @@ def _transition_out(
         label=t.label_i18n,
         color=t.color,
         requiresAction=t.requires_action,
-        addsToAgenda=gremium_id is not None,
-        agendaGremiumId=gremium_id,
+        addsToAgenda=team_id is not None,
+        agendaTeamId=team_id,
         allowsDecision=allows_decision,
         toTerminal=to_terminal,
         requiresAmount=requires_amount,
@@ -323,45 +323,45 @@ class FlowService:
             requested=app.amount,
         )
 
-    async def _agenda_gremium(
+    async def _agenda_team(
         self, transition: Transition, target: State | None, budget_id: UUID | None
     ) -> UUID | None:
-        """Return the Gremium whose meeting a transition puts the application on.
+        """Return the Team whose meeting a transition puts the application on.
 
         The transition needs an `addToNextSession` action and a vote state as its
-        target. An explicit `gremiumId` of the action wins. Without it the Gremium of
-        the vote applies: the fixed `gremiumId` of the target state, or the effective
-        deciding Gremium of the cost center for `gremiumSource: "budget"`.
+        target. An explicit `teamId` of the action wins. Without it the Team of
+        the vote applies: the fixed `teamId` of the target state, or the effective
+        deciding Team of the cost center for `teamsource: "budget"`.
         """
         action = _agenda_action(transition.actions)
         if action is None or target is None or target.kind != "vote":
             return None
-        if "gremiumId" in action:
-            return agenda_gremium_id(transition.actions)
-        return await resolve_vote_gremium(self.session, target, budget_id)
+        if "teamId" in action:
+            return agenda_team_id(transition.actions)
+        return await resolve_vote_team(self.session, target, budget_id)
 
     async def _entry_snapshot(
         self, app: Application, from_state_id: UUID | None, target: State | None
     ) -> UUID | None:
-        """Return the vote Gremium snapshot for a move from `from_state_id` into `target`.
+        """Return the vote Team snapshot for a move from `from_state_id` into `target`.
 
         A move that stays in the same vote state keeps the snapshot that the
         application took on its entry. Every other move resolves it again (see
-        `snapshot_for_entry`, 409 `no_vote_gremium`).
+        `snapshot_for_entry`, 409 `no_vote_team`).
         """
         if target is not None and target.kind == "vote" and target.id == from_state_id:
-            return app.vote_gremium_id
+            return app.vote_team_id
         return await snapshot_for_entry(self.session, target, app.budget_id)
 
     @staticmethod
     def _budget_unchanged(app: Application, target: State | None) -> list[ColumnElement[bool]]:
         """Build the WHERE clause that pins the cost center the snapshot came from.
 
-        Only a vote state with `gremiumSource: "budget"` needs it. A cost-center change
+        Only a vote state with `teamsource: "budget"` needs it. A cost-center change
         that commits between the read and the `UPDATE` then gives rowcount 0, and the
         caller gets the 409 of a concurrent change.
         """
-        if not gremium_from_budget(target):
+        if not team_from_budget(target):
             return []
         return [
             Application.budget_id.is_(None)
@@ -372,20 +372,20 @@ class FlowService:
     async def _enterable(self, target: State | None, budget_id: UUID | None) -> bool:
         """Tell whether an application with cost center `budget_id` may enter `target`.
 
-        Fail closed: a vote state with `gremiumSource: "budget"` takes the application
-        only when its Gremium resolves. Every other state takes it.
+        Fail closed: a vote state with `teamsource: "budget"` takes the application
+        only when its Team resolves. Every other state takes it.
         """
-        if not gremium_from_budget(target):
+        if not team_from_budget(target):
             return True
-        return await resolve_vote_gremium(self.session, target, budget_id) is not None
+        return await resolve_vote_team(self.session, target, budget_id) is not None
 
     async def _transitions_out(
         self, app: Application, transitions: list[Transition]
     ) -> list[TransitionOut]:
         """Map the firable transitions to their API shape and drop the blocked ones.
 
-        A transition into a vote state whose Gremium does not resolve stays hidden
-        (fail closed, the fire would give 409 `no_vote_gremium`). A transition into an
+        A transition into a vote state whose Team does not resolve stays hidden
+        (fail closed, the fire would give 409 `no_vote_team`). A transition into an
         approved state from a state that is not approved carries `allowsDecision`
         (specs 000572, 001610).
         """
@@ -399,7 +399,7 @@ class FlowService:
             return None
         return _transition_out(
             transition,
-            await self._agenda_gremium(transition, target, app.budget_id),
+            await self._agenda_team(transition, target, app.budget_id),
             allows_decision=await self._allows_decision(transition.from_state_id, target),
             to_terminal=target is not None and target.is_terminal,
             requires_amount=await self._amount_required(transition.from_state_id, target, app),
@@ -516,7 +516,7 @@ class FlowService:
         method never fires an automatic exit from a vote state, even when a legacy flow still
         holds one. The graph validator rejects such an exit on save. Otherwise the application
         would be approved at once without any vote. An automatic transition into a vote state
-        without a resolvable Gremium does not fire either. The next candidate may still fire.
+        without a resolvable Team does not fire either. The next candidate may still fire.
         An Antrag that lacks the file of its Antragsart stays in the initial state (spec
         001732), so the create of such an Antrag never fails after its commit.
 
@@ -764,7 +764,7 @@ class FlowService:
 
         `meeting_id` puts the application on the agenda of that meeting. The engine
         checks the meeting before the state change: the principal can read it, it is
-        `planned`, its Gremium is the Gremium of the `addToNextSession` action of the
+        `planned`, its Team is the Team of the `addToNextSession` action of the
         transition, and the target state is a vote state. The agenda item then comes
         in the same transaction as the state change, with `non_public` as its
         visibility. The `addToNextSession` action does not run again after the commit.
@@ -777,7 +777,7 @@ class FlowService:
         Raises:
             NotFoundError: The application or the transition does not exist (404).
             ConflictError: The state does not match, the guard fails, the target vote
-                state has no resolvable Gremium (`no_vote_gremium`), or another
+                state has no resolvable Team (`no_vote_team`), or another
                 transition won the race (409).
             ValidationProblem: `meeting_id` does not fit the transition, or the
                 decision is not allowed or has a bad amount (422).
@@ -820,7 +820,7 @@ class FlowService:
         whose close fires a branch). `rollback_on_conflict=False` leaves a lost race
         to the caller: the voting close runs this in a SAVEPOINT, and a full rollback
         there would also drop the staged vote close. `outside_decision` marks the fire
-        of a branch by a decision that a Gremium made outside the platform: the status
+        of a branch by a decision that a Team made outside the platform: the status
         event stores it, and the audit entry holds `outsideDecision: true`.
 
         A manual move into an approved state from a state that is not approved must name
@@ -833,9 +833,9 @@ class FlowService:
         available transitions hides it, so this gate, the list and the task list agree.
 
         A decision applies before the guard, so `budgetFitsApplication` checks the approved
-        amount. A vote target with `gremiumSource: "budget"` and no resolvable Gremium refuses
-        the application (409 `no_vote_gremium`, fail closed). A non-vote target clears the
-        Gremium snapshot. The `from`-state condition of the `UPDATE` is the optimistic lock:
+        amount. A vote target with `teamsource: "budget"` and no resolvable Team refuses
+        the application (409 `no_vote_team`, fail closed). A non-vote target clears the
+        Team snapshot. The `from`-state condition of the `UPDATE` is the optimistic lock:
         when a concurrent transition has already moved `current_state_id`, the row count is 0
         and the caller gets 409.
 
@@ -902,11 +902,9 @@ class FlowService:
                 await self._amount_required(transition.from_state_id, target, app),
                 decision,
             )
-        vote_gremium = await self._entry_snapshot(app, transition.from_state_id, target)
+        vote_team = await self._entry_snapshot(app, transition.from_state_id, target)
         if meeting_id is not None:
-            await self._check_agenda_meeting(
-                transition, meeting_id, principal, vote_gremium=vote_gremium
-            )
+            await self._check_agenda_meeting(transition, meeting_id, principal, vote_team=vote_team)
 
         from_state_id = transition.from_state_id
         to_state_id = transition.to_state_id
@@ -919,7 +917,7 @@ class FlowService:
                     Application.current_state_id == from_state_id,
                     *self._budget_unchanged(app, target),
                 )
-                .values(current_state_id=to_state_id, vote_gremium_id=vote_gremium)
+                .values(current_state_id=to_state_id, vote_team_id=vote_team)
             ),
         )
         if result.rowcount != 1:
@@ -1047,12 +1045,12 @@ class FlowService:
         meeting_id: UUID,
         principal: Principal,
         *,
-        vote_gremium: UUID | None = None,
+        vote_team: UUID | None = None,
     ) -> None:
         """Check the meeting that a manual fire picks for the agenda item.
 
-        The Gremium of the meeting must be the explicit `gremiumId` of the
-        `addToNextSession` action, or without one `vote_gremium`, the Gremium that the
+        The Team of the meeting must be the explicit `teamId` of the
+        `addToNextSession` action, or without one `vote_team`, the Team that the
         target vote state gives the application.
 
         The import of `Meeting` is local, because `livevote` imports the voting module, that
@@ -1061,18 +1059,18 @@ class FlowService:
         Raises:
             ValidationProblem: The transition has no `addToNextSession` action, its
                 target is not a vote state, or the meeting is unknown, not readable,
-                not `planned` or of another Gremium (422).
+                not `planned` or of another Team (422).
         """
         from app.modules.meetings.models import Meeting
         from app.modules.meetings.rules import MeetingRules
 
         action = _agenda_action(transition.actions)
-        gremium_id = (
-            agenda_gremium_id(transition.actions)
-            if action is not None and "gremiumId" in action
-            else vote_gremium
+        team_id = (
+            agenda_team_id(transition.actions)
+            if action is not None and "teamId" in action
+            else vote_team
         )
-        if action is None or gremium_id is None:
+        if action is None or team_id is None:
             raise _meeting_problem("This transition does not add to an agenda.")
         to_state = await self._load_state(transition.to_state_id)
         if to_state is None or to_state.kind != "vote":
@@ -1084,8 +1082,8 @@ class FlowService:
         meeting = await self.session.get(Meeting, meeting_id)
         if meeting is None or meeting.status != "planned":
             raise _meeting_problem("The meeting is not planned.")
-        if meeting.gremium_id != gremium_id:
-            raise _meeting_problem("The meeting belongs to another Gremium.")
+        if meeting.team_id != team_id:
+            raise _meeting_problem("The meeting belongs to another Team.")
 
     async def _add_to_agenda_in_tx(
         self, application_id: UUID, meeting_id: UUID, *, non_public: bool, actor: str
@@ -1133,9 +1131,9 @@ class FlowService:
         side effect of the original change: a cancelled vote stays cancelled, and fired
         webhooks and mails stay sent.
 
-        The restored state gets its vote Gremium snapshot like a transition. A restored
-        vote state with `gremiumSource: "budget"` and no resolvable Gremium gives 409
-        `no_vote_gremium`.
+        The restored state gets its vote Team snapshot like a transition. A restored
+        vote state with `teamsource: "budget"` and no resolvable Team gives 409
+        `no_vote_team`.
 
         A decision that the undone change wrote (`reverted_status_event_id`, the
         status event of that change) gives way to the decision before it. A decision
@@ -1166,7 +1164,7 @@ class FlowService:
                 code="stale_revert",
             )
         restored = await self.session.get(State, from_state_id)
-        vote_gremium = await self._entry_snapshot(app, to_state_id, restored)
+        vote_team = await self._entry_snapshot(app, to_state_id, restored)
         result = cast(
             "CursorResult[Any]",
             await self.session.execute(
@@ -1176,7 +1174,7 @@ class FlowService:
                     Application.current_state_id == to_state_id,
                     *self._budget_unchanged(app, restored),
                 )
-                .values(current_state_id=from_state_id, vote_gremium_id=vote_gremium)
+                .values(current_state_id=from_state_id, vote_team_id=vote_team)
             ),
         )
         if result.rowcount != 1:
@@ -1310,8 +1308,8 @@ class FlowService:
         fires no webhook. A manual override stays silent. `allow_unconfirmed` works as
         in `_load_app`.
 
-        A forced vote state refuses the application without a resolvable Gremium (409
-        `no_vote_gremium`), because nobody could vote on it there. The `UPDATE` uses optimistic
+        A forced vote state refuses the application without a resolvable Team (409
+        `no_vote_team`), because nobody could vote on it there. The `UPDATE` uses optimistic
         locking as in `fire`. The cancel of the open votes is necessary because the `close()` of
         such a vote finds no branch in the new state, so the vote would stay open forever. The
         audit entry holds both state ids, so the audit log can revert it.
@@ -1320,8 +1318,8 @@ class FlowService:
             NotFoundError: The target state does not belong to the flow of the
                 application (404).
             ConflictError: The application has no current state, already sits in the
-                target state, the target vote state has no resolvable Gremium
-                (`no_vote_gremium`), or a concurrent change moved it first (409).
+                target state, the target vote state has no resolvable Team
+                (`no_vote_team`), or a concurrent change moved it first (409).
         """
         app = await self._load_app(application_id, allow_unconfirmed=allow_unconfirmed)
         from_state_id = app.current_state_id
@@ -1342,7 +1340,7 @@ class FlowService:
         if approval is not None:
             check_approved_amount(app.amount, approval.approved_amount)
         old_approved = app.approved_amount if approval is not None else None
-        vote_gremium = await self._entry_snapshot(app, from_state_id, target)
+        vote_team = await self._entry_snapshot(app, from_state_id, target)
         result = cast(
             "CursorResult[Any]",
             await self.session.execute(
@@ -1352,7 +1350,7 @@ class FlowService:
                     Application.current_state_id == from_state_id,
                     *self._budget_unchanged(app, target),
                 )
-                .values(current_state_id=target_state_id, vote_gremium_id=vote_gremium)
+                .values(current_state_id=target_state_id, vote_team_id=vote_team)
             ),
         )
         if result.rowcount != 1:

@@ -24,7 +24,7 @@ const PHONE = devices['Pixel 7'];
 const NO_IDS: Ids = {
   application: MISSING,
   meeting: MISSING,
-  gremium: MISSING,
+  team: MISSING,
   board: MISSING,
   card: MISSING,
   form: MISSING,

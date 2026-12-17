@@ -152,10 +152,10 @@ class BudgetTreeServiceBase:
             data=data or {},
         )
 
-    async def visible_budget_ids(self, member_gremium_ids: set[UUID]) -> set[UUID]:
-        """Return the ids of the cost centres that a gremium-scoped reader may see.
+    async def visible_budget_ids(self, member_team_ids: set[UUID]) -> set[UUID]:
+        """Return the ids of the cost centres that a team-scoped reader may see.
 
-        A node is visible when a member Gremium reads the node itself or an ancestor
+        A node is visible when a member Team reads the node itself or an ancestor
         (`access.viewed_by`). This is the set form of `TreeViewOps.can_view_node`: the
         matching root paths open their whole subtree through the prefix of the tree path.
         A holder of the full budget view needs no filter and does not call this.
@@ -163,12 +163,10 @@ class BudgetTreeServiceBase:
         A path segment is alphanumeric (`tree_rules.is_valid_key`), so the prefix holds
         no LIKE wildcard.
         """
-        if not member_gremium_ids:
+        if not member_team_ids:
             return set()
         root_paths = (
-            await self.session.scalars(
-                select(Budget.tree_path).where(viewed_by(member_gremium_ids))
-            )
+            await self.session.scalars(select(Budget.tree_path).where(viewed_by(member_team_ids)))
         ).all()
         if not root_paths:
             return set()

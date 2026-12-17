@@ -1,6 +1,6 @@
 """The draft of a protocol by mail (spec 000925).
 
-The keeper sends the PDF of a draft to the members of the Gremium. Each page has the
+The keeper sends the PDF of a draft to the members of the Team. Each page has the
 watermark "Entwurf". The send changes no status, no stored PDF and no key column of the
 protocol; it stores only its own time. The members get the variant that a finalization
 would mail: the public one when the meeting has a non-public item or the text has a
@@ -24,7 +24,6 @@ from sqlalchemy import update
 
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.brand import load_mail_brand
@@ -40,6 +39,7 @@ from app.modules.notifications.service import filter_recipients_by_preference
 from app.modules.protocol.filename import protocol_pdf_filename
 from app.modules.protocol.public import meeting_day
 from app.modules.protocol.service import ProtocolService
+from app.modules.teams.members import meeting_team
 from app.settings import get_settings
 from app.shared.errors import ConflictError, ServiceUnavailableError
 
@@ -54,7 +54,7 @@ _BODY = (
 
 @dataclass(frozen=True, slots=True)
 class DraftMailer:
-    """Send the draft of a protocol to the members of its Gremium."""
+    """Send the draft of a protocol to the members of its Team."""
 
     service: ProtocolService
 
@@ -83,7 +83,7 @@ class DraftMailer:
         if pdf is None or svc.mail_queue is None:
             raise ServiceUnavailableError("The draft cannot be sent now.")
         members = await RecipientResolver(svc.session).resolve(
-            [{"kind": "gremium", "ref": str(protocol.gremium_id)}]
+            [{"kind": "team", "ref": str(protocol.team_id)}]
         )
         recipients = await filter_recipients_by_preference(svc.session, members, "protocol")
         if recipients:
@@ -99,7 +99,7 @@ class DraftMailer:
             target_id=str(protocol.id),
             data={
                 "meetingId": str(protocol.meeting_id),
-                "gremiumId": str(protocol.gremium_id),
+                "teamId": str(protocol.team_id),
                 "recipients": len(recipients),
             },
         )
@@ -144,12 +144,12 @@ class DraftMailer:
     async def _message(
         self, protocol_id: UUID, recipients: list[str], pdf: bytes, now: datetime
     ) -> MailMessage:
-        """Build the mail: the subject names the Gremium and the day, the PDF is attached."""
+        """Build the mail: the subject names the Team and the day, the PDF is attached."""
         svc = self.service
         protocol = await svc._get(protocol_id)
-        gremium = await svc.session.get(Gremium, protocol.gremium_id)
+        team = await meeting_team(svc.session, protocol.team_id)
         meeting = await svc.session.get(Meeting, protocol.meeting_id)
-        gremium_name = gremium.name if gremium is not None else None
+        team_name = team.name if team is not None else None
         day = (
             meeting.date.strftime("%d.%m.%Y")
             if meeting is not None and meeting.date is not None
@@ -157,12 +157,12 @@ class DraftMailer:
         )
         subject = (
             "Protokollentwurf"
-            + (f" {gremium_name}" if gremium_name else "")
+            + (f" {team_name}" if team_name else "")
             + (f" — {day}" if day else "")
         )
         lines = [
             *([f"Sitzung: {meeting.title}"] if meeting is not None else []),
-            *([f"Gremium: {gremium_name}"] if gremium_name else []),
+            *([f"Team: {team_name}"] if team_name else []),
             *([f"Datum: {day}"] if day else []),
         ]
         body = _BODY + ("\n\n" + "\n".join(lines) if lines else "") + "\n"

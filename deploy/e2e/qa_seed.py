@@ -1,29 +1,26 @@
 """QA seed: one principal per role, each with a ready-made session cookie.
 
 This exists for the manual/Playwright QA sweep against the local stack. It writes ONLY
-identity rows — principals with their OIDC groups, the global group mappings, the
-Gremium membership mappings and the Gremium role mappings — plus one signed session
-cookie per role. Every piece of domain config (the
+identity rows — principals with their OIDC groups and the OIDC mappings from a group to
+a team role — plus one signed session cookie per role. Every piece of domain config (the
 application type, the form, the flow, budgets, meetings) is created afterwards through
 the REST API, so the QA data goes through the same validation as real data.
 
 Minting a cookie with `create_principal_session` is the same trick `deploy/e2e/seed.py`
 uses: it is the app's own signing function, not a backdoor, and it only runs here.
 
-The IdP is the only source of global roles and Gremium memberships. The seed thus
-writes no `role_assignment` and no `gremium_membership` by hand. It sets the group cache
-`principal.oidc_groups`, which an OIDC login would fill. The RBAC resolver maps these
-groups to the global roles at each request. The seed then calls the backend sync
-`sync_all_memberships`, which writes the memberships from the Gremium membership
-mappings and the Gremium role mappings. A later login or a later change of a mapping
-gives the same rows.
+The IdP is the only source of the roles with the source `oidc` (spec 003704). The seed
+thus writes no membership by hand. It sets the group cache `principal.oidc_groups`,
+which an OIDC login would fill, and calls the backend sync `sync_all_memberships`,
+which writes the memberships from the OIDC mappings. A later login or a later change of
+a mapping gives the same rows.
 
-The group `gremium-<gremium>` makes a person a member of that Gremium, with the default
-Gremium role `member`. The group `gremium-<gremium>-<role>` gives a member a different
-Gremium role. The role group alone makes nobody a member.
+The group `role-<role>` gives a role of the root team. The group `team-<team>` gives the
+role `member` of that team. The group `team-<team>-<role>` gives a further role of
+that team.
 
-The Gremium memberships matter for voting: `vote.cast` eligibility comes from an active
-membership whose Gremium role carries it, never from a global role.
+The team memberships matter for voting: `vote.cast` comes from an active membership
+whose team role carries it, never from a role of the root team.
 
 If you log in through a real IdP (for example the local Keycloak of
 `docker-compose.keycloak.yml`), put each user into the groups of `PEOPLE`. The sync
@@ -41,159 +38,168 @@ import pathlib
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.db import get_sessionmaker
-from app.modules.gremien.membership_sync import sync_all_memberships
-from app.modules.gremien.models import Gremium, GremiumMembershipMapping, GremiumRole, GremiumRoleMapping
-from app.modules.auth.models import GroupMapping, Principal, Role, RoleAssignment
+from app.modules.auth.membership_sync import sync_all_memberships
+from app.modules.auth.models import Principal
 from app.modules.auth.sessions import create_principal_session
+from app.modules.teams.models import OidcMapping, Role, RolePermission, Team
 from app.settings import get_settings
 
 ARTIFACTS = pathlib.Path(os.environ.get("E2E_ARTIFACTS", "/artifacts"))
 
-# The actor of the role assignments that an older version of this seed wrote.
-ACTOR = "qa-seed"
+# The teams that migration 0002 seeds (the team migration keeps the ids), by a short key
+# of this seed.
+TEAMS: dict[str, uuid.UUID] = {
+    "stupa": uuid.UUID("00000000-0000-0000-0000-0000000060e1"),
+    "asta": uuid.UUID("00000000-0000-0000-0000-0000000060e3"),
+}
 
-# (sub, email, display name, global role key or None, gremium key or None, gremium role)
+# (sub, email, display name, root role key or None, team key or None, team role)
 PEOPLE: list[tuple[str, str, str, str | None, str | None, str | None]] = [
     ("qa-admin", "admin@qa.test", "Alina Admin", "admin", "stupa", "vorstand"),
     ("qa-manager", "manager@qa.test", "Mara Manager", "manager", "stupa", "manager"),
     ("qa-finance", "finance@qa.test", "Fabio Finanzen", "finance", "asta", "member"),
     ("qa-protocol", "protocol@qa.test", "Pia Protokoll", "protocol", "stupa", "member"),
     ("qa-member", "member@qa.test", "Mika Mitglied", "member", "stupa", "member"),
-    # No global role and no membership: the "signed in but entitled to nothing" case,
-    # which is what every RBAC gate has to hold against.
+    # No role and no membership: the "signed in but entitled to nothing" case, which is
+    # what every RBAC gate has to hold against.
     ("qa-nobody", "nobody@qa.test", "Nils Ohnerolle", None, None, None),
 ]
 
+# The team role that the group `team-<team>` gives.
+DEFAULT_TEAM_ROLE = "member"
 
-def _role_group(role_key: str) -> str:
-    """Return the OIDC group that gives a global role."""
-    return f"role-{role_key}"
-
-
-# The Gremium role that a member without a role mapping gets.
-DEFAULT_GREMIUM_ROLE = "member"
-
-# Custom Gremium roles that the seed creates in each Gremium that uses them. The
-# forced roles (vorstand, manager, member) exist already. `protokoll` is the
-# minute-taker: it can be assigned as keeper and write the minutes. The membership itself
-# gives the read access to the meetings of the Gremium, so the role needs no read key.
-#
-# The sync keeps ONE role per (person, Gremium): the role with more permissions wins,
-# then the lower key. `protokoll` therefore also holds `vote.cast`. Then it wins over
-# `member` (one permission), and the person keeps the vote of a member.
-SEED_GREMIUM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
+# Custom team roles that the seed creates in each team that uses them. `protokoll` is the
+# minute-taker: it can be assigned as keeper and write the minutes.
+SEED_TEAM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
     "protokoll": (
         {"de": "Protokoll", "en": "Minute-taker"},
-        ["vote.cast", "protocol.write"],
+        ["team.view", "meeting.view", "vote.cast", "protocol.write"],
     ),
 }
 
-# Gremium roles IN ADDITION to the role in `PEOPLE` (sub -> [(gremium, role)]).
+# Team roles IN ADDITION to the role in `PEOPLE` (sub -> [(team, role)]).
 # qa-protocol stays a `member` of the StuPa and also gets the group of `protokoll`.
-EXTRA_GREMIUM_ROLES: dict[str, list[tuple[str, str]]] = {
+EXTRA_TEAM_ROLES: dict[str, list[tuple[str, str]]] = {
     "qa-protocol": [("stupa", "protokoll")],
 }
 
 
-def _membership_group(gremium_key: str) -> str:
-    """Return the OIDC group that makes a person a member of a Gremium."""
-    return f"gremium-{gremium_key}"
+def _role_group(role_key: str) -> str:
+    """Return the OIDC group that gives a role of the root team."""
+    return f"role-{role_key}"
 
 
-def _gremium_role_group(gremium_key: str, gremium_role_key: str) -> str:
-    """Return the OIDC group that gives a member a role in a Gremium."""
-    return f"gremium-{gremium_key}-{gremium_role_key}"
+def _member_group(team_key: str) -> str:
+    """Return the OIDC group that gives the role `member` of a team."""
+    return f"team-{team_key}"
+
+
+def _team_role_group(team_key: str, role_key: str) -> str:
+    """Return the OIDC group that gives a further role of a team."""
+    return f"team-{team_key}-{role_key}"
 
 
 def _groups_of(
     role_key: str | None,
-    gremium_key: str | None,
-    gremium_role_key: str | None,
+    team_key: str | None,
+    team_role_key: str | None,
     extra: list[tuple[str, str]] | None = None,
 ) -> list[str]:
-    """Return the OIDC groups of one person in `PEOPLE`, plus its extra Gremium roles."""
+    """Return the OIDC groups of one person in `PEOPLE`, plus its extra team roles."""
     groups: list[str] = []
     if role_key is not None:
         groups.append(_role_group(role_key))
-    if gremium_key is not None:
-        groups.append(_membership_group(gremium_key))
-        role = gremium_role_key or DEFAULT_GREMIUM_ROLE
-        if role != DEFAULT_GREMIUM_ROLE:
-            groups.append(_gremium_role_group(gremium_key, role))
-    for extra_gremium, extra_role in extra or []:
-        group = _gremium_role_group(extra_gremium, extra_role)
+    if team_key is not None:
+        groups.append(_member_group(team_key))
+        role = team_role_key or DEFAULT_TEAM_ROLE
+        if role != DEFAULT_TEAM_ROLE:
+            groups.append(_team_role_group(team_key, role))
+    for extra_team, extra_role in extra or []:
+        group = _team_role_group(extra_team, extra_role)
         if group not in groups:
             groups.append(group)
     return groups
 
 
-# Each global group maps to one role. An OIDC login thus lands on the same role as the
-# minted cookie.
-GROUP_MAPPINGS = [
-    (_role_group(key), key) for key in ("admin", "manager", "finance", "protocol", "member")
-]
+# Each root group maps to one role of the root team.
+ROOT_ROLES = ("admin", "manager", "finance", "protocol", "member")
 
-# Gremium keys. Each one gets the membership group `gremium-<gremium>`.
-GREMIUM_MEMBERSHIP_MAPPINGS = sorted(
-    {gremium_key for _, _, _, _, gremium_key, _ in PEOPLE if gremium_key is not None}
-)
-
-# (gremium key, gremium role key) for each role other than the default role. Each pair
-# gets the role group `gremium-<gremium>-<role>`.
-GREMIUM_ROLE_MAPPINGS = sorted(
-    {
-        (gremium_key, gremium_role_key)
-        for _, _, _, _, gremium_key, gremium_role_key in PEOPLE
-        if gremium_key is not None
-        and gremium_role_key is not None
-        and gremium_role_key != DEFAULT_GREMIUM_ROLE
+# (group, team key, role key) for every team group that `PEOPLE` uses.
+TEAM_MAPPINGS = sorted(
+    {(_member_group(t), t, DEFAULT_TEAM_ROLE) for _, _, _, _, t, _ in PEOPLE if t is not None}
+    | {
+        (_team_role_group(t, r), t, r)
+        for _, _, _, _, t, r in PEOPLE
+        if t is not None and r is not None and r != DEFAULT_TEAM_ROLE
     }
-    | {pair for pairs in EXTRA_GREMIUM_ROLES.values() for pair in pairs}
+    | {(_team_role_group(t, r), t, r) for pairs in EXTRA_TEAM_ROLES.values() for t, r in pairs}
 )
 
 
-async def _roles_by_key(session) -> dict[str, uuid.UUID]:
-    rows = (await session.execute(select(Role.key, Role.id))).all()
-    return {key: rid for key, rid in rows}
+async def _root_id(session) -> uuid.UUID:
+    root = (
+        await session.execute(select(Team.id).where(Team.is_root.is_(True)))
+    ).scalar_one_or_none()
+    if root is None:
+        raise SystemExit("qa_seed: kein Wurzel-Team vorhanden — lief die Migration?")
+    return root
 
 
-async def _gremien_by_key(session) -> dict[str, uuid.UUID]:
-    rows = (await session.execute(select(Gremium.slug, Gremium.id))).all()
-    return {slug: gid for slug, gid in rows}
-
-
-async def _gremium_role(session, gremium_id: uuid.UUID, key: str) -> uuid.UUID | None:
+async def _role(session, team_id: uuid.UUID, key: str) -> uuid.UUID | None:
     return (
-        await session.execute(
-            select(GremiumRole.id).where(
-                GremiumRole.gremium_id == gremium_id, GremiumRole.key == key
-            )
-        )
+        await session.execute(select(Role.id).where(Role.team_id == team_id, Role.key == key))
     ).scalar_one_or_none()
 
 
-async def _ensure_seed_gremium_roles(session, gremien: dict[str, uuid.UUID]) -> None:
-    """Create the custom Gremium roles of `SEED_GREMIUM_ROLES` where `PEOPLE` uses them."""
-    for gremium_key, gremium_role_key in GREMIUM_ROLE_MAPPINGS:
-        spec = SEED_GREMIUM_ROLES.get(gremium_role_key)
-        gid = gremien.get(gremium_key)
-        if spec is None or gid is None:
-            continue
-        if await _gremium_role(session, gid, gremium_role_key) is not None:
-            continue
-        name_i18n, permissions = spec
-        session.add(
-            GremiumRole(
-                gremium_id=gid,
-                key=gremium_role_key,
-                name_i18n=name_i18n,
-                permissions=list(permissions),
+async def _ensure_role(session, team_id: uuid.UUID, key: str) -> uuid.UUID | None:
+    """Return the role `key` of the team; create it when `SEED_TEAM_ROLES` names it."""
+    found = await _role(session, team_id, key)
+    spec = SEED_TEAM_ROLES.get(key)
+    if found is not None or spec is None:
+        return found
+    name_i18n, permissions = spec
+    role = Role(team_id=team_id, key=key, name_i18n=name_i18n, source="oidc")
+    session.add(role)
+    await session.flush()
+    for perm in permissions:
+        await session.execute(
+            pg_insert(RolePermission)
+            .values(role_id=role.id, permission=perm)
+            .on_conflict_do_nothing()
+        )
+    return role.id
+
+
+async def _ensure_mapping(session, group: str, role_id: uuid.UUID) -> None:
+    existing = (
+        await session.execute(
+            select(OidcMapping.id).where(
+                OidcMapping.oidc_group == group, OidcMapping.role_id == role_id
             )
         )
+    ).scalar_one_or_none()
+    if existing is None:
+        session.add(OidcMapping(oidc_group=group, role_id=role_id))
+
+
+async def _ensure_mappings(session, root: uuid.UUID) -> dict[str, uuid.UUID]:
+    """Write the OIDC mappings; return the roles of the root team by key."""
+    roles: dict[str, uuid.UUID] = {}
+    for key in ROOT_ROLES:
+        rid = await _role(session, root, key)
+        if rid is not None:
+            roles[key] = rid
+            await _ensure_mapping(session, _role_group(key), rid)
+    for group, team_key, role_key in TEAM_MAPPINGS:
+        rid = await _ensure_role(session, TEAMS[team_key], role_key)
+        if rid is not None:
+            await _ensure_mapping(session, group, rid)
     await session.flush()
+    return roles
 
 
 async def _ensure_principal(session, sub: str, email: str, name: str) -> Principal:
@@ -207,95 +213,23 @@ async def _ensure_principal(session, sub: str, email: str, name: str) -> Princip
     return row
 
 
-async def _drop_manual_assignments(session, principal_id) -> None:
-    """Remove the role assignments that an older version of this seed wrote."""
-    await session.execute(
-        delete(RoleAssignment).where(
-            RoleAssignment.principal_id == principal_id,
-            RoleAssignment.granted_by == ACTOR,
-        )
-    )
-
-
-async def _ensure_group_mappings(session, roles: dict[str, uuid.UUID]) -> None:
-    for group, role_key in GROUP_MAPPINGS:
-        role_id = roles.get(role_key)
-        if role_id is None:
-            continue
-        existing = (
-            await session.execute(
-                select(GroupMapping.id).where(GroupMapping.oidc_group == group)
-            )
-        ).scalar_one_or_none()
-        if existing is None:
-            session.add(GroupMapping(oidc_group=group, role_id=role_id))
-    await session.flush()
-
-
-async def _ensure_gremium_membership_mappings(
-    session, gremien: dict[str, uuid.UUID]
-) -> None:
-    for gremium_key in GREMIUM_MEMBERSHIP_MAPPINGS:
-        gid = gremien.get(gremium_key)
-        if gid is None:
-            continue
-        group = _membership_group(gremium_key)
-        existing = (
-            await session.execute(
-                select(GremiumMembershipMapping.id).where(
-                    GremiumMembershipMapping.gremium_id == gid,
-                    GremiumMembershipMapping.oidc_group == group,
-                )
-            )
-        ).scalar_one_or_none()
-        if existing is None:
-            session.add(GremiumMembershipMapping(gremium_id=gid, oidc_group=group))
-    await session.flush()
-
-
-async def _ensure_gremium_role_mappings(session, gremien: dict[str, uuid.UUID]) -> None:
-    for gremium_key, gremium_role_key in GREMIUM_ROLE_MAPPINGS:
-        gid = gremien.get(gremium_key)
-        if gid is None:
-            continue
-        grid = await _gremium_role(session, gid, gremium_role_key)
-        if grid is None:
-            continue
-        group = _gremium_role_group(gremium_key, gremium_role_key)
-        existing = (
-            await session.execute(
-                select(GremiumRoleMapping.id).where(
-                    GremiumRoleMapping.gremium_role_id == grid,
-                    GremiumRoleMapping.oidc_group == group,
-                )
-            )
-        ).scalar_one_or_none()
-        if existing is None:
-            session.add(GremiumRoleMapping(gremium_role_id=grid, oidc_group=group))
-    await session.flush()
-
-
 async def main() -> None:
+    """Write the principals, the mappings and the memberships, then the cookies."""
     settings = get_settings()
     maker = get_sessionmaker()
     cookies: dict[str, str] = {}
     subs: dict[str, str] = {}
 
     async with maker() as session:
-        roles = await _roles_by_key(session)
-        gremien = await _gremien_by_key(session)
-        await _ensure_group_mappings(session, roles)
-        await _ensure_gremium_membership_mappings(session, gremien)
-        await _ensure_seed_gremium_roles(session, gremien)
-        await _ensure_gremium_role_mappings(session, gremien)
+        root = await _root_id(session)
+        roles = await _ensure_mappings(session, root)
 
-        for sub, email, name, role_key, gremium_key, gremium_role_key in PEOPLE:
+        for sub, email, name, role_key, team_key, team_role_key in PEOPLE:
             principal = await _ensure_principal(session, sub, email, name)
             # The group cache that an OIDC login would fill.
             principal.oidc_groups = _groups_of(
-                role_key, gremium_key, gremium_role_key, EXTRA_GREMIUM_ROLES.get(sub)
+                role_key, team_key, team_role_key, EXTRA_TEAM_ROLES.get(sub)
             )
-            await _drop_manual_assignments(session, principal.id)
 
             label = sub.removeprefix("qa-")
             cookies[label] = await create_principal_session(
@@ -308,8 +242,8 @@ async def main() -> None:
             )
             subs[label] = sub
 
-        # The same sync that runs after each change of a Gremium mapping. It
-        # writes the memberships of every principal from its OIDC groups.
+        # The same sync that runs after each change of a mapping. It writes the
+        # memberships of every principal from its OIDC groups.
         await session.flush()
         await sync_all_memberships(session)
         await session.commit()
@@ -319,7 +253,7 @@ async def main() -> None:
         "sessionCookieName": settings.session_cookie_name,
         "cookies": cookies,
         "subs": subs,
-        "gremien": {k: str(v) for k, v in gremien.items()},
+        "teams": {k: str(v) for k, v in TEAMS.items()},
         "roles": {k: str(v) for k, v in roles.items()},
     }
     (ARTIFACTS / "qa.json").write_text(json.dumps(payload, indent=2))

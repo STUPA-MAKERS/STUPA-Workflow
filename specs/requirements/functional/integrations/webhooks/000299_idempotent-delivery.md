@@ -4,9 +4,9 @@ title: A delivery runs once per key
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-16
 protocols:
-  - "000963"
+  - "003701"
 implementation:
   - backend/app/modules/webhooks/service.py
   - backend/app/modules/webhooks/models.py

@@ -1,8 +1,8 @@
 """The webhook fields of a Bestellung and the emit of its events (F/finance/orders/002891).
 
 The orders service calls these functions in the transaction of the create and of the
-status change (F/integrations/webhooks/002410). The Gremium filter and the Antragsart
-filter of a webhook read the Gremium and the type of the Antrag, because a Bestellung has
+status change (F/integrations/webhooks/002410). The Team filter and the Antragsart
+filter of a webhook read the Team and the type of the Antrag, because a Bestellung has
 none of its own. A Bestellung without an Antrag has neither, so only a webhook without
 these filters gets its events.
 """
@@ -68,7 +68,7 @@ async def emit_order_event(
             name="order.created" if previous is None else "order.status_changed",
             ids={"orderId": row.id, "applicationId": row.application_id},
             fields=fields,
-            gremium_id=application.gremium_id if application else None,
+            team_id=application.team_id if application else None,
             type_id=application.type_id if application else None,
         ),
     )

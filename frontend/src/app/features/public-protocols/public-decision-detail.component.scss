@@ -1,4 +1,3 @@
-@use 'public-protocols.shared' as pp;
 @use 'breakpoints' as bp;
 
 :host {
@@ -18,12 +17,11 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 0;
 }
 .pdd__title {
   margin: 0;
-  font-size: var(--fs-d2);
-  line-height: var(--lh-d2);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
   font-weight: var(--fw-semibold);
   overflow-wrap: anywhere;
 }
@@ -32,12 +30,9 @@
   color: var(--color-text-muted);
   font-size: var(--fs-sm);
 }
-@include pp.dot-list('.pdd__meta');
-.pdd__links {
-  align-self: flex-start;
-}
 @include bp.phone {
   .pdd {
-    padding: var(--space-4) 0;
+    gap: var(--space-4);
+    padding: var(--space-2) 0 var(--space-4);
   }
 }

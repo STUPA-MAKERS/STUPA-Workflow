@@ -1,7 +1,7 @@
 /**
  * Wire shapes of the public protocol routes under `/api/public` (no login).
  *
- * Only FINAL protocols of a gremium with `protocolsPublic` appear, in their public
+ * Only FINAL protocols of a team with `protocolsPublic` appear, in their public
  * version: the public agenda items, the attendance as counts, never a name. A meeting is
  * never public on its own; its title and date appear only as part of a protocol.
  */
@@ -12,21 +12,19 @@ import type { MajorityRule } from '@core/api/models';
 /** A personnel election gives `elected`, `runoff`, `tie` or `rejected`. */
 export type PublicVoteResult = 'passed' | 'rejected' | 'tie' | 'elected' | 'runoff' | 'no_majority';
 
-/** A gremium that publishes its protocols (`GET /public/committees`). */
-export interface PublicGremium {
+/** A team that publishes its protocols (`GET /public/teams`). */
+export interface PublicTeam {
   readonly id: string;
   readonly name: string;
-  readonly slug: string;
   readonly protocolCount: number;
   /** The day of the newest public protocol (`YYYY-MM-DD`). */
   readonly latestDate: string;
 }
 
-/** The gremium of a protocol. */
-export interface PublicGremiumRef {
+/** The team of a protocol. */
+export interface PublicTeamRef {
   readonly id: string;
   readonly name: string;
-  readonly slug: string;
 }
 
 /** One agenda item in the list. A non-public item has no title. */
@@ -46,7 +44,7 @@ export interface PublicProtocolSummary {
   /** `ws-2026` (Wintersemester 2026/27) or `ss-2026` (Sommersemester 2026). */
   readonly semester: string;
   readonly finalizedAt: string | null;
-  readonly gremium: PublicGremiumRef;
+  readonly team: PublicTeamRef;
   readonly tops: readonly PublicTopSummary[];
   readonly hasPdf: boolean;
   /** The size of the public PDF in bytes. */
@@ -93,7 +91,7 @@ export interface PublicAttendance {
 export interface PublicProtocolDetail extends Omit<PublicProtocolSummary, 'tops'> {
   readonly tops: readonly PublicTop[];
   readonly attendance: PublicAttendance;
-  /** The content language of the protocol text: the default language of the gremium. */
+  /** The content language of the protocol text: the default language of the team. */
   readonly lang?: string;
   /** The free text of a meeting without agenda items (then `tops` is empty). */
   readonly markdown: string | null;
@@ -115,7 +113,7 @@ export interface PublicSemester {
 
 /** The filters of the list. */
 export interface PublicProtocolQuery {
-  readonly gremium?: readonly string[];
+  readonly team?: readonly string[];
   readonly semester?: string;
   readonly q?: string;
   readonly limit?: number;
@@ -131,7 +129,7 @@ export interface PublicDecisionRow {
   readonly id: string;
   /** The protocol that records the decision; a circular vote has none (`null`). */
   readonly protocolId: string | null;
-  readonly gremium: PublicGremiumRef;
+  readonly team: PublicTeamRef;
   /** The meeting date, `YYYY-MM-DD`. */
   readonly date: string;
   readonly semester: string;

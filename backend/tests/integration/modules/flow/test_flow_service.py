@@ -28,9 +28,9 @@ from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.schemas import TransitionResult
 from app.modules.flow.service import FlowService
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ConflictError
+from tests._support.teams_db import add_meeting_team, ensure_root_holder
 
 pytestmark = pytest.mark.integration
 
@@ -44,9 +44,7 @@ class _Recorder:
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -68,11 +66,10 @@ async def _seed(session: AsyncSession) -> tuple[ApplicationType, dict[str, State
     The guard of review → voting needs the role treasurer, which the manager lacks. The pass
     and fail branches are the vote outcomes that fire_branch fires on vote close.
     """
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(
-        gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
+        team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
     )
     session.add(app_type)
     await session.commit()
@@ -81,39 +78,46 @@ async def _seed(session: AsyncSession) -> tuple[ApplicationType, dict[str, State
     await forms.create_form_version(
         app_type.id,
         FormVersionCreate(
-            fields=[
-                FormFieldDef(
-                    key="title", type="text", label={"de": "Titel"}, required=True
-                )
-            ],
+            fields=[FormFieldDef(key="title", type="text", label={"de": "Titel"}, required=True)],
             activate=True,
-        ), "tester")
-
-    flow = FlowVersion(
-        version=1, active=True, editor_layout={}
+        ),
+        "tester",
     )
+
+    flow = FlowVersion(version=1, active=True, editor_layout={})
     session.add(flow)
     await session.flush()
 
     states = {
         "draft": State(
-            flow_version_id=flow.id, key="draft", label_i18n={"de": "Entwurf"},
-            edit_allowed=True, is_initial=True,
+            flow_version_id=flow.id,
+            key="draft",
+            label_i18n={"de": "Entwurf"},
+            edit_allowed=True,
+            is_initial=True,
         ),
         "review": State(
-            flow_version_id=flow.id, key="review", label_i18n={"de": "Prüfung"},
+            flow_version_id=flow.id,
+            key="review",
+            label_i18n={"de": "Prüfung"},
             edit_allowed=True,
         ),
         "voting": State(
-            flow_version_id=flow.id, key="voting", label_i18n={"de": "Abstimmung"},
+            flow_version_id=flow.id,
+            key="voting",
+            label_i18n={"de": "Abstimmung"},
             edit_allowed=False,
         ),
         "approved": State(
-            flow_version_id=flow.id, key="approved", label_i18n={"de": "Bewilligt"},
+            flow_version_id=flow.id,
+            key="approved",
+            label_i18n={"de": "Bewilligt"},
             edit_allowed=False,
         ),
         "rejected": State(
-            flow_version_id=flow.id, key="rejected", label_i18n={"de": "Abgelehnt"},
+            flow_version_id=flow.id,
+            key="rejected",
+            label_i18n={"de": "Abgelehnt"},
             edit_allowed=False,
         ),
     }
@@ -122,37 +126,48 @@ async def _seed(session: AsyncSession) -> tuple[ApplicationType, dict[str, State
 
     transitions = [
         Transition(
-            flow_version_id=flow.id, from_state_id=states["draft"].id,
-            to_state_id=states["review"].id, label_i18n={"de": "Einreichen"},
+            flow_version_id=flow.id,
+            from_state_id=states["draft"].id,
+            to_state_id=states["review"].id,
+            label_i18n={"de": "Einreichen"},
             guard={"and": [{"hasField": "title"}, {"roleIs": "reviewer"}]},
             actions=[{"type": "notify", "recipients": [{"kind": "applicant"}]}],
             order=0,
         ),
         Transition(
-            flow_version_id=flow.id, from_state_id=states["review"].id,
-            to_state_id=states["voting"].id, label_i18n={"de": "Zur Abstimmung"},
+            flow_version_id=flow.id,
+            from_state_id=states["review"].id,
+            to_state_id=states["voting"].id,
+            label_i18n={"de": "Zur Abstimmung"},
             guard={"roleIs": "treasurer"},
-            actions=[], order=0,
+            actions=[],
+            order=0,
         ),
         Transition(
-            flow_version_id=flow.id, from_state_id=states["voting"].id,
-            to_state_id=states["approved"].id, label_i18n={"de": "Bewilligen"},
-            branch="pass", actions=[{"type": "assignBudget", "budgetId": "b-1"}], order=0,
+            flow_version_id=flow.id,
+            from_state_id=states["voting"].id,
+            to_state_id=states["approved"].id,
+            label_i18n={"de": "Bewilligen"},
+            branch="pass",
+            actions=[{"type": "assignBudget", "budgetId": "b-1"}],
+            order=0,
         ),
         Transition(
-            flow_version_id=flow.id, from_state_id=states["voting"].id,
-            to_state_id=states["rejected"].id, label_i18n={"de": "Ablehnen"},
-            branch="fail", order=1,
+            flow_version_id=flow.id,
+            from_state_id=states["voting"].id,
+            to_state_id=states["rejected"].id,
+            label_i18n={"de": "Ablehnen"},
+            branch="fail",
+            order=1,
         ),
     ]
     session.add_all(transitions)
     await session.commit()
+    await ensure_root_holder(session, "mgr-1", "reviewer")
     return app_type, states
 
 
-async def _make_application(
-    session: AsyncSession, app_type: ApplicationType
-) -> Application:
+async def _make_application(session: AsyncSession, app_type: ApplicationType) -> Application:
     svc = ApplicationsService(session)
     app, _ = await svc.create(
         ApplicationCreate.model_validate(
@@ -191,9 +206,7 @@ async def test_fire_moves_state_writes_event_dispatches(session: AsyncSession) -
     ).scalar_one()
     rec = _Recorder()
 
-    res = await FlowService(session, rec).fire(
-        app.id, transition.id, _manager(), note="ok"
-    )
+    res = await FlowService(session, rec).fire(app.id, transition.id, _manager(), note="ok")
     assert res.new_state_id == states["review"].id
     assert res.dispatched_actions == ["notify", "taskNotify"]
     assert rec.actions[0].type == "notify"
@@ -205,10 +218,10 @@ async def test_fire_moves_state_writes_event_dispatches(session: AsyncSession) -
     assert refreshed.current_state_id == states["review"].id
 
     events = (
-        await session.execute(
-            select(StatusEvent).where(StatusEvent.application_id == app.id)
-        )
-    ).scalars().all()
+        (await session.execute(select(StatusEvent).where(StatusEvent.application_id == app.id)))
+        .scalars()
+        .all()
+    )
     fire_event = [e for e in events if e.transition_id == transition.id]
     assert len(fire_event) == 1
     assert fire_event[0].from_state_id == states["draft"].id

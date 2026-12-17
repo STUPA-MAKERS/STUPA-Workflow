@@ -59,7 +59,7 @@ class VoteCastOps(VoteAccessOps):
         member holds a delegation, it answers 409 ``vote_as_unit``: two casts could
         differ, and a secret ballot has no link to its voter.
 
-        An election takes the ballot of a delegation only with the gremium switch
+        An election takes the ballot of a delegation only with the team switch
         ``delegation_in_elections``. Without it the own cast writes the own ballot
         alone, and the represented cast answers 403 ``delegation_not_in_election``. A
         pool seat counts in every vote.
@@ -242,7 +242,7 @@ class VoteCastOps(VoteAccessOps):
         """Cast the ballot of an admitted guest of a public meeting.
 
         This is the second, separate eligibility path of ``cast``. A guest is not a
-        principal: no ``vote.cast``, no gremium role and no delegation. The caller (the
+        principal: no ``vote.cast``, no team role and no delegation. The caller (the
         public guest service) checks that the guest is admitted, that the meeting lets
         guests vote, and that the vote belongs to a public agenda item of the meeting
         of the guest. This method checks the vote itself: open, in its window, and
@@ -287,7 +287,7 @@ class VoteCastOps(VoteAccessOps):
 
         The rule mirrors the gate of `cast` without a write: the vote is open and its
         window has not ended, the session is human (no OAuth token), and either the
-        own ballot (``vote.cast`` in the gremium of the vote, the right not delegated
+        own ballot (``vote.cast`` in the team of the vote, the right not delegated
         away) or the represented ballot (a voting delegation for the meeting, or a free
         pool seat that ``cast`` would claim) is still missing. A ballot that is already
         in counts as done, because `cast` answers 409 for it. The task list

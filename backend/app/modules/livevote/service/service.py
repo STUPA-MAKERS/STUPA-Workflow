@@ -6,7 +6,7 @@ classes:
 
 * `lifecycle.LifecycleOps` — create, patch, delete, lifecycle rules, broadcast
 * `handover.HandoverOps` — periods of the protocol keeper and the handover
-* `listing.ListingOps` — detail read, list, gremien filter, timeline and search
+* `listing.ListingOps` — detail read, list, teams filter, timeline and search
 * `permissions.PermissionOps` — RBAC checks, visibility scope, flag serializer
 * `votes.VoteReadOps` — vote tally reload, reveal rule, quorum helpers
 """

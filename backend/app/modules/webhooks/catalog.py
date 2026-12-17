@@ -5,7 +5,7 @@ each event it chooses fields from the `fields` of that event (spec 002412).
 A field with `personal=True` is personal data: the dialog marks it, and a new subscription
 starts with it off (spec 002413). The ID keys are always in the body.
 
-The table of the protocol spec P/integrations/webhooks/000963 mirrors this module. The
+The table of the protocol spec P/integrations/webhooks/003701 mirrors this module. The
 example values feed the payload preview of the dialog (spec 002415)
 and the test delivery (spec 002416).
 """
@@ -79,7 +79,7 @@ def _ref(name: str) -> dict[str, str]:
 _APPLICATION_FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec("title", "Zuschuss Sommerfest"),
     FieldSpec("type", _ref("Finanzantrag")),
-    FieldSpec("gremium", _ref("StuPa")),
+    FieldSpec("team", _ref("StuPa")),
     FieldSpec("status", _ref("Eingereicht")),
     FieldSpec("amount", "125.00"),
     FieldSpec("currency", "EUR"),
@@ -93,7 +93,7 @@ _APPLICATION_FIELDS: tuple[FieldSpec, ...] = (
 _VOTE_FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec("question", "Zuschuss Sommerfest bewilligen?"),
     FieldSpec("kind", "vote"),
-    FieldSpec("gremium", _ref("StuPa")),
+    FieldSpec("team", _ref("StuPa")),
     FieldSpec("meetingId", _ID),
     FieldSpec("applicationId", _ID),
     FieldSpec("closesAt", "2026-11-23T20:00:00+00:00"),
@@ -102,7 +102,7 @@ _VOTE_FIELDS: tuple[FieldSpec, ...] = (
 
 _MEETING_FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec("title", "3. ordentliche Sitzung"),
-    FieldSpec("gremium", _ref("StuPa")),
+    FieldSpec("team", _ref("StuPa")),
     FieldSpec("date", "2026-11-23"),
     FieldSpec("startTime", "18:00:00"),
     FieldSpec("endTime", "20:00:00"),
@@ -185,7 +185,7 @@ _CATALOG: tuple[EventSpec, ...] = (
         ("protocolId", "meetingId"),
         (
             FieldSpec("meetingTitle", "3. ordentliche Sitzung"),
-            FieldSpec("gremium", _ref("StuPa")),
+            FieldSpec("team", _ref("StuPa")),
             FieldSpec("finalizedAt", "2026-11-24T09:00:00+00:00"),
             FieldSpec("publicUrl", "https://example.org/public/protocols/" + _ID),
         ),

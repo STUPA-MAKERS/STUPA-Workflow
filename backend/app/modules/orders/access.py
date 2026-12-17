@@ -2,7 +2,7 @@
 
 A person with a read permission of the Haushalt reads every Bestellung, because the
 bookings and the invoices that the person reads name their Bestellungen. Every other
-person reads a Bestellung through its Antrag. Without an Antrag no Gremium owns the
+person reads a Bestellung through its Antrag. Without an Antrag no Team owns the
 purchase, so the person who orders reads it too.
 """
 

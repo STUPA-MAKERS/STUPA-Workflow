@@ -37,10 +37,11 @@ from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.flow.outside_decision import OutsideDecisionIn, record_outside_decision
 from app.modules.flow.service import FlowService
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team
 from app.modules.voting.models import Vote
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import ConflictError, ValidationProblem
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -75,23 +76,22 @@ def _clerk() -> Principal:
 
 
 class _World:
-    def __init__(self, gremium: Gremium, app_type: ApplicationType, states: dict[str, State]):
-        self.gremium = gremium
+    def __init__(self, team: Team, app_type: ApplicationType, states: dict[str, State]):
+        self.team = team
         self.app_type = app_type
         self.states = states
 
 
 async def _seed(session: AsyncSession) -> _World:
-    """Create a Gremium, a type with a form and a flow with a vote state.
+    """Create a Team, a type with a form and a flow with a vote state.
 
     The flow: draft → vote (pass → approved, fail → rejected), draft → approved by
     hand, and a second vote state `stuck` without exits.
     """
-    gremium = Gremium(name="Gremium der Kostenstelle", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    team = await add_meeting_team(session, name="Team der Kostenstelle")
     await session.flush()
     app_type = ApplicationType(
-        gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
+        team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
     )
     session.add(app_type)
     await session.commit()
@@ -106,7 +106,7 @@ async def _seed(session: AsyncSession) -> _World:
     flow = FlowVersion(version=1, active=True, editor_layout={})
     session.add(flow)
     await session.flush()
-    vote_config = {"gremiumId": str(gremium.id)}
+    vote_config = {"teamId": str(team.id)}
 
     def _state(key: str, **kw: object) -> State:
         return State(
@@ -144,7 +144,7 @@ async def _seed(session: AsyncSession) -> _World:
         ]
     )
     await session.commit()
-    return _World(gremium, app_type, states)
+    return _World(team, app_type, states)
 
 
 async def _app(
@@ -166,7 +166,7 @@ async def _app(
             current_state_id=world.states[state].id,
             amount=Decimal(amount),
             email_confirmed_at=datetime.now(UTC),
-            vote_gremium_id=world.gremium.id if state in {"vote", "stuck"} else None,
+            vote_team_id=world.team.id if state in {"vote", "stuck"} else None,
         )
     )
     await session.commit()
@@ -179,7 +179,7 @@ def _payload(world: _World, **kw: object) -> OutsideDecisionIn:
         {
             "result": "passed",
             "meetingDate": date.today().isoformat(),
-            "gremiumId": str(world.gremium.id),
+            "teamId": str(world.team.id),
             **kw,
         }
     )
@@ -238,7 +238,7 @@ async def test_outside_pass_approves_cancels_votes_and_audits(session: AsyncSess
     timeline = await ApplicationsService(session).timeline(app.id)
     outside = next(e for e in timeline if e.outside_decision is not None)
     assert outside.outside_decision is not None
-    assert outside.outside_decision.gremium_name == "Gremium der Kostenstelle"
+    assert outside.outside_decision.team_name == "Team der Kostenstelle"
     assert outside.outside_decision.result == "passed"
     seen = await ApplicationsService(session).timeline(app.id, applicant_view=True)
     shown = next(e.outside_decision for e in seen if e.outside_decision is not None)
@@ -269,7 +269,7 @@ async def test_outside_pass_into_an_approved_state_needs_the_amount(
     ("change", "code"),
     [
         ({"meetingDate": (date.today() + timedelta(days=2)).isoformat()}, "decision_date_invalid"),
-        ({"gremiumId": str(uuid.uuid4())}, "gremium_unknown"),
+        ({"teamId": str(uuid.uuid4())}, "team_unknown"),
         ({"meetingId": str(uuid.uuid4())}, "meeting_unknown"),
     ],
 )
@@ -411,7 +411,7 @@ async def test_amend_changes_only_the_conditions(session: AsyncSession) -> None:
             "conditions": ["Belege", "Bericht bis Jahresende"],
             "reason": "Auflage ergänzt durch Beschluss",
             "decisionDate": date.today().isoformat(),
-            "gremiumId": str(world.gremium.id),
+            "teamId": str(world.team.id),
         }
     )
     out = await amend_approved_amount(
@@ -492,7 +492,7 @@ async def test_amend_writes_a_new_decision_and_keeps_the_state(session: AsyncSes
             "approvedAmount": "122.00",
             "reason": "Mehrkosten beim Druck",
             "decisionDate": date.today().isoformat(),
-            "gremiumId": str(world.gremium.id),
+            "teamId": str(world.team.id),
         }
     )
     out = await amend_approved_amount(
@@ -525,10 +525,10 @@ async def test_amend_writes_a_new_decision_and_keeps_the_state(session: AsyncSes
     hidden = next(e for e in seen if e.kind == "amountChange")
     assert hidden.amount_change is not None
     assert hidden.amount_change.reason is None
-    facts = await mail_facts(session, app.id, world.gremium.id)
+    facts = await mail_facts(session, app.id, world.team.id)
     assert facts is not None
-    assert facts.gremium == world.gremium.name
-    assert await mail_facts(session, uuid.uuid4(), world.gremium.id) is None
+    assert facts.team == world.team.name
+    assert await mail_facts(session, uuid.uuid4(), world.team.id) is None
 
 
 @pytest.mark.parametrize(
@@ -536,7 +536,7 @@ async def test_amend_writes_a_new_decision_and_keeps_the_state(session: AsyncSes
     [
         ("draft", {}, ConflictError),
         ("approved", {"approvedAmount": "100.00"}, ValidationProblem),
-        ("approved", {"gremiumId": str(uuid.uuid4())}, ValidationProblem),
+        ("approved", {"teamId": str(uuid.uuid4())}, ValidationProblem),
         ("approved", {"approvedAmount": "-1.00"}, ValidationProblem),
     ],
 )
@@ -550,7 +550,7 @@ async def test_amend_refuses(
             "approvedAmount": "50.00",
             "reason": "Mehrkosten beim Druck",
             "decisionDate": date.today().isoformat(),
-            "gremiumId": str(world.gremium.id),
+            "teamId": str(world.team.id),
             **change,
         }
     )

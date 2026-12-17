@@ -10,10 +10,10 @@ implementation:
   - backend/app/modules/applications/models.py
   - backend/app/modules/auth/models.py
   - backend/app/modules/budget/plan_models.py
-  - backend/app/modules/gremien/models.py
   - backend/app/modules/media/models.py
   - backend/app/modules/meetings/models.py
   - backend/app/modules/meetings/protocol_models.py
+  - backend/app/modules/teams/models.py
   - backend/app/modules/todos/models.py
   - backend/app/modules/voting/models.py
 scope:
@@ -29,7 +29,7 @@ The SQLAlchemy models of the module `meetings` must agree with this diagram: the
 ```mermaid
 classDiagram
   class Meeting {
-    +gremium_id: CHAR
+    +team_id: CHAR
     +title: TEXT
     +date: DATE NULL
     +start_time: TIME NULL
@@ -118,7 +118,7 @@ classDiagram
   }
   class Protocol {
     +meeting_id: CHAR
-    +gremium_id: CHAR
+    +team_id: CHAR
     +markdown: TEXT
     +pdf_storage_key: TEXT NULL
     +public_pdf_storage_key: TEXT NULL
@@ -158,16 +158,16 @@ classDiagram
   }
   class Application
   class BudgetPlanVersion
-  class Gremium
   class MarkdownDocument
   class Principal
+  class Team
   class TodoCard
   class Vote
   Meeting "*" --> "1" Application : active_application_id, SET NULL
-  Meeting "*" --> "1" Gremium : gremium_id, CASCADE
   Meeting "*" --> "1" Meeting : repeat_of_id, SET NULL
   Meeting "*" --> "1" MeetingAgendaItem : current_agenda_item_id, SET NULL
   Meeting "*" --> "1" Principal : protokollant_id, SET NULL
+  Meeting "*" --> "1" Team : team_id, CASCADE
   MeetingAgendaItem "*" --> "1" Application : application_id, CASCADE
   MeetingAgendaItem "*" --> "1" BudgetPlanVersion : plan_version_id, SET NULL
   MeetingAgendaItem "*" --> "1" MarkdownDocument : plan_document_id, SET NULL
@@ -177,8 +177,8 @@ classDiagram
   MeetingAttendance "*" --> "1" Principal : principal_id, CASCADE
   MeetingGuest "*" --> "1" Meeting : meeting_id, CASCADE
   MeetingGuest "*" --> "1" Principal : decided_by, SET NULL
-  Protocol "*" --> "1" Gremium : gremium_id, CASCADE
   Protocol "*" --> "1" Meeting : approved_meeting_id, SET NULL
+  Protocol "*" --> "1" Team : team_id, CASCADE
   Protocol "1" --> "1" Meeting : meeting_id, CASCADE
   ProtocolKeeperPeriod "*" --> "1" Meeting : meeting_id, CASCADE
   ProtocolKeeperPeriod "*" --> "1" MeetingAgendaItem : from_agenda_item_id, SET NULL
@@ -192,7 +192,7 @@ classDiagram
 
 | Element | Path | Meaning |
 | --- | --- | --- |
-| `Meeting` | backend/app/modules/meetings/models.py | A meeting of a Gremium and anchor of the live-vote channel `meeting:{id}`. |
+| `Meeting` | backend/app/modules/meetings/models.py | A meeting of a Team and anchor of the live-vote channel `meeting:{id}`. |
 | `MeetingAgendaItem` | backend/app/modules/meetings/models.py | One agenda item of a meeting, in most cases an application. |
 | `MeetingAttendance` | backend/app/modules/meetings/models.py | Attendance of one member at one meeting. |
 | `MeetingGuest` | backend/app/modules/meetings/models.py | A person without an account who takes part in a public meeting. |
@@ -202,9 +202,9 @@ classDiagram
 | `ProtocolVoteRef` | backend/app/modules/meetings/protocol_models.py | Embedded vote of a protocol, the anchor of a snippet. |
 | `Application` | backend/app/modules/applications/models.py | The model of the table application of the module applications. |
 | `BudgetPlanVersion` | backend/app/modules/budget/plan_models.py | The model of the table budget_plan_version of the module budget. |
-| `Gremium` | backend/app/modules/gremien/models.py | The model of the table gremium of the module gremien. |
 | `MarkdownDocument` | backend/app/modules/media/models.py | The model of the table markdown_document of the module media. |
 | `Principal` | backend/app/modules/auth/models.py | The model of the table principal of the module auth. |
+| `Team` | backend/app/modules/teams/models.py | The model of the table team of the module teams. |
 | `TodoCard` | backend/app/modules/todos/models.py | The model of the table todo_card of the module todos. |
 | `Vote` | backend/app/modules/voting/models.py | The model of the table vote of the module voting. |
 

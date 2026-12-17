@@ -26,8 +26,8 @@ function meeting(over: Partial<MeetingOutWire>): MeetingOutWire {
     date: day(7),
     startTime: '18:00:00',
     status: 'planned',
-    gremiumId: G,
-    gremiumName: 'Studierendenparlament',
+    teamId: G,
+    teamName: 'Studierendenparlament',
     agendaItemCount: 3,
     votes: [],
     createdAt: '2026-09-01T10:00:00Z',
@@ -47,7 +47,7 @@ const MEETINGS: MeetingOutWire[] = [
   meeting({ id: 'm-broken', title: 'Kaputt', date: 'kaputt', startTime: '19:30:00' }),
   meeting({ id: 'm-live', title: 'Läuft', status: 'live', date: day(0) }),
   meeting({ id: 'm-closed', title: 'Zu', status: 'closed', date: day(-10) }),
-  meeting({ id: 'm-other', title: 'Fremd', gremiumId: 'g2' }),
+  meeting({ id: 'm-other', title: 'Fremd', teamId: 'g2' }),
 ];
 
 const AGENDA: Transition = {
@@ -57,7 +57,7 @@ const AGENDA: Transition = {
   label: 'Auf Tagesordnung setzen',
   color: null,
   addsToAgenda: true,
-  agendaGremiumId: G,
+  agendaTeamId: G,
 };
 
 async function setup(transition: Transition | null = AGENDA, open = true) {
@@ -74,7 +74,7 @@ async function setup(transition: Transition | null = AGENDA, open = true) {
 }
 
 const LIST = (r: { url: string; params: { get(k: string): string | null } }) =>
-  r.url === '/api/meetings' && r.params.get('gremiumId') === G;
+  r.url === '/api/meetings' && r.params.get('teamId') === G;
 const FIRE = (r: { url: string }) => r.url === '/api/applications/app-1/transition';
 
 describe('AgendaDialogComponent', () => {
@@ -82,7 +82,7 @@ describe('AgendaDialogComponent', () => {
    * The first meeting from today on is the suggestion and starts chosen. The row shows weekday and
    * time, then the number of agenda items; missing parts leave no dot.
    */
-  it('offers only the planned meetings of the agenda gremium, oldest first', async () => {
+  it('offers only the planned meetings of the agenda team, oldest first', async () => {
     const { http, detectChanges } = await setup();
     http.expectOne(LIST).flush(MEETINGS);
     detectChanges();
@@ -234,7 +234,7 @@ describe('AgendaDialogComponent', () => {
     const success = jest.spyOn(kindSpies(toast), 'success');
     expect(
       screen.getByText(
-        'Keine geplante Sitzung sichtbar. Der Antrag kommt automatisch auf die nächste geplante Sitzung des Gremiums, falls es eine gibt.',
+        'Keine geplante Sitzung sichtbar. Der Antrag kommt automatisch auf die nächste geplante Sitzung des Teams, falls es eine gibt.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
@@ -305,8 +305,8 @@ describe('AgendaDialogComponent', () => {
    * Without its own label the button says what the dialog does. No meeting is visible, so it fires
    * without one.
    */
-  it('loads nothing without an agenda gremium; the button names the dialog', async () => {
-    const { http } = await setup({ ...AGENDA, agendaGremiumId: null, label: '' });
+  it('loads nothing without an agenda team; the button names the dialog', async () => {
+    const { http } = await setup({ ...AGENDA, agendaTeamId: null, label: '' });
     http.verify();
     expect(screen.getByRole('button', { name: 'Auf Tagesordnung setzen' })).toBeEnabled();
   });

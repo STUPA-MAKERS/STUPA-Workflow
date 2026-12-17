@@ -7,7 +7,7 @@ The tests cover four areas.
 2. The asset name that typst sees: plain, unique per logo row and with the
    extension of the SNIFFED type.
 3. `CdVariantService`: CRUD, the immutable key, the 409 on a delete while a
-   Gremium still references the variant, and the storage error paths.
+   Team still references the variant, and the storage error paths.
 4. `resolve_cd_variant_by_key` for a vendored-only, an upload-only and a mixed variant.
 
 The session fake follows `test_admin_service_cov`: `execute` and `scalars` share
@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -29,16 +30,12 @@ from app.modules.admin.schemas import (
     CdVariantLogoReorder,
     CdVariantLogoVendoredCreate,
     CdVariantUpdate,
-    GremiumCreate,
-    GremiumUpdate,
 )
-from app.modules.admin.service import ConfigService
 from app.modules.admin.service.cd_variants import CD_LOGO_PREFIX, CdVariantService
 from app.modules.files import scanner as scanner_mod
-from app.modules.files.cd_resolver import cd_variant_key_for_gremium, resolve_cd_variant_by_key
+from app.modules.files.cd_resolver import cd_variant_key_for_team, resolve_cd_variant_by_key
 from app.modules.files.scanner import ScanVerdict
 from app.modules.files.storage import StorageError
-from app.modules.gremien.models import Gremium
 from app.modules.site_config.cd_logos import (
     ALLOWED_CD_LOGO_MIME,
     MAX_CD_LOGO_BYTES,
@@ -47,6 +44,7 @@ from app.modules.site_config.cd_logos import (
     sniff_cd_logo,
 )
 from app.modules.site_config.models import CdVariant, CdVariantLogo
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.settings import Settings, load_settings
 from app.shared.errors import (
     ConflictError,
@@ -70,6 +68,9 @@ ICO = b"\x00\x00\x01\x00" + b"\x00" * 32
 class FakeResult:
     def __init__(self, items: Iterable[Any] = ()) -> None:
         self._items = list(items)
+
+    def tuples(self) -> Any:
+        return self
 
     def scalars(self) -> FakeResult:
         return self
@@ -117,14 +118,23 @@ class FakeSession:
     async def scalars(self, _stmt: Any) -> FakeResult:
         return self._results.pop(0) if self._results else FakeResult()
 
-    async def scalar(self, _stmt: Any) -> Any:
+    async def scalar(self, stmt: Any) -> Any:
+        text = str(stmt).lower()
+        if self._gets and text.startswith("select team.") and "join team_meeting_settings" in text:
+            self._team = self._gets.pop(0)
+            return self._team
         return self._scalars.pop(0) if self._scalars else None
 
-    async def get(self, _model: Any, _ident: Any) -> Any:
+    async def get(self, model: Any, _ident: Any) -> Any:
+        if model is TeamMeetingSettings and getattr(self, "_team", None) is not None:
+            return self._team
         return self._gets.pop(0) if self._gets else None
 
     def add(self, obj: Any) -> None:
         self.added.append(obj)
+
+    def add_all(self, objs: Any) -> None:
+        self.added.extend(objs)
 
     async def delete(self, obj: Any) -> None:
         self.deleted.append(obj)
@@ -161,23 +171,26 @@ def variant_row(**kw: Any) -> CdVariant:
     return row
 
 
-def gremium_row(**kw: Any) -> Gremium:
-    """A `Gremium` with every column set. The server defaults only apply on insert."""
-    row = Gremium(
+def team_row(**kw: Any) -> Any:
+    """A team with meeting settings with every column set (defaults only apply on insert)."""
+    return SimpleNamespace(
+        id=kw.pop("id", uuid.uuid4()),
         name=kw.pop("name", "StuPa"),
-        slug=kw.pop("slug", "stupa"),
         cd_variant_id=kw.pop("cd_variant_id", None),
         default_lang="de",
+        chair_role_id=None,
         allow_vote_delegation=False,
         delegation_lead_minutes=0,
         delegation_allow_external=False,
         delegation_max_per_delegate=2,
         delegation_in_elections=False,
         quorum_percent=None,
+        quorum_min_present=None,
+        repeat_quorum_percent=None,
+        guests_may_vote=False,
         term_start_month=10,
+        protocols_public=False,
     )
-    row.id = kw.pop("id", uuid.uuid4())
-    return row
 
 
 def logo_row(**kw: Any) -> CdVariantLogo:
@@ -285,9 +298,7 @@ def _checks(model: type[Any]) -> dict[str, str]:
     """Map the CHECK constraint names of a model table to their SQL text."""
     table: Table = model.__table__
     return {
-        str(c.name): str(c.sqltext)
-        for c in table.constraints
-        if isinstance(c, CheckConstraint)
+        str(c.name): str(c.sqltext) for c in table.constraints if isinstance(c, CheckConstraint)
     }
 
 
@@ -302,9 +313,7 @@ def test_logo_table_holds_the_exactly_one_of_constraint() -> None:
 
 async def test_create_variant_persists_and_audits() -> None:
     s, sess = svc([res(), *audit_results()])
-    out = await s.create_variant(
-        CdVariantCreate(key="senat", name="Senat"), "admin"
-    )
+    out = await s.create_variant(CdVariantCreate(key="senat", name="Senat"), "admin")
     assert out.key == "senat" and out.name == "Senat" and out.logos == []
     assert sess.committed == 1
 
@@ -346,11 +355,11 @@ async def test_update_variant_unknown_id_404() -> None:
         await s.update_variant(uuid.uuid4(), CdVariantUpdate(name="x"), "admin")
 
 
-async def test_delete_variant_in_use_by_a_gremium_conflicts() -> None:
-    """A referenced variant must not be deleted. The Gremium stays intact."""
+async def test_delete_variant_in_use_by_a_team_conflicts() -> None:
+    """A referenced variant must not be deleted. The team stays intact."""
     row = variant_row()
     s, sess = svc(gets=[row], scalars=[uuid.uuid4()])
-    with pytest.raises(ConflictError, match="gremium"):
+    with pytest.raises(ConflictError, match="team"):
         await s.delete_variant(row.id, "admin")
     assert sess.deleted == [] and sess.committed == 0
 
@@ -444,9 +453,7 @@ async def test_upload_logo_rejects_a_mismatched_magic_byte() -> None:
     storage = FakeStorage()
     s, _ = svc(gets=[row], storage=storage)
     with pytest.raises(UnsupportedMediaTypeError):
-        await s.upload_logo(
-            row.id, b"<html>x</html>", slot="title", filename="evil.png", actor="a"
-        )
+        await s.upload_logo(row.id, b"<html>x</html>", slot="title", filename="evil.png", actor="a")
     assert storage.put_calls == []
 
 
@@ -607,82 +614,22 @@ async def test_reorder_logos_rejects_a_foreign_id() -> None:
 async def test_reorder_logos_unknown_variant_404() -> None:
     s, _ = svc()
     with pytest.raises(NotFoundError):
-        await s.reorder_logos(
-            uuid.uuid4(), CdVariantLogoReorder(slot="title", logoIds=[]), "admin"
-        )
-
-
-async def test_create_gremium_rejects_an_unknown_cd_variant() -> None:
-    """The id comes from the client, so the server checks it."""
-    session = FakeSession([res()])
-    service = ConfigService(session)  # type: ignore[arg-type]
-    with pytest.raises(ValidationProblem):
-        await service.create_gremium(
-            GremiumCreate(name="X", slug="x", cdVariantId=uuid.uuid4()), "admin"
-        )
-
-
-async def test_update_gremium_rejects_an_unknown_cd_variant() -> None:
-    row = gremium_row()
-    session = FakeSession(gets=[row, None])
-    service = ConfigService(session)  # type: ignore[arg-type]
-    with pytest.raises(ValidationProblem):
-        await service.update_gremium(
-            row.id, GremiumUpdate(cdVariantId=uuid.uuid4()), "admin"
-        )
-    assert session.committed == 0
-
-
-async def test_update_gremium_clears_the_cd_variant() -> None:
-    """`cdVariantId: null` clears the binding. An absent field leaves it untouched."""
-    variant = variant_row()
-    row = gremium_row(cd_variant_id=variant.id)
-    session = FakeSession([*audit_results()], gets=[row])
-    service = ConfigService(session)  # type: ignore[arg-type]
-    out = await service.update_gremium(row.id, GremiumUpdate(cdVariantId=None), "admin")
-    assert out.cd_variant_id is None and row.cd_variant_id is None
-
-
-async def test_update_gremium_binds_an_existing_cd_variant() -> None:
-    variant = variant_row()
-    row = gremium_row()
-    session = FakeSession([*audit_results()], gets=[row, variant])
-    service = ConfigService(session)  # type: ignore[arg-type]
-    out = await service.update_gremium(
-        row.id, GremiumUpdate(cdVariantId=variant.id), "admin"
-    )
-    assert out.cd_variant_id == variant.id
-
-
-async def test_create_gremium_binds_an_existing_cd_variant() -> None:
-    variant = variant_row()
-    session = FakeSession(
-        [res(), res(), *audit_results()], scalars=[None, uuid.uuid4(), None], gets=[variant]
-    )
-    service = ConfigService(session)  # type: ignore[arg-type]
-    out = await service.create_gremium(
-        GremiumCreate(name="StuPa", slug="stupa", cdVariantId=variant.id), "admin"
-    )
-    assert out.cd_variant_id == variant.id
+        await s.reorder_logos(uuid.uuid4(), CdVariantLogoReorder(slot="title", logoIds=[]), "admin")
 
 
 async def test_cd_variant_key_reads_the_referenced_row() -> None:
-    gremium = Gremium(name="StuPa", slug="stupa", cd_variant_id=uuid.uuid4())
+    team = Team(name="StuPa", cd_variant_id=uuid.uuid4())
     session = FakeSession(scalars=["stupa"])
-    assert await cd_variant_key_for_gremium(session, gremium) == "stupa"  # type: ignore[arg-type]
+    assert await cd_variant_key_for_team(session, team) == "stupa"  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize(
-    "gremium", [None, Gremium(name="X", slug="x", cd_variant_id=None)]
-)
-async def test_cd_variant_key_without_a_variant_is_none(gremium: Gremium | None) -> None:
+@pytest.mark.parametrize("team", [None, Team(name="X", cd_variant_id=None)])
+async def test_cd_variant_key_without_a_variant_is_none(team: Team | None) -> None:
     session = FakeSession()
-    assert await cd_variant_key_for_gremium(session, gremium) is None  # type: ignore[arg-type]
+    assert await cd_variant_key_for_team(session, team) is None  # type: ignore[arg-type]
 
 
-def _resolver_session(
-    variant: CdVariant, logos: list[CdVariantLogo]
-) -> FakeSession:
+def _resolver_session(variant: CdVariant, logos: list[CdVariantLogo]) -> FakeSession:
     """`scalar` answers the variant lookup by key, `scalars` the logos."""
     return FakeSession([res(*logos)], scalars=[variant])
 
@@ -695,7 +642,9 @@ async def test_resolve_vendored_only_variant_loads_no_asset() -> None:
     ]
     storage = FakeStorage()
     out = await resolve_cd_variant_by_key(
-        _resolver_session(variant, logos), storage, variant.key  # type: ignore[arg-type]
+        _resolver_session(variant, logos),  # type: ignore[arg-type]
+        storage,
+        variant.key,
     )
     assert out is not None
     assert out.title_logos == ("STUPA",) and out.footer_logos == ("STUPA",)
@@ -718,7 +667,9 @@ async def test_resolve_upload_only_variant_returns_names_and_bytes() -> None:
     storage = FakeStorage()
     storage.objects["cd-logos/a/wappen.svg"] = (SVG, "image/svg+xml")
     out = await resolve_cd_variant_by_key(
-        _resolver_session(variant, [logo]), storage, variant.key  # type: ignore[arg-type]
+        _resolver_session(variant, [logo]),  # type: ignore[arg-type]
+        storage,
+        variant.key,
     )
     assert out is not None
     name = asset_file_name(logo.id, "wappen.svg", "image/svg+xml")
@@ -737,9 +688,7 @@ async def test_resolve_mixed_variant_keeps_the_slot_order() -> None:
         file_name="mark.png",
         mime="image/png",
     )
-    vendored = logo_row(
-        variant_id=variant.id, slot="title", position=1, vendored_name="MAKERS"
-    )
+    vendored = logo_row(variant_id=variant.id, slot="title", position=1, vendored_name="MAKERS")
     footer = logo_row(
         variant_id=variant.id, slot="footer", position=0, vendored_name="MAKERS-RAlign"
     )
@@ -774,7 +723,9 @@ async def test_resolve_without_storage_fails_loudly() -> None:
     )
     with pytest.raises(ServiceUnavailableError):
         await resolve_cd_variant_by_key(
-            _resolver_session(variant, [logo]), None, variant.key  # type: ignore[arg-type]
+            _resolver_session(variant, [logo]),  # type: ignore[arg-type]
+            None,
+            variant.key,
         )
 
 
@@ -789,7 +740,9 @@ async def test_resolve_storage_error_is_unavailable() -> None:
     )
     with pytest.raises(ServiceUnavailableError):
         await resolve_cd_variant_by_key(
-            _resolver_session(variant, [logo]), Failing(), variant.key  # type: ignore[arg-type]
+            _resolver_session(variant, [logo]),  # type: ignore[arg-type]
+            Failing(),
+            variant.key,
         )
 
 

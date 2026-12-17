@@ -49,7 +49,7 @@ type ElementKind = Literal[
     "protocol",
     "vote",
     "appointment",
-    "gremium",
+    "team",
     "invoice",
     "expense",
     "order",

@@ -42,17 +42,17 @@
 
       @if (step() === 1) {
         <app-select
-          name="gremium"
-          [id]="'cmd-gremium'"
-          [label]="'meetings.create.gremium' | t"
-          [placeholder]="'meetings.create.gremiumPlaceholder' | t"
-          [options]="gremiumOptions()"
+          name="team"
+          [id]="'cmd-team'"
+          [label]="'meetings.create.team' | t"
+          [placeholder]="'meetings.create.teamPlaceholder' | t"
+          [options]="teamOptions()"
           [required]="true"
-          [ngModel]="gremium()"
-          (ngModelChange)="onGremiumChange($event)"
+          [ngModel]="team()"
+          (ngModelChange)="onTeamChange($event)"
         />
-        @if (optionsLoaded() && !gremiumOptions().length) {
-          <p class="cmd__hint" role="status">{{ 'meetings.create.noGremien' | t }}</p>
+        @if (optionsLoaded() && !teamOptions().length) {
+          <p class="cmd__hint" role="status">{{ 'meetings.create.noTeams' | t }}</p>
         }
         <app-select
           name="kind"

@@ -1,6 +1,6 @@
 """The approval mark of a final protocol (spec 000924).
 
-The Gremium approves each protocol in its next meeting. A person with
+The Team approves each protocol in its next meeting. A person with
 ``protocol.finalize`` sets the mark on a final protocol and names the meeting that
 approved it. The mark is three columns of ``protocol``: ``approved_at``,
 ``approved_meeting_id`` and ``approved_by``.
@@ -55,7 +55,7 @@ async def _audit(session: AsyncSession, protocol: Protocol, actor: str) -> None:
         target_id=str(protocol.id),
         data={
             "meetingId": str(protocol.meeting_id),
-            "gremiumId": str(protocol.gremium_id),
+            "teamId": str(protocol.team_id),
             "approvedMeetingId": str(protocol.approved_meeting_id)
             if protocol.approved_meeting_id
             else None,
@@ -117,7 +117,7 @@ async def approve(
 
     Raises:
         ConflictError: The protocol is not final (409 ``protocol_not_final``).
-        ValidationProblem: The meeting does not exist, belongs to another Gremium, is
+        ValidationProblem: The meeting does not exist, belongs to another Team, is
             the meeting of the protocol itself, is only planned or is an earlier
             meeting (422 ``invalid_approval_meeting``).
     """
@@ -126,15 +126,15 @@ async def approve(
     own = await session.get(Meeting, protocol.meeting_id)
     if (
         meeting is None
-        or meeting.gremium_id != protocol.gremium_id
+        or meeting.team_id != protocol.team_id
         or meeting.id == protocol.meeting_id
         or meeting.status not in SITTING
         or _earlier(meeting, own)
     ):
         raise ValidationProblem(
-            "The approving meeting is a later meeting of the same Gremium that started.",
+            "The approving meeting is a later meeting of the same Team that started.",
             code=INVALID_APPROVAL_MEETING,
-            errors=[{"field": "meetingId", "msg": "a later, started meeting of the same gremium"}],
+            errors=[{"field": "meetingId", "msg": "a later, started meeting of the same team"}],
         )
     _write(protocol, at=now, meeting_id=meeting.id, by=actor)
     await session.flush()
@@ -173,6 +173,6 @@ async def reopen(session: AsyncSession, protocol: Protocol, *, actor: str) -> No
         action=AuditAction.PROTOCOL_REOPEN,
         target_type="protocol",
         target_id=str(protocol.id),
-        data={"meetingId": str(protocol.meeting_id), "gremiumId": str(protocol.gremium_id)},
+        data={"meetingId": str(protocol.meeting_id), "teamId": str(protocol.team_id)},
     )
     await session.flush()

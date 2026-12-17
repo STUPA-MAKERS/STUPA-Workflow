@@ -75,7 +75,7 @@ def _type_out(
     """Map a type row to its DTO. ``version`` is the number of the active form version."""
     return ApplicationTypeOut(
         id=row.id,
-        gremium_id=row.gremium_id,
+        team_id=row.team_id,
         key=row.key,
         name_i18n=row.name_i18n,
         has_budget=row.has_budget,
@@ -158,7 +158,7 @@ class ApplicationTypeOps(ConfigServiceBase):
         row = ApplicationType(
             key=payload.key,
             name_i18n=payload.name_i18n,
-            gremium_id=payload.gremium_id,
+            team_id=payload.team_id,
             has_budget=payload.has_budget,
             signature_rows=_rows_json(payload.signature_rows),
             attachment_required=payload.attachment_required,
@@ -206,8 +206,8 @@ class ApplicationTypeOps(ConfigServiceBase):
         await self._check_budget_on(bool(payload.has_budget) and not row.has_budget)
         if payload.name_i18n is not None:
             row.name_i18n = payload.name_i18n
-        if payload.gremium_id is not None:
-            row.gremium_id = payload.gremium_id
+        if payload.team_id is not None:
+            row.team_id = payload.team_id
         if payload.has_budget is not None:
             row.has_budget = payload.has_budget
         _set_signature_rows(row, payload.signature_rows)

@@ -5,11 +5,11 @@ import type { TranslationKey } from '@core/i18n/translations';
 import type { IconName } from '@stupa-makers/ui-kit';
 
 /**
- * The gremium permissions that open the voting pages. Casting is `vote.cast`. Running a
- * vote is `vote.manage`, or the meeting lead `session.manage`. All three are gremium
+ * The team permissions that open the voting pages. Casting is `vote.cast`. Running a
+ * vote is `vote.manage`, or the meeting lead `session.manage`. All three are team
  * permissions: no global permission grants a voting right.
  */
-export const VOTING_GREMIUM_PERMISSIONS = ['vote.cast', 'vote.manage', 'session.manage'];
+export const VOTING_TEAM_PERMISSIONS = ['vote.cast', 'vote.manage', 'session.manage'];
 
 /** The global permissions of the budget pages (budget, bookings, invoices). */
 export const BUDGET_PERMISSIONS = ['budget.view', 'budget.structure', 'budget.book'];
@@ -20,32 +20,27 @@ export const ORDER_PERMISSIONS = ['order.manage', ...BUDGET_PERMISSIONS];
 /**
  * Every permission of an admin page. Each one opens the admin overview and shows the
  * "Verwaltung" entry. The list holds the permission of every entry of the admin
- * navigation (`ADMIN_PAGES`, a spec keeps the two in step) plus `gremien.gremium_roles`,
- * whose pages the overview links per gremium.
+ * navigation (`ADMIN_PAGES`, a spec keeps the two in step) plus `teams.team_roles`,
+ * whose pages the overview links per team.
  */
 export const ADMIN_AREA_PERMISSIONS = [
   'admin.site',
-  'admin.gremien',
+  'admin.teams',
   'admin.types',
   'admin.roles',
   'admin.users',
-  'admin.group_mappings',
-  'gremien.gremium_roles',
   'admin.cd_variants',
-  'admin.delegations',
+  'admin.offices',
   'admin.deadlines',
   'admin.translations',
   'admin.notifications',
-  'privacy.manage',
+  'privacy.erase',
+  'privacy.export',
+  'admin.privacy',
   'webhook.manage',
-  'admin.calendars',
-  'admin.order_statuses',
-  'admin.event_statuses',
+  'admin.integrations',
+  'admin.statuses',
   'admin.features',
-  'admin.link_hosts',
-  'admin.paperless',
-  'admin.pretix',
-  'admin.mollie',
   'admin.documents',
   'audit.read',
   'backup.manage',
@@ -65,7 +60,7 @@ export type NavKey =
   | 'todos'
   | 'calendar'
   | 'meetings'
-  | 'gremien'
+  | 'teams'
   | 'voting'
   | 'budget'
   | 'expenses'
@@ -87,11 +82,9 @@ export interface NavItem {
   readonly icon: IconName;
   /** Visible when the principal has at least one of these permissions (empty = any session). */
   readonly permissions: readonly string[];
-  /** Also visible with one of these gremium permissions in any gremium. */
-  readonly gremiumPermissions?: readonly string[];
-  /** Also visible to a member of any gremium. */
-  readonly inAnyCommittee?: boolean;
-  /** Shows for a member of at least one team, inherent or free (spec 003076). */
+  /** Also visible with one of these team permissions in any team. */
+  readonly teamPermissions?: readonly string[];
+  /** Also visible to a member of any team (spec 003571). */
   readonly inAnyTeam?: boolean;
   /** Also visible with a scoped budget view. */
   readonly scopedBudgetView?: boolean;
@@ -127,25 +120,25 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.meetings',
     icon: 'users',
     /**
-     * Meetings are gremium business. The admin passes through `canInAnyGremium`. The only
-     * global keys are the read right `meeting.view_all` and `meeting.edit_all`.
+     * Meetings are team business. The admin passes through `canInAnyTeam`. The only
+     * global keys are the read right `meeting.view` and `agenda.write`.
      */
-    permissions: ['meeting.view_all', 'meeting.edit_all'],
-    gremiumPermissions: ['session.manage', 'protocol.write'],
-    inAnyCommittee: true,
+    permissions: ['meeting.view', 'agenda.write'],
+    teamPermissions: ['session.manage', 'protocol.write'],
+    inAnyTeam: true,
     feature: 'meetings',
     place: 'main',
   },
   {
-    key: 'gremien',
+    key: 'teams',
     path: '/teams',
-    labelKey: 'nav.gremien',
+    labelKey: 'nav.teams',
     icon: 'network',
     /**
-     * A member of any team sees the own teams; `team.create` may add one; `gremium.view_all`
-     * (and the admin) sees every one (spec 003076).
+     * A member of any team sees the own teams; `team.create` may add one; `team.view`
+     * (and the admin) sees every one (spec 003571).
      */
-    permissions: ['gremium.view_all', 'team.create'],
+    permissions: ['team.view', 'team.create'],
     inAnyTeam: true,
     place: 'main',
   },
@@ -156,7 +149,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     railLabelKey: 'nav.rail.voting',
     icon: 'vote',
     permissions: [],
-    gremiumPermissions: VOTING_GREMIUM_PERMISSIONS,
+    teamPermissions: VOTING_TEAM_PERMISSIONS,
     feature: 'voting',
     place: 'main',
   },
@@ -166,7 +159,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.budget',
     icon: 'pie',
     permissions: BUDGET_PERMISSIONS,
-    /** A gremium with an assigned cost centre sees the tab in scoped form. */
+    /** A team with an assigned cost centre sees the tab in scoped form. */
     scopedBudgetView: true,
     feature: 'budget',
     place: 'main',
@@ -206,12 +199,10 @@ export class NavService {
 
   readonly visible = computed<NavItem[]>(() => {
     if (!this.auth.isAuthenticated()) return [];
-    const inAnyCommittee = this.auth.gremien().length > 0;
     return NAV_ITEMS.filter((item) => this.features.isOn(...featuresOf(item))).filter(
       (item) =>
         this.globalAllows(item) ||
-        (item.gremiumPermissions ?? []).some((p) => this.auth.canInAnyGremium(p)) ||
-        (!!item.inAnyCommittee && inAnyCommittee) ||
+        (item.teamPermissions ?? []).some((p) => this.auth.canInAnyTeam(p)) ||
         (!!item.inAnyTeam && this.auth.inAnyTeam()) ||
         (!!item.scopedBudgetView && this.auth.hasScopedBudgetView()),
     );
@@ -221,9 +212,9 @@ export class NavService {
   readonly meetingsVisible = computed(() => this.visible().some((i) => i.key === 'meetings'));
 
   /** Global permission part of the gate. An empty list opens the entry for every
-   *  session, unless the entry is gated by gremium permissions instead. */
+   *  session, unless the entry is gated by team permissions instead. */
   private globalAllows(item: NavItem): boolean {
-    if (item.permissions.length === 0) return !item.gremiumPermissions;
+    if (item.permissions.length === 0) return !item.teamPermissions;
     return this.auth.canAny(...item.permissions);
   }
 }

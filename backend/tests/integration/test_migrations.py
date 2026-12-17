@@ -7,8 +7,11 @@ the default roles. A deleted application cascades to its applicant rows.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import uuid
+from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -16,6 +19,16 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import IntegrityError
+
+from tests._support.migrations import LAST_OLD_ROLE_TABLES as _LAST_OLD_ROLE_TABLES
+from tests._support.migrations import down as _down
+
+
+@pytest.fixture(autouse=True)
+def _back_to_head(alembic_cfg: Config) -> Iterator[None]:
+    """Each test ends at the head, the revision that the next test expects."""
+    yield
+    command.upgrade(alembic_cfg, "head")
 
 
 def _new_type(conn) -> str:
@@ -43,14 +56,11 @@ def test_upgrade_and_downgrade_clean(alembic_cfg: Config, engine: Engine) -> Non
 
 def test_seed_default_roles(engine: Engine) -> None:
     with engine.connect() as conn:
-        keys = {
-            r[0]
-            for r in conn.execute(text("SELECT key FROM role")).fetchall()
-        }
+        keys = {r[0] for r in conn.execute(text("SELECT key FROM team_role")).fetchall()}
         admin_perms = conn.execute(
             text(
-                "SELECT count(*) FROM role_permission rp JOIN role r ON r.id=rp.role_id "
-                "WHERE r.key='admin'"
+                "SELECT count(*) FROM team_role_permission rp JOIN team_role r "
+                "ON r.id=rp.role_id WHERE r.key='admin'"
             )
         ).scalar_one()
     assert {"admin", "member", "manager", "protocol", "finance"} <= keys
@@ -80,24 +90,15 @@ def test_partial_unique_one_active_form_version(engine: Engine) -> None:
 def test_partial_unique_one_initial_state(engine: Engine) -> None:
     with engine.begin() as conn:
         fv = conn.execute(
-            text(
-                "INSERT INTO flow_version (version) "
-                "VALUES (1) RETURNING id"
-            ),
+            text("INSERT INTO flow_version (version) VALUES (1) RETURNING id"),
         ).scalar_one()
         conn.execute(
-            text(
-                "INSERT INTO state (flow_version_id, key, is_initial) "
-                "VALUES (:f, 'a', true)"
-            ),
+            text("INSERT INTO state (flow_version_id, key, is_initial) VALUES (:f, 'a', true)"),
             {"f": fv},
         )
     with pytest.raises(IntegrityError), engine.begin() as conn:
         conn.execute(
-            text(
-                "INSERT INTO state (flow_version_id, key, is_initial) "
-                "VALUES (:f, 'b', true)"
-            ),
+            text("INSERT INTO state (flow_version_id, key, is_initial) VALUES (:f, 'b', true)"),
             {"f": fv},
         )
 
@@ -105,10 +106,7 @@ def test_partial_unique_one_initial_state(engine: Engine) -> None:
 def test_state_color_column(engine: Engine) -> None:
     with engine.begin() as conn:
         fv = conn.execute(
-            text(
-                "INSERT INTO flow_version (version) "
-                "VALUES (1) RETURNING id"
-            ),
+            text("INSERT INTO flow_version (version) VALUES (1) RETURNING id"),
         ).scalar_one()
         color = conn.execute(
             text(
@@ -140,10 +138,7 @@ def test_applicant_cascade_on_application_delete(engine: Engine) -> None:
             {"t": type_id},
         ).scalar_one()
         flv = conn.execute(
-            text(
-                "INSERT INTO flow_version (version) "
-                "VALUES (1) RETURNING id"
-            ),
+            text("INSERT INTO flow_version (version) VALUES (1) RETURNING id"),
         ).scalar_one()
         app_id = conn.execute(
             text(
@@ -153,10 +148,7 @@ def test_applicant_cascade_on_application_delete(engine: Engine) -> None:
             {"t": type_id, "fv": fv, "flv": flv},
         ).scalar_one()
         conn.execute(
-            text(
-                "INSERT INTO applicant (application_id, email) "
-                "VALUES (:a, 'x@example.org')"
-            ),
+            text("INSERT INTO applicant (application_id, email) VALUES (:a, 'x@example.org')"),
             {"a": app_id},
         )
     with engine.begin() as conn:
@@ -177,10 +169,7 @@ def test_citext_email_case_insensitive(engine: Engine) -> None:
             {"t": type_id},
         ).scalar_one()
         flv = conn.execute(
-            text(
-                "INSERT INTO flow_version (version) "
-                "VALUES (1) RETURNING id"
-            ),
+            text("INSERT INTO flow_version (version) VALUES (1) RETURNING id"),
         ).scalar_one()
         app_id = conn.execute(
             text(
@@ -207,14 +196,8 @@ def test_drop_type_flows_repairs_legacy_duplicates(engine: Engine) -> None:
     not fail on the partial unique index. The global flow (application_type_id IS NULL)
     stays the active one.
     """
-    import importlib.util
-    from pathlib import Path
-
     path = (
-        Path(__file__).resolve().parents[2]
-        / "migrations"
-        / "versions"
-        / "0019_drop_type_flows.py"
+        Path(__file__).resolve().parents[2] / "migrations" / "versions" / "0019_drop_type_flows.py"
     )
     spec = importlib.util.spec_from_file_location("mig_0019", path)
     assert spec is not None and spec.loader is not None
@@ -224,22 +207,13 @@ def test_drop_type_flows_repairs_legacy_duplicates(engine: Engine) -> None:
     with engine.begin() as conn:
         conn.execute(text("DROP INDEX IF EXISTS uq_flow_version_one_active_global"))
         conn.execute(
-            text(
-                "ALTER TABLE flow_version "
-                "DROP CONSTRAINT IF EXISTS flow_version_version_key"
-            )
+            text("ALTER TABLE flow_version DROP CONSTRAINT IF EXISTS flow_version_version_key")
         )
         conn.execute(
-            text(
-                "ALTER TABLE flow_version "
-                "DROP CONSTRAINT IF EXISTS uq_flow_version_version"
-            )
+            text("ALTER TABLE flow_version DROP CONSTRAINT IF EXISTS uq_flow_version_version")
         )
         conn.execute(
-            text(
-                "ALTER TABLE flow_version "
-                "ADD COLUMN IF NOT EXISTS application_type_id uuid"
-            )
+            text("ALTER TABLE flow_version ADD COLUMN IF NOT EXISTS application_type_id uuid")
         )
         type_id = _new_type(conn)
         conn.execute(
@@ -261,12 +235,8 @@ def test_drop_type_flows_repairs_legacy_duplicates(engine: Engine) -> None:
             conn.execute(text(stmt))
 
     with engine.connect() as conn:
-        actives = conn.execute(
-            text("SELECT id FROM flow_version WHERE active")
-        ).scalars().all()
-        versions = sorted(
-            conn.execute(text("SELECT version FROM flow_version")).scalars()
-        )
+        actives = conn.execute(text("SELECT id FROM flow_version WHERE active")).scalars().all()
+        versions = sorted(conn.execute(text("SELECT version FROM flow_version")).scalars())
         has_type_col = conn.execute(
             text(
                 "SELECT EXISTS (SELECT 1 FROM information_schema.columns "
@@ -287,16 +257,14 @@ def test_split_oidc_mappings_converts_gremium_group_mappings(
     The group becomes a member of the gremium. It keeps its role through a role mapping,
     unless the role is the forced `member`. A global mapping with a gremium scope goes.
     """
-    command.downgrade(alembic_cfg, "097f61e33e3c")
+    _down(alembic_cfg, engine, "097f61e33e3c")
     with engine.begin() as conn:
         gid = conn.execute(
             text("INSERT INTO gremium (name, slug) VALUES ('G', 'g-split') RETURNING id")
         ).scalar_one()
         member, board = (
             conn.execute(
-                text(
-                    "INSERT INTO gremium_role (gremium_id, key) VALUES (:g, :k) RETURNING id"
-                ),
+                text("INSERT INTO gremium_role (gremium_id, key) VALUES (:g, :k) RETURNING id"),
                 {"g": gid, "k": key},
             ).scalar_one()
             for key in ("member", "vorstand")
@@ -317,12 +285,16 @@ def test_split_oidc_mappings_converts_gremium_group_mappings(
             {"r": role, "g": gid},
         )
 
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.connect() as conn:
-        memberships = conn.execute(
-            text("SELECT oidc_group FROM gremium_membership_mapping WHERE gremium_id = :g"),
-            {"g": gid},
-        ).scalars().all()
+        memberships = (
+            conn.execute(
+                text("SELECT oidc_group FROM gremium_membership_mapping WHERE gremium_id = :g"),
+                {"g": gid},
+            )
+            .scalars()
+            .all()
+        )
         roles = conn.execute(
             text("SELECT gremium_role_id, oidc_group FROM gremium_role_mapping")
         ).all()
@@ -345,7 +317,7 @@ def test_drop_global_meeting_permissions(alembic_cfg: Config, engine: Engine) ->
     The downgrade is lossy by design: a custom role does not get its key back. A second
     upgrade adds the key exactly once.
     """
-    command.downgrade(alembic_cfg, "14ed7a68a641")
+    _down(alembic_cfg, engine, "14ed7a68a641")
     with engine.begin() as conn:
         gid = conn.execute(
             text("INSERT INTO gremium (name, slug) VALUES ('G', 'g-drop-meet') RETURNING id")
@@ -398,9 +370,13 @@ def test_drop_global_meeting_permissions(alembic_cfg: Config, engine: Engine) ->
     with engine.connect() as conn:
         perms = _gremium_perms(conn)
         dropped = _dropped(conn)
-        kept = conn.execute(
-            text("SELECT permission FROM role_permission WHERE role_id = :r"), {"r": custom}
-        ).scalars().all()
+        kept = (
+            conn.execute(
+                text("SELECT permission FROM role_permission WHERE role_id = :r"), {"r": custom}
+            )
+            .scalars()
+            .all()
+        )
     assert "protocol.finalize" in perms["vorstand"]
     assert "protocol.finalize" in perms["manager"]
     assert "protocol.finalize" not in perms["member"]
@@ -418,7 +394,7 @@ def test_drop_global_meeting_permissions(alembic_cfg: Config, engine: Engine) ->
     assert ("protocol", "meeting.manage") in restored
     assert all(key != "sitzungsdienst" for key, _ in restored)
 
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.connect() as conn:
         perms = _gremium_perms(conn)
     assert perms["vorstand"].count("protocol.finalize") == 1
@@ -441,7 +417,7 @@ def test_drop_global_vote_permissions(
     gremium role, so the comparison leaves the to-do grants out and checks them on their
     own.
     """
-    command.downgrade(alembic_cfg, "3a0b9672fcba")
+    _down(alembic_cfg, engine, "3a0b9672fcba")
     with engine.begin() as conn:
         gid = conn.execute(
             text("INSERT INTO gremium (name, slug) VALUES ('G', 'g-drop-vote') RETURNING id")
@@ -531,13 +507,17 @@ def test_drop_global_vote_permissions(
         ]
 
     capfd.readouterr()
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     report = capfd.readouterr().err
     with engine.connect() as conn:
         dropped = _dropped(conn)
-        kept = conn.execute(
-            text("SELECT permission FROM role_permission WHERE role_id = :r"), {"r": custom}
-        ).scalars().all()
+        kept = (
+            conn.execute(
+                text("SELECT permission FROM role_permission WHERE role_id = :r"), {"r": custom}
+            )
+            .scalars()
+            .all()
+        )
         votes = set(conn.execute(text("SELECT id FROM vote")).scalars().all())
         perms = _gremium_perms(conn)
     assert dropped == []
@@ -566,7 +546,7 @@ def test_drop_global_vote_permissions(
         perms = _gremium_perms(conn)
     assert "protocol.finalize" in perms["sitzungsleitung"]
 
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.connect() as conn:
         assert _dropped(conn) == []
         perms = _gremium_perms(conn)
@@ -587,7 +567,7 @@ def test_drop_vote_notification_kind(
     The test cleans up ``principal`` and ``mail_template`` itself, because they are not in
     the truncate list of the fixture.
     """
-    command.downgrade(alembic_cfg, "b0c8fd389e10")
+    _down(alembic_cfg, engine, "b0c8fd389e10")
     with engine.begin() as conn:
         pid = conn.execute(
             text("INSERT INTO principal (sub) VALUES (:s) RETURNING id"),
@@ -608,7 +588,7 @@ def test_drop_vote_notification_kind(
             )
 
     capfd.readouterr()
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     report = capfd.readouterr().err
     with engine.connect() as conn:
         kinds = set(
@@ -627,11 +607,14 @@ def test_drop_vote_notification_kind(
 
     command.downgrade(alembic_cfg, "b0c8fd389e10")
     with engine.connect() as conn:
-        assert conn.execute(
-            text("SELECT count(*) FROM notification_preference WHERE principal_id = :p"),
-            {"p": pid},
-        ).scalar_one() == 1
-    command.upgrade(alembic_cfg, "head")
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM notification_preference WHERE principal_id = :p"),
+                {"p": pid},
+            ).scalar_one()
+            == 1
+        )
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM principal WHERE id = :p"), {"p": pid})
         conn.execute(text("DELETE FROM mail_template WHERE key = 'meeting_created'"))
@@ -650,7 +633,7 @@ def test_vote_closed_at_backfill_and_allow_change_strip(
     Of two status changes of the branch, one before the open (an older vote of the same
     application) and the real one, the backfill takes the first at or after the open time.
     """
-    command.downgrade(alembic_cfg, "1a9feecb23a5")
+    _down(alembic_cfg, engine, "1a9feecb23a5")
     with engine.begin() as conn:
         type_id = _new_type(conn)
         fv = conn.execute(
@@ -665,9 +648,7 @@ def test_vote_closed_at_backfill_and_allow_change_strip(
         ).scalar_one()
         voting, approved = (
             conn.execute(
-                text(
-                    "INSERT INTO state (flow_version_id, key) VALUES (:f, :k) RETURNING id"
-                ),
+                text("INSERT INTO state (flow_version_id, key) VALUES (:f, :k) RETURNING id"),
                 {"f": flv, "k": key},
             ).scalar_one()
             for key in ("voting", "approved")
@@ -712,9 +693,7 @@ def test_vote_closed_at_backfill_and_allow_change_strip(
             result="rejected",
         )
         gremium = conn.execute(
-            text(
-                "INSERT INTO gremium (name, slug) VALUES ('G', :s) RETURNING id"
-            ),
+            text("INSERT INTO gremium (name, slug) VALUES ('G', :s) RETURNING id"),
             {"s": f"g-closed-at-{uuid.uuid4()}"},
         ).scalar_one()
         meeting = conn.execute(
@@ -728,27 +707,23 @@ def test_vote_closed_at_backfill_and_allow_change_strip(
             result="tie",
         )
         running = _vote("open", '{"options": ["yes", "no"], "majorityRule": "simple"}')
-        for at in ("2026-05-01 09:00:00+00", "2026-06-01 10:07:00+00",
-                   "2026-06-01 11:00:00+00"):
+        for at in ("2026-05-01 09:00:00+00", "2026-06-01 10:07:00+00", "2026-06-01 11:00:00+00"):
             conn.execute(
                 text(
                     "INSERT INTO audit_entry (actor, action, target_type, target_id, at, "
                     "data, hash) VALUES ('mgr', 'status_change', 'application', :a, "
                     ":at, CAST(:d AS jsonb), '\\x00')"
                 ),
-                {"a": str(app_id), "at": at,
-                 "d": f'{{"transitionId": "{branch}"}}'},
+                {"a": str(app_id), "at": at, "d": f'{{"transitionId": "{branch}"}}'},
             )
 
     capfd.readouterr()
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     report = capfd.readouterr().err
     with engine.connect() as conn:
         rows = {
             r[0]: (r[1], r[2])
-            for r in conn.execute(
-                text("SELECT id, closed_at, config FROM vote")
-            ).all()
+            for r in conn.execute(text("SELECT id, closed_at, config FROM vote")).all()
         }
     closed_at, config = rows[fired]
     assert closed_at is not None
@@ -770,7 +745,7 @@ def test_vote_closed_at_backfill_and_allow_change_strip(
             )
         ).all()
     assert cols == []
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def _agenda_fk_rule(conn) -> str:
@@ -796,7 +771,7 @@ def test_meeting_started_at_and_vote_agenda_fk(
     CASCADE to SET NULL, so a meeting delete keeps the votes and their ballots. The
     downgrade restores CASCADE and drops the column.
     """
-    command.downgrade(alembic_cfg, "863a6833fea5")
+    _down(alembic_cfg, engine, "863a6833fea5")
     with engine.begin() as conn:
         assert _agenda_fk_rule(conn) == "c"
         gremium = conn.execute(
@@ -822,9 +797,10 @@ def test_meeting_started_at_and_vote_agenda_fk(
     closed = meetings[2]
     with engine.begin() as conn:
         assert _agenda_fk_rule(conn) == "n"
-        assert conn.execute(
-            text("SELECT count(*) FROM meeting WHERE started_at IS NULL")
-        ).scalar_one() == 3
+        assert (
+            conn.execute(text("SELECT count(*) FROM meeting WHERE started_at IS NULL")).scalar_one()
+            == 3
+        )
         item = conn.execute(
             text(
                 "INSERT INTO meeting_agenda_item (meeting_id, title) "
@@ -869,7 +845,7 @@ def test_meeting_started_at_and_vote_agenda_fk(
             )
         ).all()
     assert cols == []
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 _SEED_MAGIC_LINK_BODY = {
@@ -900,11 +876,12 @@ def test_guest_application_settings_and_unlimited_links(
     leaves the schema at head, because the teardown truncates
     ``guest_application_settings``.
     """
-    command.downgrade(alembic_cfg, "eff772f93d8e")
+    _down(alembic_cfg, engine, "eff772f93d8e")
     with engine.begin() as conn:
-        assert conn.execute(
-            text("SELECT to_regclass('guest_application_settings')")
-        ).scalar_one() is None
+        assert (
+            conn.execute(text("SELECT to_regclass('guest_application_settings')")).scalar_one()
+            is None
+        )
         type_id = _new_type(conn)
         fv = conn.execute(
             text(
@@ -990,9 +967,10 @@ def test_guest_application_settings_and_unlimited_links(
 
     command.downgrade(alembic_cfg, "eff772f93d8e")
     with engine.begin() as conn:
-        assert conn.execute(
-            text("SELECT to_regclass('guest_application_settings')")
-        ).scalar_one() is None
+        assert (
+            conn.execute(text("SELECT to_regclass('guest_application_settings')")).scalar_one()
+            is None
+        )
         nullable = conn.execute(
             text(
                 "SELECT is_nullable FROM information_schema.columns "
@@ -1013,7 +991,7 @@ def test_guest_application_settings_and_unlimited_links(
         ).scalar_one()
         assert body == _SEED_MAGIC_LINK_BODY
         conn.execute(text("DELETE FROM mail_template WHERE key = 'mig_probe'"))
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def _self_status_check(conn) -> tuple[str, bool] | None:
@@ -1037,7 +1015,7 @@ def test_attendance_self_status_check_not_valid(
     such row fails. A change of the older row must set an allowed status. The
     downgrade drops the check.
     """
-    command.downgrade(alembic_cfg, "d5569d5542c6")
+    _down(alembic_cfg, engine, "d5569d5542c6")
     with engine.begin() as conn:
         assert _self_status_check(conn) is None
         gremium = conn.execute(
@@ -1067,7 +1045,7 @@ def test_attendance_self_status_check_not_valid(
         ).scalar_one()
 
     capfd.readouterr()
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     report = capfd.readouterr().err
     assert "1 older self-reported row(s) with status 'absent'" in report
 
@@ -1089,9 +1067,7 @@ def test_attendance_self_status_check_not_valid(
             {"m": meeting, "p": people[1]},
         )
     with pytest.raises(IntegrityError), engine.begin() as conn:
-        conn.execute(
-            text("UPDATE meeting_attendance SET note = 'x' WHERE id = :i"), {"i": legacy}
-        )
+        conn.execute(text("UPDATE meeting_attendance SET note = 'x' WHERE id = :i"), {"i": legacy})
     with engine.begin() as conn:
         conn.execute(
             text(
@@ -1108,7 +1084,7 @@ def test_attendance_self_status_check_not_valid(
     command.downgrade(alembic_cfg, "d5569d5542c6")
     with engine.connect() as conn:
         assert _self_status_check(conn) is None
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def _has_table(conn, name: str) -> bool:
@@ -1134,7 +1110,7 @@ def test_attachment_drafts(alembic_cfg: Config, engine: Engine) -> None:
     table. An existing row stays. The downgrade drops the token table, deletes the
     drafts, restores NOT NULL and drops the columns.
     """
-    command.downgrade(alembic_cfg, "96421ecdbc54")
+    _down(alembic_cfg, engine, "96421ecdbc54")
     with engine.begin() as conn:
         cols = _attachment_columns(conn)
         assert cols["application_id"] == "NO"
@@ -1178,9 +1154,12 @@ def test_attachment_drafts(alembic_cfg: Config, engine: Engine) -> None:
             ).scalars()
         )
         assert {"ix_attachment_draft_expires_at", "ix_attachment_draft_token_hash"} <= indexes
-        assert conn.execute(
-            text("SELECT application_id FROM attachment WHERE id = :i"), {"i": bound}
-        ).scalar_one() == app_id
+        assert (
+            conn.execute(
+                text("SELECT application_id FROM attachment WHERE id = :i"), {"i": bound}
+            ).scalar_one()
+            == app_id
+        )
         conn.execute(
             text(
                 "INSERT INTO attachment (filename, mime, size, draft_token_hash, "
@@ -1197,10 +1176,7 @@ def test_attachment_drafts(alembic_cfg: Config, engine: Engine) -> None:
         )
         token_indexes = set(
             conn.execute(
-                text(
-                    "SELECT indexname FROM pg_indexes "
-                    "WHERE tablename = 'attachment_draft_token'"
-                )
+                text("SELECT indexname FROM pg_indexes WHERE tablename = 'attachment_draft_token'")
             ).scalars()
         )
         assert {
@@ -1229,7 +1205,7 @@ def test_attachment_drafts(alembic_cfg: Config, engine: Engine) -> None:
         ids = list(conn.execute(text("SELECT id FROM attachment")).scalars())
         assert ids == [bound]
         conn.execute(text("DELETE FROM attachment"))
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def test_protocol_keeper_period_backfill(
@@ -1243,7 +1219,7 @@ def test_protocol_keeper_period_backfill(
     planned start keeps the check. A planned meeting and a meeting without a
     protokollant get no period. The downgrade drops the table.
     """
-    command.downgrade(alembic_cfg, "1ee8a0d3928c")
+    _down(alembic_cfg, engine, "1ee8a0d3928c")
     with engine.begin() as conn:
         assert conn.execute(text("SELECT to_regclass('protocol_keeper_period')")).scalar() is None
         gremium = conn.execute(
@@ -1262,8 +1238,9 @@ def test_protocol_keeper_period_backfill(
             names = list(values)
             placeholders = ", ".join(f":{n}" for n in names)
             return conn.execute(
-                text(f"INSERT INTO meeting ({', '.join(names)}) VALUES ({placeholders}) "
-                     "RETURNING id"),
+                text(
+                    f"INSERT INTO meeting ({', '.join(names)}) VALUES ({placeholders}) RETURNING id"
+                ),
                 values,
             ).scalar_one()
 
@@ -1346,7 +1323,7 @@ def test_protocol_keeper_period_backfill(
     command.downgrade(alembic_cfg, "1ee8a0d3928c")
     with engine.connect() as conn:
         assert conn.execute(text("SELECT to_regclass('protocol_keeper_period')")).scalar() is None
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def test_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
@@ -1357,7 +1334,7 @@ def test_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
     stay. The downgrade drops both tables. A second upgrade runs clean.
     `e12bd65b2a79` drops the tables again, so the checks run at `92f23ad77fc5`.
     """
-    command.downgrade(alembic_cfg, "734556b61a72")
+    _down(alembic_cfg, engine, "734556b61a72")
     with engine.begin() as conn:
         assert conn.execute(text("SELECT to_regclass('substitute_group')")).scalar() is None
         assert conn.execute(text("SELECT to_regclass('substitute_group_member')")).scalar() is None
@@ -1397,17 +1374,23 @@ def test_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
             "fk_substitute_group_member_group",
             "ck_substitute_group_member_kind",
         } <= names
-        assert conn.execute(
-            text("SELECT to_regclass('uq_substitute_group_member_gremium_member')")
-        ).scalar() is not None
-        assert conn.execute(
-            text("SELECT count(*) FROM delegation_substitute WHERE gremium_id = :g"),
-            {"g": gremium},
-        ).scalar_one() == 1
+        assert (
+            conn.execute(
+                text("SELECT to_regclass('uq_substitute_group_member_gremium_member')")
+            ).scalar()
+            is not None
+        )
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM delegation_substitute WHERE gremium_id = :g"),
+                {"g": gremium},
+            ).scalar_one()
+            == 1
+        )
         group = conn.execute(
             text(
                 "INSERT INTO substitute_group (gremium_id, name_i18n) "
-                "VALUES (:g, '{\"de\": \"Info\"}') RETURNING id"
+                'VALUES (:g, \'{"de": "Info"}\') RETURNING id'
             ),
             {"g": gremium},
         ).scalar_one()
@@ -1429,17 +1412,18 @@ def test_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
         )
     with pytest.raises(IntegrityError), engine.begin() as conn:
         conn.execute(
-            text(
-                "UPDATE substitute_group_member SET kind = 'lead' WHERE group_id = :grp"
-            ),
+            text("UPDATE substitute_group_member SET kind = 'lead' WHERE group_id = :grp"),
             {"grp": group},
         )
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM substitute_group WHERE id = :grp"), {"grp": group})
-        assert conn.execute(
-            text("SELECT count(*) FROM substitute_group_member WHERE group_id = :grp"),
-            {"grp": group},
-        ).scalar_one() == 0
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM substitute_group_member WHERE group_id = :grp"),
+                {"grp": group},
+            ).scalar_one()
+            == 0
+        )
 
     command.downgrade(alembic_cfg, "734556b61a72")
     with engine.connect() as conn:
@@ -1447,7 +1431,7 @@ def test_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
     command.upgrade(alembic_cfg, "92f23ad77fc5")
     with engine.connect() as conn:
         assert conn.execute(text("SELECT to_regclass('substitute_group')")).scalar() is not None
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def test_drop_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
@@ -1465,7 +1449,7 @@ def test_drop_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
             if conn.execute(text("SELECT to_regclass(:t)"), {"t": name}).scalar() is not None
         }
 
-    command.downgrade(alembic_cfg, "4c2570138998")
+    _down(alembic_cfg, engine, "4c2570138998")
     with engine.begin() as conn:
         assert tables(conn) == {"substitute_group", "substitute_group_member"}
         gremium = conn.execute(
@@ -1486,7 +1470,7 @@ def test_drop_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
         group = conn.execute(
             text(
                 "INSERT INTO substitute_group (gremium_id, name_i18n) "
-                "VALUES (:g, '{\"de\": \"Info\"}') RETURNING id"
+                'VALUES (:g, \'{"de": "Info"}\') RETURNING id'
             ),
             {"g": gremium},
         ).scalar_one()
@@ -1498,13 +1482,16 @@ def test_drop_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
             {"grp": group, "p": person, "g": gremium},
         )
 
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
         assert tables(conn) == set()
-        assert conn.execute(
-            text("SELECT count(*) FROM delegation_substitute WHERE gremium_id = :g"),
-            {"g": gremium},
-        ).scalar_one() == 1
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM delegation_substitute WHERE gremium_id = :g"),
+                {"g": gremium},
+            ).scalar_one()
+            == 1
+        )
 
     command.downgrade(alembic_cfg, "4c2570138998")
     with engine.begin() as conn:
@@ -1524,7 +1511,7 @@ def test_drop_substitute_groups(alembic_cfg: Config, engine: Engine) -> None:
             "fk_substitute_group_member_group",
             "ck_substitute_group_member_kind",
         } <= names
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.connect() as conn:
         assert tables(conn) == set()
 
@@ -1538,7 +1525,7 @@ def test_audit_verification_and_role_key_report(
     `started_at DESC`. It logs every role key that breaks `^[a-z][a-z0-9_]*$` and
     changes none. The downgrade drops the table.
     """
-    command.downgrade(alembic_cfg, "92f23ad77fc5")
+    _down(alembic_cfg, engine, "92f23ad77fc5")
     suffix = uuid.uuid4().hex[:6]
     with engine.begin() as conn:
         assert not _has_table(conn, "audit_verification")
@@ -1559,7 +1546,7 @@ def test_audit_verification_and_role_key_report(
         )
 
     capfd.readouterr()
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     err = capfd.readouterr().err
     assert f"role 'Kasse-{suffix}'" in err
     assert f"gremium role 'Schrift Fuehrung {suffix}' in gremium 'Gremium {suffix}'" in err
@@ -1567,9 +1554,10 @@ def test_audit_verification_and_role_key_report(
 
     with engine.begin() as conn:
         assert _has_table(conn, "audit_verification")
-        assert conn.execute(
-            text("SELECT key FROM role WHERE id = :i"), {"i": role}
-        ).scalar_one() == f"Kasse-{suffix}"
+        assert (
+            conn.execute(text("SELECT key FROM role WHERE id = :i"), {"i": role}).scalar_one()
+            == f"Kasse-{suffix}"
+        )
         index = conn.execute(
             text(
                 "SELECT indexdef FROM pg_indexes "
@@ -1603,7 +1591,7 @@ def test_audit_verification_and_role_key_report(
         conn.execute(text("DELETE FROM gremium_role WHERE gremium_id = :g"), {"g": gremium})
         conn.execute(text("DELETE FROM gremium WHERE id = :g"), {"g": gremium})
         conn.execute(text("DELETE FROM role WHERE id = :i"), {"i": role})
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def test_public_meeting_guests(alembic_cfg: Config, engine: Engine) -> None:
@@ -1619,7 +1607,7 @@ def test_public_meeting_guests(alembic_cfg: Config, engine: Engine) -> None:
     command.downgrade(alembic_cfg, before)
     with engine.begin() as conn:
         assert not _has_table(conn, "meeting_guest")
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
         assert _has_table(conn, "meeting_guest")
         cols = set(
@@ -1641,9 +1629,14 @@ def test_public_meeting_guests(alembic_cfg: Config, engine: Engine) -> None:
             ).scalars()
         )
         assert checks == {"ck_meeting_guest_status"}
-        assert conn.execute(
-            text("SELECT count(*) FROM pg_indexes WHERE indexname = 'uq_meeting_join_code_open'")
-        ).scalar_one() == 1
+        assert (
+            conn.execute(
+                text(
+                    "SELECT count(*) FROM pg_indexes WHERE indexname = 'uq_meeting_join_code_open'"
+                )
+            ).scalar_one()
+            == 1
+        )
 
 
 def test_todo_link_budget_vote_gremium(alembic_cfg: Config, engine: Engine) -> None:
@@ -1657,7 +1650,7 @@ def test_todo_link_budget_vote_gremium(alembic_cfg: Config, engine: Engine) -> N
     ``c4d1e2f3a5b6``, which replaces ``todo_link`` with ``link``.
     """
     new = ("vote_id", "gremium_id", "invoice_id", "expense_id")
-    command.downgrade(alembic_cfg, _BEFORE_LINK)
+    _down(alembic_cfg, engine, _BEFORE_LINK)
 
     def columns(conn: Connection) -> set[str]:
         return set(
@@ -1750,9 +1743,9 @@ def test_todo_link_budget_vote_gremium(alembic_cfg: Config, engine: Engine) -> N
     with engine.begin() as conn:
         kinds = conn.execute(text("SELECT todo_id FROM todo_link WHERE card_id = :c"), {"c": card})
         assert list(kinds.scalars()) == [other]
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
-        conn.execute(text("DELETE FROM gremium WHERE id = :g"), {"g": gremium})
+        conn.execute(text("DELETE FROM team WHERE id = :g"), {"g": gremium})
         conn.execute(text("DELETE FROM principal WHERE id = :w"), {"w": who})
 
 
@@ -1760,7 +1753,7 @@ _BEFORE_LINK = "a4c71e2b9d05"
 
 
 def _card_world(conn: Connection) -> dict[str, uuid.UUID]:
-    """A Gremium, a person, a board with one column and two cards."""
+    """A Team, a person, a board with one column and two cards."""
     tag = "mig-" + uuid.uuid4().hex[:8]
     ids: dict[str, uuid.UUID] = {}
     ids["gremium"] = conn.execute(
@@ -1810,7 +1803,7 @@ def test_link_any_to_any(alembic_cfg: Config, engine: Engine) -> None:
     wins) and drops ``todo_link``. A deleted element takes its links with it. The
     downgrade gives back the rows with a card end, one row for two cards.
     """
-    command.downgrade(alembic_cfg, _BEFORE_LINK)
+    _down(alembic_cfg, engine, _BEFORE_LINK)
     with engine.begin() as conn:
         ids = _card_world(conn)
         card, other, gremium, who = ids["card"], ids["other"], ids["gremium"], ids["who"]
@@ -1835,7 +1828,7 @@ def test_link_any_to_any(alembic_cfg: Config, engine: Engine) -> None:
             ),
             {"c": card, "t": other, "w": who},
         )
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
         assert conn.execute(text("SELECT to_regclass('public.todo_link')")).scalar() is None
         rows = conn.execute(
@@ -1892,9 +1885,9 @@ def test_link_any_to_any(alembic_cfg: Config, engine: Engine) -> None:
             {"c": card, "o": other},
         ).all()
         assert sorted(rows, key=str) == sorted([(card, gremium, None), (a, None, b)], key=str)
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
-        conn.execute(text("DELETE FROM gremium WHERE id = :g"), {"g": gremium})
+        conn.execute(text("DELETE FROM team WHERE id = :g"), {"g": gremium})
         conn.execute(text("DELETE FROM principal WHERE id = :w"), {"w": who})
 
 
@@ -1918,7 +1911,7 @@ def test_fix_vote_status_constraint(alembic_cfg: Config, engine: Engine) -> None
     every cancel. The upgrade leaves one CHECK under the convention name that allows
     ``cancelled``. A second run changes nothing.
     """
-    command.downgrade(alembic_cfg, "b80a146809d4")
+    _down(alembic_cfg, engine, "b80a146809d4")
     with engine.begin() as conn:
         conn.execute(text("ALTER TABLE vote DROP CONSTRAINT IF EXISTS ck_vote_vote_status"))
         conn.execute(
@@ -1936,9 +1929,9 @@ def test_fix_vote_status_constraint(alembic_cfg: Config, engine: Engine) -> None
     with pytest.raises(IntegrityError), engine.begin() as conn:
         conn.execute(text("UPDATE vote SET status = 'cancelled' WHERE id = :v"), {"v": vote})
 
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     command.downgrade(alembic_cfg, "b80a146809d4")
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
         checks = _vote_status_checks(conn)
         assert list(checks) == ["ck_vote_vote_status"]
@@ -1956,7 +1949,7 @@ def test_make_open_votes_secret(alembic_cfg: Config, engine: Engine) -> None:
     An election without the key is secret and stays. A poll and a secret motion stay as
     they are. A second run changes nothing.
     """
-    command.downgrade(alembic_cfg, "4fd514277924")
+    _down(alembic_cfg, engine, "4fd514277924")
     with engine.begin() as conn:
 
         def _vote(kind: str, config: dict[str, object]) -> uuid.UUID:
@@ -2029,10 +2022,15 @@ def test_make_open_votes_secret(alembic_cfg: Config, engine: Engine) -> None:
         assert _rows(markers, poll) == []
         assert _secret(poll) is False
         for vote in (
-            open_motion, keyless_motion, secret_motion, open_election, keyless_election, poll
+            open_motion,
+            keyless_motion,
+            secret_motion,
+            open_election,
+            keyless_election,
+            poll,
         ):
             conn.execute(text("DELETE FROM vote WHERE id = :v"), {"v": vote})
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def test_make_open_polls_secret(alembic_cfg: Config, engine: Engine) -> None:
@@ -2043,7 +2041,7 @@ def test_make_open_polls_secret(alembic_cfg: Config, engine: Engine) -> None:
     ``secret`` is open and converts. A secret poll and an open motion stay as they are.
     A second run changes nothing.
     """
-    command.downgrade(alembic_cfg, "d8a799699d0f")
+    _down(alembic_cfg, engine, "d8a799699d0f")
     with engine.begin() as conn:
 
         def _vote(kind: str, config: dict[str, object]) -> uuid.UUID:
@@ -2108,7 +2106,7 @@ def test_make_open_polls_secret(alembic_cfg: Config, engine: Engine) -> None:
         assert _secret(motion) is False
         for vote in (open_poll, keyless_poll, secret_poll, motion):
             conn.execute(text("DELETE FROM vote WHERE id = :v"), {"v": vote})
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def test_drop_dead_columns(alembic_cfg: Config, engine: Engine) -> None:
@@ -2118,7 +2116,7 @@ def test_drop_dead_columns(alembic_cfg: Config, engine: Engine) -> None:
     without a token row gets one. A temporary role assignment, an ended membership and
     a view link go, the plain rows stay. A ``ballot`` row stops the upgrade.
     """
-    command.downgrade(alembic_cfg, "b6f901a77cb7")
+    _down(alembic_cfg, engine, "b6f901a77cb7")
     with engine.begin() as conn:
         gremium = conn.execute(
             text("INSERT INTO gremium (name, slug) VALUES ('G', 'g-dead') RETURNING id")
@@ -2148,9 +2146,7 @@ def test_drop_dead_columns(alembic_cfg: Config, engine: Engine) -> None:
             {"p": principal, "r": role},
         )
         groles = conn.execute(
-            text(
-                "INSERT INTO gremium_role (gremium_id, key) VALUES (:g, 'member') RETURNING id"
-            ),
+            text("INSERT INTO gremium_role (gremium_id, key) VALUES (:g, 'member') RETURNING id"),
             {"g": gremium},
         ).scalar_one()
         conn.execute(
@@ -2161,29 +2157,39 @@ def test_drop_dead_columns(alembic_cfg: Config, engine: Engine) -> None:
             {"p": principal, "g": gremium, "r": groles},
         )
 
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
         assert conn.execute(
-            text("SELECT protocol_recipients FROM gremium WHERE id = :g"), {"g": gremium}
+            text("SELECT protocol_recipients FROM team_meeting_settings WHERE team_id = :g"),
+            {"g": gremium},
         ).scalar_one() == ["b@x", "a@x"]
         assert conn.execute(text("SELECT to_regclass('mail_list')")).scalar_one() is None
         assert conn.execute(text("SELECT to_regclass('ballot')")).scalar_one() is None
-        assert conn.execute(
-            text("SELECT count(*) FROM attachment_draft_token WHERE token_hash = '\\x0f'")
-        ).scalar_one() == 1
-        assert conn.execute(
-            text("SELECT count(*) FROM role_assignment WHERE principal_id = :p"),
-            {"p": principal},
-        ).scalar_one() == 1
-        assert conn.execute(
-            text("SELECT count(*) FROM gremium_membership WHERE principal_id = :p"),
-            {"p": principal},
-        ).scalar_one() == 0
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM attachment_draft_token WHERE token_hash = '\\x0f'")
+            ).scalar_one()
+            == 1
+        )
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM role_assignment WHERE principal_id = :p"),
+                {"p": principal},
+            ).scalar_one()
+            == 1
+        )
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM gremium_membership WHERE principal_id = :p"),
+                {"p": principal},
+            ).scalar_one()
+            == 0
+        )
         conn.execute(text("DELETE FROM attachment WHERE draft_token_hash = '\\x0f'"))
         conn.execute(text("DELETE FROM attachment_draft_token WHERE token_hash = '\\x0f'"))
         conn.execute(text("DELETE FROM role_assignment WHERE principal_id = :p"), {"p": principal})
         conn.execute(text("DELETE FROM principal WHERE id = :p"), {"p": principal})
-        conn.execute(text("DELETE FROM gremium WHERE id = :g"), {"g": gremium})
+        conn.execute(text("DELETE FROM team WHERE id = :g"), {"g": gremium})
 
     command.downgrade(alembic_cfg, "b6f901a77cb7")
     with engine.begin() as conn:
@@ -2198,10 +2204,10 @@ def test_drop_dead_columns(alembic_cfg: Config, engine: Engine) -> None:
             {"v": vote},
         )
     with pytest.raises(Exception, match="ballot still holds rows"):
-        command.upgrade(alembic_cfg, "head")
+        command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM vote WHERE id = :v"), {"v": vote})
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def _plan_tree(conn: Connection, key: str) -> dict[str, object]:
@@ -2231,8 +2237,13 @@ def _plan_tree(conn: Connection, key: str) -> dict[str, object]:
     exp = node("8", top, "expense")
     leaf = node("81", exp, "expense")
     return {
-        "top": top, "inc": inc, "exp": exp, "leaf": leaf,
-        "made": year(2026), "bare": year(2027), "closed": year(2025, closed=True),
+        "top": top,
+        "inc": inc,
+        "exp": exp,
+        "leaf": leaf,
+        "made": year(2026),
+        "bare": year(2027),
+        "closed": year(2025, closed=True),
     }
 
 
@@ -2249,16 +2260,14 @@ def _plan_version(conn: Connection, fy: object, state: str, steps: str = "[]") -
     ).scalar_one()
 
 
-def test_the_side_moves_from_the_node_to_the_plan_line(
-    alembic_cfg: Config, engine: Engine
-) -> None:
+def test_the_side_moves_from_the_node_to_the_plan_line(alembic_cfg: Config, engine: Engine) -> None:
     """Migration fea8282a392b: the line of a Titel takes the side of its node.
 
     A line below a Titel holds no side of its own, the node loses the column, and the
     role ``admin`` gets the permission for the state by hand. The downgrade gives the
     node its side again.
     """
-    command.downgrade(alembic_cfg, "8d53b821d874")
+    _down(alembic_cfg, engine, "8d53b821d874")
     with engine.begin() as conn:
         t = _plan_tree(conn, "MIGA")
         version = _plan_version(conn, t["made"], "in_force", '[{"name": "Beschluss"}]')
@@ -2271,7 +2280,7 @@ def test_the_side_moves_from_the_node_to_the_plan_line(
                 {"v": version, "b": t[node]},
             )
 
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
         sides = dict(
             conn.execute(
@@ -2280,21 +2289,30 @@ def test_the_side_moves_from_the_node_to_the_plan_line(
             ).all()
         )
         assert sides == {t["inc"]: "income", t["exp"]: "expense", t["leaf"]: None}
-        assert conn.execute(
-            text("SELECT state FROM budget_plan_version WHERE id = :v"), {"v": version}
-        ).scalar_one() == "in_force"
-        assert conn.execute(
-            text(
-                "SELECT count(*) FROM information_schema.columns "
-                "WHERE table_name = 'budget' AND column_name = 'side'"
-            )
-        ).scalar_one() == 0
-        assert conn.execute(
-            text(
-                "SELECT count(*) FROM role_permission rp JOIN role r ON r.id = rp.role_id "
-                "WHERE rp.permission = 'budget.plan.set_state' AND r.key = 'admin'"
-            )
-        ).scalar_one() == 1
+        assert (
+            conn.execute(
+                text("SELECT state FROM budget_plan_version WHERE id = :v"), {"v": version}
+            ).scalar_one()
+            == "in_force"
+        )
+        assert (
+            conn.execute(
+                text(
+                    "SELECT count(*) FROM information_schema.columns "
+                    "WHERE table_name = 'budget' AND column_name = 'side'"
+                )
+            ).scalar_one()
+            == 0
+        )
+        assert (
+            conn.execute(
+                text(
+                    "SELECT count(*) FROM role_permission rp JOIN role r ON r.id = rp.role_id "
+                    "WHERE rp.permission = 'budget.plan.set_state' AND r.key = 'admin'"
+                )
+            ).scalar_one()
+            == 1
+        )
 
     command.downgrade(alembic_cfg, "8d53b821d874")
     with engine.begin() as conn:
@@ -2304,18 +2322,16 @@ def test_the_side_moves_from_the_node_to_the_plan_line(
                 {"a": t["inc"], "b": t["exp"]},
             ).all()
         ) == {t["inc"]: "income", t["exp"]: "expense"}
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
-def test_a_plan_of_the_switch_goes_back_to_the_draft(
-    alembic_cfg: Config, engine: Engine
-) -> None:
+def test_a_plan_of_the_switch_goes_back_to_the_draft(alembic_cfg: Config, engine: Engine) -> None:
     """Migration fea8282a392b: a plan that only the switch made is a draft again.
 
     The allocations stay. An open year without a plan gets a draft from its
     allocations, where a parent holds the sum of its children. A closed year gets none.
     """
-    command.downgrade(alembic_cfg, "8d53b821d874")
+    _down(alembic_cfg, engine, "8d53b821d874")
     with engine.begin() as conn:
         t = _plan_tree(conn, "MIGB")
         made = _plan_version(conn, t["made"], "in_force")
@@ -2335,7 +2351,7 @@ def test_a_plan_of_the_switch_goes_back_to_the_draft(
                 {"b": t["leaf"], "e": t["exp"], "fy": t[fy]},
             )
 
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
         assert conn.execute(
             text("SELECT state, in_force_at FROM budget_plan_version WHERE id = :v"), {"v": made}
@@ -2343,10 +2359,13 @@ def test_a_plan_of_the_switch_goes_back_to_the_draft(
         assert conn.execute(
             text("SELECT name, path_key FROM budget_plan_line WHERE version_id = :v"), {"v": made}
         ).one() == (None, None)
-        assert conn.execute(
-            text("SELECT count(*) FROM budget_allocation WHERE fiscal_year_id = :fy"),
-            {"fy": t["made"]},
-        ).scalar_one() == 2
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM budget_allocation WHERE fiscal_year_id = :fy"),
+                {"fy": t["made"]},
+            ).scalar_one()
+            == 2
+        )
         drafted = conn.execute(
             text(
                 "SELECT l.budget_id, l.amount, l.side, v.state, v.number "
@@ -2360,10 +2379,13 @@ def test_a_plan_of_the_switch_goes_back_to_the_draft(
             t["exp"]: (7, None, "draft", 0),
             t["leaf"]: (7, None, "draft", 0),
         }
-        assert conn.execute(
-            text("SELECT count(*) FROM budget_plan WHERE fiscal_year_id = :fy"),
-            {"fy": t["closed"]},
-        ).scalar_one() == 0
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM budget_plan WHERE fiscal_year_id = :fy"),
+                {"fy": t["closed"]},
+            ).scalar_one()
+            == 0
+        )
 
 
 def _old_tree(conn: Connection, paths: tuple[str, ...]) -> dict[str, object]:
@@ -2387,7 +2409,7 @@ def test_path_keys_take_the_form_with_one_hyphen(alembic_cfg: Config, engine: En
     The line of a decided plan takes the new form too. The way back gives the path key
     with a hyphen per level again. Rule: (spec 000878).
     """
-    command.downgrade(alembic_cfg, "4b8e2f6c1a93")
+    _down(alembic_cfg, engine, "4b8e2f6c1a93")
     with engine.begin() as conn:
         ids = _old_tree(conn, ("MIGP", "MIGP-801", "MIGP-801-33"))
         fy = conn.execute(
@@ -2406,24 +2428,29 @@ def test_path_keys_take_the_form_with_one_hyphen(alembic_cfg: Config, engine: En
             {"v": version, "b": ids["MIGP-801-33"]},
         )
 
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
         rows = conn.execute(
             text("SELECT tree_path, path_key FROM budget WHERE tree_path LIKE 'MIGP%'")
         ).all()
         assert {(row[0], row[1]) for row in rows} == {
-            ("MIGP", "MIGP"), ("MIGP-801", "MIGP-801"), ("MIGP-801-33", "MIGP-80133"),
+            ("MIGP", "MIGP"),
+            ("MIGP-801", "MIGP-801"),
+            ("MIGP-801-33", "MIGP-80133"),
         }
-        assert conn.execute(
-            text("SELECT path_key FROM budget_plan_line WHERE version_id = :v"), {"v": version}
-        ).scalar_one() == "MIGP-80133"
+        assert (
+            conn.execute(
+                text("SELECT path_key FROM budget_plan_line WHERE version_id = :v"), {"v": version}
+            ).scalar_one()
+            == "MIGP-80133"
+        )
 
     command.downgrade(alembic_cfg, "4b8e2f6c1a93")
     with engine.begin() as conn:
         assert set(
             conn.execute(text("SELECT path_key FROM budget WHERE path_key LIKE 'MIGP%'")).scalars()
         ) == {"MIGP", "MIGP-801", "MIGP-801-33"}
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def test_two_cost_centres_with_one_path_key_stop_the_upgrade(
@@ -2433,21 +2460,24 @@ def test_two_cost_centres_with_one_path_key_stop_the_upgrade(
 
     It changes no row before it stops. Rule: (spec 000878).
     """
-    command.downgrade(alembic_cfg, "4b8e2f6c1a93")
+    _down(alembic_cfg, engine, "4b8e2f6c1a93")
     with engine.begin() as conn:
         _old_tree(conn, ("MIGQ", "MIGQ-80", "MIGQ-80-133", "MIGQ-801", "MIGQ-801-33"))
     try:
         with pytest.raises(RuntimeError, match="MIGQ-80133 for MIGQ-80-133, MIGQ-801-33"):
-            command.upgrade(alembic_cfg, "head")
+            command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
         with engine.begin() as conn:
-            assert conn.execute(
-                text("SELECT count(*) FROM budget WHERE path_key = 'MIGQ-80-133'")
-            ).scalar_one() == 1
+            assert (
+                conn.execute(
+                    text("SELECT count(*) FROM budget WHERE path_key = 'MIGQ-80-133'")
+                ).scalar_one()
+                == 1
+            )
     finally:
         with engine.begin() as conn:
             conn.execute(text("DELETE FROM budget WHERE path_key LIKE 'MIGQ-80%-%'"))
             conn.execute(text("DELETE FROM budget WHERE path_key LIKE 'MIGQ%'"))
-        command.upgrade(alembic_cfg, "head")
+        command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def test_the_seeded_magic_link_subject_names_the_platform_by_the_branding(
@@ -2462,7 +2492,7 @@ def test_the_seeded_magic_link_subject_names_the_platform_by_the_branding(
         "de": "Ihr Zugangslink zur Antragsplattform",
         "en": "Your access link for the application platform",
     }
-    command.downgrade(alembic_cfg, "b7e2c4a91f03")
+    _down(alembic_cfg, engine, "b7e2c4a91f03")
     with engine.begin() as conn:
         conn.execute(
             text(
@@ -2473,7 +2503,7 @@ def test_the_seeded_magic_link_subject_names_the_platform_by_the_branding(
             {"s": json.dumps({"de": seed["de"], "en": "Own subject"})},
         )
 
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
         subject = conn.execute(
             text("SELECT subject_i18n FROM mail_template WHERE key = 'magic_link'")
@@ -2487,7 +2517,7 @@ def test_the_seeded_magic_link_subject_names_the_platform_by_the_branding(
         ).scalar_one()
         assert subject == {"de": seed["de"], "en": "Own subject"}
         conn.execute(text("DELETE FROM mail_template WHERE key = 'magic_link'"))
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def test_the_tickets_get_random_numbers(alembic_cfg: Config, engine: Engine) -> None:
@@ -2496,7 +2526,7 @@ def test_the_tickets_get_random_numbers(alembic_cfg: Config, engine: Engine) -> 
     The status event of a duplicate names the new number of the first ticket. A number
     of the old form finds no ticket. The downgrade numbers the tickets by their creation.
     """
-    command.downgrade(alembic_cfg, "b4b30d8dba4d")
+    _down(alembic_cfg, engine, "b4b30d8dba4d")
     first, second = uuid.uuid4(), uuid.uuid4()
     with engine.begin() as conn:
         for ticket_id, at in ((first, "2026-01-01"), (second, "2026-01-02")):
@@ -2520,17 +2550,22 @@ def test_the_tickets_get_random_numbers(alembic_cfg: Config, engine: Engine) -> 
     with engine.begin() as conn:
         new = dict(conn.execute(text("SELECT id, number FROM ticket")).all())
         assert all(
-            len(n) == 8 and set(n) <= set("23456789ABCDEFGHJKMNPQRSTUVWXYZ")
-            for n in new.values()
+            len(n) == 8 and set(n) <= set("23456789ABCDEFGHJKMNPQRSTUVWXYZ") for n in new.values()
         )
         assert new[first] != new[second]
-        assert conn.execute(
-            text("SELECT payload ->> 'duplicateOf' FROM ticket_event WHERE ticket_id = :t"),
-            {"t": second},
-        ).scalar_one() == f"T-{new[first]}"
-        assert conn.execute(
-            text("SELECT count(*) FROM pg_class WHERE relname = 'ticket_number_seq'")
-        ).scalar_one() == 0
+        assert (
+            conn.execute(
+                text("SELECT payload ->> 'duplicateOf' FROM ticket_event WHERE ticket_id = :t"),
+                {"t": second},
+            ).scalar_one()
+            == f"T-{new[first]}"
+        )
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM pg_class WHERE relname = 'ticket_number_seq'")
+            ).scalar_one()
+            == 0
+        )
 
     command.downgrade(alembic_cfg, "b4b30d8dba4d")
     with engine.begin() as conn:
@@ -2539,7 +2574,7 @@ def test_the_tickets_get_random_numbers(alembic_cfg: Config, engine: Engine) -> 
             second: 2,
         }
         conn.execute(text("DELETE FROM ticket"))
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def test_finance_export_permission_rename(alembic_cfg: Config, engine: Engine) -> None:
@@ -2548,7 +2583,7 @@ def test_finance_export_permission_rename(alembic_cfg: Config, engine: Engine) -
     A role with the old key gets the new one, a role with both keeps one row, and a role
     without the key gets nothing (spec 003016). The downgrade gives the old key back.
     """
-    command.downgrade(alembic_cfg, "7b3d9e5a2c18")
+    _down(alembic_cfg, engine, "7b3d9e5a2c18")
 
     def _perms(conn: Connection, role: object) -> list[str]:
         return list(
@@ -2585,15 +2620,18 @@ def test_finance_export_permission_rename(alembic_cfg: Config, engine: Engine) -
         assert _perms(conn, roles["kasse-export"]) == ["finance.export"]
         assert _perms(conn, roles["kasse-both"]) == ["finance.export"]
         assert _perms(conn, roles["kasse-view"]) == ["budget.view"]
-        assert conn.execute(
-            text("SELECT count(*) FROM role_permission WHERE permission = 'budget.export'")
-        ).scalar_one() == 0
+        assert (
+            conn.execute(
+                text("SELECT count(*) FROM role_permission WHERE permission = 'budget.export'")
+            ).scalar_one()
+            == 0
+        )
 
     command.downgrade(alembic_cfg, "7b3d9e5a2c18")
     with engine.begin() as conn:
         assert _perms(conn, roles["kasse-export"]) == ["budget.export"]
         conn.execute(text("DELETE FROM role WHERE key LIKE 'kasse-%'"))
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def test_paperless_open_antrag_jobs_dropped(alembic_cfg: Config, engine: Engine) -> None:
@@ -2603,7 +2641,7 @@ def test_paperless_open_antrag_jobs_dropped(alembic_cfg: Config, engine: Engine)
     of that time opened one job per end state anew. A filed job and a job of another kind
     stay.
     """
-    command.downgrade(alembic_cfg, "c3ee58a9d4df")
+    _down(alembic_cfg, engine, "c3ee58a9d4df")
     rows = (
         ("application", "pending"),
         ("application", "uploaded"),
@@ -2634,7 +2672,7 @@ def test_paperless_open_antrag_jobs_dropped(alembic_cfg: Config, engine: Engine)
             ("protocol", "failed"),
         ]
         conn.execute(text("DELETE FROM paperless_filing"))
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
 def test_paperless_links_only(alembic_cfg: Config, engine: Engine) -> None:
@@ -2669,14 +2707,14 @@ def test_paperless_links_only(alembic_cfg: Config, engine: Engine) -> None:
         "documents_since",
         "link_enabled",
     }
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.connect() as conn:
         assert not _has_filing(conn)
         columns = _columns(conn)
         assert not gone & columns
         assert {"base_url", "public_url", "token", "insert_enabled"} <= columns
 
-    command.downgrade(alembic_cfg, "7f3c1a9e2b54")
+    _down(alembic_cfg, engine, "7f3c1a9e2b54")
     with engine.begin() as conn:
         assert _has_filing(conn)
         assert gone <= _columns(conn)
@@ -2686,7 +2724,7 @@ def test_paperless_links_only(alembic_cfg: Config, engine: Engine) -> None:
                 "VALUES ('document', gen_random_uuid(), gen_random_uuid(), now(), 'pending')"
             )
         )
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.connect() as conn:
         assert not _has_filing(conn)
 
@@ -2698,7 +2736,7 @@ def test_event_cards_become_events(alembic_cfg: Config, engine: Engine) -> None:
     ``settled``, its series, its link, a new team with the name of the board and a link to
     its Event. The card stays and loses its event data.
     """
-    command.downgrade(alembic_cfg, "5d8c2a7e41f3")
+    _down(alembic_cfg, engine, "5d8c2a7e41f3")
     with engine.begin() as conn:
         creator = conn.execute(
             text("INSERT INTO principal (sub) VALUES ('event-card') RETURNING id")
@@ -2741,7 +2779,7 @@ def test_event_cards_become_events(alembic_cfg: Config, engine: Engine) -> None:
             {"g": gremium, "c": card, "p": creator},
         )
 
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.connect() as conn:
         event = conn.execute(
             text(
@@ -2788,7 +2826,7 @@ def test_drop_tickets(alembic_cfg: Config, engine: Engine) -> None:
     ticket row and no ticket key. The holder of ``ticket.manage`` is a manager of the new
     team ``Plattform``, and the team owns the board.
     """
-    command.downgrade(alembic_cfg, "42c869a02abe")
+    _down(alembic_cfg, engine, "42c869a02abe")
     with engine.begin() as conn:
         holder = conn.execute(
             text("INSERT INTO principal (sub) VALUES (:s) RETURNING id"),
@@ -2868,12 +2906,13 @@ def test_drop_tickets(alembic_cfg: Config, engine: Engine) -> None:
             )
         )
 
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.connect() as conn:
         owner = conn.execute(
             text(
-                "SELECT b.kind, t.name, t.gremium_id, m.role FROM todo_board b "
+                "SELECT b.kind, t.name, s.team_id, m.role FROM todo_board b "
                 "JOIN team t ON t.id = b.team_id "
+                "LEFT JOIN team_meeting_settings s ON s.team_id = t.id "
                 "JOIN team_member m ON m.team_id = t.id AND m.principal_id = :p "
                 "WHERE b.id = :b"
             ),
@@ -2918,11 +2957,24 @@ def test_drop_tickets(alembic_cfg: Config, engine: Engine) -> None:
     assert events == [{"event": "order.created"}]
 
     command.downgrade(alembic_cfg, "42c869a02abe")
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
         conn.execute(text("DELETE FROM webhook WHERE id = :w"), {"w": webhook})
         conn.execute(text("DELETE FROM todo_board WHERE id = :b"), {"b": board})
-        conn.execute(text("DELETE FROM team WHERE name = 'Plattform' AND gremium_id IS NULL"))
+        conn.execute(
+            text(
+                "DELETE FROM team_membership m USING team_role r, team t "
+                "WHERE m.role_id = r.id AND r.team_id = t.id "
+                "AND t.name = 'Plattform' "
+                "AND NOT EXISTS (SELECT 1 FROM team_meeting_settings s WHERE s.team_id = t.id)"
+            )
+        )
+        conn.execute(
+            text(
+                "DELETE FROM team t WHERE t.name = 'Plattform' "
+                "AND NOT EXISTS (SELECT 1 FROM team_meeting_settings s WHERE s.team_id = t.id)"
+            )
+        )
         conn.execute(text("DELETE FROM principal WHERE id = :p"), {"p": holder})
         conn.execute(text("DELETE FROM role WHERE id = :r"), {"r": role})
 
@@ -2939,7 +2991,7 @@ def test_document_version_signer_key(
 
     from app.settings import get_settings
 
-    command.downgrade(alembic_cfg, "57ec84701455")
+    _down(alembic_cfg, engine, "57ec84701455")
     with engine.begin() as conn:
         doc = conn.execute(
             text(
@@ -2983,4 +3035,555 @@ def test_document_version_signer_key(
         (1, base64.b64encode(raw).decode(), "platform"),
         (2, None, None),
     ]
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
+
+
+def test_team_model(alembic_cfg: Config, engine: Engine) -> None:
+    """Migration 7b2b903d54bd takes the old groups into the team model.
+
+    (spec 003525, 003560, 003561, 003562, 003588). A Gremium becomes a team with its own
+    id and takes its own team in; its roles keep their ids and get the base rights; an
+    IdP membership becomes a membership with the source ``oidc``; the pool becomes the
+    role ``vertretung`` with the represented member; a global role becomes a role of the
+    root team with the renamed keys; a bootstrap assignment keeps its source; a free board
+    becomes a team with only the feature ``board``; each reference to a Gremium points to
+    its team, which holds the meeting settings. The downgrade restores the own team, also
+    for a team with meetings that came after the upgrade, and keeps its board.
+    """
+    _down(alembic_cfg, engine, "8c82b18747ce")
+    with engine.begin() as conn:
+
+        def one(sql: str, **params: object) -> uuid.UUID:
+            return conn.execute(text(sql), params).scalar_one()
+
+        tag = uuid.uuid4().hex[:8]
+        alice = one("INSERT INTO principal (sub) VALUES (:s) RETURNING id", s=f"a-{tag}")
+        bob = one("INSERT INTO principal (sub) VALUES (:s) RETURNING id", s=f"b-{tag}")
+        gremium = one(
+            "INSERT INTO gremium (name, slug) VALUES ('Rat', :s) RETURNING id", s=f"rat-{tag}"
+        )
+        own = one("INSERT INTO team (gremium_id) VALUES (:g) RETURNING id", g=gremium)
+        info_board = one(
+            "INSERT INTO todo_board (name, kind, team_id) VALUES ('B', 'team', :t) RETURNING id",
+            t=own,
+        )
+        vorstand = one(
+            "INSERT INTO gremium_role (gremium_id, key, permissions) "
+            'VALUES (:g, :k, \'["session.manage", "vote.cast"]\'::jsonb) RETURNING id',
+            g=gremium,
+            k=f"v-{tag}",
+        )
+        conn.execute(
+            text(
+                "INSERT INTO gremium_membership (principal_id, gremium_id, gremium_role_id) "
+                "VALUES (:p, :g, :r)"
+            ),
+            {"p": alice, "g": gremium, "r": vorstand},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO delegation_substitute "
+                "(gremium_id, member_principal_id, substitute_principal_id) VALUES (:g, :m, :s)"
+            ),
+            {"g": gremium, "m": alice, "s": bob},
+        )
+        role = one("INSERT INTO role (key) VALUES (:k) RETURNING id", k=f"fin-{tag}")
+        conn.execute(
+            text(
+                "INSERT INTO role_permission (role_id, permission) "
+                "VALUES (:r, 'budget.book'), (:r, 'privacy.manage'), (:r, 'todo.all')"
+            ),
+            {"r": role},
+        )
+        conn.execute(
+            text("INSERT INTO role_assignment (principal_id, role_id) VALUES (:p, :r)"),
+            {"p": bob, "r": role},
+        )
+        conn.execute(
+            text("INSERT INTO group_mapping (oidc_group, role_id) VALUES (:g, :r)"),
+            {"g": f"grp-{tag}", "r": role},
+        )
+        free = one(
+            "INSERT INTO todo_board (name, kind) VALUES (:n, 'free') RETURNING id", n=f"Frei {tag}"
+        )
+        conn.execute(
+            text(
+                "INSERT INTO todo_board_entry (board_id, principal_id, role) "
+                "VALUES (:b, :p, 'read'), (:b, :q, 'manage')"
+            ),
+            {"b": free, "p": alice, "q": bob},
+        )
+
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
+    with engine.connect() as conn:
+        team = conn.execute(
+            text(
+                "SELECT t.features, s.team_id, t.slug FROM team t "
+                "LEFT JOIN team_meeting_settings s ON s.team_id = t.id WHERE t.id = :g"
+            ),
+            {"g": gremium},
+        ).one()
+        targets = set(
+            conn.execute(
+                text(
+                    "SELECT DISTINCT con.confrelid::regclass::text FROM pg_constraint con "
+                    "JOIN pg_attribute a ON a.attrelid = con.conrelid "
+                    "AND a.attnum = ANY (con.conkey) "
+                    "WHERE con.contype = 'f' AND a.attname IN ('gremium_id', 'vote_gremium_id') "
+                    "AND con.conrelid::regclass::text IN ('meeting', 'application', 'budget')"
+                )
+            ).scalars()
+        )
+        board_team = conn.execute(
+            text("SELECT team_id FROM todo_board WHERE id = :b"), {"b": info_board}
+        ).scalar_one()
+        alias = conn.execute(
+            text("SELECT team_id FROM team_id_alias WHERE old_id = :o"), {"o": own}
+        ).scalar_one()
+        perms = set(
+            conn.execute(
+                text("SELECT permission FROM team_role_permission WHERE role_id = :r"),
+                {"r": vorstand},
+            ).scalars()
+        )
+        member = conn.execute(
+            text("SELECT source FROM team_membership WHERE principal_id = :p AND role_id = :r"),
+            {"p": alice, "r": vorstand},
+        ).scalar_one()
+        pool = conn.execute(
+            text(
+                "SELECT r.key, r.source, x.principal_id FROM team_membership m "
+                "JOIN team_role r ON r.id = m.role_id "
+                "JOIN team_membership_represents x ON x.membership_id = m.id "
+                "WHERE m.principal_id = :p AND r.team_id = :g"
+            ),
+            {"p": bob, "g": gremium},
+        ).one()
+        global_role = conn.execute(
+            text(
+                "SELECT t.is_root, t.slug FROM team_role r JOIN team t ON t.id = r.team_id "
+                "WHERE r.id = :r"
+            ),
+            {"r": role},
+        ).one()
+        global_perms = set(
+            conn.execute(
+                text("SELECT permission FROM team_role_permission WHERE role_id = :r"),
+                {"r": role},
+            ).scalars()
+        )
+        bootstrap = conn.execute(
+            text("SELECT source FROM team_membership WHERE principal_id = :p AND role_id = :r"),
+            {"p": bob, "r": role},
+        ).scalar_one()
+        mapping = conn.execute(
+            text("SELECT count(*) FROM oidc_mapping WHERE oidc_group = :g AND role_id = :r"),
+            {"g": f"grp-{tag}", "r": role},
+        ).scalar_one()
+        free_team = conn.execute(
+            text(
+                "SELECT b.kind, t.features FROM todo_board b JOIN team t ON t.id = b.team_id "
+                "WHERE b.id = :b"
+            ),
+            {"b": free},
+        ).one()
+        free_roles = dict(
+            conn.execute(
+                text(
+                    "SELECT m.principal_id, r.key FROM todo_board b "
+                    "JOIN team_role r ON r.team_id = b.team_id "
+                    "JOIN team_membership m ON m.role_id = r.id WHERE b.id = :b"
+                ),
+                {"b": free},
+            ).all()
+        )
+    assert (list(team[0]), team[1], team[2]) == (
+        ["meetings", "board", "info", "calendar", "substitutes"],
+        gremium,
+        f"rat-{tag}",
+    )
+    assert targets == {"team"}
+    assert board_team == gremium
+    assert alias == gremium
+    assert perms == {
+        "session.manage",
+        "vote.cast",
+        "agenda.write",
+        "team.view",
+        "meeting.view",
+        "todo.read",
+    }
+    assert member == "oidc"
+    assert tuple(pool) == ("vertretung", "manual", alice)
+    assert tuple(global_role) == (True, "organisation")
+    assert global_perms == {
+        "budget.book",
+        "invoice.manage",
+        "privacy.erase",
+        "privacy.export",
+        "admin.privacy",
+        "todo.read",
+        "todo.write",
+    }
+    assert bootstrap == "bootstrap"
+    assert mapping == 1
+    assert (free_team[0], list(free_team[1])) == ("team", ["board"])
+    assert free_roles == {alice: "lesen", bob: "verwalten"}
+
+    with engine.begin() as conn:
+        late = conn.execute(
+            text(
+                "INSERT INTO team (name, slug, features) "
+                "VALUES ('Neu', :s, '{meetings,board,info,calendar}') RETURNING id"
+            ),
+            {"s": f"neu-{tag}"},
+        ).scalar_one()
+        conn.execute(text("INSERT INTO team_meeting_settings (team_id) VALUES (:t)"), {"t": late})
+        late_board = conn.execute(
+            text(
+                "INSERT INTO todo_board (name, kind, team_id) VALUES ('N', 'team', :t) RETURNING id"
+            ),
+            {"t": late},
+        ).scalar_one()
+    command.downgrade(alembic_cfg, "8c82b18747ce")
+    with engine.connect() as conn:
+        back = conn.execute(
+            text("SELECT t.id FROM todo_board b JOIN team t ON t.id = b.team_id WHERE b.id = :b"),
+            {"b": info_board},
+        ).scalar_one()
+        free_kind = conn.execute(
+            text("SELECT kind FROM todo_board WHERE id = :b"), {"b": free}
+        ).scalar_one()
+        late_owner = conn.execute(
+            text(
+                "SELECT t.gremium_id FROM todo_board b JOIN team t ON t.id = b.team_id "
+                "WHERE b.id = :b"
+            ),
+            {"b": late_board},
+        ).scalar_one()
+    assert back == own
+    assert free_kind == "free"
+    assert late_owner == late
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
+
+
+_OLD_ROLE_TABLES = (
+    "gremium_role",
+    "gremium_membership",
+    "gremium_membership_mapping",
+    "gremium_role_mapping",
+    "delegation_substitute",
+    "gremium_info",
+    "role",
+    "role_permission",
+    "role_assignment",
+    "group_mapping",
+    "team_member",
+)
+
+
+def test_old_role_tables_go_and_come_back_empty(alembic_cfg: Config, engine: Engine) -> None:
+    """89ccf09d67b8 deletes the eleven old tables; its downgrade makes them again, empty.
+
+    Spec 003564: the downgrade gives each table back with its columns and constraints.
+    """
+    _down(alembic_cfg, engine, _LAST_OLD_ROLE_TABLES)
+    with engine.begin() as conn:
+        assert conn.execute(text("SELECT count(*) FROM role")).scalar_one() > 0
     command.upgrade(alembic_cfg, "head")
+    with engine.connect() as conn:
+        found = [
+            name
+            for name in _OLD_ROLE_TABLES
+            if conn.execute(text("SELECT to_regclass(:t)"), {"t": name}).scalar_one()
+        ]
+    assert found == []
+    command.downgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
+    with engine.connect() as conn:
+        counts = {
+            name: conn.execute(text(f"SELECT count(*) FROM {name}")).scalar_one()
+            for name in _OLD_ROLE_TABLES
+        }
+    assert counts == dict.fromkeys(_OLD_ROLE_TABLES, 0)
+
+
+def test_team_names_rename_stored_names(alembic_cfg: Config, engine: Engine) -> None:
+    """1c4971716c7c gives each stored old name its new name and leaves the audit log alone.
+
+    Spec 003703: a flow, a form, a mail template, a link, an OAuth scope and a UI text
+    override with an old name read the new name after the upgrade; the downgrade gives
+    the old names back; the count and the hashes of the audit entries stay the same.
+    """
+    command.downgrade(alembic_cfg, "89ccf09d67b8")
+    with engine.begin() as conn:
+        principal = conn.execute(
+            text("INSERT INTO principal (sub) VALUES ('names-1') RETURNING id")
+        ).scalar_one()
+        team = conn.execute(text("INSERT INTO team (name) VALUES ('N') RETURNING id")).scalar_one()
+        flow = conn.execute(
+            text("INSERT INTO flow_version (version) VALUES (9001) RETURNING id")
+        ).scalar_one()
+        state = conn.execute(
+            text(
+                "INSERT INTO state (flow_version_id, key, config) VALUES "
+                "(:f, 'n1', CAST(:c AS jsonb)) RETURNING id"
+            ),
+            {"f": flow, "c": json.dumps({"gremiumId": str(team), "gremiumSource": "budget"})},
+        ).scalar_one()
+        transition = conn.execute(
+            text(
+                "INSERT INTO transition (flow_version_id, from_state_id, to_state_id, guard, "
+                "actions) VALUES (:f, :s, :s, CAST(:g AS jsonb), CAST(:a AS jsonb)) RETURNING id"
+            ),
+            {
+                "f": flow,
+                "s": state,
+                "g": json.dumps({"isInCommittee": True}),
+                "a": json.dumps([{"type": "assignBudgetFromApplicantGremium"}]),
+            },
+        ).scalar_one()
+        form = conn.execute(
+            text(
+                "INSERT INTO form_version (application_type_id, version) VALUES (:t, 1) "
+                "RETURNING id"
+            ),
+            {"t": _new_type(conn)},
+        ).scalar_one()
+        field = conn.execute(
+            text(
+                "INSERT INTO form_field (form_version_id, key, type) VALUES "
+                "(:f, 'g', 'gremium_select') RETURNING id"
+            ),
+            {"f": form},
+        ).scalar_one()
+        mail = conn.execute(
+            text(
+                "INSERT INTO mail_template (key, body_i18n) VALUES "
+                "('gremium_digest', CAST(:b AS jsonb)) RETURNING id"
+            ),
+            {"b": json.dumps({"de": "Hallo {{ gremiumName }}, Gremium"})},
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO link (a_kind, a_id, b_kind, b_id, created_by) VALUES "
+                "('gremium', :t, 'url', gen_random_uuid(), :p)"
+            ),
+            {"t": team, "p": principal},
+        )
+        token = conn.execute(
+            text(
+                "INSERT INTO oauth_token (principal_id, client_id, access_token_hash, scope) "
+                "VALUES (:p, 'c', '\\x01', 'read committees:write') RETURNING id"
+            ),
+            {"p": principal},
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO ui_translation (locale, key, value) VALUES "
+                "('de', 'names.test', 'Zu {gremium}')"
+            )
+        )
+        audit_before = conn.execute(
+            text(
+                "SELECT count(*), md5(string_agg(encode(hash, 'hex'), '' ORDER BY id::text)) "
+                "FROM audit_entry"
+            )
+        ).one()
+
+    def _read(conn) -> dict[str, Any]:
+        return {
+            "state": conn.execute(
+                text("SELECT config FROM state WHERE id = :i"), {"i": state}
+            ).scalar_one(),
+            "guard": conn.execute(
+                text("SELECT guard FROM transition WHERE id = :i"), {"i": transition}
+            ).scalar_one(),
+            "actions": conn.execute(
+                text("SELECT actions FROM transition WHERE id = :i"), {"i": transition}
+            ).scalar_one(),
+            "field": conn.execute(
+                text("SELECT type FROM form_field WHERE id = :i"), {"i": field}
+            ).scalar_one(),
+            "mail": conn.execute(
+                text("SELECT key, body_i18n FROM mail_template WHERE id = :i"), {"i": mail}
+            ).one(),
+            "link": conn.execute(
+                text("SELECT a_kind FROM link WHERE a_id = :t"), {"t": team}
+            ).scalar_one(),
+            "scope": conn.execute(
+                text("SELECT scope FROM oauth_token WHERE id = :i"), {"i": token}
+            ).scalar_one(),
+            "ui": conn.execute(
+                text("SELECT value FROM ui_translation WHERE key = 'names.test'")
+            ).scalar_one(),
+        }
+
+    command.upgrade(alembic_cfg, "head")
+    with engine.connect() as conn:
+        new = _read(conn)
+        audit_after = conn.execute(
+            text(
+                "SELECT count(*), md5(string_agg(encode(hash, 'hex'), '' ORDER BY id::text)) "
+                "FROM audit_entry"
+            )
+        ).one()
+    assert new["state"] == {"teamId": str(team), "teamSource": "budget"}
+    assert new["guard"] == {"isInTeam": True}
+    assert new["actions"] == [{"type": "assignBudgetFromApplicantTeam"}]
+    assert new["field"] == "team_select"
+    assert new["mail"][0] == "team_digest"
+    assert new["mail"][1] == {"de": "Hallo {{ teamName }}, Gremium"}
+    assert new["link"] == "team"
+    assert new["scope"] == "read teams:write"
+    assert new["ui"] == "Zu {team}"
+    assert tuple(audit_after) == tuple(audit_before)
+
+    command.downgrade(alembic_cfg, "89ccf09d67b8")
+    with engine.connect() as conn:
+        old = _read(conn)
+    assert old["state"] == {"gremiumId": str(team), "gremiumSource": "budget"}
+    assert old["guard"] == {"isInCommittee": True}
+    assert old["actions"] == [{"type": "assignBudgetFromApplicantGremium"}]
+    assert old["field"] == "gremium_select"
+    assert old["mail"][1] == {"de": "Hallo {{ gremiumName }}, Gremium"}
+    assert old["link"] == "gremium"
+    assert old["scope"] == "read committees:write"
+    command.upgrade(alembic_cfg, "head")
+
+
+def test_ui_translation_keys_take_the_catalogue_keys(alembic_cfg: Config, engine: Engine) -> None:
+    """2aeaa5a457ec gives the overrides the keys of the catalogue (spec 003703).
+
+    A mapped key gets its new key in each locale; a stored new key of a locale stays and the
+    old one goes; a key whose text is gone and an unmapped key with an old word go; other
+    keys stay. The downgrade gives the renamed overrides their old keys.
+    """
+    command.downgrade(alembic_cfg, "1c4971716c7c")
+    rows = [
+        ("de", "admin.budgets.gremien", "Gremien DE"),
+        ("en", "admin.budgets.gremien", "Gremien EN"),
+        ("de", "admin.deleg.gremium", "alt"),
+        ("de", "admin.deleg.team", "neu"),
+        ("de", "admin.groupMappings.gremium", "weg"),
+        ("de", "publicProtocols.lede", "weg"),
+        ("de", "made.up.committeeKey", "weg"),
+        ("de", "keys.test.other", "bleibt"),
+    ]
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM ui_translation"))
+        for locale, key, value in rows:
+            conn.execute(
+                text("INSERT INTO ui_translation (locale, key, value) VALUES (:l, :k, :v)"),
+                {"l": locale, "k": key, "v": value},
+            )
+
+    def _read(conn: Connection) -> set[tuple[str, str, str]]:
+        found = conn.execute(text("SELECT locale, key, value FROM ui_translation")).all()
+        return {(r[0], r[1], r[2]) for r in found}
+
+    command.upgrade(alembic_cfg, "head")
+    with engine.connect() as conn:
+        new = _read(conn)
+        left = conn.execute(
+            text("SELECT count(*) FROM ui_translation WHERE key ~* '(gremium|gremien|committee)'")
+        ).scalar_one()
+    assert new == {
+        ("de", "admin.budgets.teams", "Gremien DE"),
+        ("en", "admin.budgets.teams", "Gremien EN"),
+        ("de", "admin.deleg.team", "neu"),
+        ("de", "keys.test.other", "bleibt"),
+    }
+    assert left == 0
+
+    command.downgrade(alembic_cfg, "1c4971716c7c")
+    with engine.connect() as conn:
+        old = _read(conn)
+    assert old == {
+        ("de", "admin.budgets.gremien", "Gremien DE"),
+        ("en", "admin.budgets.gremien", "Gremien EN"),
+        ("de", "admin.deleg.gremium", "neu"),
+        ("de", "keys.test.other", "bleibt"),
+    }
+    command.upgrade(alembic_cfg, "head")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM ui_translation"))
+
+
+def test_predecessor_links_become_links(alembic_cfg: Config, engine: Engine) -> None:
+    """Migration e376d9a66ce2 copies each stored Vorgänger to ``link`` (spec 003523).
+
+    One pair becomes a link with the time and the setter of the Vorgänger. A pair that
+    already has a link and a pair without a known principal are not copied. Both
+    Vorgänger tables are gone after the upgrade. The test cleans up ``principal`` itself.
+    """
+    _down(alembic_cfg, engine, "8c82b18747ce")
+    setter = f"mig-pred-{uuid.uuid4()}"
+    with engine.begin() as conn:
+        pid = conn.execute(
+            text("INSERT INTO principal (sub) VALUES (:s) RETURNING id"), {"s": setter}
+        ).scalar_one()
+        type_id = _new_type(conn)
+        fv = conn.execute(
+            text(
+                "INSERT INTO form_version (application_type_id, version) "
+                "VALUES (:t, 1) RETURNING id"
+            ),
+            {"t": type_id},
+        ).scalar_one()
+        flv = conn.execute(
+            text("INSERT INTO flow_version (version) VALUES (1) RETURNING id")
+        ).scalar_one()
+        apps = [
+            conn.execute(
+                text(
+                    "INSERT INTO application (type_id, form_version_id, flow_version_id) "
+                    "VALUES (:t, :fv, :flv) RETURNING id"
+                ),
+                {"t": type_id, "fv": fv, "flv": flv},
+            ).scalar_one()
+            for _ in range(6)
+        ]
+        at = "2026-11-08 10:00:00+00"
+        pairs = [(apps[1], apps[0], setter), (apps[3], apps[2], setter), (apps[5], apps[4], None)]
+        for app, pred, by in pairs:
+            conn.execute(
+                text(
+                    "INSERT INTO application_link (application_id, predecessor_id, linked_by, "
+                    "linked_at) VALUES (:a, :p, :b, :at)"
+                ),
+                {"a": app, "p": pred, "b": by, "at": at},
+            )
+        first, second = sorted([apps[2], apps[3]], key=str)
+        conn.execute(
+            text(
+                "INSERT INTO link (a_kind, a_id, b_kind, b_id, created_by) "
+                "VALUES ('application', :a, 'application', :b, :p)"
+            ),
+            {"a": first, "b": second, "p": pid},
+        )
+
+    command.upgrade(alembic_cfg, "head")
+    with engine.begin() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT a_id, b_id, created_by, created_at = CAST(:at AS timestamptz) "
+                "FROM link WHERE a_kind = 'application' AND created_by = :p ORDER BY created_at"
+            ),
+            {"p": pid, "at": at},
+        ).all()
+        tables = [
+            conn.execute(text(f"SELECT to_regclass('{name}')")).scalar_one()
+            for name in ("application_link", "application_link_event")
+        ]
+        unknown = conn.execute(
+            text("SELECT count(*) FROM link WHERE a_id IN (:a, :b) OR b_id IN (:a, :b)"),
+            {"a": apps[4], "b": apps[5]},
+        ).scalar_one()
+        conn.execute(text("DELETE FROM link WHERE created_by = :p"), {"p": pid})
+        conn.execute(text("DELETE FROM principal WHERE id = :p"), {"p": pid})
+    low, high = sorted([apps[0], apps[1]], key=str)
+    assert sorted((tuple(r) for r in rows), key=str) == sorted(
+        [(low, high, pid, True), (first, second, pid, False)], key=str
+    )
+    assert tables == [None, None]
+    assert unknown == 0

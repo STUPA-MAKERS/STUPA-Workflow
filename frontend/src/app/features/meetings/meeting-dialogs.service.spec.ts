@@ -32,7 +32,7 @@ function setup() {
         useValue: {
           can: () => false,
           isAdmin: () => false,
-          gremien: () => [],
+          teams: () => [],
           inSubstitutePool: () => false,
         },
       },
@@ -44,7 +44,7 @@ function setup() {
   const svc = TestBed.inject(MeetingDialogsService);
   const session = TestBed.inject(MeetingSessionService);
   const timeline = TestBed.inject(MeetingsTimelineService);
-  http.match('/api/meetings/committees').forEach((r) => r.flush([]));
+  http.match('/api/meetings/teams').forEach((r) => r.flush([]));
   const toasts = () => TestBed.inject(ToastService).toasts().map((t) => t.message);
   return { http, svc, session, timeline, navigate, toasts };
 }
@@ -113,7 +113,7 @@ describe('MeetingDialogsService', () => {
     expect(toasts()).toContain('Protokollführung gesetzt.');
     svc.setProtokollant(M({ status: 'planned' }), 'p-2');
     http.expectOne('/api/meetings/m-1').flush({ code: 'protokollant_needs_protocol_write' }, { status: 422, statusText: 'x' });
-    expect(toasts()).toContain('Diese Person hat im Gremium kein Protokollrecht.');
+    expect(toasts()).toContain('Diese Person hat im Team kein Protokollrecht.');
     svc.setProtokollant(M({ status: 'planned' }), 'p-3');
     http.expectOne('/api/meetings/m-1').flush({ detail: 'gesperrt' }, { status: 409, statusText: 'x' });
     expect(toasts()).toContain('Aktion fehlgeschlagen.: gesperrt');
@@ -174,6 +174,6 @@ describe('MeetingDialogsService', () => {
     const { svc, http, toasts } = setup();
     svc.setProtokollant(M({ status: 'planned' }), 'p-2');
     http.expectOne('/api/meetings/m-1').flush({ code: 'protokollant_needs_protocol_write' }, { status: 422, statusText: 'x' });
-    expect(toasts()).toContain('Diese Person hat im Gremium kein Protokollrecht.');
+    expect(toasts()).toContain('Diese Person hat im Team kein Protokollrecht.');
   });
 });

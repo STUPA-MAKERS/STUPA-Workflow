@@ -20,20 +20,24 @@ from app.modules.meetings.present import (
 from tests._support.flow_fakes import fake_session, result
 from tests.unit.conftest import Presence
 
+GID = uuid4()
+
 
 @pytest.mark.real_present
 async def test_a_person_counts_one_time_and_only_with_a_voting_right() -> None:
     """(spec 000946): 2 present voters and 1 seat of another person.
 
-    The fake session returns, in order: the present members with the permissions of
-    their role, the delegations with the voting right, and the attendance records. Rita
+    The fake session returns, in order: the present members with their team, the
+    holders of `vote.cast` in the team, the delegations with the voting right, and the
+    attendance records. Rita
     holds no `vote.cast`. Ben is a present voter and holds a seat, so the seat adds
     nobody. Sam holds a seat without a record, so Sam is present.
     """
     mid, other = uuid4(), uuid4()
     anna, ben, rita, sam, cem, dora = (uuid4() for _ in range(6))
     db: Any = fake_session(
-        result((mid, anna, ["vote.cast"]), (mid, ben, ["vote.cast"]), (mid, rita, None)),
+        result((mid, anna, GID), (mid, ben, GID), (mid, rita, GID)),
+        result(anna, ben),
         result((mid, sam, cem, True), (mid, ben, dora, True), (other, sam, cem, True)),
         result((mid, anna, "present"), (mid, ben, "present"), (mid, rita, "present")),
     )
@@ -54,7 +58,8 @@ async def test_a_present_delegate_counts_one_time() -> None:
     mid = uuid4()
     ben, lea, ole, pia, cem, dora, eva, finn, gil = (uuid4() for _ in range(9))
     db: Any = fake_session(
-        result((mid, ben, ["vote.cast"])),
+        result((mid, ben, GID)),
+        result(ben),
         result(
             (mid, lea, cem, False),
             (mid, lea, dora, False),

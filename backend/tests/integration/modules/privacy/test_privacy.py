@@ -82,13 +82,9 @@ async def _seed_principal(
     return principal
 
 
-async def _audit_actions_for(
-    session: AsyncSession, target_id: str
-) -> set[str]:
+async def _audit_actions_for(session: AsyncSession, target_id: str) -> set[str]:
     rows = (
-        await session.scalars(
-            select(AuditEntry.action).where(AuditEntry.target_id == target_id)
-        )
+        await session.scalars(select(AuditEntry.action).where(AuditEntry.target_id == target_id))
     ).all()
     return set(rows)
 
@@ -126,15 +122,11 @@ async def test_principal_erase_clears_pii_keeps_sub(session: AsyncSession) -> No
     assert principal.sub == original_sub
 
     own = (
-        await session.scalars(
-            select(AuthSession).where(AuthSession.principal_id == principal.id)
-        )
+        await session.scalars(select(AuthSession).where(AuthSession.principal_id == principal.id))
     ).all()
     assert own == []
     survivor = (
-        await session.scalars(
-            select(AuthSession).where(AuthSession.principal_id == other.id)
-        )
+        await session.scalars(select(AuthSession).where(AuthSession.principal_id == other.id))
     ).all()
     assert len(survivor) == 1
 
@@ -153,9 +145,7 @@ async def test_erasure_applicant_execute(session: AsyncSession) -> None:
     app, _ = await svc.create(_create_payload(app_type.id))
 
     erasure = ErasureRequestService(session)
-    req = await erasure.create(
-        subject_type="applicant", application_id=app.id, requested_by="x"
-    )
+    req = await erasure.create(subject_type="applicant", application_id=app.id, requested_by="x")
     assert req.status == "open"
     assert req.email == "Antrag@example.org"
     assert "erasure_requested" in await _audit_actions_for(session, str(req.id))
@@ -202,10 +192,14 @@ async def test_anonymize_revokes_applicant_sessions(session: AsyncSession) -> No
     await svc.anonymize(app.id, actor="admin")
 
     rows = (
-        await session.execute(
-            select(ApplicantSession).where(ApplicantSession.application_id == app.id)
+        (
+            await session.execute(
+                select(ApplicantSession).where(ApplicantSession.application_id == app.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert rows
     assert all(r.revoked_at is not None for r in rows)
 
@@ -256,14 +250,10 @@ async def test_anonymize_drops_magic_links_and_attachments(session: AsyncSession
     await svc.anonymize(app.id)
 
     links = await session.scalar(
-        select(func.count())
-        .select_from(MagicLink)
-        .where(MagicLink.application_id == app.id)
+        select(func.count()).select_from(MagicLink).where(MagicLink.application_id == app.id)
     )
     attachments = await session.scalar(
-        select(func.count())
-        .select_from(Attachment)
-        .where(Attachment.application_id == app.id)
+        select(func.count()).select_from(Attachment).where(Attachment.application_id == app.id)
     )
     assert links == 0
     assert attachments == 0
@@ -330,18 +320,14 @@ async def test_retention_cron(migrated: tuple[str, str], session: AsyncSession) 
     due_app_id = due_app.id
     fresh_terminal_id = fresh_terminal.id
 
-    maker = async_sessionmaker(
-        create_async_engine(migrated[1]), expire_on_commit=False
-    )
+    maker = async_sessionmaker(create_async_engine(migrated[1]), expire_on_commit=False)
     summary = await process_retention({"retention_sessionmaker": maker})
     assert isinstance(summary, str)
 
     session.expire_all()
 
     due_applicant = (
-        await session.execute(
-            select(Applicant).where(Applicant.application_id == due_app_id)
-        )
+        await session.execute(select(Applicant).where(Applicant.application_id == due_app_id))
     ).scalar_one()
     assert due_applicant.anonymized_at is not None
     assert due_applicant.email is None
@@ -354,9 +340,7 @@ async def test_retention_cron(migrated: tuple[str, str], session: AsyncSession) 
     assert fresh_applicant.anonymized_at is None
 
     surviving_session = await session.scalar(
-        select(func.count())
-        .select_from(AuthSession)
-        .where(AuthSession.id == expired_session_id)
+        select(func.count()).select_from(AuthSession).where(AuthSession.id == expired_session_id)
     )
     assert surviving_session == 0
     remaining_links = await session.scalar(

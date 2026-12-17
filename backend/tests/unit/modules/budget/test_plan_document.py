@@ -138,9 +138,7 @@ class _Store:
         self.element = element
         return b"view"
 
-    async def render_element(
-        self, element: Any, build: Any, _actor: Any, *, compare: bool
-    ) -> Any:
+    async def render_element(self, element: Any, build: Any, _actor: Any, *, compare: bool) -> Any:
         self.element, self.compare = element, compare
         return SimpleNamespace(pdf=b"stored")
 

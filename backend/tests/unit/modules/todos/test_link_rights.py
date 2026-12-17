@@ -21,7 +21,7 @@ from app.modules.voting.models import Vote
 from app.shared.errors import ForbiddenError
 from tests.unit.modules.todos.fakes import FakeAccess, ScriptedSession, board, card, column
 
-GREMIUM = uuid.UUID(int=7)
+TEAM = uuid.UUID(int=7)
 ME = uuid.UUID(int=8)
 
 
@@ -32,7 +32,7 @@ def _rights(session: ScriptedSession, **kw: Any) -> LinkRights:
 @pytest.mark.parametrize(
     ("kind", "perm"),
     [
-        ("gremium", "admin.gremien"),
+        ("team", "admin.teams"),
         ("invoice", "budget.book"),
         ("invoice", "invoice.manage"),
         ("expense", "budget.book"),
@@ -70,21 +70,21 @@ async def test_application_follows_the_edit_right(monkeypatch: pytest.MonkeyPatc
     assert await rights.can_change("application", app, Principal(sub="a")) is True
 
 
-async def test_meeting_item_and_vote_use_the_gremium_rights(
+async def test_meeting_item_and_vote_use_the_team_rights(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     held: set[str] = set()
 
-    async def _has(_s: Any, _p: Any, perm: str, gremium_id: uuid.UUID) -> bool:
-        return gremium_id == GREMIUM and perm in held
+    async def _has(_s: Any, _p: Any, perm: str, team_id: uuid.UUID) -> bool:
+        return team_id == TEAM and perm in held
 
-    monkeypatch.setattr(link_rights, "has_gremium_permission", _has)
+    monkeypatch.setattr(link_rights, "has_team_permission", _has)
     session = ScriptedSession()
-    meeting = Meeting(id=uuid.uuid4(), gremium_id=GREMIUM)
+    meeting = Meeting(id=uuid.uuid4(), team_id=TEAM)
     item = MeetingAgendaItem(id=uuid.uuid4(), meeting_id=meeting.id)
-    protocol = Protocol(id=uuid.uuid4(), meeting_id=meeting.id, gremium_id=GREMIUM)
+    protocol = Protocol(id=uuid.uuid4(), meeting_id=meeting.id, team_id=TEAM)
     in_meeting = Vote(id=uuid.uuid4(), meeting_id=meeting.id, eligible_group="x")
-    standalone = Vote(id=uuid.uuid4(), meeting_id=None, eligible_group=str(GREMIUM))
+    standalone = Vote(id=uuid.uuid4(), meeting_id=None, eligible_group=str(TEAM))
     broken = Vote(id=uuid.uuid4(), meeting_id=None, eligible_group="stupa")
     session.put(meeting, item, protocol, in_meeting, standalone, broken)
     rights = _rights(session)

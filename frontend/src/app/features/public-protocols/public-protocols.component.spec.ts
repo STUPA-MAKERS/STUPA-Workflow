@@ -10,14 +10,14 @@ import { PageFrame, ToastService } from '@stupa-makers/ui-kit';
 import { PublicProtocolsService } from './public-protocols.service';
 import { pageFixture, summaryFixture } from './public-protocols.fixtures';
 
-const GREMIEN = [
-  { id: 'g-1', name: 'Studierendenparlament', slug: 'stupa', protocolCount: 8, latestDate: '2026-09-29' },
-  { id: 'g-2', name: 'AStA', slug: 'asta', protocolCount: 7, latestDate: '2026-07-14' },
+const TEAMS = [
+  { id: 'g-1', name: 'Studierendenparlament', protocolCount: 8, latestDate: '2026-09-29' },
+  { id: 'g-2', name: 'AStA', protocolCount: 7, latestDate: '2026-07-14' },
 ];
 
 function makeApi(over: Record<string, jest.Mock> = {}) {
   return {
-    gremien: jest.fn(() => of(GREMIEN)),
+    teams: jest.fn(() => of(TEAMS)),
     list: jest.fn((): Observable<PublicProtocolPage> => of(pageFixture([summaryFixture()]))),
     semesters: jest.fn((): Observable<PublicSemester[]> => of([{ key: 'ss-2026', count: 12 }])),
     pdfUrl: (id: string) => `/api/public/protocols/${id}/pdf`,
@@ -40,7 +40,7 @@ const oneCard = (): HTMLElement => {
   return all[0];
 };
 
-async function setup(api = makeApi(), committee = 'stupa') {
+async function setup(api = makeApi(), team = 'g-1') {
   const view = await render(PublicProtocolsComponent, {
     providers: [
       provideRouter([]),
@@ -50,8 +50,8 @@ async function setup(api = makeApi(), committee = 'stupa') {
         provide: ActivatedRoute,
         useValue: {
           snapshot: {
-            paramMap: convertToParamMap({ committee }),
-            queryParamMap: convertToParamMap({}),
+            paramMap: convertToParamMap({}),
+            queryParamMap: convertToParamMap({ team }),
             firstChild: null,
           },
         },
@@ -71,18 +71,18 @@ describe('PublicProtocolsComponent', () => {
   /** The page shows no raw ids. A row opens its protocol in the pane (spec 003502). */
   it('lists the protocols by semester, each row with its day and a link into the pane', async () => {
     const { api } = await setup();
-    expect(api.list).toHaveBeenCalledWith({ gremium: ['g-1'], semester: '', q: '', limit: 20 });
+    expect(api.list).toHaveBeenCalledWith({ team: ['g-1'], semester: '', q: '', limit: 20 });
     expect(screen.getByRole('heading', { level: 1, name: 'Studierendenparlament' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Sommersemester 2026' })).toBeInTheDocument();
     const row = oneCard();
     expect(within(row).getByText('Di, 29.09.2026')).toBeInTheDocument();
     expect(within(row).getByRole('link', { name: '34. Sitzung des Studierendenparlaments' })).toHaveAttribute(
       'href',
-      '/protocols/stupa/p-1',
+      '/protocols/p-1',
     );
     expect(row.querySelector('app-date-block')).not.toBeNull();
     expect(screen.getByText('1 Protokoll')).toBeInTheDocument();
-    expect(document.querySelector('a[href="/decisions/stupa"]')).toBeNull();
+    expect(document.querySelector('a[href^="/decisions"]')).toBeNull();
     expect(document.body.textContent).not.toContain('g-1');
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex');
   });
@@ -114,32 +114,32 @@ describe('PublicProtocolsComponent', () => {
     expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'Haushalt' }));
   });
 
-  /** The semester counts do not depend on the semester filter. The page has no Gremium chip. */
-  it('filters by a semester and has no gremium filter', async () => {
+  /** The semester counts do not depend on the semester filter. The page has no team chip. */
+  it('filters by a semester and has no team filter', async () => {
     const { api } = await setup();
-    expect(screen.queryByRole('button', { name: /^Gremium/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^team/ })).toBeNull();
     const semesterCalls = api.semesters.mock.calls.length;
     await userEvent.click(screen.getByRole('button', { name: 'Semester: Alle' }));
     await userEvent.click(screen.getByRole('option', { name: 'Sommersemester 2026' }));
     expect(api.list).toHaveBeenLastCalledWith(
-      expect.objectContaining({ gremium: ['g-1'], semester: 'ss-2026' }),
+      expect.objectContaining({ team: ['g-1'], semester: 'ss-2026' }),
     );
     expect(api.semesters.mock.calls.length).toBe(semesterCalls);
     expect(screen.getByRole('button', { name: 'Semester: Sommersemester 2026' })).toBeInTheDocument();
   });
 
-  /** Spec 002403: a slug of no public Gremium reads no page. */
-  it('shows the empty state for a slug of no public gremium', async () => {
-    const { api } = await setup(makeApi(), 'nope');
+  /** Spec 002403: an id of no public team reads no page. */
+  it('shows the empty state for an id of no public team', async () => {
+    const { api } = await setup(makeApi(), 'g-x');
     expect(api.list).not.toHaveBeenCalled();
     expect(screen.getByText('Keine öffentlichen Protokolle')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Alle Gremien/ })).toHaveAttribute('href', '/protocols');
+    expect(screen.getByRole('link', { name: /Alle Teams/ })).toHaveAttribute('href', '/protocols');
     expect(screen.getByRole('heading', { level: 1, name: 'Öffentliche Protokolle' })).toBeInTheDocument();
     expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
-  it('reports a failed read of the gremien', async () => {
-    const { api } = await setup(makeApi({ gremien: jest.fn(() => throwError(() => new Error('down'))) }));
+  it('reports a failed read of the teams', async () => {
+    const { api } = await setup(makeApi({ teams: jest.fn(() => throwError(() => new Error('down'))) }));
     expect(api.list).not.toHaveBeenCalled();
     expect(toasts['show']).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -239,7 +239,7 @@ describe('PublicProtocolsComponent', () => {
     expect(screen.queryByText('99')).toBeNull();
   });
 
-  it('says that the gremium has no protocols yet and links back to the start', async () => {
+  it('says that the team has no protocols yet and links back to the start', async () => {
     await setup(makeApi({ list: jest.fn(() => of(pageFixture([]))) }));
     expect(screen.getByText('Noch keine öffentlichen Protokolle')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Zur Startseite/ })).toHaveAttribute('href', '/');
@@ -256,7 +256,7 @@ describe('PublicProtocolsComponent', () => {
     await userEvent.type(screen.getByRole('searchbox'), 'Haushalt 2025{enter}');
     expect(screen.getByText('Keine Protokolle gefunden')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
-    expect(api.list).toHaveBeenLastCalledWith({ gremium: ['g-1'], semester: '', q: '', limit: 20 });
+    expect(api.list).toHaveBeenLastCalledWith({ team: ['g-1'], semester: '', q: '', limit: 20 });
     expect(oneCard()).toBeInTheDocument();
   });
 

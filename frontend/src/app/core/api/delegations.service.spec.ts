@@ -22,8 +22,8 @@ function delegation(over: Partial<Delegation> = {}): Delegation {
     meetingId: 'm-1',
     meetingTitle: 'Sitzung',
     meetingDate: '2026-06-20',
-    gremiumId: 'g-1',
-    gremiumName: 'STUPA',
+    teamId: 'g-1',
+    teamName: 'STUPA',
     delegatorId: 'p-1',
     delegatorName: 'Mia',
     delegateId: 'p-2',
@@ -103,7 +103,7 @@ describe('DelegationsApiService', () => {
   it('fetches the meeting delegation context', (done) => {
     const ctx: MeetingDelegationContext = {
       meetingId: 'm-1',
-      gremiumId: 'g-1',
+      teamId: 'g-1',
       allowVoteDelegation: true,
       delegationAllowExternal: false,
       deadline: '2026-06-19T23:59:00Z',
@@ -168,11 +168,11 @@ describe('DelegationsApiService', () => {
     req.flush(status);
   });
 
-  it('lists substitutes filtered by gremiumId', (done) => {
+  it('lists substitutes filtered by teamId', (done) => {
     const subs: DelegationSubstitute[] = [
       {
         id: 'sub-1',
-        gremiumId: 'g-1',
+        teamId: 'g-1',
         memberId: null,
         memberName: null,
         substituteId: 'p-3',
@@ -185,15 +185,15 @@ describe('DelegationsApiService', () => {
     });
     const req = http.expectOne((r) => r.url === '/api/delegations/substitutes');
     expect(req.request.method).toBe('GET');
-    expect(req.request.params.get('gremiumId')).toBe('g-1');
+    expect(req.request.params.get('teamId')).toBe('g-1');
     req.flush(subs);
   });
 
   it('adds a substitute (POST with the input body)', (done) => {
-    const input: SubstituteInput = { gremiumId: 'g-1', memberId: 'p-1', substituteId: 'p-3' };
+    const input: SubstituteInput = { teamId: 'g-1', memberId: 'p-1', substituteId: 'p-3' };
     const created: DelegationSubstitute = {
       id: 'sub-2',
-      gremiumId: 'g-1',
+      teamId: 'g-1',
       memberId: 'p-1',
       memberName: 'Mia',
       substituteId: 'p-3',

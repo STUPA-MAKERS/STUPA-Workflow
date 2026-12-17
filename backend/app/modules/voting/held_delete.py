@@ -1,7 +1,7 @@
 """The delete of a closed vote: its successors and its application (spec 003141, 003144).
 
-A closed vote is a decision of the Gremium. Its delete takes the decision back: an
-application that the vote moved on goes back into its vote state, so the Gremium can
+A closed vote is a decision of the Team. Its delete takes the decision back: an
+application that the vote moved on goes back into its vote state, so the Team can
 vote on it again. A vote that a repeat or a next Wahlgang continues stays until that
 vote is gone, so the delete runs from the newest vote of a line back.
 """

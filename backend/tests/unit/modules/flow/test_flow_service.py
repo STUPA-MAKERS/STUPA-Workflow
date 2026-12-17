@@ -80,7 +80,7 @@ def _app(state_id: object, flow_id: object) -> SimpleNamespace:
         form_version_id=uuid4(),
         data={},
         budget_id=None,
-        vote_gremium_id=None,
+        vote_team_id=None,
         replaces_id=None,
     )
 
@@ -114,9 +114,7 @@ def _transition(
 async def test_available_filters_by_guard_and_order() -> None:
     flow_id, draft = uuid4(), uuid4()
     app = _app(draft, flow_id)
-    t_ok = _transition(
-        flow_id=flow_id, from_id=draft, to_id=uuid4(), guard={"roleIs": "chair"}
-    )
+    t_ok = _transition(flow_id=flow_id, from_id=draft, to_id=uuid4(), guard={"roleIs": "chair"})
     t_blocked = _transition(
         flow_id=flow_id, from_id=draft, to_id=uuid4(), guard={"roleIs": "treasurer"}
     )
@@ -177,9 +175,7 @@ async def test_applicant_transitions_only_actor_is_applicant_gated() -> None:
     t_open = _transition(
         flow_id=flow_id, from_id=draft, to_id=uuid4(), guard={"actorIsApplicant": True}
     )
-    t_closed = _transition(
-        flow_id=flow_id, from_id=draft, to_id=uuid4(), guard={"roleIs": "chair"}
-    )
+    t_closed = _transition(flow_id=flow_id, from_id=draft, to_id=uuid4(), guard={"roleIs": "chair"})
     db = fake_session(result(app), result(t_open, t_closed))
     out = await FlowService(db).available_applicant_transitions(app.id)
     assert [t.id for t in out] == [t_open.id]
@@ -189,9 +185,7 @@ async def test_fire_as_applicant_rejects_unopened_transition() -> None:
     """Reject a transition that the applicant gate does not open."""
     flow_id, draft = uuid4(), uuid4()
     app = _app(draft, flow_id)
-    closed = _transition(
-        flow_id=flow_id, from_id=draft, to_id=uuid4(), guard={"roleIs": "chair"}
-    )
+    closed = _transition(flow_id=flow_id, from_id=draft, to_id=uuid4(), guard={"roleIs": "chair"})
     db = fake_session(result(closed))
     with pytest.raises(ForbiddenError):
         await FlowService(db).fire_as_applicant(app.id, closed.id)
@@ -276,9 +270,7 @@ async def test_fire_unknown_transition_404() -> None:
 async def test_fire_transition_other_flow_404() -> None:
     """Answer 404 for a transition of another flow version."""
     app = _app(uuid4(), uuid4())
-    transition = _transition(
-        flow_id=uuid4(), from_id=app.current_state_id, to_id=uuid4()
-    )
+    transition = _transition(flow_id=uuid4(), from_id=app.current_state_id, to_id=uuid4())
     db = fake_session(result(app), result(transition))
     with pytest.raises(NotFoundError, match="does not belong"):
         await FlowService(db).fire(app.id, transition.id, _principal())
@@ -332,11 +324,7 @@ async def test_fire_default_dispatcher_when_none() -> None:
 
 def _vote_cancel_updates(db) -> list[Any]:
     """Return the vote cancel UPDATEs that a fire wrote."""
-    return [
-        s
-        for s in db.statements
-        if "FROM vote" in str(s) and "FOR UPDATE" in str(s)
-    ]
+    return [s for s in db.statements if "FROM vote" in str(s) and "FOR UPDATE" in str(s)]
 
 
 def _open_vote(application_id: object, *, status: str = "open", opens_state_id: object = None):
@@ -366,9 +354,7 @@ async def test_fire_manual_exit_cancels_open_votes() -> None:
     vote = _open_vote(app.id)
     draft = _open_vote(app.id, status="draft", opens_state_id=voting)
     kept = _open_vote(app.id, status="draft", opens_state_id=aborted)
-    db = fake_session(
-        result(app), result(abort), result(rowcount=1), result(vote, draft, kept)
-    )
+    db = fake_session(result(app), result(abort), result(rowcount=1), result(vote, draft, kept))
     res = await FlowService(db, _Recorder()).fire(app.id, abort.id, _principal())
     assert res.new_state_id == aborted
     updates = _vote_cancel_updates(db)
@@ -386,9 +372,7 @@ async def test_fire_publishes_vote_cancelled_after_commit() -> None:
     app = _app(voting, flow_id)
     abort = _transition(flow_id=flow_id, from_id=voting, to_id=aborted)
     first, second = _open_vote(app.id), _open_vote(app.id)
-    db = fake_session(
-        result(app), result(abort), result(rowcount=1), result(first, second)
-    )
+    db = fake_session(result(app), result(abort), result(rowcount=1), result(first, second))
 
     class _Pub:
         def __init__(self) -> None:
@@ -427,13 +411,9 @@ async def test_fire_branch_exit_does_not_cancel_votes() -> None:
     """
     flow_id, voting = uuid4(), uuid4()
     app = _app(voting, flow_id)
-    passed = _transition(
-        flow_id=flow_id, from_id=voting, to_id=uuid4(), branch="pass"
-    )
+    passed = _transition(flow_id=flow_id, from_id=voting, to_id=uuid4(), branch="pass")
     db = fake_session(result(app), result(passed), result(rowcount=1))
-    await FlowService(db, _Recorder()).fire(
-        app.id, passed.id, _principal(), manual=False
-    )
+    await FlowService(db, _Recorder()).fire(app.id, passed.id, _principal(), manual=False)
     assert _vote_cancel_updates(db) == []
 
 
@@ -442,9 +422,7 @@ async def test_available_transitions_carry_requires_action_flag() -> None:
     flow_id, draft = uuid4(), uuid4()
     app = _app(draft, flow_id)
     required = _transition(flow_id=flow_id, from_id=draft, to_id=uuid4())
-    optional = _transition(
-        flow_id=flow_id, from_id=draft, to_id=uuid4(), requires_action=False
-    )
+    optional = _transition(flow_id=flow_id, from_id=draft, to_id=uuid4(), requires_action=False)
     db = fake_session(result(app), result(required, optional))
     out = await FlowService(db).available_transitions(app.id, _principal())
     assert [(t.id, t.requires_action) for t in out] == [
@@ -463,7 +441,7 @@ async def test_auto_advance_never_fires_out_of_vote_states() -> None:
     app = _app(voting, flow_id)
     auto_exit = _transition(flow_id=flow_id, from_id=voting, to_id=uuid4())
     auto_exit.automatic = True
-    vote_state = SimpleNamespace(id=voting, kind="vote", config={"gremiumId": "g"})
+    vote_state = SimpleNamespace(id=voting, kind="vote", config={"teamId": "g"})
     db = fake_session(result(app), result(vote_state))
     res = await FlowService(db).auto_advance(app.id, _principal())
     assert res is None
@@ -500,8 +478,12 @@ async def test_auto_advance_fires_matching_automatic_transition() -> None:
     auto_t = _transition(flow_id=flow_id, from_id=draft, to_id=done)
     auto_t.automatic = True
     db = fake_session(
-        result(app), result(state), result(auto_t),
-        result(app), result(auto_t), result(rowcount=1),
+        result(app),
+        result(state),
+        result(auto_t),
+        result(app),
+        result(auto_t),
+        result(rowcount=1),
     )
     res = await FlowService(db).auto_advance(app.id, _principal())
     assert res is not None
@@ -531,8 +513,11 @@ async def test_fire_branch_fires_matching_branch() -> None:
     app = _app(draft, flow_id)
     passed = _transition(flow_id=flow_id, from_id=draft, to_id=done, branch="pass")
     db = fake_session(
-        result(app), result(passed),
-        result(app), result(passed), result(rowcount=1),
+        result(app),
+        result(passed),
+        result(app),
+        result(passed),
+        result(rowcount=1),
     )
     res = await FlowService(db).fire_branch(app.id, "pass", _principal())
     assert res.new_state_id == done
@@ -554,7 +539,10 @@ async def test_revert_status_stale_when_not_in_target_state() -> None:
     db = fake_session(result(app))
     with pytest.raises(ConflictError) as ei:
         await FlowService(db).revert_status(
-            app.id, from_state_id=from_id, to_state_id=to_id, actor="admin",
+            app.id,
+            from_state_id=from_id,
+            to_state_id=to_id,
+            actor="admin",
             reverted_audit_id=7,
         )
     assert ei.value.code == "stale_revert"
@@ -567,7 +555,10 @@ async def test_revert_status_conflict_when_update_rowcount_zero() -> None:
     db = fake_session(result(app), result(rowcount=0))
     with pytest.raises(ConflictError) as ei:
         await FlowService(db).revert_status(
-            app.id, from_state_id=from_id, to_state_id=to_id, actor="admin",
+            app.id,
+            from_state_id=from_id,
+            to_state_id=to_id,
+            actor="admin",
             reverted_audit_id=7,
         )
     assert ei.value.code == "stale_revert"
@@ -583,7 +574,10 @@ async def test_revert_status_moves_back_without_restored_state() -> None:
     app = _app(to_id, uuid4())
     db = fake_session(result(app), result(rowcount=1))
     sid = await FlowService(db).revert_status(
-        app.id, from_state_id=from_id, to_state_id=to_id, actor="admin",
+        app.id,
+        from_state_id=from_id,
+        to_state_id=to_id,
+        actor="admin",
         reverted_audit_id=7,
     )
     assert db.committed == 1
@@ -599,8 +593,13 @@ async def test_revert_status_leaves_the_commit_to_the_caller() -> None:
     app = _app(to_id, uuid4())
     db = fake_session(result(app), result(rowcount=1))
     sid = await FlowService(db).revert_status(
-        app.id, from_state_id=from_id, to_state_id=to_id, actor="admin",
-        reverted_audit_id=7, note="vote:repeat", commit=False,
+        app.id,
+        from_state_id=from_id,
+        to_state_id=to_id,
+        actor="admin",
+        reverted_audit_id=7,
+        note="vote:repeat",
+        commit=False,
     )
     assert db.committed == 0
     assert db.added[0].note == "vote:repeat" and sid == db.added[0].id
@@ -659,9 +658,7 @@ async def test_force_status_same_state_conflicts() -> None:
     target = _target_state(cur, flow_id)
     db = fake_session(result(app), result(target))
     with pytest.raises(ConflictError) as ei:
-        await FlowService(db).force_status(
-            app.id, cur, _principal(), reason="other", note="x"
-        )
+        await FlowService(db).force_status(app.id, cur, _principal(), reason="other", note="x")
     assert ei.value.code == "already_in_state"
     assert db.committed == 0
 
@@ -694,8 +691,12 @@ async def test_force_status_happy_writes_event_audit_and_cancels_votes() -> None
     app = _app(cur, flow_id)
     target = _target_state(target_id, flow_id)
     db = fake_session(
-        result(app), result(target), result(rowcount=1),
-        result(), result(), result(),
+        result(app),
+        result(target),
+        result(rowcount=1),
+        result(),
+        result(),
+        result(),
     )
     res = await FlowService(db).force_status(
         app.id, target_id, _principal(), reason="other", note="admin override"
@@ -716,13 +717,27 @@ async def test_list_states_returns_flow_states() -> None:
     flow_id = uuid4()
     app = _app(uuid4(), flow_id)
     s1 = SimpleNamespace(
-        id=uuid4(), key="draft", label_i18n={"de": "Entwurf"}, color=None,
-        edit_allowed=True, kind="normal", is_initial=True, is_terminal=False, is_denied=False,
+        id=uuid4(),
+        key="draft",
+        label_i18n={"de": "Entwurf"},
+        color=None,
+        edit_allowed=True,
+        kind="normal",
+        is_initial=True,
+        is_terminal=False,
+        is_denied=False,
         is_approved=False,
     )
     s2 = SimpleNamespace(
-        id=uuid4(), key="done", label_i18n={}, color="#111",
-        edit_allowed=False, kind="normal", is_initial=False, is_terminal=True, is_denied=False,
+        id=uuid4(),
+        key="done",
+        label_i18n={},
+        color="#111",
+        edit_allowed=False,
+        kind="normal",
+        is_initial=False,
+        is_terminal=True,
+        is_denied=False,
         is_approved=True,
     )
     db = fake_session(result(app), result(s1, s2))
@@ -740,17 +755,18 @@ async def test_list_states_unknown_application_404() -> None:
         await FlowService(db).list_states(uuid4())
 
 
-def test_agenda_gremium_id_reads_the_first_agenda_action() -> None:
-    """Read the Gremium of the first agenda action."""
+def test_agenda_team_id_reads_the_first_agenda_action() -> None:
+    """Read the Team of the first agenda action."""
     gid = uuid4()
-    assert flow_service.agenda_gremium_id(None) is None
-    assert flow_service.agenda_gremium_id([{"type": "notify"}]) is None
-    assert flow_service.agenda_gremium_id(
-        ["junk", {"type": "addToNextSession", "gremiumId": str(gid)}]
-    ) == gid
-    assert flow_service.agenda_gremium_id(
-        [{"type": "addToNextSession", "gremiumId": "not-a-uuid"}]
-    ) is None
+    assert flow_service.agenda_team_id(None) is None
+    assert flow_service.agenda_team_id([{"type": "notify"}]) is None
+    assert (
+        flow_service.agenda_team_id(["junk", {"type": "addToNextSession", "teamId": str(gid)}])
+        == gid
+    )
+    assert (
+        flow_service.agenda_team_id([{"type": "addToNextSession", "teamId": "not-a-uuid"}]) is None
+    )
 
 
 async def test_available_flags_the_agenda_only_into_a_vote_state() -> None:
@@ -761,13 +777,13 @@ async def test_available_flags_the_agenda_only_into_a_vote_state() -> None:
     """
     flow_id, draft, voting, done, gid = uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
     app = _app(draft, flow_id)
-    action = [{"type": "addToNextSession", "gremiumId": str(gid)}]
+    action = [{"type": "addToNextSession", "teamId": str(gid)}]
     to_vote = _transition(flow_id=flow_id, from_id=draft, to_id=voting, actions=action)
     to_done = _transition(flow_id=flow_id, from_id=draft, to_id=done, actions=action)
     plain = _transition(flow_id=flow_id, from_id=draft, to_id=voting)
     db = fake_session(result(app), result(to_vote, to_done, plain))
     vote_state = SimpleNamespace(
-        id=voting, kind="vote", is_approved=False, is_terminal=False, config={"gremiumId": str(gid)}
+        id=voting, kind="vote", is_approved=False, is_terminal=False, config={"teamId": str(gid)}
     )
     done_state = SimpleNamespace(
         id=done, kind="normal", is_approved=False, is_terminal=True, config={}
@@ -775,9 +791,9 @@ async def test_available_flags_the_agenda_only_into_a_vote_state() -> None:
     db.get_results = [vote_state, done_state, vote_state]
 
     out = {t.id: t for t in await FlowService(db).available_transitions(app.id, _principal())}
-    assert (out[to_vote.id].adds_to_agenda, out[to_vote.id].agenda_gremium_id) == (True, gid)
-    assert (out[to_done.id].adds_to_agenda, out[to_done.id].agenda_gremium_id) == (False, None)
-    assert (out[plain.id].adds_to_agenda, out[plain.id].agenda_gremium_id) == (False, None)
+    assert (out[to_vote.id].adds_to_agenda, out[to_vote.id].agenda_team_id) == (True, gid)
+    assert (out[to_done.id].adds_to_agenda, out[to_done.id].agenda_team_id) == (False, None)
+    assert (out[plain.id].adds_to_agenda, out[plain.id].agenda_team_id) == (False, None)
 
 
 async def test_fire_with_meeting_adds_in_tx_and_skips_the_action(
@@ -787,8 +803,10 @@ async def test_fire_with_meeting_adds_in_tx_and_skips_the_action(
     flow_id, draft, voting, gid, meeting_id = uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
     app = _app(draft, flow_id)
     t = _transition(
-        flow_id=flow_id, from_id=draft, to_id=voting,
-        actions=[{"type": "addToNextSession", "gremiumId": str(gid)}],
+        flow_id=flow_id,
+        from_id=draft,
+        to_id=voting,
+        actions=[{"type": "addToNextSession", "teamId": str(gid)}],
     )
     calls: list[tuple[str, object]] = []
 
@@ -805,8 +823,12 @@ async def test_fire_with_meeting_adds_in_tx_and_skips_the_action(
     monkeypatch.setattr(FlowService, "_check_agenda_meeting", _check)
     monkeypatch.setattr(FlowService, "_add_to_agenda_in_tx", _add)
     db = fake_session(
-        result(app), result(t), result(rowcount=1),
-        result(), result(), result(),
+        result(app),
+        result(t),
+        result(rowcount=1),
+        result(),
+        result(),
+        result(),
     )
     rec = _Recorder()
     res = await FlowService(db, rec).fire(
@@ -821,9 +843,7 @@ async def test_fire_with_meeting_adds_in_tx_and_skips_the_action(
 
 
 def _agenda_transition(gid: object | None = None) -> SimpleNamespace:
-    actions = (
-        [{"type": "addToNextSession", "gremiumId": str(gid)}] if gid is not None else []
-    )
+    actions = [{"type": "addToNextSession", "teamId": str(gid)}] if gid is not None else []
     return _transition(flow_id=uuid4(), from_id=uuid4(), to_id=uuid4(), actions=actions)
 
 
@@ -848,13 +868,13 @@ def meeting_svc(monkeypatch: pytest.MonkeyPatch) -> type[_MeetingSvc]:
     return _MeetingSvc
 
 
-async def _check(
-    transition: SimpleNamespace, *, to_state: object, meeting: object = None
-) -> None:
+async def _check(transition: SimpleNamespace, *, to_state: object, meeting: object = None) -> None:
     db = fake_session(result(to_state) if to_state is not None else result())
     db.get_results = [meeting]
     await FlowService(db)._check_agenda_meeting(
-        transition, uuid4(), _principal()  # pyright: ignore[reportArgumentType]
+        transition,  # pyright: ignore[reportArgumentType]
+        uuid4(),
+        _principal(),
     )
 
 
@@ -873,22 +893,22 @@ async def test_check_agenda_meeting_refuses_the_transition(
         await _check(transition, to_state=to_state)
 
 
-@pytest.mark.parametrize("case", ["hidden", "missing", "live", "other_gremium"])
+@pytest.mark.parametrize("case", ["hidden", "missing", "live", "other_team"])
 async def test_check_agenda_meeting_refuses_the_meeting(
     meeting_svc: type[_MeetingSvc], case: str
 ) -> None:
     from app.shared.errors import ValidationProblem
 
     gid = uuid4()
-    meeting: object = SimpleNamespace(status="planned", gremium_id=gid)
+    meeting: object = SimpleNamespace(status="planned", team_id=gid)
     if case == "hidden":
         meeting_svc.error = ForbiddenError("no")
     elif case == "missing":
         meeting = None
     elif case == "live":
-        meeting = SimpleNamespace(status="live", gremium_id=gid)
+        meeting = SimpleNamespace(status="live", team_id=gid)
     else:
-        meeting = SimpleNamespace(status="planned", gremium_id=uuid4())
+        meeting = SimpleNamespace(status="planned", team_id=uuid4())
     with pytest.raises(ValidationProblem) as exc:
         await _check(
             _agenda_transition(gid), to_state=SimpleNamespace(kind="vote"), meeting=meeting
@@ -903,7 +923,7 @@ async def test_check_agenda_meeting_accepts_a_fitting_meeting(
     await _check(
         _agenda_transition(gid),
         to_state=SimpleNamespace(kind="vote"),
-        meeting=SimpleNamespace(status="planned", gremium_id=gid),
+        meeting=SimpleNamespace(status="planned", team_id=gid),
     )
 
 
@@ -932,16 +952,12 @@ async def test_add_to_agenda_in_tx(
     app_id, meeting_id = uuid4(), uuid4()
     svc = FlowService(db)
     if error is None:
-        await svc._add_to_agenda_in_tx(
-            app_id, meeting_id, non_public=False, actor="mgr"
-        )
+        await svc._add_to_agenda_in_tx(app_id, meeting_id, non_public=False, actor="mgr")
         assert added == [(meeting_id, app_id, False, "mgr")]
         assert db.rolled_back == 0
     else:
         with pytest.raises(ValidationProblem):
-            await svc._add_to_agenda_in_tx(
-                app_id, meeting_id, non_public=False, actor="mgr"
-            )
+            await svc._add_to_agenda_in_tx(app_id, meeting_id, non_public=False, actor="mgr")
         assert db.rolled_back == 1
 
 
@@ -968,8 +984,6 @@ async def test_stage_branch_race_leaves_the_rollback_to_the_savepoint() -> None:
         await FlowService(db, _Recorder()).stage_branch(app.id, "pass", _principal())
     assert db.rolled_back == 0
     assert db.committed == 0
-
-
 
 
 async def test_fire_out_of_the_initial_state_needs_the_required_file(

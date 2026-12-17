@@ -4,8 +4,8 @@ The rule of the RBAC checks:
 
 - A global permission goes into the route gate: ``require_principal("perm", ...)``,
   ``require_any_permission(...)``, ``require_group(...)`` or ``require_applicant()``.
-- A gremium permission goes through ``app.modules.auth.policy``.
-- An object rule (the owner, the gremium of the object, the minute-taker of the
+- A team permission goes through ``app.modules.auth.policy``.
+- An object rule (the owner, the team of the object, the minute-taker of the
   meeting) has an authenticated gate only, and the route is on
   ``OBJECT_CHECK_ROUTES``. The value names the policy function that authorizes the
   route. Review this list and the check of each entry on every change to it.
@@ -20,7 +20,7 @@ Groups of ``OBJECT_CHECK_ROUTES`` that authorize no object:
 - Self: the route reads or writes only the data of the caller (``/auth/me``, the
   own grants, preferences, push devices and push switches, calendar feed and avatar, the
   OAuth consent). The public push key is the same for every account.
-- Master data: ``GET /api/committees`` serves id, name and variant to any member, and
+- Master data: ``GET /api/teams`` serves id, name and variant to any member, and
   the avatar of a principal is the same Gravatar image that the person list shows.
   ``GET /api/calendar/people`` serves id and name of the active accounts to any session
   for the invitation of a person, never an address, and nothing to a scoped token.
@@ -40,7 +40,7 @@ from tests.unit.test_public_routes import _is_auth, _routes
 _LIVE = "MeetingService.assert_can_read"
 _EVENT_TEAM = "events.access.event_team_ids (team member, spec 003026)"
 _MEETING_WRITE = "MeetingOut.can_write (PermissionOps.can_write)"
-_MEETING_MANAGE = "PermissionOps.can_manage (policy.has_gremium_permission session.manage)"
+_MEETING_MANAGE = "PermissionOps.can_manage (policy.has_team_permission session.manage)"
 _MEETING_VOTES = "MeetingOut.can_manage_votes (PermissionOps.can_manage_votes)"
 _RUN_VOTE = "VotingService.assert_can_run_vote"
 _MANAGE_VOTE = "VotingService.assert_can_manage_vote"
@@ -48,22 +48,23 @@ _TODO_READ = "BoardAccess.can_read"
 _TODO_WRITE = "BoardAccess.can_write"
 _TODO_CONFIGURE = "BoardAccess.can_configure"
 _TODO_SCOPE = "BoardAccess.scope"
-_GREMIUM_VIEW = "gremien.access.require_gremium (policy.can_view_gremium)"
-_DELEGATION_VIEW = "DelegationService._assert_can_view_gremium"
-_POOL_MANAGE = "DelegationService._require_pool_manage"
+_TEAM_VIEW = "team_pages.access.require_team (team.view or admin.teams, spec 003574)"
+_DELEGATION_VIEW = "DelegationService._assert_can_view_team"
 _PROTOCOL_WRITE = "ProtocolService.authorize_write"
 _PROTOCOL_READ = "ProtocolService.authorize_read"
 _BUDGET_NODE = "budget.tree_router._require_node_view"
 _SELF = "self: the data of the caller only"
 _TERMIN_READ = "calendar.rules.can_read (AppointmentService._readable_row)"
 _TERMIN_EDIT = "calendar.rules.can_edit"
+_ROLE_EDIT = "RoleService._can_edit_roles (team.roles in the team or admin.roles, 003546)"
+_ROLE_ASSIGN = "RoleService._may_assign (team.roles or admin.offices, spec 003506)"
 _STATUS_LIST = "admin.statuses_router._list_admin (STATUS_LIST_PERMISSIONS of the list)"
 
-_TEAM_MANAGE = "TeamService (managed_team_ids: team.manage or a manager row, spec 003066)"
+_TEAM_ADMIN = "TeamService._require_admin (admin.teams, spec 003565, 003583)"
+_TEAM_READ = "team_pages.access.require_team (team.view or admin.teams, spec 003574)"
 
 _DOCUMENT_READ = (
-    "document_pages.reading.DocumentReader (document.view or the read of the source, "
-    "spec 003304)"
+    "document_pages.reading.DocumentReader (document.view or the read of the source, spec 003304)"
 )
 
 OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
@@ -75,7 +76,7 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("GET", "/api/applications"): "applications.access.principal_reads_all + read_scope_for",
     ("GET", "/api/applications/tasks"): "ApplicationService.list_tasks (read_scope_for)",
     ("POST", "/api/applications/{application_id}/votes"): (
-        "VotingService.assert_can_manage_group (manages_votes_in_gremium)"
+        "VotingService.assert_can_manage_group (manages_votes_in_team)"
     ),
     ("GET", "/api/orders/{order_id}/attachments"): (
         "orders.router._readable (resolve_app_read) and no applicant view"
@@ -101,8 +102,8 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("GET", "/api/budget-plan-versions/{version_id}/readable"): _BUDGET_NODE,
     ("GET", "/api/budget-plan-versions/{version_id}/export.xlsx"): _BUDGET_NODE,
     ("GET", "/api/budget-plan-versions/{version_id}/export.pdf"): _BUDGET_NODE,
-    ("GET", "/api/budgets"): "budget.tree_router._has_full_view + member gremien",
-    ("GET", "/api/budget-years"): "budget.tree_router._has_full_view + member gremien",
+    ("GET", "/api/budgets"): "budget.tree_router._has_full_view + member teams",
+    ("GET", "/api/budget-years"): "budget.tree_router._has_full_view + member teams",
     ("GET", "/api/budgets/{budget_id}/applications"): _BUDGET_NODE,
     ("GET", "/api/budgets/{budget_id}/expenses"): _BUDGET_NODE,
     ("GET", "/api/budgets/{budget_id}/fiscal-years"): _BUDGET_NODE,
@@ -116,7 +117,7 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ),
     ("GET", "/api/calendar/people"): "master data: id and name, AppointmentService.people_search",
     ("POST", "/api/calendar/appointments"): (
-        "AppointmentService.create (own Termin; calendar.publish, rules.forbidden_gremien)"
+        "AppointmentService.create (own Termin; calendar.publish, rules.forbidden_teams)"
     ),
     ("GET", "/api/calendar/appointments/{appointment_id}"): _TERMIN_READ,
     ("PUT", "/api/calendar/appointments/{appointment_id}"): _TERMIN_EDIT,
@@ -135,35 +136,27 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("GET", "/api/delegations/meetings/{meeting_id}/context"): _DELEGATION_VIEW,
     ("GET", "/api/delegations/meetings/{meeting_id}/recipients"): _DELEGATION_VIEW,
     ("GET", "/api/delegations/substitutes"): _DELEGATION_VIEW,
-    ("POST", "/api/delegations/substitutes"): _POOL_MANAGE,
-    ("DELETE", "/api/delegations/substitutes/{substitute_id}"): _POOL_MANAGE,
     ("GET", "/api/delegations/votes/{vote_id}/status"): (
         "DelegationService.vote_status (own delegations only)"
     ),
-    ("GET", "/api/committees"): "master data: id, name and variant of every gremium",
-    ("GET", "/api/committees/overview"): "GremienService.overview (policy.GREMIUM_VIEW_ALL)",
-    ("GET", "/api/committees/{gremium_id}/attendance"): _GREMIUM_VIEW,
-    ("GET", "/api/committees/{gremium_id}/attendance/export.xlsx"): (
-        "gremien_overview.router (session.manage in the Gremium)"
+    ("GET", "/api/teams/{team_id}/attendance"): _TEAM_VIEW,
+    ("GET", "/api/teams/{team_id}/attendance/export.xlsx"): (
+        "team_pages.tabs_router (session.manage in the Team)"
     ),
-    ("GET", "/api/committees/{gremium_id}/attendance/{principal_id}"): _GREMIUM_VIEW,
-    ("GET", "/api/committees/{gremium_id}/decisions"): _GREMIUM_VIEW,
-    ("GET", "/api/committees/{gremium_id}/info"): _GREMIUM_VIEW,
-    ("PUT", "/api/committees/{gremium_id}/info"): (
-        "require_gremium + info.save_info (policy.holds_gremium_permission info.write)"
+    ("GET", "/api/teams/{team_id}/attendance/{principal_id}"): _TEAM_VIEW,
+    ("GET", "/api/teams/{team_id}/decisions"): _TEAM_VIEW,
+    ("POST", "/api/teams/{team_id}/notify"): (
+        "require_team + notify.notify_members (policy.holds_team_permission members.notify)"
     ),
-    ("POST", "/api/committees/{gremium_id}/notify"): (
-        "require_gremium + notify.notify_members (policy.holds_gremium_permission members.notify)"
-    ),
-    ("GET", "/api/committees/{gremium_id}/logo"): "policy.can_view_gremium",
-    ("GET", "/api/committees/{gremium_id}/meeting-defaults"): _MEETING_MANAGE,
-    ("GET", "/api/committees/{gremium_id}/meeting-members"): _MEETING_MANAGE,
-    ("GET", "/api/committees/{gremium_id}/meetings"): _GREMIUM_VIEW,
-    ("GET", "/api/committees/{gremium_id}/members"): _GREMIUM_VIEW,
-    ("GET", "/api/meetings"): "PermissionOps._visible_gremium_ids",
+    ("GET", "/api/teams/{team_id}/logo"): "policy.can_view_team",
+    ("GET", "/api/teams/{team_id}/meeting-defaults"): _MEETING_MANAGE,
+    ("GET", "/api/teams/{team_id}/meeting-members"): _MEETING_MANAGE,
+    ("GET", "/api/teams/{team_id}/meetings"): _TEAM_VIEW,
+    ("GET", "/api/teams/{team_id}/members"): _TEAM_VIEW,
+    ("GET", "/api/meetings"): "PermissionOps._visible_team_ids",
     ("POST", "/api/meetings"): _MEETING_MANAGE,
-    ("GET", "/api/meetings/committees"): "PermissionOps._visible_gremium_ids",
-    ("GET", "/api/meetings/timeline"): "PermissionOps._visible_gremium_ids",
+    ("GET", "/api/meetings/teams"): "PermissionOps._visible_team_ids",
+    ("GET", "/api/meetings/timeline"): "PermissionOps._visible_team_ids",
     ("GET", "/api/meetings/{meeting_id}"): _LIVE,
     ("PATCH", "/api/meetings/{meeting_id}"): (
         "MeetingService.patch (can_manage, can_write, can_set_current_item, can_mark_done)"
@@ -249,15 +242,33 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("GET", "/api/protocols/{protocol_id}/pdf"): _PROTOCOL_READ,
     ("GET", "/api/protocols/{protocol_id}/pdf/public"): _PROTOCOL_READ,
     ("POST", "/api/protocols/{protocol_id}/votes"): _PROTOCOL_WRITE,
-    ("GET", "/api/teams"): "TeamService.listing (every team by name; isMember, canManage)",
-    ("POST", "/api/teams"): "TeamService.create (team.create, or a manager of the parent)",
-    ("GET", "/api/teams/{team_id}"): "TeamService.detail (members for a member or manager)",
-    ("PATCH", "/api/teams/{team_id}"): _TEAM_MANAGE,
-    ("DELETE", "/api/teams/{team_id}"): _TEAM_MANAGE,
-    ("GET", "/api/teams/{team_id}/info"): "TeamInfoService.read_info (member or manager, 003077)",
-    ("PUT", "/api/teams/{team_id}/info"): _TEAM_MANAGE,
-    ("PUT", "/api/teams/{team_id}/members/{principal_id}"): _TEAM_MANAGE,
-    ("DELETE", "/api/teams/{team_id}/members/{principal_id}"): _TEAM_MANAGE,
+    ("GET", "/api/permissions"): "the catalogue of keys and scopes, the same for every session",
+    ("GET", "/api/roles"): "RoleService.list_roles (team.view in the team, spec 003543)",
+    ("POST", "/api/teams/{team_id}/roles"): _ROLE_EDIT,
+    ("GET", "/api/roles/{role_id}"): "RoleService.get_role (team.view in the team)",
+    ("PATCH", "/api/roles/{role_id}"): _ROLE_EDIT,
+    ("DELETE", "/api/roles/{role_id}"): _ROLE_EDIT,
+    ("GET", "/api/roles/{role_id}/holders"): "RoleService.holders_of (team.view in the team)",
+    ("GET", "/api/roles/{role_id}/memberships"): "RoleService.memberships_of (team.view)",
+    ("POST", "/api/roles/{role_id}/memberships"): _ROLE_ASSIGN,
+    ("PATCH", "/api/memberships/{membership_id}"): _ROLE_ASSIGN,
+    ("DELETE", "/api/memberships/{membership_id}"): _ROLE_ASSIGN,
+    (
+        "PUT",
+        "/api/memberships/{membership_id}/represents",
+    ): "RoleService.set_represents (admin.offices)",
+    ("GET", "/api/teams"): "TeamService.listing (the teams that the caller reads, 003574)",
+    ("POST", "/api/teams"): _TEAM_ADMIN,
+    ("GET", "/api/teams/{team_id}"): _TEAM_READ,
+    ("PATCH", "/api/teams/{team_id}"): _TEAM_ADMIN,
+    ("DELETE", "/api/teams/{team_id}"): "TeamService.delete (admin.teams, 409 with history)",
+    ("POST", "/api/teams/{team_id}/archive"): "TeamService.archive (admin.teams, 003567)",
+    ("DELETE", "/api/teams/{team_id}/archive"): "TeamService.unarchive (admin.teams, 003567)",
+    ("GET", "/api/teams/{team_id}/info"): _TEAM_READ,
+    ("PUT", "/api/teams/{team_id}/info"): (
+        "TeamInfoService.save_info (policy.has_team_permission info.write, 001011)"
+    ),
+    ("GET", "/api/teams/{team_id}/meeting-settings"): _TEAM_READ,
     ("GET", "/api/todos/all/boards"): _TODO_SCOPE,
     ("GET", "/api/todos/boards"): _TODO_SCOPE,
     ("GET", "/api/todos/boards/{board_id}"): _TODO_READ,
@@ -290,17 +301,7 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("POST", "/api/todos/cards/{card_id}/restore"): _TODO_WRITE,
     ("GET", "/api/todos/cards/{card_id}/tile"): _TODO_READ,
     ("POST", "/api/todos/cards/{card_id}/transfer"): _TODO_WRITE,
-    ("POST", "/api/todos/boards"): "TodoService.create_board (can_create_board, spec 001061)",
-    ("DELETE", "/api/todos/boards/{board_id}"): (
-        "TodoService.delete_board (policy.admin_bypass todo.configure, spec 001068)"
-    ),
-    ("POST", "/api/todos/boards/{board_id}/archive"): _TODO_CONFIGURE,
-    ("POST", "/api/todos/boards/{board_id}/restore"): _TODO_CONFIGURE,
-    ("GET", "/api/todos/boards/{board_id}/entries"): _TODO_READ,
-    ("POST", "/api/todos/boards/{board_id}/entries"): _TODO_CONFIGURE,
-    ("PATCH", "/api/todos/boards/{board_id}/entries/{entry_id}"): _TODO_CONFIGURE,
-    ("DELETE", "/api/todos/boards/{board_id}/entries/{entry_id}"): _TODO_CONFIGURE,
-    ("GET", "/api/todos/entry-options"): "master data: gremien and person names for the picker",
+    ("GET", "/api/todos/entry-options"): "master data: teams and person names for the picker",
     ("GET", "/api/links"): "LinkService.of (LinkResolver.readable per kind, spec 001407)",
     ("POST", "/api/links"): "LinkService.add (LinkRights.can_change, spec 001404)",
     ("DELETE", "/api/links/{link_id}"): "LinkService.remove (LinkRights.can_change, spec 001404)",
@@ -327,7 +328,7 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("POST", "/api/events/{event_id}/status"): _EVENT_TEAM,
     ("GET", "/api/votes"): "voting.listing.read_scope",
     ("POST", "/api/votes"): (
-        "PollService.can_create (policy.has_gremium_permission vote.manage), also for "
+        "PollService.can_create (policy.has_team_permission vote.manage), also for "
         "CircularService.create"
     ),
     ("GET", "/api/votes/circular-rules"): "master data: circularMinDays for the create form",

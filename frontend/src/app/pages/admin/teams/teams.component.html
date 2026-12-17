@@ -1,0 +1,75 @@
+<app-records-screen
+  [head]="{ title: 'admin.teams.title' | t }"
+  [rows]="rows()"
+  [actions]="actions()"
+  [filtersLabel]="'teams.filters' | t"
+  [keepOnError]="teams().length > 0"
+  [skeleton]="4"
+  (action)="onAction($event.key)"
+>
+  <ng-template screenHeadTools>
+    <app-button-group>
+      <app-button variant="text" (click)="defaultsOpen.set(true)">{{ 'admin.teams.defaults.open' | t }}</app-button>
+    </app-button-group>
+  </ng-template>
+  <ng-template screenSearch>
+    <div role="search">
+      <app-search-pill
+        size="md"
+        [clearable]="true"
+        [placeholder]="'admin.teams.search' | t"
+        [label]="'admin.teams.search' | t"
+        [results]="hits()"
+        [value]="search.text()"
+        (valueChange)="search.set($event)"
+      />
+    </div>
+  </ng-template>
+  <ng-template screenFilters>
+    <app-filter-select
+      [label]="'admin.teams.filter.archived' | t"
+      [options]="archivedOptions()"
+      [value]="archived() ? 'true' : 'false'"
+      [text]="archivedText()"
+      filled
+      unsetValue="false"
+      (valueChange)="setArchived($event === 'true')"
+    />
+  </ng-template>
+  <ng-template screenRecord let-row>
+    @let g = teamOf(row.id);
+    <li [attr.data-team]="g.id">
+      <app-list-item [title]="g.name" [depth]="depthOf(g.id)" [link]="['/admin/teams', g.id]">
+        <app-icon lead class="tms__icon" name="landmark" [size]="20" />
+        @if (g.archived) {
+          <app-status-text status kind="muted">{{ 'admin.teams.archivedTag' | t }}</app-status-text>
+        }
+        @let menu = menuFor(g);
+        @if (menu.length) {
+          <app-button-group ngProjectAs="[trail]">
+            <app-row-menu
+              trail
+              [sections]="menu"
+              [label]="('ui.rowMenu.trigger' | t) + ': ' + g.name"
+              (selected)="onRowMenu($event, g)"
+            />
+          </app-button-group>
+        }
+      </app-list-item>
+    </li>
+  </ng-template>
+</app-records-screen>
+
+<app-team-defaults-dialog [open]="defaultsOpen()" (closed)="defaultsOpen.set(false)" />
+
+@if (asking(); as a) {
+  <app-confirm-dialog
+    [open]="true"
+    [title]="(a.kind === 'archive' ? 'admin.teams.archiveTitle' : 'admin.teams.deleteTitle') | t"
+    [body]="(a.kind === 'archive' ? 'admin.teams.archiveConfirm' : 'admin.teams.deleteConfirm') | t: { name: a.team.name }"
+    [confirmLabel]="(a.kind === 'archive' ? 'admin.teams.archiveAction' : 'admin.teams.deleteTeam') | t"
+    [busy]="busy()"
+    (confirm)="confirm(a)"
+    (cancel)="asking.set(null)"
+  />
+}

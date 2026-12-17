@@ -73,13 +73,13 @@ def _guest_out(**over: Any) -> MeetingGuestOut:
 
 
 class Meetings(_FakeMeetingService):
-    async def meeting_gremium_id(self, meeting_id: UUID) -> UUID:
+    async def meeting_team_id(self, meeting_id: UUID) -> UUID:
         return uuid4()
 
     async def present_member_count(self, meeting_id: UUID) -> int:
         return 19
 
-    async def vote_eligible_count(self, gremium_id: UUID) -> int:
+    async def vote_eligible_count(self, team_id: UUID) -> int:
         return 23
 
 
@@ -287,7 +287,7 @@ class _Lifecycle(LifecycleOps):
 def _m(**over: Any) -> SimpleNamespace:
     base: dict[str, Any] = {
         "id": uuid4(),
-        "gremium_id": uuid4(),
+        "team_id": uuid4(),
         "public_join": False,
         "guests_mode": "vote",
         "join_code": None,
@@ -358,8 +358,8 @@ async def test_meeting_reads_for_guests(presence: Presence) -> None:
     mid = uuid4()
     presence.here = Present(members=3)
     assert await MeetingService(session).present_member_count(mid) == 3  # type: ignore[arg-type]
-    session = FakeSession([result(SimpleNamespace(gremium_id=mid))])
-    assert await MeetingService(session).meeting_gremium_id(uuid4()) == mid  # type: ignore[arg-type]
+    session = FakeSession([result(SimpleNamespace(team_id=mid))])
+    assert await MeetingService(session).meeting_team_id(uuid4()) == mid  # type: ignore[arg-type]
 
 
 def test_patch_body_accepts_public_fields_only() -> None:
@@ -477,7 +477,7 @@ def test_guest_name_drops_hidden_characters() -> None:
 
 def test_meeting_defaults_route(setup: Any) -> None:
     client, meetings, *_ = setup
-    resp = client.get(f"/api/committees/{uuid4()}/meeting-defaults")
+    resp = client.get(f"/api/teams/{uuid4()}/meeting-defaults")
     assert resp.json() == {
         "guestsVoteAllowed": True,
         "quorumPercent": None,
@@ -485,11 +485,11 @@ def test_meeting_defaults_route(setup: Any) -> None:
         "inviteDaysExtraordinary": 3,
     }
     meetings._can_manage = False
-    assert client.get(f"/api/committees/{uuid4()}/meeting-defaults").status_code == 403
+    assert client.get(f"/api/teams/{uuid4()}/meeting-defaults").status_code == 403
 
 
 async def test_guest_ballot_needs_the_switch_and_no_quorum() -> None:
-    """Give guests a ballot only with the switch of the Gremium and without a quorum.
+    """Give guests a ballot only with the switch of the Team and without a quorum.
 
     (spec 000904), (spec 000905).
     """
@@ -522,7 +522,7 @@ async def test_guest_ballot_needs_the_switch_and_no_quorum() -> None:
 
 
 async def test_a_stale_vote_mode_becomes_watch_at_the_switch_on() -> None:
-    """Switch public participation on with a stored ``vote`` the Gremium no longer allows.
+    """Switch public participation on with a stored ``vote`` the Team no longer allows.
 
     (spec 000905).
     """

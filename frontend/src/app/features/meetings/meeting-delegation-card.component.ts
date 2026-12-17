@@ -72,7 +72,7 @@ export class MeetingDelegationCardComponent {
   protected readonly dialogOpen = signal(false);
   protected readonly busy = signal(false);
 
-  /** Show the card when delegation is active in the Gremium and relevant to me. */
+  /** Show the card when delegation is active in the Team and relevant to me. */
   protected readonly visible = computed(() => {
     const c = this.ctx();
     if (!c || !c.allowVoteDelegation) return false;

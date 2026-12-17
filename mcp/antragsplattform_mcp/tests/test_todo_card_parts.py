@@ -95,12 +95,12 @@ def test_board_setup_tools(fake_api: _FakeApi) -> None:
     asyncio.run(todos.todo_columns_order("b1", ["col2", "col1"]))
     asyncio.run(todos.todo_column_delete("b1", "col1", move_to="col2"))
     asyncio.run(todos.todo_label_add("b1", "Dringend", "red"))
-    asyncio.run(todos.todo_board_update("b1", name="Plattform"))
+    asyncio.run(todos.todo_board_update("b1", archive_after_days=14))
     assert fake_api.calls == [
         ("POST", "/todos/boards/b1/columns", {"name": "Später"}),
         ("PATCH", "/todos/boards/b1/columns/col1", {"isDone": True}),
         ("PUT", "/todos/boards/b1/columns/order", {"columnIds": ["col2", "col1"]}),
         ("DELETE", "/todos/boards/b1/columns/col1", {"moveTo": "col2"}),
         ("POST", "/todos/boards/b1/labels", {"name": "Dringend", "color": "red"}),
-        ("PATCH", "/todos/boards/b1", {"name": "Plattform"}),
+        ("PATCH", "/todos/boards/b1", {"archiveAfterDays": 14}),
     ]

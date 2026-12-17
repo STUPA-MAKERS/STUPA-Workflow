@@ -128,7 +128,7 @@ export class OrderCommentsDirective {
     const name =
       actorLabel(info, comment.author, (key, params) => this.i18n.translate(key, params), {
         applicantName: null,
-      }) ?? this.i18n.translate('applications.comments.author.committee');
+      }) ?? this.i18n.translate('applications.comments.author.team');
     return {
       id: comment.id,
       author: { principalId: comment.authorInfo?.principalId ?? null, displayName: name },

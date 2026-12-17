@@ -12,7 +12,7 @@ export interface VoteActionFacts {
 }
 
 /**
- * The poll of a Gremium (without a meeting) that the person may manage: "Starten" while
+ * The poll of a Team (without a meeting) that the person may manage: "Starten" while
  * it is a draft, "beenden" while it is open. An Umlaufverfahren starts the same way,
  * but it ends only at its planned end. A vote of a meeting runs in its meeting.
  */

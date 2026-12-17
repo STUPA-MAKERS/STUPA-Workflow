@@ -7,14 +7,14 @@ import { PublicProtocolDetailComponent } from './public-protocol-detail.componen
 import { PublicProtocolsService } from './public-protocols.service';
 import { detailFixture } from './public-protocols.fixtures';
 
-/** The route of the pane `/protocols/<slug>/<id>`, or of the old link `/protocols/<id>`. */
+/** The route of the pane `/protocols/<id>?team=<id>`, or of the old link `/protocols/<id>`. */
 function routeOf(pane: boolean): Partial<ActivatedRoute> {
   const paramMap = convertToParamMap({ id: 'p-1' });
   return {
     snapshot: { paramMap } as ActivatedRoute['snapshot'],
     paramMap: of(paramMap),
     parent: pane
-      ? ({ snapshot: { paramMap: convertToParamMap({ committee: 'stupa' }) } } as ActivatedRoute)
+      ? ({ snapshot: { queryParamMap: convertToParamMap({ team: 'g-1' }) } } as ActivatedRoute)
       : null,
   };
 }
@@ -48,8 +48,9 @@ describe('PublicProtocolDetailComponent', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/Sitzung vom/)).toBeNull();
     expect(screen.queryByText(/finalisiert am/)).toBeNull();
-    const pdfs = screen.getAllByRole('link', { name: /PDF \(öffentliche Fassung\)/ });
+    const pdfs = screen.getAllByRole('link', { name: 'PDF' });
     expect(pdfs).toHaveLength(1);
+    expect(pdfs[0].closest('app-page-header')).not.toBeNull();
     expect(pdfs[0]).toHaveAttribute('href', '/api/public/protocols/p-1/pdf');
     expect(screen.queryByText(/212 KB/)).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Anwesenheit' })).toBeNull();
@@ -58,8 +59,8 @@ describe('PublicProtocolDetailComponent', () => {
     expect(screen.queryByRole('navigation', { name: 'Pfad' })).not.toBeInTheDocument();
   });
 
-  /** An old link `/protocols/<id>` leads to `/protocols/<slug>/<id>` (spec 003502). */
-  it('replaces an old link with the address in the list of its Gremium', async () => {
+  /** An old link `/protocols/<id>` leads to `/protocols/<id>?team=<id>` (spec 003502). */
+  it('replaces an old link with the address in the list of its team', async () => {
     const router = { navigate: jest.fn(() => Promise.resolve(true)) };
     await render(PublicProtocolDetailComponent, {
       providers: [
@@ -72,7 +73,7 @@ describe('PublicProtocolDetailComponent', () => {
         { provide: ActivatedRoute, useValue: routeOf(false) },
       ],
     });
-    expect(router.navigate).toHaveBeenCalledWith(['/protocols', 'stupa', 'p-1'], { replaceUrl: true });
+    expect(router.navigate).toHaveBeenCalledWith(['/protocols', 'p-1'], { queryParams: { team: 'g-1' }, replaceUrl: true });
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 
@@ -170,11 +171,11 @@ describe('PublicProtocolDetailComponent', () => {
     expect(screen.queryByRole('link', { name: /PDF/ })).toBeNull();
   });
 
-  /** The protocol text is in the gremium's language; it is marked when the UI shows another. */
+  /** The protocol text is in the team's language; it is marked when the UI shows another. */
   it('marks the protocol text with its language when it is not the UI language', async () => {
     await setup(of(detailFixture({ lang: 'en' })));
     const title = screen.getByRole('heading', { level: 1 });
-    expect(title.getAttribute('lang')).toBe('en');
+    expect(title.closest('app-page-header')?.getAttribute('lang')).toBe('en');
   });
 
   it('leaves the lang off when the protocol is in the UI language', async () => {

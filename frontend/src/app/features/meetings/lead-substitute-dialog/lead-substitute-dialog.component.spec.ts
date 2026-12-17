@@ -184,13 +184,13 @@ describe('LeadSubstituteDialogComponent', () => {
     context.flush({ ...CTX, allowVoteDelegation: true });
     staleContext.flush({ ...CTX, allowVoteDelegation: false });
     fixture.detectChanges();
-    expect(within(dialog()).queryByText('Dieses Gremium lässt keine Vertretung zu.')).toBeNull();
+    expect(within(dialog()).queryByText('Dieses Team lässt keine Vertretung zu.')).toBeNull();
   });
 
-  it('turns the rows off when the gremium allows no delegation', async () => {
+  it('turns the rows off when the team allows no delegation', async () => {
     const { dialog, submit, answer } = await setup();
     answer(POOL, { ...CTX, allowVoteDelegation: false });
-    expect(within(dialog()).getByRole('status')).toHaveTextContent('Dieses Gremium lässt keine Vertretung zu.');
+    expect(within(dialog()).getByRole('status')).toHaveTextContent('Dieses Team lässt keine Vertretung zu.');
     for (const radio of within(dialog()).getAllByRole('radio')) expect(radio).toBeDisabled();
     expect(submit()).toBeDisabled();
   });

@@ -116,9 +116,7 @@ def test_all_day_span_and_utc_time() -> None:
 )
 def test_fast_or_broken_rule_gives_the_first_date(rule: str) -> None:
     entries = parse_feed(
-        _feed(
-            f"UID:a\nDTSTART:20261105T100000Z\nRRULE:{rule}\nEXDATE:kaputt\nSUMMARY:Takt"
-        ),
+        _feed(f"UID:a\nDTSTART:20261105T100000Z\nRRULE:{rule}\nEXDATE:kaputt\nSUMMARY:Takt"),
         TODAY,
     )
     assert [e.starts_on for e in entries] == [date(2026, 11, 5)]

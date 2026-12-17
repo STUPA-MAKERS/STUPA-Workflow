@@ -9,7 +9,7 @@ import uuid
 from datetime import UTC, datetime
 
 from app.modules.audit.models import AuditEntry
-from app.modules.audit_log.service import AuditLogService
+from app.modules.audit_log.service import OLD_TEAM_TARGET, AuditLogService
 from tests._support.audit_fakes import fake_session, result
 from tests._support.identity_rows import id_ref
 
@@ -66,26 +66,27 @@ async def test_resolve_target_labels_application_title_branches() -> None:
     assert out == {("application", str(ok)): "Mein Antrag"}
 
 
-async def test_resolve_target_labels_gremium_and_webhook_fill() -> None:
+async def test_resolve_target_labels_team_and_webhook_fill() -> None:
     """Both `fill` branches run: it sets a label and skips an empty label.
 
-    The execute calls run in this order: gremium, then webhook.
+    The execute calls run in this order: team, then webhook.
     """
     g_ok = _uuid(10)
     g_empty = _uuid(11)
     w_ok = _uuid(12)
-    gremium_rows = [(g_ok, "Vorstand"), (g_empty, "")]
+    team_rows = [(g_ok, "Vorstand"), (g_empty, "")]
     webhook_rows = [(w_ok, "Slack")]
-    db = fake_session(result(*gremium_rows), result(*webhook_rows))
+    db = fake_session(result(*team_rows), result(*webhook_rows))
     out = await AuditLogService(db).resolve_target_labels(
         [
-            ("gremium", str(g_ok)),
-            ("gremium", str(g_empty)),
+            ("team", str(g_ok)),
+            ("team", str(g_empty)),
             ("webhook", str(w_ok)),
         ]
     )
     assert out == {
-        ("gremium", str(g_ok)): "Vorstand",
+        ("team", str(g_ok)): "Vorstand",
+        (OLD_TEAM_TARGET, str(g_ok)): "Vorstand",
         ("webhook", str(w_ok)): "Slack",
     }
 
@@ -251,7 +252,7 @@ async def test_resolve_target_labels_unknown_type_no_query() -> None:
 async def test_resolve_target_labels_all_types_together() -> None:
     """All known types together make every `if ids :=` branch truthy.
 
-    The execute calls follow the source order: application, gremium, application_type,
+    The execute calls follow the source order: application, team, application_type,
     role, principal, webhook, vote and attachment.
     """
     app_id = _uuid(100)
@@ -275,7 +276,7 @@ async def test_resolve_target_labels_all_types_together() -> None:
     out = await AuditLogService(db).resolve_target_labels(
         [
             ("application", str(app_id)),
-            ("gremium", str(grem_id)),
+            ("team", str(grem_id)),
             ("application_type", str(at_id)),
             ("role", str(role_id)),
             ("principal", str(princ_id)),
@@ -286,7 +287,8 @@ async def test_resolve_target_labels_all_types_together() -> None:
     )
     assert out == {
         ("application", str(app_id)): "Antrag A",
-        ("gremium", str(grem_id)): "Vorstand",
+        ("team", str(grem_id)): "Vorstand",
+        (OLD_TEAM_TARGET, str(grem_id)): "Vorstand",
         ("application_type", str(at_id)): "Typ",
         ("role", str(role_id)): "Admin",
         ("principal", str(princ_id)): "Eve",
@@ -313,7 +315,7 @@ async def test_resolve_data_ids_all_entity_branches() -> None:
     also covers the `str(id) not in labels` dedup path, where the same UUID appears in
     several tables.
 
-    The execute calls follow this order: application, gremium, budget, meeting, webhook,
+    The execute calls follow this order: application, team, budget, meeting, webhook,
     vote, attachment, principal, role, application_type and fiscal_year.
 
     The application `a1` wins and appears again in later tables as the duplicate. The
@@ -398,16 +400,12 @@ async def test_revertable_flags_classifies_actions() -> None:
     entries = [
         AuditEntry(id=1, action="config_change", data={"revisionId": str(rev_a)}),
         AuditEntry(id=2, action="config_change", data={"revisionId": str(rev_b)}),
-        AuditEntry(
-            id=3, action="status_change", data={"fromStateId": "a", "toStateId": "b"}
-        ),
+        AuditEntry(id=3, action="status_change", data={"fromStateId": "a", "toStateId": "b"}),
         AuditEntry(id=4, action="status_change", data={"toStateId": "b"}),
         AuditEntry(id=5, action="budget_node_create", data={}),
         AuditEntry(id=6, action="budget_node_update", data={"before": {"name": "x"}}),
         AuditEntry(id=7, action="budget_node_update", data={"fields": ["name"]}),
-        AuditEntry(
-            id=8, action="budget_allocation_set", data={"previousAllocated": None}
-        ),
+        AuditEntry(id=8, action="budget_allocation_set", data={"previousAllocated": None}),
         AuditEntry(id=9, action="budget_allocation_set", data={"allocated": "5"}),
         AuditEntry(id=10, action="budget_expense_delete", data={}),
         AuditEntry(id=11, action="login", data={}),

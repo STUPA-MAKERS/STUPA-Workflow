@@ -41,13 +41,13 @@
         (valueChange)="setKind($event)"
       />
       <app-select
-        name="gremium"
-        [id]="'npd-gremium'"
-        [label]="'poll.new.gremium' | t"
-        [options]="gremiumOptions()"
+        name="team"
+        [id]="'npd-team'"
+        [label]="'poll.new.team' | t"
+        [options]="teamOptions()"
         [required]="true"
-        [ngModel]="gremium()"
-        (ngModelChange)="gremium.set($event)"
+        [ngModel]="team()"
+        (ngModelChange)="team.set($event)"
       />
       <app-textarea [label]="(circular() ? 'meetings.vote.question' : 'poll.dialog.question') | t">
         <textarea

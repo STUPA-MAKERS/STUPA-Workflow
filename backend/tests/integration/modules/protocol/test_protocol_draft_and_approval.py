@@ -3,9 +3,9 @@
 * ``POST /protocols/{id}/draft-mail`` sends the PDF with the watermark "Entwurf" to the
   members and leaves the protocol a draft (spec 000925).
 * ``PUT`` and ``DELETE /protocols/{id}/approval`` mark a final protocol as approved by
-  another meeting of the same Gremium; a draft answers 409
+  another meeting of the same Team; a draft answers 409
   (spec 000924).
-* The meeting list of the Gremium page carries the mark.
+* The meeting list of the Team page carries the mark.
 """
 
 from __future__ import annotations
@@ -22,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.files.storage import ObjectStorage
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
@@ -31,6 +30,7 @@ from app.modules.protocol.draft_mail import WATERMARK, DraftMailer
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ConflictError, ServiceUnavailableError
 from tests._support.document_service import PDF, FakeDocumentClient, echo_printer
+from tests._support.teams_db import add_member
 from tests.integration.modules.livevote.conftest import ADMIN_SUB, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -56,27 +56,18 @@ class _Queue:
 
 
 async def _members(
-    maker: async_sessionmaker[AsyncSession], gremium_id: uuid.UUID, names: tuple[str, ...]
+    maker: async_sessionmaker[AsyncSession], team_id: uuid.UUID, names: tuple[str, ...]
 ) -> dict[str, PrincipalRow]:
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        role = GremiumRole(
-            gremium_id=gremium_id, key=f"m-{tag}", name_i18n={"de": "Mitglied"}, permissions=[]
-        )
         rows = {
             name: PrincipalRow(sub=f"{name}-{tag}", display_name=name, email=f"{name}-{tag}@x.de")
             for name in names
         }
-        session.add_all([role, *rows.values()])
+        session.add_all(list(rows.values()))
         await session.flush()
-        session.add_all(
-            [
-                GremiumMembership(
-                    principal_id=row.id, gremium_id=gremium_id, gremium_role_id=role.id
-                )
-                for row in rows.values()
-            ]
-        )
+        for row in rows.values():
+            await add_member(session, team_id, row.id, key=f"m-{tag}")
         await session.commit()
         return rows
 
@@ -86,7 +77,7 @@ async def test_draft_mail_goes_to_the_members_and_keeps_the_draft(
 ) -> None:
     s = await seed(maker, status="closed", items=1, protocol="draft")
     assert s.protocol_id is not None
-    people = await _members(maker, s.gremium_id, ("anna", "ben"))
+    people = await _members(maker, s.team_id, ("anna", "ben"))
     async with maker() as session:
         session.add(
             NotificationPreference(principal_id=people["ben"].id, kind="protocol", enabled=False)
@@ -249,7 +240,7 @@ async def test_draft_pdf_route_needs_a_draft_and_a_render_service(
     assert bad.status_code == 422, bad.text
 
 
-async def test_approval_needs_a_final_protocol_and_another_meeting_of_the_gremium(
+async def test_approval_needs_a_final_protocol_and_another_meeting_of_the_team(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     draft = await seed(maker, status="closed", items=0, protocol="draft")
@@ -257,18 +248,18 @@ async def test_approval_needs_a_final_protocol_and_another_meeting_of_the_gremiu
     foreign = await seed(maker, status="closed", items=0)
     async with maker() as session:
         nxt = Meeting(
-            gremium_id=s.gremium_id, title="Folgesitzung", date=_date(2026, 7, 4), status="closed"
+            team_id=s.team_id, title="Folgesitzung", date=_date(2026, 7, 4), status="closed"
         )
         own = await session.get(Meeting, s.meeting_id)
         assert own is not None and own.date is not None
         before = Meeting(
-            gremium_id=s.gremium_id,
+            team_id=s.team_id,
             title="Vorher",
             date=own.date - timedelta(days=7),
             status="closed",
         )
         planned = Meeting(
-            gremium_id=s.gremium_id, title="Geplant", date=_date(2026, 8, 1), status="planned"
+            team_id=s.team_id, title="Geplant", date=_date(2026, 8, 1), status="planned"
         )
         session.add_all([nxt, before, planned])
         await session.commit()
@@ -282,16 +273,16 @@ async def test_approval_needs_a_final_protocol_and_another_meeting_of_the_gremiu
             f"/api/protocols/{draft.protocol_id}/approval", json={"meetingId": str(nxt.id)}
         )
         own = client.put(url, json={"meetingId": str(s.meeting_id)})
-        other_gremium = client.put(url, json={"meetingId": str(foreign.meeting_id)})
+        other_team = client.put(url, json={"meetingId": str(foreign.meeting_id)})
         unknown = client.put(url, json={"meetingId": str(uuid.uuid4())})
         no_mark = client.delete(url)
         marked = client.put(url, json={"meetingId": str(nxt.id)})
         read = client.get(f"/api/meetings/{s.meeting_id}/protocol")
-        listed = client.get(f"/api/committees/{s.gremium_id}/meetings")
+        listed = client.get(f"/api/teams/{s.team_id}/meetings")
         removed = client.delete(url)
     assert on_draft.status_code == 409, on_draft.text
     assert on_draft.json()["code"] == "protocol_not_final"
-    for refused in (own, other_gremium, unknown):
+    for refused in (own, other_team, unknown):
         assert refused.status_code == 422, refused.text
         assert refused.json()["code"] == "invalid_approval_meeting"
     assert no_mark.status_code == 200, no_mark.text
@@ -325,7 +316,7 @@ async def test_the_delete_of_the_approving_meeting_removes_the_mark(
     s = await seed(maker, status="closed", items=0, protocol="final")
     async with maker() as session:
         nxt = Meeting(
-            gremium_id=s.gremium_id, title="Folgesitzung", date=_date(2027, 1, 9), status="closed"
+            team_id=s.team_id, title="Folgesitzung", date=_date(2027, 1, 9), status="closed"
         )
         session.add(nxt)
         await session.commit()
@@ -346,7 +337,7 @@ async def test_a_final_protocol_goes_back_to_draft_until_it_is_approved(
     marked = await seed(maker, status="closed", items=0, protocol="final")
     async with maker() as session:
         nxt = Meeting(
-            gremium_id=marked.gremium_id,
+            team_id=marked.team_id,
             title="Folgesitzung",
             date=_date(2026, 7, 4),
             status="closed",

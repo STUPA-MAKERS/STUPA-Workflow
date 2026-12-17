@@ -78,8 +78,8 @@ def _row() -> tuple[Any, Any, Any]:
     meeting = SimpleNamespace(
         title="6. Sitzung", date=_date(2026, 11, 3), created_at=datetime(2026, 10, 1, tzinfo=UTC)
     )
-    gremium = SimpleNamespace(id=GID, name="StuPa", slug="stupa")
-    return protocol, meeting, gremium
+    team = SimpleNamespace(id=GID, name="StuPa")
+    return protocol, meeting, team
 
 
 class _Rows:
@@ -118,9 +118,9 @@ def _service(rows: list[Any], circular: list[Any] | None = None) -> Any:
 
 
 def _circular(question: str, closed_at: datetime | None, **over: Any) -> tuple[Any, Any]:
-    """A closed circular vote of the public Gremium: its row and its counted view."""
-    gremium: Any = SimpleNamespace(id=GID, name="StuPa", slug="stupa")
-    row = CircularRow(uuid.uuid4(), question, closed_at, gremium)
+    """A closed circular vote of the public Team: its row and its counted view."""
+    team: Any = SimpleNamespace(id=GID, name="StuPa")
+    row = CircularRow(uuid.uuid4(), question, closed_at, team)
     view = SimpleNamespace(
         result=over.get("result", "passed"),
         tally=SimpleNamespace(counts=over.get("counts", {"yes": 5, "no": 1})),
@@ -156,7 +156,7 @@ async def test_list_holds_the_public_decisions_only() -> None:
     assert "Intern" not in dumped
 
 
-async def test_list_holds_the_circular_votes_of_a_public_gremium() -> None:
+async def test_list_holds_the_circular_votes_of_a_public_team() -> None:
     """(spec 000949): a circular decision shows from its close, by its day.
 
     The vote of 20.11. stands in front of the decisions of the meeting of 03.11., the
@@ -258,7 +258,7 @@ def client() -> Iterator[TestClient]:
 
 
 def test_route_needs_no_session(client: TestClient) -> None:
-    res = client.get("/api/public/decisions", params={"gremium": [str(GID)], "q": " wahl "})
+    res = client.get("/api/public/decisions", params={"teamId": [str(GID)], "q": " wahl "})
     assert res.status_code == 200
     assert res.headers["X-Robots-Tag"] == "noindex"
     body = res.json()
@@ -266,7 +266,7 @@ def test_route_needs_no_session(client: TestClient) -> None:
     assert body["items"][0] == {
         "id": f"{PID}-2",
         "protocolId": str(PID),
-        "gremium": {"id": str(GID), "name": "StuPa", "slug": "stupa"},
+        "team": {"id": str(GID), "name": "StuPa"},
         "date": "2026-11-03",
         "semester": "ws-2026",
         "kind": "election",

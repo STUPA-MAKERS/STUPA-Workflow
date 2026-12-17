@@ -51,8 +51,6 @@ class ApplicationCreate(FrozenCamelModel, frozen=True):
             the token in its own transaction. A list without a token answers 422. Both
             stay optional, because the upload after the create
             (``POST /applications/{id}/attachments``) still works.
-        predecessor_id: The Vorgänger of the new application. It needs a logged-in
-            caller who reads it, and the same application type.
     """
 
     type_id: UUID = Field(alias="typeId")
@@ -63,7 +61,6 @@ class ApplicationCreate(FrozenCamelModel, frozen=True):
     altcha: AltchaSolutionStr | None = None
     attachment_ids: list[UUID] = Field(default_factory=list, alias="attachmentIds", max_length=100)
     draft_token: str | None = Field(default=None, alias="draftToken", min_length=1, max_length=128)
-    predecessor_id: UUID | None = Field(default=None, alias="predecessorId")
 
 
 class OnBehalfCreate(FrozenCamelModel, frozen=True):
@@ -77,8 +74,7 @@ class OnBehalfCreate(FrozenCamelModel, frozen=True):
     channel ("Eingang"), for example "per PDF".
 
     ``attachmentIds`` and ``draftToken`` bind draft uploads, as on
-    ``POST /applications``. ``predecessorId`` names the Vorgänger, which the capturing
-    person must read.
+    ``POST /applications``.
     """
 
     type_id: UUID = Field(alias="typeId")
@@ -93,7 +89,6 @@ class OnBehalfCreate(FrozenCamelModel, frozen=True):
     lang: Lang = DEFAULT_LANG
     attachment_ids: list[UUID] = Field(default_factory=list, alias="attachmentIds", max_length=100)
     draft_token: str | None = Field(default=None, alias="draftToken", min_length=1, max_length=128)
-    predecessor_id: UUID | None = Field(default=None, alias="predecessorId")
 
     @model_validator(mode="after")
     def _one_applicant(self) -> OnBehalfCreate:
@@ -172,7 +167,7 @@ class ApplicationOut(FrozenCamelModel, frozen=True):
     """One application with its current state and the view flags of the requester.
 
     Attributes:
-        vote_gremium_id: The Gremium that decides the current vote state (snapshot),
+        vote_team_id: The Team that decides the current vote state (snapshot),
             else null.
         can_edit: The requester may edit or delete: a manager, a holder of
             ``application.edit_any`` or the creator.
@@ -207,8 +202,8 @@ class ApplicationOut(FrozenCamelModel, frozen=True):
     #: The name of the Antragsart in every language (spec 003456).
     type_name: I18nMap = Field(default_factory=dict, alias="typeName")
     state: StateOut | None = None
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
-    vote_gremium_id: UUID | None = Field(default=None, alias="voteGremiumId")
+    team_id: UUID | None = Field(default=None, alias="teamId")
+    vote_team_id: UUID | None = Field(default=None, alias="voteTeamId")
     budget_id: UUID | None = Field(default=None, alias="budgetId")
     fiscal_year_id: UUID | None = Field(default=None, alias="fiscalYearId")
     amount: Decimal | None = None
@@ -245,7 +240,7 @@ class DecisionOut(FrozenCamelModel, frozen=True):
     conditions: list[str] = Field(default_factory=list)
     decided_at: datetime = Field(alias="decidedAt")
     vote_id: UUID | None = Field(default=None, alias="voteId")
-    gremium_name: str | None = Field(default=None, alias="gremiumName")
+    team_name: str | None = Field(default=None, alias="teamName")
     meeting_title: str | None = Field(default=None, alias="meetingTitle")
     agenda_position: int | None = Field(default=None, alias="agendaPosition")
 
@@ -333,7 +328,7 @@ class ApplicationPatch(FrozenCamelModel, frozen=True):
     data: dict[str, Any]
 
 
-ActorKind = Literal["principal", "applicant", "system", "gremium", "deleted"]
+ActorKind = Literal["principal", "applicant", "system", "team", "deleted"]
 
 
 class ActorOut(FrozenCamelModel, frozen=True):
@@ -350,15 +345,15 @@ class ActorOut(FrozenCamelModel, frozen=True):
     - ``system``: an automatic action. ``key`` names the source, for example
       ``deadlines`` for ``system:deadlines``. A plain ``system`` gives the key
       ``auto``.
-    - ``gremium``: the applicant view shows the Gremium for each action of a
-      member. ``displayName`` holds the Gremium name, or null when the
-      application has no Gremium.
+    - ``team``: the applicant view shows the Team for each action of a
+      member. ``displayName`` holds the Team name, or null when the
+      application has no Team.
     - ``deleted``: the stored ``sub`` names no known account, or the account was
       anonymized. No name and no id.
 
     Attributes:
         principal_id: Only for ``principal``. The applicant view never holds a member
-            id, because it shows the Gremium instead of the member.
+            id, because it shows the Team instead of the member.
     """
 
     kind: ActorKind
@@ -369,12 +364,12 @@ class ActorOut(FrozenCamelModel, frozen=True):
     def legacy(self, raw: str) -> str | None:
         """Return the old string value of the ``actor`` field for this actor.
 
-        A principal and a Gremium give the name. The applicant and the system give
+        A principal and a Team give the name. The applicant and the system give
         the stored key, for example ``applicant`` or ``system:deadlines``. A
         deleted account gives null, so that no raw ``sub`` leaves the server.
         """
         match self.kind:
-            case "principal" | "gremium":
+            case "principal" | "team":
                 return self.display_name
             case "applicant" | "system":
                 return raw
@@ -388,7 +383,7 @@ class CaptureOut(FrozenCamelModel, frozen=True):
     """How an application captured on behalf of the applicant came in.
 
     ``capturedBy`` follows the actor rules of the timeline: the applicant view shows
-    the Gremium instead of the member.
+    the Team instead of the member.
     """
 
     captured_by: ActorOut | None = Field(default=None, alias="capturedBy")
@@ -406,8 +401,8 @@ class OutsideDecisionOut(FrozenCamelModel, frozen=True):
 
     result: Literal["passed", "failed"]
     meeting_date: date = Field(alias="meetingDate")
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
-    gremium_name: str | None = Field(default=None, alias="gremiumName")
+    team_id: UUID | None = Field(default=None, alias="teamId")
+    team_name: str | None = Field(default=None, alias="teamName")
     yes: int | None = None
     no: int | None = None
     abstain: int | None = None
@@ -429,7 +424,7 @@ class AmountChangeOut(FrozenCamelModel, frozen=True):
     conditions: list[str] = Field(default_factory=list)
     reason: str | None = None
     decision_date: date | None = Field(default=None, alias="decisionDate")
-    gremium_name: str | None = Field(default=None, alias="gremiumName")
+    team_name: str | None = Field(default=None, alias="teamName")
 
 
 class OrderEventOut(FrozenCamelModel, frozen=True):
@@ -466,7 +461,7 @@ class BudgetSkipOut(FrozenCamelModel, frozen=True):
 class TimelineEventOut(FrozenCamelModel, frozen=True):
     """One status change of the timeline.
 
-    In the applicant view (magic link or creator), ``actor`` names the Gremium of the
+    In the applicant view (magic link or creator), ``actor`` names the Team of the
     application for every action that the applicant did not do.
 
     Attributes:
@@ -556,7 +551,7 @@ class ApplicationListItem(FrozenCamelModel, frozen=True):
     type_name: I18nMap = Field(default_factory=dict, alias="typeName")
     title: str | None = None
     state: StateOut | None = None
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
+    team_id: UUID | None = Field(default=None, alias="teamId")
     amount: Decimal | None = None
     approved_amount: Decimal | None = Field(default=None, alias="approvedAmount")
     currency: str | None = None
@@ -672,7 +667,7 @@ ApplicationOut.model_rebuild()
 
 
 class LinkedApplicationOut(FrozenCamelModel, frozen=True):
-    """One linked application (Vorgänger or Folgeantrag), as the reader may see it.
+    """One linked application (an older or a newer version), as the reader may see it.
 
     Attributes:
         title: The system title ``data['title']``.
@@ -686,51 +681,25 @@ class LinkedApplicationOut(FrozenCamelModel, frozen=True):
     archived: bool = False
 
 
-class LinkEventOut(FrozenCamelModel, frozen=True):
-    """One change of the Vorgänger link, for the history.
-
-    Attributes:
-        action: ``set`` or ``removed``.
-        predecessor: The Vorgänger that the change set or removed. Null when the reader
-            cannot open it or when it was deleted.
-    """
-
-    action: Literal["set", "removed"]
-    at: datetime
-    actor_info: ActorOut | None = Field(default=None, alias="actorInfo")
-    predecessor: LinkedApplicationOut | None = None
-
-
 class ApplicationLinksOut(FrozenCamelModel, frozen=True):
-    """The Vorgänger, the Folgeanträge and the link history of one application.
+    """The versions that one application is linked to.
 
     Only the linked applications that the reader can open appear.
 
     Attributes:
-        successors: The Folgeanträge, oldest first.
-        events: The link changes, oldest first.
         replaces: The Antrag that this one is a new version of ("Neue Fassung von").
         replaced_by: The new versions of this Antrag, oldest first ("Ersetzt durch").
     """
 
-    predecessor: LinkedApplicationOut | None = None
-    successors: tuple[LinkedApplicationOut, ...] = ()
-    events: tuple[LinkEventOut, ...] = ()
     replaces: LinkedApplicationOut | None = None
     replaced_by: tuple[LinkedApplicationOut, ...] = Field(default=(), alias="replacedBy")
 
 
-class PredecessorSet(FrozenStrictCamelModel, frozen=True):
-    """Set or change the Vorgänger of an application."""
-
-    predecessor_id: UUID = Field(alias="predecessorId")
-
-
 class ApplicationPrefillOut(FrozenCamelModel, frozen=True):
-    """The answers of a Vorgänger that fit the current form of its application type.
+    """The answers of an application that fit the current form of its application type.
 
     Attributes:
-        type_id: The application type of the Vorgänger, and so of the Folgeantrag.
+        type_id: The application type of the application.
         data: The answers whose field key exists in the current form version and whose
             value is valid there. File fields and unreadable ``isPII`` fields are not in
             it.

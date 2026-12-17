@@ -33,6 +33,7 @@ import { provideRouteMotion, watchUAVisualTransitions } from '@stupa-makers/ui-k
 import { IS_INSTALLED_APP, lockInstalledAppZoom, OfflineService } from '@stupa-makers/ui-kit/pwa';
 import { AppVersionService } from '@core/pwa/app-version.service';
 import { appVersionInterceptor } from '@core/pwa/app-version.interceptor';
+import { kitNamesInterceptor } from '@core/kit/kit-names.interceptor';
 import { USE_MOCK_API } from '@core/api/api.config';
 import { LIVE_VOTE_SOURCE } from '@core/ws/live-vote.source';
 import { MockLiveVoteSource } from '@core/ws/mock-live-vote.source';
@@ -94,6 +95,7 @@ export const appConfig: ApplicationConfig = {
               appVersionInterceptor,
               reachabilityInterceptor,
               authInterceptor,
+              kitNamesInterceptor,
               lazyMockApiInterceptor,
             ]
           : [
@@ -102,6 +104,7 @@ export const appConfig: ApplicationConfig = {
               appVersionInterceptor,
               reachabilityInterceptor,
               authInterceptor,
+              kitNamesInterceptor,
             ],
       ),
     ),

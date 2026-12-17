@@ -1,6 +1,6 @@
 """The routes of the pretix and Mollie integrations.
 
-- `/admin/pretix` (`admin.pretix`) and `/admin/mollie` (`admin.mollie`): the connection,
+- `/admin/pretix` (`admin.integrations`) and `/admin/mollie` (`admin.integrations`): the connection,
   the test and the bookings that failed ((spec 003080),
   (spec 003092)).
 - `/pretix/events` lists the events of the organizer for the picker,
@@ -92,8 +92,8 @@ _ERRORS: dict[int | str, dict[str, Any]] = dict.fromkeys(
     (401, 403, 404, 409, 422, 429, 503), _PROBLEM
 )
 
-PretixAdmin = Annotated[Principal, Depends(require_principal("admin.pretix"))]
-MollieAdmin = Annotated[Principal, Depends(require_principal("admin.mollie"))]
+PretixAdmin = Annotated[Principal, Depends(require_principal("admin.integrations"))]
+MollieAdmin = Annotated[Principal, Depends(require_principal("admin.integrations"))]
 PretixUser = Annotated[Principal, Depends(require_principal(PRETIX_USE))]
 Booker = Annotated[Principal, Depends(require_principal(BUDGET_BOOK))]
 Member = Annotated[Principal, Depends(require_principal())]

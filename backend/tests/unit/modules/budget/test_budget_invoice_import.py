@@ -162,9 +162,7 @@ def test_cii_fallback_rejects_non_eur() -> None:
 
 
 def test_cii_fallback_without_gross_is_not_zugferd() -> None:
-    xml = _REAL_WORLD_CII.replace(
-        "<ram:GrandTotalAmount>1428.00</ram:GrandTotalAmount>", ""
-    )
+    xml = _REAL_WORLD_CII.replace("<ram:GrandTotalAmount>1428.00</ram:GrandTotalAmount>", "")
     with pytest.raises(NotZugferdError):
         imp._parse_cii_header(xml)
 
@@ -303,12 +301,8 @@ async def test_parse_invoice_file_stores_and_returns(
         gross_amount=Decimal("59.50"),
         currency="EUR",
     )
-    monkeypatch.setattr(
-        "app.modules.budget.tree.invoices.parse_zugferd_pdf", lambda _data: parsed
-    )
-    result = await _service(storage).parse_invoice_file(
-        _blank_pdf(), filename="rechnung.pdf"
-    )
+    monkeypatch.setattr("app.modules.budget.tree.invoices.parse_zugferd_pdf", lambda _data: parsed)
+    result = await _service(storage).parse_invoice_file(_blank_pdf(), filename="rechnung.pdf")
     assert isinstance(result, InvoiceParseResult)
     assert result.gross_amount == Decimal("59.50")
     assert result.supplier == "ACME"

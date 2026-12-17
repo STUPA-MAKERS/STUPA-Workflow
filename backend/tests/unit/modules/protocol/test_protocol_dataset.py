@@ -16,7 +16,7 @@ def _motion(**over: Any) -> VoteOut:
         "id": uuid4(),
         "status": "closed",
         "result": "passed",
-        "question": "Nimmt das Gremium den Antrag an?",
+        "question": "Nimmt das Team den Antrag an?",
         "tally": SimpleNamespace(counts={"yes": 7, "no": 1, "abstain": 2}),
         "secret": False,
         "kind": "motion",
@@ -44,9 +44,9 @@ def test_a_closed_motion_is_a_decision_with_its_counts() -> None:
     entry = ds.decision_entry(_motion(), "v-1", "TOP")
     assert entry == {
         "id": "v-1",
-        "title": "Nimmt das Gremium den Antrag an?",
+        "title": "Nimmt das Team den Antrag an?",
         "result": "accepted",
-        "text": "Nimmt das Gremium den Antrag an?",
+        "text": "Nimmt das Team den Antrag an?",
         "yes": 7,
         "no": 1,
         "abstain": 2,

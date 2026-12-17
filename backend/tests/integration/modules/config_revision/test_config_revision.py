@@ -30,9 +30,7 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -122,8 +120,9 @@ def test_audit_revert_permission_seeded_to_admin(engine: Engine) -> None:
     with engine.connect() as conn:
         seeded = conn.execute(
             text(
-                "SELECT count(*) FROM role_permission rp JOIN role r ON r.id = rp.role_id "
-                "WHERE r.key = 'admin' AND rp.permission = 'audit.revert'"
+                "SELECT count(*) FROM team_role_permission rp "
+                "JOIN team_role r ON r.id = rp.role_id JOIN team t ON t.id = r.team_id "
+                "WHERE t.is_root AND r.key = 'admin' AND rp.permission = 'audit.revert'"
             )
         ).scalar_one()
     assert seeded == 1

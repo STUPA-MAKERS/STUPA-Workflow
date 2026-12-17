@@ -1,7 +1,7 @@
 """Integration: the external calendars (spec 000711, 000721, 000722, 000723, 000724, 000729).
 
 Covers the admin writes, the fetch of the worker with a fake fetcher, the entries that
-stay after a failed fetch, the read scope of a calendar for all and of a Gremium
+stay after a failed fetch, the read scope of a calendar for all and of a Team
 calendar, the entries of the Kalender page, the search, the dialog read and the feed.
 """
 
@@ -26,7 +26,7 @@ from app.modules.calendar.external_fetch import Fetched
 from app.modules.calendar.ics import build_calendar
 from app.modules.calendar.models import ExternalCalendar, ExternalEntry
 from tests.integration.modules.calendar.conftest import CalendarApi
-from tests.integration.modules.todos.conftest import add_gremium, add_member, add_person, team_of
+from tests.integration.modules.todos.conftest import add_member, add_person, add_team, team_of
 from worker.calendars import fetch_external_calendars
 
 pytestmark = pytest.mark.integration
@@ -52,7 +52,7 @@ SUMMARY:Vorlesungsfrei
 END:VEVENT
 END:VCALENDAR
 """
-ADMIN = Principal(sub="admin-x", permissions={"admin.calendars"})
+ADMIN = Principal(sub="admin-x", permissions={"admin.integrations"})
 
 
 @pytest.fixture(autouse=True)
@@ -109,8 +109,8 @@ async def test_admin_subscribes_changes_and_deletes(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """(spec 000729): the list, the dialog rules and the delete with entries."""
-    gremium_id, _ = await add_gremium(maker, "Senat")
-    team_id = await team_of(maker, gremium_id)
+    team_id, _ = await add_team(maker, "Senat")
+    team_id = await team_of(maker, team_id)
     api.login(ADMIN)
     with TestClient(api.app) as client:
         made = _subscribe(client, "uni")
@@ -237,15 +237,15 @@ async def test_empty_feed_and_unknown_calendar(
         assert gone is False
 
 
-async def test_scope_of_a_gremium_calendar(
+async def test_scope_of_a_team_calendar(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """(spec 000721) and 000711: a non-member does not find the entry."""
-    gremium_id, _ = await add_gremium(maker, "Senat")
-    team_id = await team_of(maker, gremium_id)
+    team_id, _ = await add_team(maker, "Senat")
+    team_id = await team_of(maker, team_id)
     member, member_id = await add_person(maker, "Mia")
     outsider, outsider_id = await add_person(maker, "Otto")
-    await add_member(maker, gremium_id, member_id)
+    await add_member(maker, team_id, member_id)
     api.login(ADMIN)
     with TestClient(api.app) as client:
         for_all = _subscribe(client, "uni")
@@ -261,9 +261,9 @@ async def test_scope_of_a_gremium_calendar(
         titles = sorted({e["title"] for e in seen})
         assert titles == ["Intern", "Klausur", "Senat", "Vorlesungsfrei"]
         intern = next(e for e in seen if e["title"] == "Intern")
-        assert (intern["source"], intern["gremiumIds"], intern["place"]) == (
+        assert (intern["source"], intern["teamIds"], intern["place"]) == (
             "senat",
-            [str(gremium_id)],
+            [str(team_id)],
             "Aula",
         )
         assert (intern["startTime"], intern["endTime"], intern["mine"]) == (
@@ -284,7 +284,7 @@ async def test_scope_of_a_gremium_calendar(
         assert hits == []
         _ok(client.get("/api/admin/calendars"), 403)
 
-        api.login(Principal(sub="chef", permissions={"meeting.view_all"}))
+        api.login(Principal(sub="chef", permissions={"meeting.view"}))
         assert len(_entries(client)) == 6
 
     async def _feed(person_id: uuid.UUID) -> str:

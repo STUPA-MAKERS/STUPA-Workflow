@@ -1,10 +1,10 @@
 ---
 id: "000030"
-title: A vote on an Antrag belongs to the Gremium of the Antrag
+title: A vote on an Antrag belongs to the team of the Antrag
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-16
 implementation:
   - backend/app/modules/voting/service
 scope:
@@ -12,6 +12,6 @@ scope:
   - frontend/src/app/features/voting
 ---
 
-# A vote on an Antrag belongs to the Gremium of the Antrag
+# A vote on an Antrag belongs to the team of the Antrag
 
-A vote on an Antrag must belong to the Gremium of that Antrag.
+A vote on an Antrag must belong to the team of that Antrag.

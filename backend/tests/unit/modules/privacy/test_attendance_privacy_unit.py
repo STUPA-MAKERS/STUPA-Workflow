@@ -73,7 +73,7 @@ async def test_erase_clears_the_attendance_note() -> None:
 async def test_auskunft_lists_the_attendance_with_the_note() -> None:
     """List the attendance with the note in the export, also without an applicant."""
     principal = _principal()
-    meeting = Meeting(id=uuid4(), gremium_id=uuid4(), title="StuPa 3", date=date(2026, 9, 1))
+    meeting = Meeting(id=uuid4(), team_id=uuid4(), title="StuPa 3", date=date(2026, 9, 1))
     rec = MeetingAttendance(
         meeting_id=meeting.id,
         principal_id=principal.id,

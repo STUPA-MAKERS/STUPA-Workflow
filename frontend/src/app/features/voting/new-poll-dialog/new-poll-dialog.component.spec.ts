@@ -12,7 +12,7 @@ const NOW = new Date(2026, 9, 22, 12, 0).getTime();
 
 /** The user has vote.manage in g1 and g2, not in g3. */
 async function setup(
-  opts: { gremien?: { value: string; label: string }[]; fail?: boolean; optionsFail?: boolean; gremiumId?: string; rulesFail?: boolean } = {},
+  opts: { teams?: { value: string; label: string }[]; fail?: boolean; optionsFail?: boolean; teamId?: string; rulesFail?: boolean } = {},
 ) {
   const createPoll = jest.fn((_body: PollCreateBody) =>
     opts.fail ? throwError(() => new Error('boom')) : of({ id: 'p1' } as Vote),
@@ -23,7 +23,7 @@ async function setup(
   const circularRules = jest.fn(() =>
     opts.rulesFail ? throwError(() => new Error('x')) : of({ minDays: 5 }),
   );
-  const gremien = opts.gremien ?? [
+  const teams = opts.teams ?? [
     { value: 'g1', label: 'STUPA' },
     { value: 'g2', label: 'AStA' },
     { value: 'g3', label: 'Fachschaft' },
@@ -31,15 +31,15 @@ async function setup(
   const created = jest.fn();
   const closed = jest.fn();
   const view = await render(NewPollDialogComponent, {
-    inputs: { open: true, gremiumId: opts.gremiumId ?? '' },
+    inputs: { open: true, teamId: opts.teamId ?? '' },
     on: { created, closed },
     providers: [
       { provide: ApiClient, useValue: { createPoll, createCircular, circularRules } },
-      { provide: AuthService, useValue: { canInGremium: (id: string) => id !== 'g3' } },
+      { provide: AuthService, useValue: { canInTeam: (id: string) => id !== 'g3' } },
       {
         provide: AdminOptionsService,
         useValue: {
-          gremiumOptions: () => (opts.optionsFail ? throwError(() => new Error('x')) : of(gremien)),
+          teamOptions: () => (opts.optionsFail ? throwError(() => new Error('x')) : of(teams)),
         },
       },
     ],
@@ -49,7 +49,7 @@ async function setup(
 
 /** Fill a valid single poll of g1 that ends tomorrow at 18:00. */
 function fill(cmp: NewPollDialogComponent): void {
-  cmp.gremium.set('g1');
+  cmp.team.set('g1');
   cmp.question.set(' Wohin? ');
   cmp.draft.set({
     mode: 'single',
@@ -67,9 +67,9 @@ describe('NewPollDialogComponent', () => {
   beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(NOW));
   afterEach(() => jest.restoreAllMocks());
 
-  it('offers the Gremien with vote.manage and the fields of the spec', async () => {
+  it('offers the Teams with vote.manage and the fields of the spec', async () => {
     const { cmp } = await setup();
-    expect(cmp.gremiumOptions().map((o) => o.label)).toEqual(['STUPA', 'AStA']);
+    expect(cmp.teamOptions().map((o) => o.label)).toEqual(['STUPA', 'AStA']);
     expect(screen.getByRole('heading', { name: 'Abstimmung anlegen' })).toBeInTheDocument();
     expect(screen.getByLabelText('Frage')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Terminumfrage' })).toBeInTheDocument();
@@ -81,15 +81,15 @@ describe('NewPollDialogComponent', () => {
     expect(screen.getByRole('button', { name: 'Starten' })).toBeDisabled();
   });
 
-  it('preselects a single Gremium instead of one without the right', async () => {
-    const { cmp } = await setup({ gremien: [{ value: 'g2', label: 'AStA' }], gremiumId: 'g3' });
-    expect(cmp.gremium()).toBe('g2');
+  it('preselects a single Team instead of one without the right', async () => {
+    const { cmp } = await setup({ teams: [{ value: 'g2', label: 'AStA' }], teamId: 'g3' });
+    expect(cmp.team()).toBe('g2');
   });
 
-  it('offers no Gremium when the list fails', async () => {
-    const none = await setup({ optionsFail: true, gremiumId: 'g1' });
-    expect(none.cmp.gremiumOptions()).toEqual([]);
-    expect(none.cmp.gremium()).toBe('');
+  it('offers no Team when the list fails', async () => {
+    const none = await setup({ optionsFail: true, teamId: 'g1' });
+    expect(none.cmp.teamOptions()).toEqual([]);
+    expect(none.cmp.team()).toBe('');
   });
 
   it('needs an end at least one hour ahead', async () => {
@@ -140,7 +140,7 @@ describe('NewPollDialogComponent', () => {
   });
 
   describe('Umlaufverfahren (spec 000914)', () => {
-    it('takes the Gremium, the question and the end only', async () => {
+    it('takes the Team, the question and the end only', async () => {
       const { cmp, fixture } = await setup();
       cmp.setKind('other');
       cmp.setKind(null);
@@ -157,7 +157,7 @@ describe('NewPollDialogComponent', () => {
     it('needs an end at least the days of the server ahead', async () => {
       const { cmp } = await setup();
       cmp.setKind('circular');
-      cmp.gremium.set('g1');
+      cmp.team.set('g1');
       cmp.question.set(' Lastenanhänger beschaffen? ');
       cmp.endTime.set('12:00');
       cmp.endDate.set('2026-10-26');
@@ -174,7 +174,7 @@ describe('NewPollDialogComponent', () => {
     it('starts the Umlaufverfahren, or saves it as a draft', async () => {
       const { cmp, createCircular, createPoll, created } = await setup();
       cmp.setKind('circular');
-      cmp.gremium.set('g1');
+      cmp.team.set('g1');
       cmp.question.set(' Lastenanhänger beschaffen? ');
       cmp.endDate.set('2026-11-02');
       cmp.endTime.set('18:00');

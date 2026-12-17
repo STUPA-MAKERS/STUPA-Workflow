@@ -28,7 +28,7 @@ _AT = dt.datetime(2026, 11, 23, 9, 0, tzinfo=dt.UTC)
 def _hook(
     subs: list[dict[str, Any]],
     *,
-    gremiums: list[str] | None = None,
+    teams: list[str] | None = None,
     types: list[str] | None = None,
     states: list[str] | None = None,
 ) -> Webhook:
@@ -38,7 +38,7 @@ def _hook(
         active=True,
         secret=b"k",
         subscriptions=subs,
-        gremium_ids=gremiums or [],
+        team_ids=teams or [],
         type_ids=types or [],
         state_keys=states or [],
     )
@@ -174,10 +174,10 @@ _G1, _G2 = str(uuid.uuid4()), str(uuid.uuid4())
 @pytest.mark.parametrize(
     ("hook_filter", "event_kw", "passes"),
     [
-        ({}, {"gremium_id": uuid.UUID(_G1)}, True),
-        ({"gremiums": [_G1]}, {"gremium_id": uuid.UUID(_G1)}, True),
-        ({"gremiums": [_G1]}, {"gremium_id": uuid.UUID(_G2)}, False),
-        ({"gremiums": [_G1]}, {}, True),
+        ({}, {"team_id": uuid.UUID(_G1)}, True),
+        ({"teams": [_G1]}, {"team_id": uuid.UUID(_G1)}, True),
+        ({"teams": [_G1]}, {"team_id": uuid.UUID(_G2)}, False),
+        ({"teams": [_G1]}, {}, True),
         ({"types": [_G1]}, {"type_id": uuid.UUID(_G2)}, False),
         ({"types": [_G1]}, {"type_id": uuid.UUID(_G1)}, True),
         ({"states": ["approved"]}, {"state_key": "approved"}, True),
@@ -190,7 +190,7 @@ async def test_filters(
     event_kw: dict[str, Any],
     passes: bool,
 ) -> None:
-    """Gremium, Antragsart and target status filter an event. (spec 002414)."""
+    """Team, Antragsart and target status filter an event. (spec 002414)."""
     active_webhooks.hooks = [
         _hook([{"event": "application.transition", "fields": []}], **hook_filter)
     ]

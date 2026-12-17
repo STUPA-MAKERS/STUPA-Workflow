@@ -172,7 +172,7 @@ describe('documents-admin.util', () => {
 
   it('writes the protocol part and reads it back', () => {
     const protocol = {
-      sections: [{ title: 'Sitzung', rows: [{ label: 'Gremium', fact: 'gremium' as const }] }],
+      sections: [{ title: 'Sitzung', rows: [{ label: 'Team', fact: 'team' as const }] }],
       signatures: [
         { role: 'Protokoll', statement: null, signer: 'keepers' as const },
         { role: 'Vorsitz', statement: null, signer: 'chair' as const },
@@ -180,7 +180,7 @@ describe('documents-admin.util', () => {
     };
     const value = protocolValue(protocol);
     expect(value).toEqual({
-      sections: [{ title: 'Sitzung', rows: [{ label: 'Gremium', fact: 'gremium' }] }],
+      sections: [{ title: 'Sitzung', rows: [{ label: 'Team', fact: 'team' }] }],
       signatures: [
         { role: 'Protokoll', statement: '', signer: 'keepers' },
         { role: 'Vorsitz', statement: '', signer: 'chair' },
@@ -197,7 +197,7 @@ describe('documents-admin.util', () => {
         ],
       }),
     ).toEqual({
-      sections: [{ title: null, rows: [{ label: 'X', fact: 'gremium' }] }],
+      sections: [{ title: null, rows: [{ label: 'X', fact: 'team' }] }],
       signatures: [
         { role: 'R', statement: null, signer: 'none' },
         { role: 'V', statement: null, signer: 'chair' },

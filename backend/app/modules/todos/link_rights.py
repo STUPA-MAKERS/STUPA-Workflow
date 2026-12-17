@@ -4,12 +4,12 @@ A person adds or removes a link when the person reads both ends and may change a
 one of them. The change right of an end is the right that changes the element itself:
 
 * application — the edit right of the Antrag (``require_app_edit``);
-* meeting, agenda_item, protocol — ``session.manage`` in the Gremium of the meeting
+* meeting, agenda_item, protocol — ``session.manage`` in the Team of the meeting
   (spec 003317);
-* vote — ``vote.manage`` or ``session.manage`` in the Gremium of the vote (its meeting,
+* vote — ``vote.manage`` or ``session.manage`` in the Team of the vote (its meeting,
   else its eligible group);
 * appointment — the creator of the Termin or ``calendar.manage`` (``rules.can_edit``);
-* gremium — ``admin.gremien``;
+* team — ``admin.teams``;
 * invoice — ``budget.book`` or ``invoice.manage`` (F/finance/invoices/003015);
 * expense — ``budget.book``;
 * order (a Bestellung) — ``order.manage`` (F/finance/orders/002887);
@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.applications.access import require_app_edit
-from app.modules.auth.policy import has_gremium_permission
+from app.modules.auth.policy import has_team_permission
 from app.modules.auth.principal import Principal
 from app.modules.budget.access import INVOICE_WRITE_PERMISSIONS
 from app.modules.calendar import rules as calendar_rules
@@ -52,7 +52,7 @@ from app.shared.errors import ForbiddenError, NotFoundError, UnauthorizedError
 
 #: The global rights of which one changes an element of the kind.
 GLOBAL_RIGHT: dict[str, tuple[str, ...]] = {
-    "gremium": ("admin.gremien",),
+    "team": ("admin.teams",),
     "invoice": INVOICE_WRITE_PERMISSIONS,
     "expense": ("budget.book",),
     "order": ("order.manage",),
@@ -65,7 +65,7 @@ GATE_RIGHTS: dict[str, tuple[str, ...]] = {
     "budget": ("budget.book", "budget.structure"),
     "paperless": ("paperless.use",),
 }
-#: The gremium rights that change a vote.
+#: The team rights that change a vote.
 VOTE_RIGHTS: tuple[str, ...] = ("vote.manage", "session.manage")
 
 
@@ -123,19 +123,15 @@ class LinkRights:
             return False
         return True
 
-    async def _in_gremium(
-        self, gremium_id: uuid.UUID | None, principal: Principal, *rights: str
-    ) -> bool:
-        if gremium_id is None:
+    async def _in_team(self, team_id: uuid.UUID | None, principal: Principal, *rights: str) -> bool:
+        if team_id is None:
             return False
-        return any(
-            [await has_gremium_permission(self.session, principal, r, gremium_id) for r in rights]
-        )
+        return any([await has_team_permission(self.session, principal, r, team_id) for r in rights])
 
     async def _meeting(self, meeting_id: uuid.UUID, principal: Principal) -> bool:
         meeting = await self.session.get(Meeting, meeting_id)
-        return meeting is not None and await self._in_gremium(
-            meeting.gremium_id, principal, "session.manage"
+        return meeting is not None and await self._in_team(
+            meeting.team_id, principal, "session.manage"
         )
 
     async def _vote(self, vote_id: uuid.UUID, principal: Principal) -> bool:
@@ -143,8 +139,8 @@ class LinkRights:
         if vote is None:
             return False
         meeting = await self.session.get(Meeting, vote.meeting_id) if vote.meeting_id else None
-        gremium_id = meeting.gremium_id if meeting is not None else _uuid(vote.eligible_group)
-        return await self._in_gremium(gremium_id, principal, *VOTE_RIGHTS)
+        team_id = meeting.team_id if meeting is not None else _uuid(vote.eligible_group)
+        return await self._in_team(team_id, principal, *VOTE_RIGHTS)
 
     async def _appointment(self, appointment_id: uuid.UUID, principal: Principal) -> bool:
         row = await self.session.get(Appointment, appointment_id)

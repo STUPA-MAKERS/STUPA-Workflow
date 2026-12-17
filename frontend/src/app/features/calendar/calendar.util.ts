@@ -86,7 +86,7 @@ export function kindKey(kind: EntryKind): TranslationKey {
 
 /** The route that an entry opens, or null for a Termin and an external entry (a dialog). */
 export function entryLink(
-  e: CalendarEntry,
+  e: Pick<CalendarEntry, 'kind' | 'id'>,
 ): {
   readonly commands: readonly string[];
   readonly queryParams?: Readonly<Record<string, string>>;
@@ -174,7 +174,7 @@ export function answerKey(answer: AnswerKey): TranslationKey {
 /** The entry of the grid that stands for a Termin, so a save shows without a second read. */
 export function entryOf(
   a: Spanned & { readonly id: string; readonly title: string; readonly place: string | null },
-  teams: readonly { readonly id: string; readonly name: string; readonly gremiumId?: string | null }[],
+  teams: readonly { readonly id: string; readonly name: string }[],
   myAnswer: AnswerKey | null,
 ): CalendarEntry {
   return {
@@ -187,7 +187,7 @@ export function entryOf(
     endTime: a.endTime,
     place: a.place,
     source: teams[0]?.name ?? null,
-    gremiumIds: teams.flatMap((t) => (t.gremiumId ? [t.gremiumId] : [])),
+    teamIds: teams.map((t) => t.id),
     mine: true,
     myAnswer,
   };

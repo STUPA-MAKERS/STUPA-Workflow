@@ -26,7 +26,7 @@ classDiagram
     +secret: TEXT NULL
     +active: BOOLEAN
     +subscriptions: JSONB
-    +gremium_ids: JSONB
+    +team_ids: JSONB
     +type_ids: JSONB
     +state_keys: JSONB
     +id: CHAR PK

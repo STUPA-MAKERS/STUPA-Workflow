@@ -24,7 +24,7 @@ from app.modules.voting.schemas import VoteOut
 TEXTS: Final = "documents.protocol."
 #: The facts of the first page (spec 003349).
 FACTS: Final[tuple[str, ...]] = (
-    "gremium",
+    "team",
     "date",
     "time",
     "duration",
@@ -241,7 +241,7 @@ def signature_fields(
 ) -> list[dict[str, Any]]:
     """The configured signature fields (spec 003350, 003353).
 
-    ``chair`` is the name of the one holder of the Vorsitz role of the Gremium.
+    ``chair`` is the name of the one holder of the Vorsitz role of the Team.
     """
     names = ", ".join(dict.fromkeys(k for k in keepers if k))[:200] or None
     signers = {"keepers": names, "chair": chair}

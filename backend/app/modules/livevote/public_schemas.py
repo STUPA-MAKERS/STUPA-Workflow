@@ -76,7 +76,7 @@ class PublicMeetingHead(FrozenCamelModel, frozen=True):
 
     code: str
     title: str
-    gremium_name: str | None = Field(default=None, alias="gremiumName")
+    team_name: str | None = Field(default=None, alias="teamName")
     date: _date | None = None
     start_time: _time | None = Field(default=None, alias="startTime")
     status: MeetingStatus

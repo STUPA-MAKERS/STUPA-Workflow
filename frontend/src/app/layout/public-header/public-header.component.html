@@ -36,7 +36,12 @@
     @if (auth.applicantSession()) {
       <app-button variant="outlined" (click)="auth.logout()">{{ 'action.logout' | t }}</app-button>
     } @else if (!auth.isAuthenticated()) {
-      <a appButton="outlined" routerLink="/login">{{ 'action.login' | t }}</a>
+      <a appButton="outlined" routerLink="/login" [iconOnly]="phone()" [attr.aria-label]="phone() ? ('action.login' | t) : null"
+        ><app-icon name="user" />
+        @if (!phone()) {
+          {{ 'action.login' | t }}
+        }</a
+      >
     }
   </app-button-group>
 </header>

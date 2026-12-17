@@ -23,10 +23,10 @@ from app.modules.auth.bootstrap import (
     ensure_admin_for_principal,
     ensure_member_for_principal,
 )
+from app.modules.auth.membership_sync import sync_principal_memberships
 from app.modules.auth.models import SESSION_CLIENT_WEB
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.session_renewal import session_expiry
-from app.modules.gremien.membership_sync import sync_principal_memberships
 from app.settings import Settings
 from app.shared.errors import ForbiddenError
 
@@ -82,7 +82,7 @@ async def oidc_callback(
     A deactivated principal fails closed here, so no session is created. A bootstrap
     admin gets ``admin`` at the first login, because otherwise a fresh OIDC
     installation locks itself out; the email bootstrap counts only with a verified
-    mail claim. The gremium memberships follow the OIDC groups that the upsert has
+    mail claim. The team memberships follow the OIDC groups that the upsert has
     just cached. One LOGIN audit entry joins the transaction of the session.
     The caller commits.
 

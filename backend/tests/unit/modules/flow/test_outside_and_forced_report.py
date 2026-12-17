@@ -158,7 +158,7 @@ def test_outside_payload_stores_its_shape() -> None:
         {
             "result": "failed",
             "meetingDate": "2026-11-18",
-            "gremiumId": str(gid),
+            "teamId": str(gid),
             "no": 3,
             "meetingId": str(mid),
         }
@@ -166,7 +166,7 @@ def test_outside_payload_stores_its_shape() -> None:
     assert payload.stored() == {
         "result": "failed",
         "meetingDate": "2026-11-18",
-        "gremiumId": str(gid),
+        "teamId": str(gid),
         "yes": None,
         "no": 3,
         "abstain": None,
@@ -174,7 +174,7 @@ def test_outside_payload_stores_its_shape() -> None:
     }
     with pytest.raises(ValueError):
         OutsideDecisionIn.model_validate(
-            {"result": "passed", "meetingDate": "2026-11-18", "gremiumId": str(gid), "yes": -1}
+            {"result": "passed", "meetingDate": "2026-11-18", "teamId": str(gid), "yes": -1}
         )
 
 
@@ -182,7 +182,7 @@ async def test_outside_without_a_current_state_conflicts(monkeypatch: pytest.Mon
     app = SimpleNamespace(id=uuid4(), current_state_id=None, email_confirmed_at=datetime.now(UTC))
     db = fake_session(result(app))
     payload = OutsideDecisionIn.model_validate(
-        {"result": "passed", "meetingDate": "2026-11-18", "gremiumId": str(uuid4())}
+        {"result": "passed", "meetingDate": "2026-11-18", "teamId": str(uuid4())}
     )
     with pytest.raises(ConflictError) as err:
         await outside_mod.record_outside_decision(
@@ -254,7 +254,7 @@ async def test_outside_decision_drops_a_decision_without_approval(
         {
             "result": outcome,
             "meetingDate": "2026-11-18",
-            "gremiumId": str(uuid4()),
+            "teamId": str(uuid4()),
             "decision": {"approvedAmount": "1.00"},
         }
     )
@@ -312,7 +312,7 @@ def test_outside_route_needs_its_permission_and_commits(
     monkeypatch.setattr(flow_router, "record_outside_decision", _record)
     app.dependency_overrides[get_flow_service] = lambda: _Flow()
     client = TestClient(app)
-    body = {"result": "passed", "meetingDate": "2026-11-18", "gremiumId": str(uuid4())}
+    body = {"result": "passed", "meetingDate": "2026-11-18", "teamId": str(uuid4())}
     url = f"/api/applications/{uuid4()}/outside-decision"
     _as(app, "application.force_status")
     assert client.post(url, json=body).status_code == 403

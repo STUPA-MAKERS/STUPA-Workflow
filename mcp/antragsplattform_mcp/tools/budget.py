@@ -19,17 +19,17 @@ group = ToolGroup()
 
 
 @group.tool
-async def list_budgets(gremium: str | None = None) -> dict:
+async def list_budgets(team: str | None = None) -> dict:
     """List the cost center (budget) tree with its allocations and rollups.
 
-    Each node carries `decisionGremiumId` (its own deciding Gremium),
-    `effectiveDecisionGremiumId` (own value, else the nearest ancestor's) and
-    `decisionGremiumSourceId` (the node that supplies the effective value).
+    Each node carries `decisionTeamId` (its own deciding Team),
+    `effectiveDecisionTeamId` (own value, else the nearest ancestor's) and
+    `decisionTeamsourceId` (the node that supplies the effective value).
 
     Args:
-        gremium: Limit the tree to one Gremium.
+        team: Limit the tree to one Team.
     """
-    return await api().get("/budgets", params=params(gremium=gremium))
+    return await api().get("/budgets", params=params(teamId=team))
 
 
 @group.tool
@@ -42,8 +42,8 @@ async def get_budget_applications(budget_id: str) -> dict:
 async def create_budget(node: S.BudgetNodeCreate) -> dict:
     """Create a cost center (budget) node.
 
-    Set `gremiumId` on a top-level node only. After creation, `parentId` and
-    `gremiumId` stay fixed. `decisionGremiumId` names the Gremium that decides on
+    Set `teamId` on a top-level node only. After creation, `parentId` and
+    `teamId` stay fixed. `decisionTeamId` names the Team that decides on
     spending from the node and its subtree. Requires budget.structure.
     """
     return await api().post("/budgets", json=dump_create(node))
@@ -55,10 +55,10 @@ async def update_budget(budget_id: str, patch: S.BudgetNodeUpdate) -> dict:
 
     You can change `key`, `name`, `color`, `active` and more. Approved and denied
     come from the flags of the flow states, not from the cost center.
-    `decisionGremiumId` sets the deciding Gremium (null clears it; the node then
-    inherits from its ancestors). An unknown Gremium gives 422
-    `decision_gremium_invalid`, and an unknown `viewGremiumId` gives 422
-    `view_gremium_invalid`. A key that a sibling has gives 409 `budget_key_exists`.
+    `decisionTeamId` sets the deciding Team (null clears it; the node then
+    inherits from its ancestors). An unknown Team gives 422
+    `decision_team_invalid`, and an unknown `viewTeamId` gives 422
+    `view_team_invalid`. A key that a sibling has gives 409 `budget_key_exists`.
     In a budget with a plan, a new `key` or `name` of a cost center below the top
     level gives 409 `plan_draft_only`: use `rename_plan_line` in a draft.
     Requires budget.structure.
@@ -192,11 +192,19 @@ async def book_expense(
     return await api().post(
         f"/budgets/{budget_id}/expenses",
         json=params(
-            amount=amount, description=description, kind=kind,
-            fiscalYearId=fiscal_year_id, applicationId=application_id,
-            invoiceDate=invoice_date, paymentDate=payment_date,
-            correspondent=correspondent, note=note, referenceNumber=reference_number,
-            paymentMethod=payment_method, category=category, invoiceId=invoice_id,
+            amount=amount,
+            description=description,
+            kind=kind,
+            fiscalYearId=fiscal_year_id,
+            applicationId=application_id,
+            invoiceDate=invoice_date,
+            paymentDate=payment_date,
+            correspondent=correspondent,
+            note=note,
+            referenceNumber=reference_number,
+            paymentMethod=payment_method,
+            category=category,
+            invoiceId=invoice_id,
             orderId=order_id,
         ),
     )
@@ -230,14 +238,12 @@ async def create_budget_transfer(transfer: S.TransferCreate) -> dict:
 
 
 @group.tool
-async def assign_application_budget(
-    application_id: str, budget_id: str | None
-) -> dict:
+async def assign_application_budget(application_id: str, budget_id: str | None) -> dict:
     """Bind an application to a cost center.
 
     Pass null to remove the binding. The fiscal year is the current year of the top-level
     node: its only active open year, else the active open year that holds today. While
-    the application sits in a vote state whose Gremium comes from the cost center, the
+    the application sits in a vote state whose Team comes from the cost center, the
     server refuses the change with 409
     `budget_locked_by_vote`. Requires application.manage.
     """
@@ -281,10 +287,18 @@ async def book_application_expense(
     return await api().post(
         "/expenses",
         json=params(
-            applicationId=application_id, amount=amount, description=description, kind=kind,
-            invoiceDate=invoice_date, paymentDate=payment_date, correspondent=correspondent,
-            note=note, referenceNumber=reference_number, paymentMethod=payment_method,
-            category=category, invoiceId=invoice_id,
+            applicationId=application_id,
+            amount=amount,
+            description=description,
+            kind=kind,
+            invoiceDate=invoice_date,
+            paymentDate=payment_date,
+            correspondent=correspondent,
+            note=note,
+            referenceNumber=reference_number,
+            paymentMethod=payment_method,
+            category=category,
+            invoiceId=invoice_id,
         ),
     )
 
@@ -308,9 +322,15 @@ async def create_sub_booking(
     return await api().post(
         f"/budget-expenses/{expense_id}/sub-bookings",
         json=params(
-            amount=amount, description=description, invoiceDate=invoice_date,
-            paymentDate=payment_date, correspondent=correspondent, note=note,
-            referenceNumber=reference_number, paymentMethod=payment_method, category=category,
+            amount=amount,
+            description=description,
+            invoiceDate=invoice_date,
+            paymentDate=payment_date,
+            correspondent=correspondent,
+            note=note,
+            referenceNumber=reference_number,
+            paymentMethod=payment_method,
+            category=category,
         ),
     )
 
@@ -335,7 +355,11 @@ async def list_budget_transfers(
     return await api().get(
         "/budget-transfers",
         params=params(
-            id=transfer_id, budget=budget, fiscalYear=fiscal_year, q=q, limit=limit,
+            id=transfer_id,
+            budget=budget,
+            fiscalYear=fiscal_year,
+            q=q,
+            limit=limit,
             offset=offset,
         ),
     )
@@ -354,7 +378,10 @@ async def update_budget_transfer(
     return await api().patch(
         f"/budget-transfers/{transfer_id}",
         json=params(
-            amount=amount, description=description, note=note, invoiceDate=invoice_date,
+            amount=amount,
+            description=description,
+            note=note,
+            invoiceDate=invoice_date,
             paymentDate=payment_date,
         ),
     )
@@ -390,7 +417,7 @@ async def stored_cost_centres(budget_ids: list[str]) -> dict:
 @group.tool
 async def export_budget_xlsx(
     target_path: str,
-    gremium: str | None = None,
+    team: str | None = None,
     node: str | None = None,
     fiscal_year: str | None = None,
     overwrite: bool = False,
@@ -402,7 +429,7 @@ async def export_budget_xlsx(
         target_path,
         overwrite=overwrite,
         fallback="haushalt.xlsx",
-        query=params(gremium=gremium, node=node, fiscalYear=fiscal_year),
+        query=params(teamId=team, node=node, fiscalYear=fiscal_year),
     )
 
 

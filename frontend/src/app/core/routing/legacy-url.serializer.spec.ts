@@ -1,6 +1,6 @@
 /**
- * (spec 000591) and (spec 000592): every route is English, and an
- * old German URL reads as its English URL with the same ID, query and fragment.
+ * (spec 000591), (spec 000592) and (spec 003573): every route is English, and an old URL
+ * reads as its new URL with the same ID, query and fragment.
  */
 import type { Route } from '@angular/router';
 import { routes } from '../../app.routes';
@@ -23,32 +23,45 @@ describe('LegacyUrlSerializer', () => {
     ['/status?app=a1', '/my-applications/a1'],
     ['/status', '/my-applications'],
     ['/protokolle', '/protocols'],
-    ['/protokolle?gremium=g1&gremium=g2', '/protocols?committee=g1&committee=g2'],
+    ['/protokolle?gremium=g1&gremium=g2', '/protocols?team=g1&team=g2'],
+    ['/protocols?committee=g1', '/protocols?team=g1'],
+    ['/decisions?committee=g1', '/decisions?team=g1'],
     ['/protokolle/p1', '/protocols/p1'],
     ['/barrierefreiheit', '/accessibility'],
-    ['/gremien', '/committees'],
-    ['/gremien/g1?tab=mitglieder', '/committees/g1?tab=members'],
-    ['/gremien/g1?tab=sitzungen', '/committees/g1?tab=meetings'],
-    ['/gremien/g1?tab=anwesenheit', '/committees/g1?tab=attendance'],
-    ['/gremien/g1?tab=beschluesse', '/committees/g1?tab=decisions'],
-    ['/admin/gremien/g1/members', '/admin/committees/g1/members'],
-    ['/admin/gremien/g1/roles', '/admin/committees/g1/roles'],
+    ['/gremien', '/teams'],
+    ['/gremien/g1?tab=mitglieder', '/teams/g1?tab=members'],
+    ['/gremien/g1?tab=sitzungen', '/teams/g1?tab=meetings'],
+    ['/gremien/g1?tab=anwesenheit', '/teams/g1?tab=attendance'],
+    ['/gremien/g1?tab=beschluesse', '/teams/g1?tab=decisions'],
+    ['/committees', '/teams'],
+    ['/committees/g1?tab=members', '/teams/g1?tab=members'],
+    ['/admin/committees', '/admin/teams'],
+    ['/admin/committees?open=g1', '/admin/teams?open=g1'],
+    ['/admin/committees/g1/roles', '/admin/roles?team=g1'],
+    ['/admin/committees/g1/members', '/teams/g1?tab=members'],
+    ['/admin/committees/g1/substitutes', '/teams/g1?tab=members'],
+    ['/admin/gremien', '/admin/teams'],
+    ['/admin/gremien/g1/members', '/teams/g1?tab=members'],
+    ['/admin/gremien/g1/roles', '/admin/roles?team=g1'],
+    ['/admin/group-mappings', '/admin/roles?tab=mappings'],
+    ['/admin/delegations', '/admin/roles'],
     ['/voting/beamer/m1?from=%2Fmeetings', '/voting/projector/m1?from=%2Fmeetings'],
-    ['/voting?gremium=g1', '/voting?committee=g1'],
-    ['/applications?gremium=g1&mine=true', '/applications?committee=g1&mine=true'],
+    ['/voting?gremium=g1', '/voting?team=g1'],
+    ['/meetings?committee=g1', '/meetings?team=g1'],
+    ['/applications?gremium=g1&mine=true', '/applications?team=g1&mine=true'],
     ['/budget?budget=b1&ks=k1&fy=f1', '/budget?budget=b1&costCentre=k1&fy=f1'],
   ])('reads %s as %s', (old, english) => {
     expect(read(old)).toBe(english);
   });
 
-  it.each(['/committees/g1?tab=members', '/gremienx', '/my-applications/a1#t=tok', '/statusx', '/'])(
+  it.each(['/teams/g1?tab=members', '/admin/teams?open=g1', '/gremienx', '/my-applications/a1#t=tok', '/statusx', '/'])(
     'keeps %s',
     (url) => {
       expect(read(url)).toBe(url);
     },
   );
 
-  it('has no route that holds an old German path', () => {
+  it('has no route that holds an old path', () => {
     const all = paths(routes).map((p) => `/${p}`);
     const old = LEGACY_PATHS.map(([o]) => o);
     expect(all.filter((p) => old.some((o) => p === o || p.startsWith(`${o}/`)))).toEqual([]);

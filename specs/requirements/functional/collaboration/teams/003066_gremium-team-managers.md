@@ -2,12 +2,13 @@
 id: "003066"
 title: team.manage in a Gremium role manages the inherent team
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-25
-implementation: null
+updated: 2026-12-15
+replaced_by:
+  - "003520"
 scope:
-  - backend/app/modules/gremien
+  - backend/app/modules/teams
 ---
 
 # team.manage in a Gremium role manages the inherent team

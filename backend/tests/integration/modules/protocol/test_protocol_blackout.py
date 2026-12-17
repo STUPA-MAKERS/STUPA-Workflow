@@ -11,7 +11,6 @@ marker stops the finalize with `blackout_unclosed`.
 
 from __future__ import annotations
 
-import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import cast
@@ -21,7 +20,6 @@ from sqlalchemy import Engine
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.modules.files.storage import ObjectStorage
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.notifications.mail import MailMessage
@@ -29,6 +27,7 @@ from app.modules.protocol.public import PublicSnapshot
 from app.modules.protocol.service import ProtocolService
 from app.shared.errors import ValidationProblem
 from tests._support.document_service import echo_printer
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
@@ -75,12 +74,14 @@ async def _seed(
     agenda: bool = True,
     free_text: str = "",
 ) -> Protocol:
-    """Create a gremium that does not publish, a meeting with one public TOP, and its protocol."""
-    gremium = Gremium(name="StuPa", slug=f"g-{uuid.uuid4()}")
-    gremium.protocol_recipients = ["verteiler@example.org"]
-    session.add(gremium)
+    """Create a team that does not publish, a meeting with one public TOP, and its protocol."""
+    team = await add_meeting_team(
+        session,
+        name="StuPa",
+        protocol_recipients=["verteiler@example.org"],
+    )
     await session.flush()
-    meeting = Meeting(gremium_id=gremium.id, title="Sitzung", status=status)
+    meeting = Meeting(team_id=team.id, title="Sitzung", status=status)
     session.add(meeting)
     await session.flush()
     if agenda:
@@ -89,9 +90,7 @@ async def _seed(
                 meeting_id=meeting.id, title="Antrag", body=body, position=0, non_public=False
             )
         )
-    protocol = Protocol(
-        meeting_id=meeting.id, gremium_id=gremium.id, markdown=free_text, status="draft"
-    )
+    protocol = Protocol(meeting_id=meeting.id, team_id=team.id, markdown=free_text, status="draft")
     session.add(protocol)
     await session.commit()
     return protocol

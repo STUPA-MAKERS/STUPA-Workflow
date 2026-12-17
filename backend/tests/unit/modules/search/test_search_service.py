@@ -33,7 +33,7 @@ def _svc(**sources: Any) -> SearchService:
         "_expenses",
         "_orders",
         "_budgets",
-        "_gremien",
+        "_teams",
         "_principals",
         "_todos",
         "_events",
@@ -121,7 +121,7 @@ async def test_the_language_reaches_every_source() -> None:
     [
         ("_invoices", ("budget.view", "budget.structure", "budget.book")),
         ("_expenses", ("budget.view", "budget.structure", "budget.book")),
-        ("_principals", ("admin.users", "admin.gremien")),
+        ("_principals", ("admin.users", "admin.teams")),
     ],
 )
 async def test_a_gated_source_answers_nothing_without_its_permission(
@@ -132,15 +132,15 @@ async def test_a_gated_source_answers_nothing_without_its_permission(
     assert await getattr(svc, source)("query", Principal(sub="u"), "de") == []
 
 
-@pytest.mark.parametrize("perm", ["admin.users", "admin.gremien"])
-async def test_a_gremium_hit_needs_somewhere_to_go(perm: str) -> None:
-    """A Gremium row links to the members page, which only an administrator may open.
+@pytest.mark.parametrize("perm", ["admin.users", "admin.teams"])
+async def test_a_team_hit_needs_somewhere_to_go(perm: str) -> None:
+    """A Team row links to the members page, which only an administrator may open.
 
     A caller who cannot open it would get a label with nowhere to go, so the source
     answers nothing for them rather than showing dead rows.
     """
     svc = SearchService(session=None)  # type: ignore[arg-type]
-    assert await svc._gremien("query", Principal(sub="u"), "de") == []
+    assert await svc._teams("query", Principal(sub="u"), "de") == []
 
 
 def test_every_kind_has_a_url_that_names_the_record() -> None:
@@ -245,19 +245,17 @@ async def test_a_nameless_record_reads_as_untitled_not_as_its_id(
     assert all(h.title not in {str(app_id), str(inv_id), str(exp_id)} for h in hits)
 
 
-@pytest.mark.parametrize(
-    ("lang", "expected"), [("de", "Gremium"), ("en", "Committee"), ("fr", "Committee")]
-)
-async def test_a_gremium_hit_names_its_kind_not_its_slug(lang: str, expected: str) -> None:
-    """The subtitle of a Gremium hit is the kind only. The slug is an internal key."""
+@pytest.mark.parametrize(("lang", "expected"), [("de", "Team"), ("en", "Team"), ("fr", "Team")])
+async def test_a_team_hit_names_its_kind(lang: str, expected: str) -> None:
+    """The subtitle of a Team hit is the kind only."""
     from types import SimpleNamespace
 
     gid = uuid.uuid4()
-    gremium = SimpleNamespace(id=gid, name="Studierendenparlament", slug="stupa")
+    team = SimpleNamespace(id=gid, name="Studierendenparlament")
 
     class _Scalars:
         def all(self) -> list[object]:
-            return [gremium]
+            return [team]
 
     class _Session:
         bind = None
@@ -266,8 +264,8 @@ async def test_a_gremium_hit_names_its_kind_not_its_slug(lang: str, expected: st
             return _Scalars()
 
     svc = SearchService(session=_Session())  # type: ignore[arg-type]
-    admin = Principal(sub="a", permissions={"admin.gremien"})
-    hits = await svc._gremien("stupa", admin, lang)
+    admin = Principal(sub="a", permissions={"admin.teams"})
+    hits = await svc._teams("stupa", admin, lang)
 
     assert [(h.title, h.subtitle) for h in hits] == [("Studierendenparlament", expected)]
 
