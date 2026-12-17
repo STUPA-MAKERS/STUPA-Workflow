@@ -1,4 +1,4 @@
-"""The PDF branding of the branding page (``admin.site``, specs 000891, 000892).
+"""The PDF branding of the branding page (``org.admin.site.manage``, specs 000891, 000892).
 
 Two slots: the export logo (``logo``) and the footer graphic (``footer``). A slot holds
 an upload or nothing; a new installation has nothing. A built-in graphic of an older

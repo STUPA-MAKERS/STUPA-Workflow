@@ -4,7 +4,7 @@ title: The vote of a plan step runs in a meeting of its team
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 replaces:
   - "000826"
 tests:
@@ -46,7 +46,7 @@ scope:
 
 The vote of a plan step must always run in a meeting of the team of the step. A plan vote without a meeting must not exist, and a plan vote must never open outside a meeting.
 
-A person with `budget.structure` asks for the decision of the next step on the plan page ("Beschluss anfragen", `POST /budget-plan-versions/{id}/steps/next/request`). The request creates no vote. A draft version must leave the draft with it (spec 000792), and the step then waits for its team. A step without a team must answer 422 `plan_step_no_team`, and a step that waits already must answer 409 `plan_step_waits`.
+A person with `org.finance.budget.configure` asks for the decision of the next step on the plan page ("Beschluss anfragen", `POST /budget-plan-versions/{id}/steps/next/request`). The request creates no vote. A draft version must leave the draft with it (spec 000792), and the step then waits for its team. A step without a team must answer 422 `plan_step_no_team`, and a step that waits already must answer 409 `plan_step_waits`.
 The plan page must show for a waiting step that it waits for a meeting of the team, and after that each meeting that has the plan on its agenda, with a link to it.
 
 A plan step that waits is for its team what an Antrag in a vote state is ((spec 000030), (spec 000348)). A person who can change the agenda of a meeting of that team (spec 000345) must be able to add the waiting plan as a TOP, while the meeting is `planned` or `live` (spec 000098).

@@ -29,7 +29,7 @@ from app.modules.auth.principal import Principal
 
 TEAM_VIEW: Final = "team.view"
 #: The organisation permission that reads and manages each team (spec 003526, 003574).
-ADMIN_TEAMS: Final = "admin.teams"
+ADMIN_TEAMS: Final = "org.admin.team.manage"
 
 
 @final
@@ -129,7 +129,7 @@ async def can_view_team(
     """Tell if ``principal`` may see the team ``team_id``.
 
     A principal sees a team when it holds ``team.view`` there, by a role of the team
-    or of the root team, or holds ``admin.teams`` (spec 003574). A read route that
+    or of the root team, or holds ``org.admin.team.manage`` (spec 003574). A read route that
     refuses answers 404, not 403, so the answer does not tell that the team exists.
     """
     visible = await team_view_scope(session, principal)

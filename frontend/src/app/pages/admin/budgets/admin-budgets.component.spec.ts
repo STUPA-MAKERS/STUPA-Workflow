@@ -40,7 +40,7 @@ interface Opts {
 
 async function setup(opts: Opts = {}) {
   TestBed.resetTestingModule();
-  const perms = opts.perms ?? ['budget.structure'];
+  const perms = opts.perms ?? ['org.finance.budget.configure'];
   const ok = (..._args: unknown[]): Observable<unknown> => of({});
   const api = {
     tree: jest.fn(() => opts.tree ?? of([VSM, QSM, KSM])),

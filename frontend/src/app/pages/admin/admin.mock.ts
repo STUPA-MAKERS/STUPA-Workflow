@@ -57,49 +57,48 @@ export type MockRow<T> = T extends readonly (infer U)[]
 
 /** Permission catalog (mirror of `app.shared.permissions.PERMISSION_CATALOGUE`). */
 export const MOCK_PERMISSIONS: readonly string[] = [
-  'application.read',
-  'application.read_all',
-  'application.transition',
-  'application.force_status',
-  'application.manage',
-  'application.edit_any',
-  'application.delete',
-  'application.archive',
-  'application.change_type',
-  'form.configure',
-  'flow.configure',
-  'meeting.view',
-  'meeting.delete_finalized',
+  'org.application.view',
+  'org.application.view_all',
+  'org.application.status.change',
+  'org.application.status.force',
+  'org.application.edit',
+  'org.application.edit_locked',
+  'org.application.delete',
+  'org.application.archive',
+  'org.application.type.change',
+  'org.admin.form.manage',
+  'org.admin.flow.manage',
+  'team.meeting.view',
+  'team.meeting.delete_final',
   'team.view',
-  'budget.view',
-  'budget.structure',
-  'budget.book',
-  'finance.export',
-  'budget.plan.set_state',
-  'application.export',
-  'webhook.manage',
-  'admin.integrations',
-  'admin.statuses',
-  'audit.read',
-  'audit.verify',
-  'audit.revert',
-  'admin.site',
-  'admin.teams',
-  'admin.types',
-  'admin.types_delete',
-  'admin.roles',
-  'admin.users',
-  'admin.users.merge',
-  'admin.users.revoke_groups',
-  'admin.cd_variants',
-  'admin.offices',
-  'admin.deadlines',
-  'admin.notifications',
-  'privacy.erase',
-  'privacy.export',
-  'admin.privacy',
-  'backup.manage',
-  'mcp.use',
+  'org.finance.budget.view',
+  'org.finance.budget.configure',
+  'org.finance.booking.manage',
+  'org.finance.export',
+  'org.finance.plan.manage',
+  'org.application.export',
+  'org.admin.webhook.manage',
+  'org.admin.integration.manage',
+  'org.admin.status.manage',
+  'org.audit.view',
+  'org.audit.revert',
+  'org.admin.site.manage',
+  'org.admin.team.manage',
+  'org.admin.type.manage',
+  'org.admin.type.delete',
+  'org.admin.role.manage',
+  'org.admin.user.manage',
+  'org.admin.user.merge',
+  'org.admin.user.revoke_groups',
+  'org.admin.cd_variant.manage',
+  'org.admin.office.assign',
+  'org.admin.deadline.manage',
+  'org.admin.notification.manage',
+  'org.privacy.erase',
+  'org.privacy.export',
+  'org.admin.privacy.manage',
+  'org.backup.manage',
+  'org.integration.mcp.use',
 ];
 
 /**
@@ -231,9 +230,9 @@ export const MOCK_TEAMS: readonly Team[] = [
  * (member/referent/vorstand/admin).
  */
 export const MOCK_ROLES: readonly Role[] = [
-  { id: 'r-member', key: 'member', label: { de: 'Mitglied', en: 'Member' }, permissions: ['application.read'] },
-  { id: 'r-referent', key: 'referent', label: { de: 'Referent:in', en: 'Officer' }, permissions: ['application.read', 'application.update', 'application.transition'] },
-  { id: 'r-vorstand', key: 'vorstand', label: { de: 'Vorstand', en: 'Board' }, permissions: ['application.read', 'budget.view', 'meeting.view'] },
+  { id: 'r-member', key: 'member', label: { de: 'Mitglied', en: 'Member' }, permissions: ['org.application.view'] },
+  { id: 'r-referent', key: 'referent', label: { de: 'Referent:in', en: 'Officer' }, permissions: ['org.application.view', 'application.update', 'org.application.status.change'] },
+  { id: 'r-vorstand', key: 'vorstand', label: { de: 'Vorstand', en: 'Board' }, permissions: ['org.application.view', 'org.finance.budget.view', 'team.meeting.view'] },
   { id: 'r-admin', key: 'admin', label: { de: 'Administration', en: 'Administration' }, permissions: [...MOCK_PERMISSIONS] },
 ];
 
@@ -243,11 +242,11 @@ export const MOCK_ROLES: readonly Role[] = [
  */
 export const MOCK_TEAM_ROLES: readonly TeamRole[] = [
   ...MOCK_TEAMS.map((g) => ({ g, k: g.id === MOCK_TEAM_STUPA_ID ? 'stupa' : 'asta' })).flatMap(({ g, k }) => [
-    { id: `gr-${k}-vorstand`, teamId: g.id, key: 'vorstand', name: { de: 'Vorstand', en: 'Board' }, forced: true, permissions: ['session.manage', 'vote.manage', 'vote.cast', 'protocol.write', 'protocol.finalize'] },
-    { id: `gr-${k}-manager`, teamId: g.id, key: 'manager', name: { de: 'Manager', en: 'Manager' }, forced: true, permissions: ['session.manage', 'vote.manage', 'vote.cast', 'protocol.write', 'protocol.finalize'] },
-    { id: `gr-${k}-member`, teamId: g.id, key: 'member', name: { de: 'Mitglied', en: 'Member' }, forced: true, permissions: ['vote.cast'] },
+    { id: `gr-${k}-vorstand`, teamId: g.id, key: 'vorstand', name: { de: 'Vorstand', en: 'Board' }, forced: true, permissions: ['team.meeting.run', 'team.vote.run', 'team.vote.cast', 'team.protocol.edit', 'team.protocol.finalize'] },
+    { id: `gr-${k}-manager`, teamId: g.id, key: 'manager', name: { de: 'Manager', en: 'Manager' }, forced: true, permissions: ['team.meeting.run', 'team.vote.run', 'team.vote.cast', 'team.protocol.edit', 'team.protocol.finalize'] },
+    { id: `gr-${k}-member`, teamId: g.id, key: 'member', name: { de: 'Mitglied', en: 'Member' }, forced: true, permissions: ['team.vote.cast'] },
   ]),
-  { id: 'gr-stupa-protokoll', teamId: MOCK_TEAM_STUPA_ID, key: 'protokoll', name: { de: 'Protokoll', en: 'Minutes' }, forced: false, permissions: ['vote.cast', 'protocol.write'] },
+  { id: 'gr-stupa-protokoll', teamId: MOCK_TEAM_STUPA_ID, key: 'protokoll', name: { de: 'Protokoll', en: 'Minutes' }, forced: false, permissions: ['team.vote.cast', 'team.protocol.edit'] },
 ];
 
 /** Read-only memberships. In the real backend the OIDC group sync writes them. */
@@ -1354,7 +1353,7 @@ export function mockMergePreview(
     conflicts,
     extraPermissions:
       targetId === 'p-3'
-        ? [{ key: 'vote.cast', team: 'STUPA' }, { key: 'budget.view', team: null }]
+        ? [{ key: 'team.vote.cast', team: 'STUPA' }, { key: 'org.finance.budget.view', team: null }]
         : [],
     actorHoldsExtra: true,
     canMerge: conflicts.length === 0,

@@ -65,7 +65,7 @@ class EditOps(ApplicationsServiceBase):
         """Update ``data`` and write a new version with a diff.
 
         A locked state raises 409, unless ``bypass_state_lock`` is true. The
-        caller sets that flag when it holds ``application.edit_any``.
+        caller sets that flag when it holds ``org.application.edit_locked``.
 
         ``preserve_pii`` is for an editor without the PII right. That editor
         read ``data`` without the ``isPII`` fields, so the patch keeps the stored

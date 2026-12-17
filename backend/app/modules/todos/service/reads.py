@@ -41,8 +41,8 @@ class ReadOps(TodoServiceBase):
         ``dueSoonCount`` counts the ones due within 7 days (overdue included).
 
         Raises:
-            ForbiddenError: A token whose scope allows none of ``todo.write``,
-                ``todo.write`` and ``todo.read`` (HTTP 403).
+            ForbiddenError: A token whose scope allows none of ``team.board.edit``,
+                ``team.board.edit`` and ``team.board.view`` (HTTP 403).
         """
         if not token_reads(principal):
             raise ForbiddenError("The token scope does not allow to-dos.")
@@ -98,8 +98,8 @@ class ReadOps(TodoServiceBase):
         it still names the caller. Order: the team boards by name, then team.
 
         Raises:
-            ForbiddenError: A token whose scope allows none of ``todo.write``,
-                ``todo.write`` and ``todo.read`` (HTTP 403).
+            ForbiddenError: A token whose scope allows none of ``team.board.edit``,
+                ``team.board.edit`` and ``team.board.view`` (HTTP 403).
         """
         return await self._board_rows(principal, mine=True)
 
@@ -112,8 +112,8 @@ class ReadOps(TodoServiceBase):
         card; ``cardCount`` counts the live cards of each column.
 
         Raises:
-            ForbiddenError: A token whose scope allows none of ``todo.write``,
-                ``todo.write`` and ``todo.read`` (HTTP 403).
+            ForbiddenError: A token whose scope allows none of ``team.board.edit``,
+                ``team.board.edit`` and ``team.board.view`` (HTTP 403).
         """
         return await self._board_rows(principal, mine=False)
 

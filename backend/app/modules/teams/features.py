@@ -52,7 +52,7 @@ async def require_on(session: AsyncSession, team_id: uuid.UUID | None, feature: 
     A ``team_id`` of None names no team, so nothing is checked.
 
     Raises:
-        NotFoundError: The feature is off, also for a person with ``admin.teams``.
+        NotFoundError: The feature is off, also for a person with ``org.admin.team.manage``.
     """
     if team_id is not None and not await is_on(session, team_id, feature):
         raise NotFoundError(f"the team has no {feature}")

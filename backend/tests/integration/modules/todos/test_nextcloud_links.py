@@ -95,8 +95,8 @@ async def _people(maker: Maker) -> tuple[uuid.UUID, Principal, Principal, Princi
     gid, board = await add_team(maker, "Kultur")
     people = [await add_person(maker, name) for name in ("Ada", "Bea", "Cid")]
     for _principal, pid in people:
-        await add_member(maker, gid, pid, "todo.write")
-    ada, bea, cid = (replace(p, permissions={"graph.view"}) for p, _ in people)
+        await add_member(maker, gid, pid, "team.board.edit")
+    ada, bea, cid = (replace(p, permissions={"org.graph.view"}) for p, _ in people)
     return board, ada, bea, cid
 
 

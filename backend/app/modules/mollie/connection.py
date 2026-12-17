@@ -2,9 +2,9 @@
 
 One row holds the token, the two cost centres and the texts of the bookings. A save writes
 an audit entry without the token (spec 003092), refuses a text with an unknown
-placeholder (spec 003243), and changes a cost centre only for a holder of `budget.book`
-and only to one that exists (spec 003251). No read returns the token
-(spec 003101).
+placeholder (spec 003243), and changes a cost centre only for a holder of
+`org.finance.booking.manage` and only to one that exists (spec 003251). No read returns
+the token (spec 003101).
 
 No function here commits. The router owns the transaction.
 """
@@ -105,10 +105,11 @@ class ConnectionService:
     async def _check_budgets(
         self, data: ConnectionIn, before: MollieSettings, can_book: bool
     ) -> None:
-        """Refuse a change of a cost centre without `budget.book`, and an unknown one (spec 003251).
+        """Refuse a cost centre change without the booking key, and an unknown one (spec 003251).
 
         Raises:
-            ForbiddenError: A cost centre changes and the caller lacks `budget.book` (403
+            ForbiddenError: A cost centre changes and the caller lacks `org.finance.booking.manage`
+            (403
                 `budget_book_required`).
             ValidationProblem: A cost centre does not exist (422 `budget_not_found`).
         """
@@ -119,7 +120,8 @@ class ConnectionService:
         changed = [(field, new) for field, new, old in fields if new != old]
         if changed and not can_book:
             raise ForbiddenError(
-                "A change of a cost centre needs budget.book.", code="budget_book_required"
+                "A change of a cost centre needs org.finance.booking.manage.",
+                code="budget_book_required",
             )
         for field, new in changed:
             if new is not None and await self.budget_name(new) is None:
@@ -134,11 +136,11 @@ class ConnectionService:
     ) -> ConnectionOut:
         """Save the token, the cost centres and the texts, and write the audit entry.
 
-        ``can_book`` tells that the caller holds `budget.book`, which a change of a cost
-        centre needs (spec 003251).
+        ``can_book`` tells that the caller holds `org.finance.booking.manage`, which a change of a
+        cost centre needs (spec 003251).
 
         Raises:
-            ForbiddenError: A cost centre changes without `budget.book` (403
+            ForbiddenError: A cost centre changes without `org.finance.booking.manage` (403
                 `budget_book_required`).
             ValidationProblem: A text names an unknown placeholder (422
                 `template_placeholder_unknown`), or a cost centre does not exist (422

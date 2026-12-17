@@ -38,7 +38,7 @@ from app.modules.notifications.templates_catalogue import CATALOGUE_BY_KEY
 from app.shared.errors import ValidationProblem
 
 _NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
-_PERM = "application.create_on_behalf"
+_PERM = "org.application.create_on_behalf"
 
 
 class _FakeApp:
@@ -130,7 +130,7 @@ def test_route_mails_an_account_with_the_normal_link(
 
 
 def test_route_needs_the_permission(api: FastAPI, service: _FakeService) -> None:
-    _as(api, "application.manage")
+    _as(api, "org.application.edit")
     client = TestClient(api)
     resp = client.post("/api/applications/on-behalf", json=_guest())
     assert resp.status_code == 403

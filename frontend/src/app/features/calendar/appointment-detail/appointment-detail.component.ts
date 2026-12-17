@@ -28,7 +28,7 @@ import { TodoLinkedListComponent } from '../../todos/linked-list/todo-linked-lis
  * the invited Teams and persons and the answers as a list of names.
  *
  * An invited person answers with Zusage, Vorbehalt or Absage until the Termin ends. The
- * creator and a person with `calendar.manage` change and delete the Termin (`canEdit`
+ * creator and a person with `org.calendar.manage` change and delete the Termin (`canEdit`
  * comes from the server). On a phone the kit shows the dialog as a bottom sheet.
  */
 @Component({

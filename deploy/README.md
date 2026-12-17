@@ -156,7 +156,7 @@ default `backups`).
 
 The page creates, downloads, uploads, restores and deletes an archive, and it lists what
 exists. A nightly job takes one at 04:00. Every one of those actions is written to the audit
-log. `backup.manage` gates the page; that permission is separate from every `admin.*` page
+log. `org.backup.manage` gates the page; that permission is separate from every `admin.*` page
 permission and is unreachable through an OAuth agent token.
 
 ### Set it up

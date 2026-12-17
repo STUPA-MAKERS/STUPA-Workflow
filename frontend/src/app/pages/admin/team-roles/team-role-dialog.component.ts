@@ -40,7 +40,7 @@ interface RoleDraft {
 }
 
 /** The rights of a new role: a new role can vote. */
-const NEW_ROLE_PERMISSIONS = ['vote.cast'];
+const NEW_ROLE_PERMISSIONS = ['team.vote.cast'];
 
 /**
  * The dialog that creates or edits one team role.

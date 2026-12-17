@@ -497,8 +497,8 @@ class InvoiceOps(BudgetTreeServiceBase):
     async def update_invoice(self, invoice_id: UUID, payload: InvoiceUpdate) -> InvoiceOut:
         """Update the fields that the payload sets and audit the change.
 
-        The result shows every linked booking, because the write needs ``budget.book``,
-        which is a full-view permission.
+        The result shows every linked booking, because the write needs
+        ``org.finance.booking.manage``, which is a full-view permission.
 
         Raises:
             NotFoundError: No invoice has this id.

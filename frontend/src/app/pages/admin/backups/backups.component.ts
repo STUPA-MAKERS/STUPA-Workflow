@@ -42,7 +42,7 @@ const POLL_MS = 3000;
 const POLL_TIMEOUT_MS = 30 * 60 * 1000;
 
 /**
- * Backups (permission `backup.manage`).
+ * Backups (permission `org.backup.manage`).
  *
  * The page creates an archive (with an optional note), imports a `.tar.age` file, and
  * lists every archive with its kind, status, size, contents and note. A row downloads,

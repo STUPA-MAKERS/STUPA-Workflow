@@ -89,16 +89,16 @@ def secret_only(secret: bool | None, *, field: str) -> bool:
 
 
 async def holds_team_vote_role(session: AsyncSession, team_id: UUID, principal: Principal) -> bool:
-    """Tell whether a team role gives ``vote.manage`` or ``session.manage`` here.
+    """Tell whether a team role gives ``team.vote.run`` or ``team.meeting.run`` here.
 
     Both go through ``policy.holds_team_permission``, so the OAuth scope cap
     applies. The read rule of a vote without a meeting
     (``VotingService.assert_can_read``) uses this part alone, because that rule
-    checks the admin role before, with a read right instead of ``vote.manage``.
+    checks the admin role before, with a read right instead of ``team.vote.run``.
     """
     from app.modules.auth.policy import holds_team_permission
 
-    for perm in ("vote.manage", "session.manage"):
+    for perm in ("team.vote.run", "team.meeting.run"):
         if await holds_team_permission(session, principal, perm, team_id):
             return True
     return False
@@ -108,8 +108,8 @@ async def manages_votes_in_team(session: AsyncSession, team_id: UUID, principal:
     """Tell whether the principal manages the votes of this team.
 
     This is the single source of the team rule of vote management: the admin role
-    (``admin_bypass`` with ``vote.manage``) or a team role with ``vote.manage`` or
-    ``session.manage`` (``holds_team_vote_role``). The OAuth scope cap applies to
+    (``admin_bypass`` with ``team.vote.run``) or a team role with ``team.vote.run`` or
+    ``team.meeting.run`` (``holds_team_vote_role``). The OAuth scope cap applies to
     every path, so an admin token with only the ``read`` scope cannot manage.
     ``VotingService.can_manage_group`` applies it to a vote without a meeting, and
     ``PermissionOps.can_manage_votes`` adds the session lead and the protokollant of
@@ -117,7 +117,7 @@ async def manages_votes_in_team(session: AsyncSession, team_id: UUID, principal:
     """
     from app.modules.auth.policy import admin_bypass
 
-    if admin_bypass(principal, "vote.manage"):
+    if admin_bypass(principal, "team.vote.run"):
         return True
     return await holds_team_vote_role(session, team_id, principal)
 

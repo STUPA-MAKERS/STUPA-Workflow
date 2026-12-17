@@ -34,7 +34,7 @@ import type { OidcMapping, TeamRoleOption } from '../admin.models';
 const RESERVED_GROUP_PREFIX = 'vote:';
 
 /**
- * The OIDC mappings at `/admin/group-mappings` (P `admin.roles`, spec 003704): one list of
+ * The OIDC mappings at `/admin/group-mappings` (P `org.admin.role.manage`, spec 003704): one list of
  * rows "group → team · role". At each login the platform reads the OIDC groups of the person
  * and gives each mapped role; a role with the source `manual` takes no mapping. A mapping is
  * made and deleted, never changed. The backend stays authoritative.

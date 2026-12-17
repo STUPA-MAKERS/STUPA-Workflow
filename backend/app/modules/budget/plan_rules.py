@@ -18,7 +18,7 @@ PlanState = Literal["draft", "in_progress", "in_force", "replaced"]
 #: The states a person can ask for. The platform sets the other two: `in_progress`
 #: with the first passed step, `replaced` when a later version comes into force.
 PlanTarget = Literal["draft", "in_force"]
-#: The states that a person with `budget.plan.set_state` sets by hand.
+#: The states that a person with `org.finance.plan.manage` sets by hand.
 ManualState = Literal["draft", "in_progress", "in_force"]
 Side = Literal["income", "expense"]
 

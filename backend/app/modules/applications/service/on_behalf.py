@@ -1,6 +1,6 @@
 """Applications captured on behalf of an applicant.
 
-A person with ``application.create_on_behalf`` enters an application that reached the
+A person with ``org.application.create_on_behalf`` enters an application that reached the
 Team another way, for example as a PDF or a mail. The applicant is an existing
 account or a guest with a name and an e-mail. The application belongs to the
 applicant exactly as if the applicant had submitted it. The capture runs the normal

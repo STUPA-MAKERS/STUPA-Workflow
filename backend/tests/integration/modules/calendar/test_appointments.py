@@ -95,7 +95,7 @@ async def test_only_creator_or_manager_changes(
         api.login(bert)
         _ok(client.put(url, json={**TERMIN, "title": "Neu"}), 403)
         _ok(client.delete(url), 403)
-        api.login(_with(bert, "calendar.manage"))
+        api.login(_with(bert, "org.calendar.manage"))
         assert _ok(client.put(url, json={**TERMIN, "title": "Neu"}))["title"] == "Neu"
         _ok(client.delete(url), 204)
         _ok(client.get(url), 404)
@@ -138,7 +138,7 @@ async def test_invited_team_follows_its_members(
         await add_member(maker, stupa, cleo_id)
         seen = _ok(client.get(url))
         assert seen["invited"] is True and seen["canEdit"] is False
-        api.login(_with(anna, "calendar.manage"))
+        api.login(_with(anna, "org.calendar.manage"))
         kept = _ok(client.put(url, json={**TERMIN, "teamIds": [str(stupa_t), str(asta_t)]}))
         assert [g["name"] for g in kept["teams"]] == ["AStA", "StuPa"]
         api.login(anna)
@@ -163,7 +163,7 @@ async def test_visibility_and_for_all(
         _ok(client.put(url, json=TERMIN), 404)
         _ok(client.put(f"{url}/answer", json={"answer": "accept"}), 404)
         assert _entries(client) == []
-        api.login(_with(anna, "calendar.publish"))
+        api.login(_with(anna, "org.calendar.publish"))
         assert _ok(client.put(url, json={**TERMIN, "forAll": True}))["forAll"] is True
         api.login(dora)
         seen = _ok(client.get(url))
@@ -175,7 +175,7 @@ async def test_visibility_and_for_all(
         _ok(client.put(f"{url}/answer", json={"answer": "accept"}), 403)
         assert [e["title"] for e in _entries(client)] == ["Klausurtagung"]
         assert _entries(client, mine=True) == []
-        api.login(Principal(sub=dora.sub, scope_permissions=frozenset({"todo.write"})))
+        api.login(Principal(sub=dora.sub, scope_permissions=frozenset({"team.board.edit"})))
         _ok(client.get(url), 404)
         _ok(client.post("/api/calendar/appointments", json=TERMIN), 403)
         assert _ok(client.get("/api/calendar/people", params={"q": "Anna"})) == []
@@ -321,7 +321,7 @@ async def test_entries_follow_the_module_rules(
     stupa, board = await add_team(maker, "StuPa")
     stupa_t = await team_of(maker, stupa)
     for person in (anna_id, bert_id):
-        await add_member(maker, stupa, person, "todo.write")
+        await add_member(maker, stupa, person, "team.board.edit")
     async with maker() as session:
         session.add_all(
             [

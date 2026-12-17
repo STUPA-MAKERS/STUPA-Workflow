@@ -3,8 +3,8 @@
 Rights, checked here on the server:
 
 * read — a person reads a team with ``team.view`` in it, by a role of the team or of
-  the root team, or with ``admin.teams`` (spec 003574, 003568), in ``access``.
-* write — only ``admin.teams`` makes a team, changes its name, its parent, its
+  the root team, or with ``org.admin.team.manage`` (spec 003574, 003568), in ``access``.
+* write — only ``org.admin.team.manage`` makes a team, changes its name, its parent, its
   features, its language and its CD variant, archives it and deletes it (spec 003565,
   003583, 003566, 003567, 003569). A new team gets the roles "Leitung" and
   "Mitglied" and no member (spec 003545).
@@ -91,9 +91,9 @@ def _check_features(wanted: set[str]) -> None:
 
 
 def _require_admin(principal: Principal, what: str) -> None:
-    """Raise 403 ``admin_teams_required`` without ``admin.teams`` (spec 003565, 003583)."""
+    """Raise 403 ``admin_teams_required`` without ``org.admin.team.manage`` (spec 003565)."""
     if not principal.has(ADMIN_TEAMS):
-        raise ForbiddenError(f"Only admin.teams {what}.", code="admin_teams_required")
+        raise ForbiddenError(f"Only org.admin.team.manage {what}.", code="admin_teams_required")
 
 
 class TeamService:
@@ -272,7 +272,7 @@ class TeamService:
         """Make a team with its roles and its board; nobody becomes a member (spec 003545).
 
         Raises:
-            ForbiddenError: No ``admin.teams`` (403 ``admin_teams_required``).
+            ForbiddenError: No ``org.admin.team.manage`` (403 ``admin_teams_required``).
             NotFoundError: The parent does not exist (404).
         """
         _require_admin(principal, "makes a team")
@@ -305,7 +305,7 @@ class TeamService:
         """Change the name, the parent, the features, the language or the CD variant.
 
         Raises:
-            ForbiddenError: No ``admin.teams`` (403 ``admin_teams_required``).
+            ForbiddenError: No ``org.admin.team.manage`` (403 ``admin_teams_required``).
             NotFoundError: No team has the id (404).
             ConflictError: The team is archived (409 ``team_archived``).
             ValidationProblem: The root team takes no parent, or the move makes a cycle
@@ -350,7 +350,7 @@ class TeamService:
         """Switch the features of a team (spec 003532, 003535, 003569).
 
         A switch-off of ``meetings`` switches ``substitutes`` off too. A feature keeps
-        its data while it is off (spec 003516). The caller checked ``admin.teams``.
+        its data while it is off (spec 003516). The caller checked ``org.admin.team.manage``.
 
         Raises:
             ValidationProblem: ``substitutes`` without ``meetings`` (422
@@ -435,7 +435,7 @@ class TeamService:
         goes.
 
         Raises:
-            ForbiddenError: No ``admin.teams`` (403 ``admin_teams_required``).
+            ForbiddenError: No ``org.admin.team.manage`` (403 ``admin_teams_required``).
             ConflictError: The root team (``team_is_root``), an archived team
                 (``team_archived``), an OIDC mapping (``team_has_oidc_mappings``), a use
                 of the meetings (``team_feature_in_use``) or a child team that is not
@@ -443,7 +443,9 @@ class TeamService:
         """
         team = await self._row(team_id, lock=True)
         if not principal.has(ADMIN_TEAMS):
-            raise ForbiddenError("Only admin.teams archives a team.", code="admin_teams_required")
+            raise ForbiddenError(
+                "Only org.admin.team.manage archives a team.", code="admin_teams_required"
+            )
         if team.is_root:
             raise ConflictError("The root team stays.", code="team_is_root")
         if team.archived_at is not None:
@@ -485,12 +487,14 @@ class TeamService:
         """Make an archived team a normal team again; no membership starts (spec 003567).
 
         Raises:
-            ForbiddenError: No ``admin.teams`` (403 ``admin_teams_required``).
+            ForbiddenError: No ``org.admin.team.manage`` (403 ``admin_teams_required``).
             ConflictError: The team is not archived (409 ``team_not_archived``).
         """
         team = await self._row(team_id, lock=True)
         if not principal.has(ADMIN_TEAMS):
-            raise ForbiddenError("Only admin.teams archives a team.", code="admin_teams_required")
+            raise ForbiddenError(
+                "Only org.admin.team.manage archives a team.", code="admin_teams_required"
+            )
         if team.archived_at is None:
             raise ConflictError("The team is not archived.", code="team_not_archived")
         _set_columns(team, archived_at=None)
@@ -520,7 +524,7 @@ class TeamService:
         """Delete a free team that was never used: no membership, sub-team or card.
 
         Raises:
-            ForbiddenError: No ``admin.teams`` (403 ``admin_teams_required``).
+            ForbiddenError: No ``org.admin.team.manage`` (403 ``admin_teams_required``).
             ConflictError: The root team (``team_is_root``), a
                 role with a membership, also an ended one (``team_has_history``), a team
                 with sub-teams (``team_has_sub_teams``), a budget of the team
@@ -528,7 +532,9 @@ class TeamService:
                 (``team_has_content``) (409).
         """
         if not principal.has(ADMIN_TEAMS):
-            raise ForbiddenError("Only admin.teams deletes a team.", code="admin_teams_required")
+            raise ForbiddenError(
+                "Only org.admin.team.manage deletes a team.", code="admin_teams_required"
+            )
         await self._lock_budget_trees(team_id)
         team = await self._row(team_id, lock=True)
         if team.is_root:

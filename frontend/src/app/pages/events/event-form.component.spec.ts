@@ -46,7 +46,7 @@ async function setup(options: Options = {}) {
     unlink: jest.fn(() => of(undefined)),
     setIncomeBudget: jest.fn(() => of({})),
   };
-  const perms = new Set(options.perms ?? ['budget.book']);
+  const perms = new Set(options.perms ?? ['org.finance.booking.manage']);
   const storedCostCentres = storedApi(options.stored);
   const paramMap = new BehaviorSubject(convertToParamMap(options.id ? { id: options.id } : {}));
   const query = convertToParamMap(options.from ? { from: options.from } : {});
@@ -269,7 +269,7 @@ describe('EventFormComponent', () => {
       expect(container.querySelector(selector)?.textContent?.trim()).toBe(text);
     });
 
-    it('keeps the cost centre away without budget.book', async () => {
+    it('keeps the cost centre away without org.finance.booking.manage', async () => {
       const { fields, cmp } = await setup({ pretix: true, perms: [] });
       cmp.onValue({ ...cmp.value(), pretixSlug: 'semesterparty-ws26' });
       expect(field(fields, 'incomeBudgetId')?.visible).toBe(false);

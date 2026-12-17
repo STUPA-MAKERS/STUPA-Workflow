@@ -395,7 +395,7 @@ async def test_get_without_pii_and_can_manage() -> None:
 
 
 async def test_get_edit_any_can_edit_locked() -> None:
-    """Let a holder of `application.edit_any` edit, also in a locked state."""
+    """Let a holder of `org.application.edit_locked` edit, also in a locked state."""
     state = _state()
     app = _app(created_by="someone-else", current_state_id=state.id)
     session = _Session(
@@ -1357,7 +1357,9 @@ async def test_list_tasks_keeps_ballot_and_transition_rows_only(
 async def test_task_filters_full_reader_with_transition() -> None:
     """A full reader gets no read-scope clause; any manual task exit counts."""
     svc = ApplicationsService(_Session())  # type: ignore[arg-type]
-    filters = await svc._task_filters(_principal(_perms={"application.read"}), can_transition=True)
+    filters = await svc._task_filters(
+        _principal(_perms={"org.application.view"}), can_transition=True
+    )
     assert len(filters) == 3
     sql = _sql(filters[-1])
     assert "vote.status = 'open'" in sql
@@ -1387,7 +1389,7 @@ async def test_read_scope_for(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(ApplicationsService, "_team_read_clauses", _no_team)
     svc = ApplicationsService(_Session())  # type: ignore[arg-type]
-    assert await svc.read_scope_for(_principal(_perms={"application.read_all"})) is None
+    assert await svc.read_scope_for(_principal(_perms={"org.application.view_all"})) is None
     assert await svc.read_scope_for(_principal(roles=["admin"])) is None
     scope = await svc.read_scope_for(_principal(sub="x"))
     assert scope is not None and _sql(scope) == "application.created_by = 'x'"

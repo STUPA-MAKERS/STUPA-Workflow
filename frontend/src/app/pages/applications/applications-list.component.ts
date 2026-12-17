@@ -234,9 +234,9 @@ export class ApplicationsListComponent {
   private readonly apiBase = inject(API_BASE_URL);
   private readonly files = inject(FileOpenService);
 
-  readonly canExport = computed(() => this.auth.can('application.export'));
+  readonly canExport = computed(() => this.auth.can('org.application.export'));
   /** The multiple selection with its bulk actions (spec 001700). */
-  readonly canBulk = computed(() => this.auth.can('application.manage'));
+  readonly canBulk = computed(() => this.auth.can('org.application.edit'));
   /** The rows show check boxes. */
   readonly selecting = signal(false);
   readonly selected = signal<ReadonlySet<Uuid>>(new Set());
@@ -263,7 +263,7 @@ export class ApplicationsListComponent {
       .map((item) => ({ id: item.id, title: this.titleOf(item) })),
   );
   /** #11: "Antrag erfassen" for another person. */
-  readonly canCapture = computed(() => this.auth.can('application.create_on_behalf'));
+  readonly canCapture = computed(() => this.auth.can('org.application.create_on_behalf'));
   /** "Antrag erfassen" is open. */
   readonly capturing = signal(false);
   /** The capture form fills the detail pane (every layout but the phone). */
@@ -539,7 +539,7 @@ export class ApplicationsListComponent {
     refreshMenuSection((key) => this.i18n.translate(key)),
   ]);
 
-  /** "Mehrere auswählen" for a person with `application.manage` (spec 001700). */
+  /** "Mehrere auswählen" for a person with `org.application.edit` (spec 001700). */
   readonly selectSections = computed<RowMenuSection[]>(() =>
     this.canBulk() && !this.selecting()
       ? [{ items: [{ id: 'select', label: this.i18n.translate('applications.bulk.start'), icon: 'check' }] }]

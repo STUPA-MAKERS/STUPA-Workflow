@@ -7,7 +7,7 @@ no notification kind, so a member cannot switch them off: a ballot that is not c
 counts as a no.
 
 * ``poll_started`` goes to every eligible member (an active member with the team
-  permission ``vote.cast``) when the poll opens. The router sends it after the commit
+  permission ``team.vote.cast``) when the poll opens. The router sends it after the commit
   as a background task with its own session (best effort: a mail failure never fails
   the open).
 * ``poll_reminder`` goes once, 24 h before the end, to the eligible members without
@@ -96,10 +96,10 @@ def _end_text(closes_at: datetime | None, settings: Settings) -> str:
 
 
 async def eligible_members(session: AsyncSession, team_id: UUID) -> list[tuple[str, str]]:
-    """Return ``(sub, email)`` of the active members with ``vote.cast`` in the Team.
+    """Return ``(sub, email)`` of the active members with ``team.vote.cast`` in the Team.
 
     The rule is the roster of a vote (``MeetingService.vote_eligible_count``): a
-    membership with a team role that holds ``vote.cast``. A deactivated
+    membership with a team role that holds ``team.vote.cast``. A deactivated
     account and an account without an address get no mail.
     """
     rows = (

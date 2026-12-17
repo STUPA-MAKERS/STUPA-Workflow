@@ -5,10 +5,10 @@ account. The rights on the board of a team come only from the permissions of the
 person in the team (spec 003587): a role of the team, or a role of the root team, which
 acts in each team (spec 003538):
 
-* ``todo.read`` reads the board (else 404),
-* ``todo.write`` makes, changes, moves, archives and transfers the cards (else 403
+* ``team.board.view`` reads the board (else 404),
+* ``team.board.edit`` makes, changes, moves, archives and transfers the cards (else 403
   ``todo_write_required``; an assignee edits the own card, spec 003294),
-* ``todo.configure`` changes the columns, the labels and the settings (else 403
+* ``team.board.configure`` changes the columns, the labels and the settings (else 403
   ``todo_configure_required``).
 
 A personal board is only for its owner; no permission reaches it. A board of a team
@@ -17,10 +17,10 @@ an archived team shows in no list, and a write to it answers 409 ``team_archived
 (spec 003568).
 
 Every path obeys the OAuth scope cap through ``Principal.has_in``. The owner of a
-personal board needs ``todo.write`` in the token scope. A token whose scope holds
-neither ``todo.write`` nor ``todo.read`` reads no board.
+personal board needs ``team.board.edit`` in the token scope. A token whose scope holds
+neither ``team.board.edit`` nor ``team.board.view`` reads no board.
 
-Assignees and mentions must be members of the board: the holders of ``todo.read`` in
+Assignees and mentions must be members of the board: the holders of ``team.board.view`` in
 the team (spec 003292). Each holder of a right on the board comments (spec 003293).
 """
 
@@ -43,9 +43,9 @@ from app.modules.todos.models import TodoAssignee, TodoBoard
 from app.modules.todos.schemas import TodoMember
 from app.shared.errors import ConflictError
 
-TODO_WRITE = "todo.write"
-TODO_CONFIGURE = "todo.configure"
-TODO_READ = "todo.read"
+TODO_WRITE = "team.board.edit"
+TODO_CONFIGURE = "team.board.configure"
+TODO_READ = "team.board.view"
 #: A token reads to-dos when its scope lets one of these through.
 TODO_READ_KEYS: tuple[str, ...] = (TODO_WRITE, TODO_READ)
 
@@ -78,8 +78,8 @@ def live_team_boards() -> ColumnElement[bool]:
 class ReadScope:
     """The boards that one principal reads, as a SQL condition on ``todo_board``.
 
-    ``all_teams`` is the board of every team (``todo.read`` of a role of the root
-    team). ``team_ids`` are the teams where an own role holds ``todo.read``.
+    ``all_teams`` is the board of every team (``team.board.view`` of a role of the root
+    team). ``team_ids`` are the teams where an own role holds ``team.board.view``.
     ``owner_id`` is the owner of a personal board.
     """
 
@@ -206,7 +206,7 @@ class BoardAccess:
         return EDIT if principal.has_in(team, TODO_WRITE) else READ
 
     async def can_write(self, board: TodoBoard, principal: Principal) -> bool:
-        """Tell if the principal works on the cards of the board: ``todo.write``."""
+        """Tell if the principal works on the cards of the board: ``team.board.edit``."""
         if board.kind == "personal":
             return await self.role(board, principal) >= EDIT
         return await self.role(board, principal) >= READ and (
@@ -214,7 +214,7 @@ class BoardAccess:
         )
 
     async def can_read(self, board: TodoBoard, principal: Principal) -> bool:
-        """Tell if the principal reads the board: ``todo.read`` in its team, or the owner."""
+        """Tell if the principal reads the board: ``team.board.view`` in its team, or the owner."""
         return await self.role(board, principal) >= READ
 
     async def editable_cards(
@@ -226,7 +226,7 @@ class BoardAccess:
         """The cards of ``assignees`` (card id → its assignees) that the principal edits.
 
         A write on the board edits each of them. A role ``read`` edits the cards that
-        name the principal as assignee (spec 003294); ``todo.read`` edits none.
+        name the principal as assignee (spec 003294); ``team.board.view`` edits none.
         """
         if await self.can_write(board, principal):
             return frozenset(assignees)
@@ -254,7 +254,7 @@ class BoardAccess:
     async def can_comment(self, board: TodoBoard, principal: Principal) -> bool:
         """Tell if the principal comments on the cards: a write, or an own role (spec 003293).
 
-        ``todo.read`` alone reads but never comments.
+        ``team.board.view`` alone reads but never comments.
         """
         if await self.can_write(board, principal):
             return True
@@ -263,8 +263,8 @@ class BoardAccess:
     async def can_configure(self, board: TodoBoard, principal: Principal) -> bool:
         """Tell if the principal edits the name, the columns, the labels and the entries.
 
-        ``todo.write`` and ``todo.read`` never configure: the right is the role
-        ``manage``, with ``todo.configure`` in the token scope.
+        ``team.board.edit`` and ``team.board.view`` never configure: the right is the role
+        ``manage``, with ``team.board.configure`` in the token scope.
         """
         if not principal.scope_allows(TODO_CONFIGURE):
             return False
@@ -296,7 +296,7 @@ class BoardAccess:
     async def _member_rows(self, board: TodoBoard) -> Sequence[MemberRow]:
         """The id, name and e-mail of each member of the board (spec 003292).
 
-        The owner of a personal board; the holders of ``todo.read`` through a role of
+        The owner of a personal board; the holders of ``team.board.view`` through a role of
         the team of a team board.
         """
         if board.kind != "personal" and board.team_id is None:

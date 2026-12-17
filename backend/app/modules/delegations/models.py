@@ -7,7 +7,7 @@ sets it (spec 002900), and a false value is the history of an
 older rule in a held meeting. The transfer is exclusive and never a duplicate.
 The delegator cannot vote in that meeting.
 
-The substitutes of a team are the holders of its roles with ``delegation.substitute``
+The substitutes of a team are the holders of its roles with ``team.vote.substitute``
 in the module ``teams.substitutes`` (spec 003524).
 """
 

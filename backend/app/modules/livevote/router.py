@@ -242,8 +242,8 @@ async def create_meeting(
 ) -> MeetingOut:
     """Create a meeting in status ``planned``.
 
-    The caller must hold the team permission ``session.manage`` in the Team of
-    the meeting, the global ``agenda.write`` or the admin role. The service raises
+    The caller must hold the team permission ``team.meeting.run`` in the Team of
+    the meeting, the global ``team.meeting.edit`` or the admin role. The service raises
     403 otherwise. The members of the Team receive a meeting mail.
     """
     meeting = await service.create(payload, principal)
@@ -265,10 +265,10 @@ async def list_meeting_members(
 ) -> list[MeetingMemberOut]:
     """List the current Team members as protokollant candidates.
 
-    The caller must be able to create a meeting of the Team (``session.manage``,
-    ``agenda.write`` or admin). The list fills the protokollant picker in the create
+    The caller must be able to create a meeting of the Team (``team.meeting.run``,
+    ``team.meeting.edit`` or admin). The list fills the protokollant picker in the create
     dialog before a roster exists. ``canKeepProtocol`` marks the members with
-    ``protocol.write``: only they can be the protokollant.
+    ``team.protocol.edit``: only they can be the protokollant.
     """
     if not await service.can_edit_settings(team_id, principal):
         raise ForbiddenError("not allowed to manage meetings for this team")
@@ -288,7 +288,7 @@ async def get_meeting_defaults(
     Guests vote only where the Team allows it and, while ``guestsWatchWithQuorum`` is
     on, has no quorum (spec 000905); the create dialog
     reads it before the meeting exists. The caller must be able to create a meeting of the
-    team (``session.manage``, ``agenda.write`` or admin).
+    team (``team.meeting.run``, ``team.meeting.edit`` or admin).
     """
     if not await service.can_edit_settings(team_id, principal):
         raise ForbiddenError("not allowed to manage meetings for this team")
@@ -404,9 +404,9 @@ async def get_meeting(meeting_id: UUID, service: ServiceDep, principal: ReaderDe
 async def delete_meeting(meeting_id: UUID, service: ServiceDep, principal: ReaderDep) -> None:
     """Delete a meeting.
 
-    Only a meeting manager (``session.manage``) or an admin may delete a meeting.
+    Only a meeting manager (``team.meeting.run``) or an admin may delete a meeting.
     A meeting with an open vote gives 409 ``open_vote``. A final protocol needs
-    ``meeting.delete_finalized`` (403). The delete deletes every vote of the
+    ``team.meeting.delete_final`` (403). The delete deletes every vote of the
     meeting, each with a ``vote_delete`` audit entry.
     """
     await service.delete(meeting_id, principal)
@@ -431,7 +431,7 @@ async def patch_meeting(
 
     The service applies RBAC per field. Status and active application need
     ``canWrite`` (protokollant or manager). Date, time and protokollant need
-    ``canManage`` (meeting manager). A new protokollant needs ``protocol.write`` in
+    ``canManage`` (meeting manager). A new protokollant needs ``team.protocol.edit`` in
     the Team (422). While the meeting is live, a new protokollant is a
     handover ``now``. On the start transition (planned to live) the
     router creates the protocol, and that step is idempotent. The protocol is
@@ -445,7 +445,7 @@ async def patch_meeting(
     ``meeting_too_early``.
 
     The close of an ordinary meeting sends the mail ``absence_limit`` to the persons
-    with ``session.manage`` for each member whose unexcused absences of the term reach
+    with ``team.meeting.run`` for each member whose unexcused absences of the term reach
     ``absenceLimit`` minus 1 or ``absenceLimit``.
 
     The protocol service is imported locally, because ``protocol`` depends on ``livevote``
@@ -480,8 +480,8 @@ async def hand_over_protokollant(
 
     ``mode=now`` hands over at once. ``mode=next_item`` plans the handover for the
     next forward move of the current agenda item and replaces an older plan. The
-    session lead (``session.manage``) or the current protokollant may call it. The
-    new protokollant is an active member (403) with ``protocol.write`` (422
+    session lead (``team.meeting.run``) or the current protokollant may call it. The
+    new protokollant is an active member (403) with ``team.protocol.edit`` (422
     ``protokollant_needs_protocol_write``). 409 ``meeting_not_live`` outside a live
     meeting, 409 ``already_protokollant`` for the current protokollant, 409
     ``no_next_item`` for ``next_item`` on the last agenda item. Writes
@@ -585,7 +585,7 @@ async def excuse_own_absence(
     ``meeting_not_closed``, a caller without an ``absent`` record 409 ``not_absent``.
     The change writes ``attendance_set`` with ``late: true``, never with the reason.
     The excuse applies at once. The mail ``late_excuse`` tells the persons with
-    ``session.manage`` in the Team of it, with the reason.
+    ``team.meeting.run`` in the Team of it, with the reason.
     """
     await service.assert_can_read(meeting_id, principal)
     can_write = await service.can_write_meeting(meeting_id, principal)
@@ -599,7 +599,7 @@ async def excuse_own_absence(
 
 
 async def _require_lead(service: MeetingService, meeting_id: UUID, principal: Principal) -> None:
-    """Allow only the meeting lead (`canWrite`): manager, protokollant or `protocol.write`."""
+    """Allow only the meeting lead (`canWrite`): manager, protokollant or `team.protocol.edit`."""
     if not await service.can_write_meeting(meeting_id, principal):
         raise ForbiddenError("not allowed to set members' attendance")
 
@@ -698,7 +698,7 @@ async def open_meeting_vote(
     passes the step while a refused vote sends the version back to the draft. A
     free-text agenda item allows several generic questions.
     ``eligibleGroup`` is the Team of the meeting. The server derives the quorum
-    denominator from the roster (members with ``vote.cast``) and never from client
+    denominator from the roster (members with ``team.vote.cast``) and never from client
     input. The route broadcasts ``vote_opened``, or ``meeting_state`` for a draft.
 
     The lead prepares a draft; only the protokollant opens a vote. The admitted guests vote
@@ -876,7 +876,7 @@ async def delete_meeting_vote(
     """Delete a vote and its ballots.
 
     The caller must be the manager, the protokollant, or hold the team permission
-    ``vote.manage``. A ``draft``, ``cancelled`` or ``closed`` vote can go, in a
+    ``team.vote.run``. A ``draft``, ``cancelled`` or ``closed`` vote can go, in a
     meeting of any status (spec 003140); an open vote gives 409 ``vote_not_deletable``.
     A closed vote of a final protocol gives 409 ``protocol_finalized`` (spec 003142),
     and in a draft protocol its callout leaves the text in the same commit. The rules
@@ -1210,7 +1210,7 @@ def _assert_live_minutes_writer(meeting: MeetingOut) -> None:
 
 
 async def _require_manage(service: MeetingService, meeting_id: UUID, principal: Principal) -> None:
-    """Allow only the meeting lead with ``session.manage`` in the team (or admin)."""
+    """Allow only the meeting lead with ``team.meeting.run`` in the team (or admin)."""
     team_id = await service.meeting_team_id(meeting_id)
     if not await service.can_manage(team_id, principal):
         raise ForbiddenError("not allowed to manage the guests of this meeting")
@@ -1226,7 +1226,7 @@ async def list_meeting_guests(
 ) -> list[MeetingGuestOut]:
     """List the join requests and the guests of a public meeting.
 
-    The open requests come first. Only the meeting lead (``session.manage``) sees the
+    The open requests come first. Only the meeting lead (``team.meeting.run``) sees the
     names.
     """
     await _require_manage(service, meeting_id, principal)
@@ -1359,8 +1359,8 @@ async def _authorize(
 
     The voter channel admits active Team members and the external substitutes that hold a
     delegation for this meeting. The vote right itself is gated separately through the
-    team ``vote.cast`` and the delegation check. The read-only beamer channel needs
-    ``session.manage`` in the Team of the meeting, or the admin role.
+    team ``team.vote.cast`` and the delegation check. The read-only beamer channel needs
+    ``team.meeting.run`` in the Team of the meeting, or the admin role.
 
     Returns:
         The principal and its ``canManage`` flag (the guest events with names

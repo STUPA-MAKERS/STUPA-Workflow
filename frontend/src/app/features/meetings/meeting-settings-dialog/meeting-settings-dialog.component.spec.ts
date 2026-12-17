@@ -19,7 +19,7 @@ const MEETING = {
   protokollantId: 'p-2',
 } as unknown as Meeting;
 
-/** The current minute-taker stays in the list, also without protocol.write. */
+/** The current minute-taker stays in the list, also without team.protocol.edit. */
 const ROSTER: Attendance[] = [
   { principalId: 'p-1', displayName: 'Mara Keller', email: null, status: null, source: null, note: null, isSelf: false, canKeepProtocol: true },
   { principalId: 'p-2', displayName: 'Tom Brandt', email: null, status: null, source: null, note: null, isSelf: false, canKeepProtocol: false },

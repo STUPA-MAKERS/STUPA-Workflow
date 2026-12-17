@@ -65,7 +65,7 @@ def _principal(**over: object) -> Principal:
     base: dict[str, object] = {
         "sub": "mgr-1",
         "roles": ["chair"],
-        "permissions": {"application.manage"},
+        "permissions": {"org.application.edit"},
     }
     base.update(over)
     return Principal(**base)  # type: ignore[arg-type]

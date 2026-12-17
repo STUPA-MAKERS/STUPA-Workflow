@@ -197,13 +197,13 @@ async def _has_scoped_budget_view(db: DbSession, sub: str) -> bool:
 async def _session_manage_teams(db: DbSession, principal: Principal) -> list[UUID]:
     """Return the Teams that the principal manages through a team role.
 
-    The team role must hold `session.manage`. This reads the same scope-capped
+    The team role must hold `team.meeting.run`. This reads the same scope-capped
     source as `MeetingService.can_manage`. The frontend gate for "create meeting"
     and the server decision therefore stay congruent.
     """
     from app.modules.auth.policy import held_team_ids
 
-    return sorted(await held_team_ids(db, principal, "session.manage"), key=str)
+    return sorted(await held_team_ids(db, principal, "team.meeting.run"), key=str)
 
 
 async def _team_permissions(db: DbSession, principal: Principal) -> dict[UUID, list[str]]:

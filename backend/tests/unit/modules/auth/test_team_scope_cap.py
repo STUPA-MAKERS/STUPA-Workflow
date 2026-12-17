@@ -1,7 +1,7 @@
 """The OAuth scope caps the team permissions and the admin bypass.
 
-A team role grants `session.manage`, `protocol.write`, `vote.manage` and
-`protocol.finalize` per team. These keys never enter `principal.permissions`, so
+A team role grants `team.meeting.run`, `team.protocol.edit`, `team.vote.run` and
+`team.protocol.finalize` per team. These keys never enter `principal.permissions`, so
 `Principal.has` cannot cap them. Without an explicit cap, a token with only the `read`
 scope could still manage a meeting, write the minutes and run the votes of its
 owner's teams. The minute-taker path needs the same cap.
@@ -31,7 +31,7 @@ from tests._support.principals import ROOT_TEAM_PERMISSIONS, patch_held
 
 GID = uuid4()
 PID = uuid4()
-ALL_TEAM = ("session.manage", "protocol.write", "vote.manage", "protocol.finalize")
+ALL_TEAM = ("team.meeting.run", "team.protocol.edit", "team.vote.run", "team.protocol.finalize")
 
 
 def _scoped(*scopes: str, sub: str = "chair", roles: list[str] | None = None) -> Principal:
@@ -76,10 +76,10 @@ def nobody(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_principal_scope_allows_and_is_admin() -> None:
-    assert Principal(sub="x").scope_allows("session.manage") is True
-    capped = Principal(sub="x", scope_permissions=frozenset({"application.read"}))
-    assert capped.scope_allows("session.manage") is False
-    assert capped.scope_allows("application.read") is True
+    assert Principal(sub="x").scope_allows("team.meeting.run") is True
+    capped = Principal(sub="x", scope_permissions=frozenset({"org.application.view"}))
+    assert capped.scope_allows("team.meeting.run") is False
+    assert capped.scope_allows("org.application.view") is True
     assert (
         Principal(sub="x", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)).is_admin is True
     )
@@ -90,22 +90,22 @@ def test_admin_bypass_respects_the_scope() -> None:
     assert (
         admin_bypass(
             Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)),
-            "session.manage",
+            "team.meeting.run",
         )
         is True
     )
-    assert admin_bypass(_scoped("read", roles=["admin"]), "session.manage") is False
-    assert admin_bypass(_scoped("meetings:write", roles=["admin"]), "session.manage") is True
-    assert admin_bypass(Principal(sub="m"), "session.manage") is False
+    assert admin_bypass(_scoped("read", roles=["admin"]), "team.meeting.run") is False
+    assert admin_bypass(_scoped("meetings:write", roles=["admin"]), "team.meeting.run") is True
+    assert admin_bypass(Principal(sub="m"), "team.meeting.run") is False
 
 
 async def test_held_team_ids_caps_by_scope(chair: None) -> None:
     db = fake_session()
-    assert await policy.held_team_ids(db, Principal(sub="c"), "session.manage") == {GID}
-    assert await policy.held_team_ids(db, _scoped("read"), "session.manage") == set()
-    assert await policy.held_team_ids(db, _scoped("meetings:write"), "session.manage") == {GID}
-    assert await policy.held_team_ids(db, _scoped("meetings:write"), "vote.manage") == set()
-    assert await policy.held_team_ids(db, _scoped("votes:write"), "vote.manage") == {GID}
+    assert await policy.held_team_ids(db, Principal(sub="c"), "team.meeting.run") == {GID}
+    assert await policy.held_team_ids(db, _scoped("read"), "team.meeting.run") == set()
+    assert await policy.held_team_ids(db, _scoped("meetings:write"), "team.meeting.run") == {GID}
+    assert await policy.held_team_ids(db, _scoped("meetings:write"), "team.vote.run") == set()
+    assert await policy.held_team_ids(db, _scoped("votes:write"), "team.vote.run") == {GID}
 
 
 async def test_read_token_of_a_chair_cannot_run_the_meeting(chair: None) -> None:
@@ -140,7 +140,7 @@ async def test_minute_taker_session_still_writes(nobody: None) -> None:
 async def test_meetings_write_token_of_a_chair_manages(chair: None) -> None:
     """Let the meetings:write token of a chair manage.
 
-    `vote.manage` needs `votes:write`, but the manager path still grants it.
+    `team.vote.run` needs `votes:write`, but the manager path still grants it.
     """
     svc = MeetingService(fake_session())
     token = _scoped("meetings:write")
@@ -153,7 +153,7 @@ async def test_meetings_write_token_of_a_chair_manages(chair: None) -> None:
 
 async def test_finalize_needs_the_team_key(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _write_only(_s: object, _sub: str, perm: str, _now: object = None) -> set[UUID]:
-        return {GID} if perm == "protocol.write" else set()
+        return {GID} if perm == "team.protocol.edit" else set()
 
     monkeypatch.setattr(team_roles_mod, "team_ids_with_permission", _write_only)
 
@@ -166,7 +166,7 @@ async def test_finalize_needs_the_team_key(monkeypatch: pytest.MonkeyPatch) -> N
 
 async def test_finalize_needs_the_write_access(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _finalize_only(_s: object, _sub: str, perm: str, _now: object = None) -> set[UUID]:
-        return {GID} if perm == "protocol.finalize" else set()
+        return {GID} if perm == "team.protocol.finalize" else set()
 
     monkeypatch.setattr(team_roles_mod, "team_ids_with_permission", _finalize_only)
 
@@ -178,7 +178,7 @@ async def test_finalize_needs_the_write_access(monkeypatch: pytest.MonkeyPatch) 
 async def test_admin_read_token_sees_all_but_cannot_manage(nobody: None) -> None:
     """Let an admin read token see all teams without management rights.
 
-    `read` holds `meeting.view`, so the admin keeps the cross-team view.
+    `read` holds `team.meeting.view`, so the admin keeps the cross-team view.
     """
     svc = MeetingService(fake_session())
     token = _scoped("read", roles=["admin"])
@@ -210,7 +210,7 @@ async def test_listing_flags_follow_the_scope_cap(chair: None) -> None:
     """The batched list flags apply the same cap as the detail flags.
 
     The queue holds the protocol rows, team names, protocol names, principal id and
-    votes. The team lookups are patched, and `vote.cast` is empty for a scoped token.
+    votes. The team lookups are patched, and `team.vote.cast` is empty for a scoped token.
     """
     m = _row()
     db = fake_session(result(), result(), result(), result(PID), result())
@@ -260,7 +260,7 @@ async def test_list_and_detail_flags_agree_for_a_scoped_admin(
 
     An admin token without a team membership: the router gates the vote routes on
     the detail `canManageVotes`, so a list flag that differs offers an action that the
-    API refuses. `votes:write` lets the admin bypass for `vote.manage` through, and
+    API refuses. `votes:write` lets the admin bypass for `team.vote.run` through, and
     nothing more. `meetings:write` carries the meeting lead, which includes the votes.
     """
     token = _scoped(*scopes, sub="a", roles=["admin"])

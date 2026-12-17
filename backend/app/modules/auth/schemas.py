@@ -97,7 +97,7 @@ class MeOut(FrozenModel, frozen=True):
     #: Teams the principal is a member of (valid role assignment). This is the base of
     #: the user-facing "my Teams" view.
     teams: tuple[TeamRef, ...] = ()
-    #: Teams the principal MANAGES through a team role (`session.manage`). The
+    #: Teams the principal MANAGES through a team role (`team.meeting.run`). The
     #: frontend uses this to show "create meeting". The OAuth scope caps the list.
     session_manage_teams: tuple[UUID, ...] = ()
     #: Team id to the team permissions of the active role of the principal in
@@ -106,7 +106,7 @@ class MeOut(FrozenModel, frozen=True):
     #: server checks every call.
     team_permissions: Mapping[UUID, tuple[str, ...]] = {}
     #: True if at least one cost center has a Team of the principal as visibility
-    #: root. The frontend uses this to show the budget tab without a global `budget.*`
+    #: root. The frontend uses this to show the budget tab without a global `org.finance.*`
     #: permission.
     has_scoped_budget_view: bool = False
     #: True if the principal is in at least one substitute pool. The frontend uses this

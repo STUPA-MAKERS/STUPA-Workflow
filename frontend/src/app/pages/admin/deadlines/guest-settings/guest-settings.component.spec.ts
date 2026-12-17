@@ -19,7 +19,7 @@ function makeApi(initial: GuestSettings = { confirmTtlHours: 12, linkTtlDays: nu
 /** ngModel writes the stored values into the fields after a tick. */
 async function setup(opts: { api?: ReturnType<typeof makeApi> | Record<string, jest.Mock>; perms?: string[] } = {}) {
   const api = opts.api ?? makeApi();
-  const perms = new Set(opts.perms ?? ['admin.deadlines']);
+  const perms = new Set(opts.perms ?? ['org.admin.deadline.manage']);
   const toast = { success: jest.fn(), error: jest.fn() };
   const view = await render(GuestSettingsComponent, {
     providers: [
@@ -134,7 +134,7 @@ describe('GuestSettingsComponent', () => {
     expect(api.putGuestSettings).not.toHaveBeenCalled();
   });
 
-  it('shows nothing and asks nothing without admin.deadlines', async () => {
+  it('shows nothing and asks nothing without org.admin.deadline.manage', async () => {
     const { api } = await setup({ perms: [] });
     expect(api.getGuestSettings).not.toHaveBeenCalled();
     expect(screen.queryByRole('heading', { name: 'Anträge ohne Konto' })).not.toBeInTheDocument();

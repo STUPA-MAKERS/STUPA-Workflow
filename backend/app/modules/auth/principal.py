@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from uuid import UUID
 
-from app.shared.permissions import PERMISSION_SCOPE
+from app.shared.permissions import ADMIN_OPTIONAL_PERMISSIONS, PERMISSION_SCOPE
 
 _NO_TEAMS: Mapping[UUID, frozenset[str]] = MappingProxyType({})
 
@@ -50,12 +50,15 @@ class Principal:
         The scope cap comes first: a permission outside the token scope stays
         unreachable, whatever the role says. The role ``admin`` holds each permission
         of the scope ``organisation`` (spec 003539), but a permission of the scope
-        ``team`` only when its role holds it. This is the single RBAC chokepoint.
+        ``team`` and one of the three ``org.staff`` keys only when its role holds it.
+        This is the single RBAC chokepoint.
         """
         if not self.scope_allows(perm):
             return False
         if perm in self.permissions:
             return True
+        if perm in ADMIN_OPTIONAL_PERMISSIONS:
+            return False
         return "admin" in self.roles and PERMISSION_SCOPE.get(perm) == "organisation"
 
     def has_in(self, team_id: UUID, perm: str) -> bool:
@@ -87,8 +90,8 @@ class Principal:
 
         An unscoped session cookie lets every permission through. A scoped token lets
         through only the permissions of its scope set. This check also caps the
-        team permissions (`session.manage`, `protocol.write`, `vote.manage`,
-        `protocol.finalize`), which do not go through `has`.
+        team permissions (`team.meeting.run`, `team.protocol.edit`, `team.vote.run`,
+        `team.protocol.finalize`), which do not go through `has`.
         """
         return self.scope_permissions is None or perm in self.scope_permissions
 

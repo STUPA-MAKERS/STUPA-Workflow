@@ -310,7 +310,7 @@ def test_admin_role_holds_the_new_permission(engine: Engine) -> None:
             text(
                 "SELECT count(*) FROM team_role_permission rp JOIN team_role r "
                 "ON r.id = rp.role_id "
-                "WHERE r.key = 'admin' AND rp.permission = 'admin.cd_variants'"
+                "WHERE r.key = 'admin' AND rp.permission = 'org.admin.cd_variant.manage'"
             )
         ).scalar_one()
     assert granted == 1

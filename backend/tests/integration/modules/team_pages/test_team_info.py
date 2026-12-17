@@ -1,7 +1,7 @@
 """The Info tab of a Team against a real Postgres (spec 001010, 001011, 001012, 001013, 001014).
 
 The read follows the gate of the tab "Teams" (member, ``team.view``, admin,
-else 404). The save needs ``info.write`` from the own team role: no admin bypass, and
+else 404). The save needs ``team.info.edit`` from the own team role: no admin bypass, and
 the OAuth scope caps it. A stale version gives 409, every save writes one audit entry.
 """
 
@@ -82,13 +82,13 @@ class World:
 
 
 async def _world(maker: async_sessionmaker[AsyncSession]) -> World:
-    """Seed one Team with a manager (``info.write``) and a plain member."""
+    """Seed one Team with a manager (``team.info.edit``) and a plain member."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as s:
         g = await add_meeting_team(s, name=f"STUPA {tag}")
         await s.flush()
-        manager_role = await meeting_team_role(s, g.id, "manager", ["info.write"])
-        member_role = await meeting_team_role(s, g.id, "member", ["vote.cast"])
+        manager_role = await meeting_team_role(s, g.id, "manager", ["team.info.edit"])
+        member_role = await meeting_team_role(s, g.id, "member", ["team.vote.cast"])
         manager = PrincipalRow(sub=f"mgr-{tag}", display_name="Mara Keller", email=f"m-{tag}@x.de")
         member = PrincipalRow(sub=f"mem-{tag}", display_name="Jonas", email=f"j-{tag}@x.de")
         s.add_all([manager, member])
@@ -219,20 +219,22 @@ async def test_only_info_write_saves(
     """
     w = await _world(maker)
     # The role admin of the root team: the keys of the organisation and team.view, no
-    # info.write (spec 001011).
+    # team.info.edit (spec 001011).
     admin = Principal(
         sub="admin-info",
         roles=["admin"],
         permissions=set(ORGANISATION_PERMISSIONS) | {"team.view"},
     )
     capped = Principal(
-        sub=w.manager.sub, scope_permissions=frozenset({"team.view", "application.read"})
+        sub=w.manager.sub, scope_permissions=frozenset({"team.view", "org.application.view"})
     )
     for principal in (w.member, admin, capped):
         resp = _client(app_for, principal).put(f"/api/teams/{w.team_id}/info", json=_body(0))
         assert resp.status_code == 403, principal.sub
         assert resp.headers["content-type"].startswith("application/problem+json")
-    scoped = Principal(sub=w.manager.sub, scope_permissions=frozenset({"info.write", "team.view"}))
+    scoped = Principal(
+        sub=w.manager.sub, scope_permissions=frozenset({"team.info.edit", "team.view"})
+    )
     resp = _client(app_for, scoped).put(f"/api/teams/{w.team_id}/info", json=_body(0))
     assert resp.status_code == 200
 

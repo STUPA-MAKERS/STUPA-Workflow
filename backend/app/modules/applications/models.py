@@ -65,7 +65,7 @@ class Application(UUIDPkMixin, TimestampMixin, Base):
             ``amount``.
         created_by: OIDC ``sub`` of the creating principal, ``None`` for an anonymous
             submission. The creator reads, edits and deletes the own application
-            without ``application.manage``.
+            without ``org.application.edit``.
         email_confirmed_at: Email confirmation of a guest submission. Until it is set,
             the application stays invisible, and the platform discards it after 12 h.
             A logged-in submission counts as confirmed at once, because the OIDC mail
@@ -76,7 +76,7 @@ class Application(UUIDPkMixin, TimestampMixin, Base):
             It is NOT anonymization either: archiving hides nothing and deletes
             nothing, while ``be-privacy`` erases PII under the DSGVO.
         captured_by: OIDC ``sub`` of the person with
-            ``application.create_on_behalf`` who entered an application that reached
+            ``org.application.create_on_behalf`` who entered an application that reached
             the platform another way, for example as a PDF or a mail. It is NOT the
             owner: ``created_by`` names the applicant account, or stays None for a
             guest applicant. It is no foreign key, so the record survives the removal

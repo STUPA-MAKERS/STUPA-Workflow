@@ -16,7 +16,7 @@ from app.modules.budget.access import BUDGET_READ_PERMISSIONS
 ALL_READ_PERMISSIONS: tuple[str, ...] = BUDGET_READ_PERMISSIONS
 #: The permissions of which one reads a Bestellung without an Antrag. They are the
 #: permissions of the page "Bestellungen" (F/finance/orders/002883).
-FREE_READ_PERMISSIONS: tuple[str, ...] = ("order.manage", *ALL_READ_PERMISSIONS)
+FREE_READ_PERMISSIONS: tuple[str, ...] = ("org.finance.order.manage", *ALL_READ_PERMISSIONS)
 
 
 def reads_all(principal: Principal | None) -> bool:

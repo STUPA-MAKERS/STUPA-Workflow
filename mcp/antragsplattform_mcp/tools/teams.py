@@ -104,7 +104,7 @@ async def export_team_attendance_xlsx(
 ) -> dict:
     """Export the attendance of a date range as `.xlsx` to a local file.
 
-    Requires `session.manage` in the Team. The days are ISO dates, both included.
+    Requires `team.meeting.run` in the Team. The days are ISO dates, both included.
     """
     return await download_to(
         "GET",
@@ -120,7 +120,7 @@ async def export_team_attendance_xlsx(
 async def notify_team_members(team_id: str, subject: str, message: str) -> dict:
     """Mail a message to every member and pool substitute of a Team, the sender included.
 
-    Requires `members.notify` in the Team. The subject holds 1 to 200 characters, the
+    Requires `team.member.notify` in the Team. The subject holds 1 to 200 characters, the
     message 1 to 10000 characters of plain text. The Reply-To of the mail is the caller.
     The answer is `{"recipients": n}`.
     """
@@ -131,7 +131,7 @@ async def notify_team_members(team_id: str, subject: str, message: str) -> dict:
 
 @group.tool
 async def team_meeting_defaults(team_id: str) -> dict:
-    """What a new meeting of the Team allows (guests vote, quorum); session.manage."""
+    """What a new meeting of the Team allows (guests vote, quorum); team.meeting.run."""
     return await api().get(f"/teams/{team_id}/meeting-defaults")
 
 
@@ -161,7 +161,8 @@ async def team_meeting_settings(team_id: str) -> dict:
 
 @group.tool
 async def team_public_preview(team_id: str) -> dict:
-    """Count the protocols that the switch `protocolsPublic` would publish (admin.teams)."""
+    """Count the protocols that the switch `protocolsPublic` would publish
+    (org.admin.team.manage)."""
     return await api().get(f"/teams/{team_id}/public-preview")
 
 
@@ -200,7 +201,7 @@ async def get_appointment(appointment_id: str) -> dict:
 async def create_appointment(appointment: S.AppointmentIn) -> dict:
     """Create a Termin of the caller and invite its teams and persons.
 
-    The caller invites only own teams, or every team with `calendar.manage`.
+    The caller invites only own teams, or every team with `org.calendar.manage`.
 
     The invited persons get a mail with an `.ics` file.
     """
@@ -209,7 +210,7 @@ async def create_appointment(appointment: S.AppointmentIn) -> dict:
 
 @group.tool
 async def update_appointment(appointment_id: str, appointment: S.AppointmentIn) -> dict:
-    """Replace the data and the invitations of a Termin (creator or `calendar.manage`)."""
+    """Replace the data and the invitations of a Termin (creator or `org.calendar.manage`)."""
     return await api().put(
         f"/calendar/appointments/{appointment_id}", json=dump_create(appointment)
     )
@@ -217,7 +218,7 @@ async def update_appointment(appointment_id: str, appointment: S.AppointmentIn) 
 
 @group.tool
 async def delete_appointment(appointment_id: str) -> dict:
-    """Delete a Termin (creator or `calendar.manage`). Ask the user first."""
+    """Delete a Termin (creator or `org.calendar.manage`). Ask the user first."""
     await api().delete(f"/calendar/appointments/{appointment_id}")
     return {"deleted": True}
 
@@ -303,7 +304,7 @@ async def create_team_vote(vote: S.TeamVoteCreate) -> dict:
 
     `kind: "circular"` is an Umlaufverfahren: Ja / Nein / Enthaltung with the majority of
     the members; leave `mode`, `options` and `maxChoices` out. `kind: "poll"` needs
-    `mode` and `options`. Requires `vote.manage` in the Team. No tool casts a ballot
+    `mode` and `options`. Requires `team.vote.run` in the Team. No tool casts a ballot
     or an objection: only a person does that.
     """
     return await api().post("/votes", json=dump_create(vote))

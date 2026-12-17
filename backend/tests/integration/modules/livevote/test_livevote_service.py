@@ -84,12 +84,12 @@ async def _team_and_application(session: AsyncSession) -> tuple[Team, Applicatio
 async def _member(session: AsyncSession, team: Team) -> PrincipalRow:
     """Create an active Team member as a candidate protocol writer.
 
-    The member holds `protocol.write`, so the member can keep the minutes.
+    The member holds `team.protocol.edit`, so the member can keep the minutes.
     """
     p = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Max P", email="m@x.de")
     session.add(p)
     await session.flush()
-    role = await meeting_team_role(session, team.id, f"r-{uuid.uuid4()}", ["protocol.write"])
+    role = await meeting_team_role(session, team.id, f"r-{uuid.uuid4()}", ["team.protocol.edit"])
     await session.flush()
     await add_membership(session, p.id, role)
     await session.flush()
@@ -255,9 +255,9 @@ async def test_parallel_casts_yield_single_ballot(
 ) -> None:
     """Race: many parallel casts of the same voter give exactly one ballot.
 
-    A voter needs the team `vote.cast` in the Team of the vote, because `service.cast`
+    A voter needs the team `team.vote.cast` in the Team of the vote, because `service.cast`
     fails closed. The right is the namespaced key `vote:<team>`, which only a real
-    `vote.cast` membership sets; the bare UUID string does not work.
+    `team.vote.cast` membership sets; the bare UUID string does not work.
     """
     team, application = await _team_and_application(session)
     meeting = Meeting(team_id=team.id, title="GV", status="live")

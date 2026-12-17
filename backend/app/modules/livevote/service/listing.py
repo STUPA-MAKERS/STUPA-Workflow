@@ -271,14 +271,14 @@ class ListingOps(PermissionOps, VoteReadOps):
 
         The flags follow the same rules as `PermissionOps.can_manage`, `can_write`,
         `can_manage_votes` and `can_finalize`, batched. `votes_mgmt_ids` is the session lead
-        plus the team rule `manages_votes_in_team`; its `session.manage` part sits in
+        plus the team rule `manages_votes_in_team`; its `team.meeting.run` part sits in
         `manage_ids`. Each right has the admin bypass and applies the OAuth scope cap,
         because a raw role read would hand a narrowly scoped token the full cross-team
         view. Keep this method and `PermissionOps` in step: the router gates on the detail
         flags, so a list flag that differs offers an action that the API refuses.
 
         A management right never grants a ballot. Only an active team role with
-        `vote.cast` passes the cast gate, so `canVote` reads that roster for every
+        `team.vote.cast` passes the cast gate, so `canVote` reads that roster for every
         principal, the admin included. `PermissionOps.can_vote` applies the same rule to the
         meeting detail.
         """
@@ -335,13 +335,13 @@ class ListingOps(PermissionOps, VoteReadOps):
         async def ids_for(perm: str) -> set[UUID]:
             return expand(await team_scope_with(self.session, principal, perm), all_gids)
 
-        manage_ids = await ids_for("session.manage")
-        write_ids = manage_ids | await ids_for("protocol.write")
-        votes_mgmt_ids = manage_ids | await ids_for("vote.manage")
-        finalize_ids = await ids_for("protocol.finalize")
+        manage_ids = await ids_for("team.meeting.run")
+        write_ids = manage_ids | await ids_for("team.protocol.edit")
+        votes_mgmt_ids = manage_ids | await ids_for("team.vote.run")
+        finalize_ids = await ids_for("team.protocol.finalize")
         my_id = await self._principal_id(principal.sub)
-        prot_writes = principal.scope_allows("protocol.write")
-        prot_votes = principal.scope_allows("vote.manage")
+        prot_writes = principal.scope_allows("team.protocol.edit")
+        prot_votes = principal.scope_allows("team.vote.run")
         vote_ids = await self._vote_cast_team_ids(principal)
         votes_by_meeting = await self._votes_for([m.id for m in meetings], principal)
         agenda_by_meeting = await self._agenda_summaries(meetings)
@@ -350,7 +350,7 @@ class ListingOps(PermissionOps, VoteReadOps):
         windows = await self._open_windows(meetings)
         seats_by_meeting = await self._present_seats(meetings)
 
-        edits_all = principal.has("agenda.write")
+        edits_all = principal.has("team.meeting.edit")
 
         def decorated(m: Meeting) -> MeetingOut:
             is_prot = m.protokollant_id is not None and m.protokollant_id == my_id

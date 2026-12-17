@@ -23,9 +23,9 @@ from tests.integration.modules.todos.conftest import Api, add_person, add_team
 
 pytestmark = pytest.mark.integration
 
-READ = ("team.view", "todo.read")
-WRITE = (*READ, "todo.write")
-CONFIGURE = (*WRITE, "todo.configure")
+READ = ("team.view", "team.board.view")
+WRITE = (*READ, "team.board.edit")
+CONFIGURE = (*WRITE, "team.board.configure")
 
 
 def _ok(resp: Any, status: int = 200) -> Any:
@@ -43,7 +43,7 @@ def _creator(principal: Principal, *perms: str) -> Principal:
         sub=principal.sub,
         email=principal.email,
         display_name=principal.display_name,
-        permissions=set(perms or ("admin.teams",)),
+        permissions=set(perms or ("org.admin.team.manage",)),
     )
 
 
@@ -94,7 +94,7 @@ async def test_a_new_board_is_a_team_with_only_the_feature_board(
             403,
             "admin_teams_required",
         )
-        api.login(_creator(maker_p, "admin.teams"))
+        api.login(_creator(maker_p, "org.admin.team.manage"))
         assert client.post("/api/todos/boards", json={"name": "X"}).status_code == 405
         team = _ok(client.post("/api/teams", json={"name": "Ersti", "features": ["board"]}), 201)
         team = team["team"]
@@ -124,7 +124,7 @@ async def test_a_new_board_is_a_team_with_only_the_feature_board(
 async def test_the_to_do_permissions_of_the_team_give_the_rights(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """``todo.read`` reads, ``todo.write`` writes, ``todo.configure`` configures (003587)."""
+    """The board keys ``view``, ``edit`` and ``configure`` read, write and configure (003587)."""
     reader, reader_id = await add_person(maker, "Rita")
     writer, writer_id = await add_person(maker, "Willi")
     lead, lead_id = await add_person(maker, "Lea")
@@ -165,7 +165,9 @@ async def test_a_team_without_board_or_an_archived_team(
 ) -> None:
     """``board`` off answers 404 (spec 003534); an archived team is read-only (003568)."""
     lead, lead_id = await add_person(maker, "Lea")
-    root = Principal(sub=lead.sub, display_name="Lea", permissions={"todo.read", "todo.write"})
+    root = Principal(
+        sub=lead.sub, display_name="Lea", permissions={"team.board.view", "team.board.edit"}
+    )
     team, bid = await _board_team(maker, "Plattform")
     await _give(maker, team, lead_id, CONFIGURE)
     with TestClient(api.app) as client:
@@ -258,7 +260,7 @@ async def test_a_reader_is_assigned_comments_and_works_on_the_own_card(
 async def test_a_new_reader_by_hand_gets_one_mail(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """A membership by hand of a role with ``todo.read`` sends ``todo_board_added`` (001071)."""
+    """A membership by hand of a role with the board read sends ``todo_board_added`` (001071)."""
     lead, lead_id = await add_person(maker, "Lea")
     _, new_id = await add_person(maker, "Nina")
     team, bid = await _board_team(maker, "Projekt")
@@ -266,7 +268,7 @@ async def test_a_new_reader_by_hand_gets_one_mail(
         await teams_db.add_membership(
             session,
             lead_id,
-            await teams_db.team_role(session, team, "leitung", (*CONFIGURE, "team.roles")),
+            await teams_db.team_role(session, team, "leitung", (*CONFIGURE, "team.role.manage")),
         )
         readers = await teams_db.team_role(session, team, "lesen", READ)
         writers = await teams_db.team_role(session, team, "schreiben", WRITE)

@@ -2,7 +2,7 @@
 
 ``GET /teams/{id}/meeting-settings`` reads for each person who reads the team (spec
 003574). The change, the count before the protocols go public and the extra protocol
-recipients need ``admin.teams`` (spec 003526, 000358). Each route needs ``meetings``
+recipients need ``org.admin.team.manage`` (spec 003526, 000358). Each route needs ``meetings``
 on in the team. The router commits.
 """
 

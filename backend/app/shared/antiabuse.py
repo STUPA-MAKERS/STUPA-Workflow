@@ -187,7 +187,7 @@ def _is_oauth_principal(principal: Principal | None) -> bool:
     """Tell whether an OAuth access token authenticated the principal.
 
     Only the OAuth grant path sets ``scope_permissions``. Consent gates that path on
-    ``mcp.use``. A browser session leaves the field ``None``. The logged-in MCP is a
+    ``org.integration.mcp.use``. A browser session leaves the field ``None``. The logged-in MCP is a
     trusted first-party client, so the frequency throttles skip it.
     """
     return principal is not None and principal.scope_permissions is not None

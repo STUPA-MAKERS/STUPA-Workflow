@@ -4,7 +4,7 @@ A Bestellung is one purchase at one supplier for an approved Antrag of a type wi
 money. Only a person creates one; the platform never does. The status is `planned`,
 `ordered`, `delivered` or `cancelled`, and a person sets each of them by hand. A member
 who reads the Antrag reads its Bestellungen; the applicant and an observer get number,
-title, kind, status and the two dates only. A write needs `order.manage`.
+title, kind, status and the two dates only. A write needs `org.finance.order.manage`.
 
 A Bestellung has files of its own. They are not attachments of the Antrag, so
 `list_attachments` does not show them. `download_attachment` and `get_attachment` serve
@@ -32,7 +32,7 @@ async def order_list(application_id: str) -> dict:
     The answer has `items`, `total` (the sum of the prices of the Bestellungen that are
     not cancelled: the real price, else the planned one), `approvedAmount`, `overBy`
     (set when the sum is above the approved amount; this only warns), `canManage` and
-    `canCreate` (the caller holds `order.manage`, and the Antrag is approved and of a
+    `canCreate` (the caller holds `org.finance.order.manage`, and the Antrag is approved and of a
     type with money). Each item has `id`, `number` (`B-` and eight characters), `title`,
     `kind`, `status`, `supplier`, `url`, `orderNumber`, `positionIds`, `plannedAmount`,
     `actualAmount`, `orderedOn`, `deliveredOn`, `buyerId`, `buyerName`, `buyerLabel`
@@ -52,7 +52,7 @@ async def order_get(order_id: str) -> dict:
 
 @group.tool
 async def order_create(application_id: str | None, order: S.OrderCreate) -> dict:
-    """Create a Bestellung for an Antrag. Requires `order.manage`.
+    """Create a Bestellung for an Antrag. Requires `org.finance.order.manage`.
 
     `application_id` null creates a Bestellung without an Antrag, for a purchase from
     the time before the platform. It takes no positions (422
@@ -70,7 +70,7 @@ async def order_create(application_id: str | None, order: S.OrderCreate) -> dict
 
 @group.tool
 async def order_update(order_id: str, patch: S.OrderPatch) -> dict:
-    """Change the fields of a Bestellung that `patch` sets. Requires `order.manage`.
+    """Change the fields of a Bestellung that `patch` sets. Requires `org.finance.order.manage`.
 
     `patch.version` is the `version` as last read; 409 `order_version_conflict` on a
     mismatch. The errors of `order_create` apply. The status changes with
@@ -81,7 +81,8 @@ async def order_update(order_id: str, patch: S.OrderPatch) -> dict:
 
 @group.tool
 async def order_set_status(order_id: str, status: S.OrderStatus, version: int) -> dict:
-    """Set the status of a Bestellung; any status follows any other. Requires `order.manage`.
+    """Set the status of a Bestellung; any status follows any other. Requires
+    `org.finance.order.manage`.
 
     `status` is a key of the list `order` (`status_list`); 422 `status_unknown` for
     another. A status in the phase `void` frees the positions. 409
@@ -95,7 +96,7 @@ async def order_set_status(order_id: str, status: S.OrderStatus, version: int) -
 
 @group.tool
 async def order_delete(order_id: str) -> dict:
-    """Delete a Bestellung with its files. Requires `order.manage`. Audited.
+    """Delete a Bestellung with its files. Requires `org.finance.order.manage`. Audited.
 
     409 `order_has_bookings` when a booking names the Bestellung: cancel it with
     `order_set_status` and keep it.
@@ -107,7 +108,7 @@ async def order_delete(order_id: str) -> dict:
 async def order_set_invoice(order_id: str, invoice_id: str | None, version: int) -> dict:
     """Set the invoice of a Bestellung, or remove it with `invoice_id` null.
 
-    Requires `order.manage` and the read of the invoices. A Bestellung has at most one
+    Requires `org.finance.order.manage` and the read of the invoices. A Bestellung has at most one
     invoice, and one invoice can belong to many Bestellungen. The gross amount of the
     invoice fills an empty `actualAmount` when no other Bestellung names the invoice.
     409 `order_version_conflict` on an old `version`. Audited.
@@ -141,7 +142,7 @@ async def order_attachments(order_id: str) -> dict:
 async def order_attachment_upload(
     order_id: str, file_path: str, filename: str | None = None
 ) -> dict:
-    """Upload a local file as a file of a Bestellung. Requires `order.manage`.
+    """Upload a local file as a file of a Bestellung. Requires `org.finance.order.manage`.
 
     `POST /orders/{id}/attachments` (multipart field `file`). `file_path` is a path on
     the machine of the MCP server. `filename` overrides the stored name. The types and
@@ -156,7 +157,7 @@ async def order_attachment_upload(
 
 @group.tool
 async def order_attachment_delete(order_id: str, attachment_id: str) -> dict:
-    """Delete one file of a Bestellung. Requires `order.manage`. Audited."""
+    """Delete one file of a Bestellung. Requires `org.finance.order.manage`. Audited."""
     return await api().delete(f"/orders/{order_id}/attachments/{attachment_id}")
 
 
@@ -191,8 +192,8 @@ async def order_list_all(
 ) -> dict:
     """List the Bestellungen that the caller reads, the newest change first.
 
-    Requires `order.manage` or a read permission of the Haushalt, and a read permission of
-    the Haushalt lists every Bestellung. `status` holds keys of the list `order`
+    Requires `org.finance.order.manage` or a read permission of the Haushalt, and a read permission
+    of the Haushalt lists every Bestellung. `status` holds keys of the list `order`
     (`status_list`), none for every status. `billing` is `booked` (the bookings reach the
     price, or a Bestellung without a price has a booking) or `unbooked`. `fiscal_year`, `budget`
     (a Kostenstelle with its subtree), `team` and `buyer` are ids. `q` searches the
@@ -220,7 +221,7 @@ async def order_applications(
 ) -> dict:
     """List the approved Anträge of a type with money: each Antrag that takes a Bestellung.
 
-    Requires `order.manage` or a read permission of the Haushalt. Each item has `id`,
+    Requires `org.finance.order.manage` or a read permission of the Haushalt. Each item has `id`,
     `title`, `teamId`, `teamName` and `approvedAmount`. The platform never creates a
     Bestellung for them.
     """
@@ -255,7 +256,7 @@ async def export_orders_xlsx(
     q: str | None = None,
     overwrite: bool = False,
 ) -> dict:
-    """Export the order list as `.xlsx` to a local file. Requires `finance.export`.
+    """Export the order list as `.xlsx` to a local file. Requires `org.finance.export`.
 
     The filters work as in `order_list_all`.
     """

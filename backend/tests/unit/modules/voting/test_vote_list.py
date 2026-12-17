@@ -1,7 +1,7 @@
 """The vote list (``GET /votes``) without a database.
 
 A result-queue fake drives every branch of ``app.modules.voting.listing``: the read
-scope (meeting scope, ``application.read``, voter and manager keys), the search, the
+scope (meeting scope, ``org.application.view``, voter and manager keys), the search, the
 team filter, the page decoration and the own ballots. The integration suite runs
 the same queries against Postgres.
 """
@@ -85,7 +85,7 @@ def scope(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 async def test_scope_reader_of_applications_reads_every_standalone_vote(
     scope: dict[str, Any],
 ) -> None:
-    reader = Principal(sub="r", permissions={"application.read"})
+    reader = Principal(sub="r", permissions={"org.application.view"})
     clause = await listing.read_scope(fake_session(), reader)
     sql = _sql(clause)
     assert "vote.meeting_id IS NULL" in sql
@@ -96,7 +96,7 @@ async def test_scope_application_reader_does_not_read_team_polls(
     scope: dict[str, Any],
 ) -> None:
     """An application reader reads the standalone application votes, never a Team poll."""
-    reader = Principal(sub="r", permissions={"application.read"})
+    reader = Principal(sub="r", permissions={"org.application.view"})
     sql = _sql(await listing.read_scope(fake_session(), reader))
     assert "vote.kind NOT IN" in sql
 
@@ -115,7 +115,7 @@ async def test_scope_admin_reads_every_standalone_vote_and_poll(scope: dict[str,
 async def test_scope_application_reader_with_a_team_key_reads_its_polls(
     scope: dict[str, Any],
 ) -> None:
-    reader = Principal(sub="r", permissions={"application.read"}, groups={vote_group_key(GID)})
+    reader = Principal(sub="r", permissions={"org.application.view"}, groups={vote_group_key(GID)})
     sql = _sql(await listing.read_scope(fake_session(), reader))
     assert "vote.kind NOT IN" in sql
     assert "eligible_group IN" in sql
@@ -124,7 +124,7 @@ async def test_scope_application_reader_with_a_team_key_reads_its_polls(
 async def test_scope_all_meetings_for_view_all(scope: dict[str, Any]) -> None:
     scope["visible"] = None
     clause = await listing.read_scope(
-        fake_session(), Principal(sub="r", permissions={"application.read_all"})
+        fake_session(), Principal(sub="r", permissions={"org.application.view_all"})
     )
     sql = _sql(clause)
     assert "meeting.team_id IN" not in sql
@@ -133,7 +133,7 @@ async def test_scope_all_meetings_for_view_all(scope: dict[str, Any]) -> None:
 
 async def test_scope_voter_and_manager_keys(scope: dict[str, Any]) -> None:
     scope["delegated"] = {uuid4()}
-    scope["manage"] = {"vote.manage": {OTHER}, "session.manage": set()}
+    scope["manage"] = {"team.vote.run": {OTHER}, "team.meeting.run": set()}
     principal = Principal(sub="v", groups={vote_group_key(GID), "oidc-group"})
     clause = await listing.read_scope(fake_session(), principal)
     params = clause.compile(dialect=postgresql.dialect()).params

@@ -47,7 +47,7 @@ async def _principal(
         session.add(row)
         await session.flush()
         if member:
-            role = await meeting_team_role(session, team_id, f"m-{sub}", ["vote.cast"])
+            role = await meeting_team_role(session, team_id, f"m-{sub}", ["team.vote.cast"])
             await session.flush()
             await add_membership(session, row.id, role)
         if status is not None and meeting_id is not None:

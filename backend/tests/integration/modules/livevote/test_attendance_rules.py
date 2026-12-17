@@ -35,7 +35,7 @@ async def _member(
     sub = f"{name}-{uuid.uuid4().hex[:8]}"
     async with maker() as session:
         row = PrincipalRow(sub=sub, display_name=name, email=f"{sub}@x.de")
-        role = await meeting_team_role(session, team_id, f"m-{sub}", ["vote.cast"])
+        role = await meeting_team_role(session, team_id, f"m-{sub}", ["team.vote.cast"])
         session.add_all([row])
         await session.flush()
         await add_membership(session, row.id, role)

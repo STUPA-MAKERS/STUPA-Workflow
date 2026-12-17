@@ -75,9 +75,9 @@ async def _grant(
 
 
 async def test_features_switch_and_404(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
-    """A new team has board and info; only admin.teams switches; off is 404 for all."""
+    """A new team has board and info; only org.admin.team.manage switches; off is 404 for all."""
     lead, _ = await _person(maker, "Lea")
-    api.login(Principal(sub=lead.sub, permissions={"team.roles"}))
+    api.login(Principal(sub=lead.sub, permissions={"team.role.manage"}))
     with TestClient(api.app) as client:
         _problem(client.post("/api/teams", json={"name": "AG"}), 403, "admin_teams_required")
         api.login(ADMIN)
@@ -140,13 +140,13 @@ async def test_meetings_off_is_blocked_by_a_live_meeting(
 
 
 async def test_team_visibility(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
-    """team.view in the team or in a root role or admin.teams reads; others get 404."""
+    """team.view in the team or in a root role or org.admin.team.manage reads; others get 404."""
     gid = await _team(maker)
     viewer, viewer_id = await _person(maker, "Vera")
     blind, blind_id = await _person(maker, "Bert")
     stranger, _ = await _person(maker, "Sina")
     await _grant(maker, gid, viewer_id, "team.view")
-    await _grant(maker, gid, blind_id, "todo.read")
+    await _grant(maker, gid, blind_id, "team.board.view")
     with TestClient(api.app) as client:
         api.login(viewer)
         _ok(client.get(f"/api/teams/{gid}"))
@@ -156,7 +156,7 @@ async def test_team_visibility(api: Api, maker: async_sessionmaker[AsyncSession]
             _problem(client.get(f"/api/teams/{gid}"), 404)
             ids = {t["id"] for t in _ok(client.get("/api/teams"))}
             assert str(gid) not in ids
-        api.login(Principal(sub=stranger.sub, permissions={"admin.teams"}))
+        api.login(Principal(sub=stranger.sub, permissions={"org.admin.team.manage"}))
         _ok(client.get(f"/api/teams/{gid}"))
         api.login(Principal(sub=stranger.sub, permissions={"team.view"}))
         _ok(client.get(f"/api/teams/{gid}"))
@@ -172,7 +172,7 @@ async def test_archive_ends_memberships_and_reads_for_old_members(
     manager, manager_id = await _person(maker, "Max")
     running = await _grant(maker, gid, member_id, "team.view")
     await _grant(maker, gid, later_id, "team.view", start_in=1)
-    await _grant(maker, gid, manager_id, "team.roles", "team.view")
+    await _grant(maker, gid, manager_id, "team.role.manage", "team.view")
     async with maker() as session:
         await session.execute(
             update(Membership)

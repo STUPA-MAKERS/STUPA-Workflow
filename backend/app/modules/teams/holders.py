@@ -214,12 +214,12 @@ def member_ids_stmt(
 
     The implicit role ``member`` of the root team is no membership (spec 003540), and a
     role of the root team makes nobody a member of a different team (spec 003575).
-    With ``substitutes`` false, a role that holds ``delegation.substitute`` makes no
+    With ``substitutes`` false, a role that holds ``team.vote.substitute`` makes no
     member, so a list can show the substitutes apart (spec 003563).
     """
     day = _day(on)
     substitute_roles = select(RolePermission.role_id).where(
-        RolePermission.permission == "delegation.substitute"
+        RolePermission.permission == "team.vote.substitute"
     )
     return (
         select(Membership.principal_id)
@@ -363,12 +363,12 @@ async def account_id_of_sub(session: AsyncSession, sub: str) -> uuid.UUID | None
 
 
 def voting_member_ids_stmt(team_id: uuid.UUID, *, on: date | None = None) -> Select[uuid.UUID]:
-    """Select the members of a team who hold ``vote.cast`` in it by an own role.
+    """Select the members of a team who hold ``team.vote.cast`` in it by an own role.
 
     They count for the members, the quorum and the mails of a team with meetings
     (spec 003563). A team without meetings counts each member (spec 003579).
     """
-    return permission_holder_ids_stmt("vote.cast", team_id, on=on, through_root=False)
+    return permission_holder_ids_stmt("team.vote.cast", team_id, on=on, through_root=False)
 
 
 async def member_permissions(
@@ -407,7 +407,7 @@ async def counted_member_ids_stmt(
 ) -> Select[uuid.UUID]:
     """Select the members that a team counts and mails.
 
-    A team with meetings counts the holders of ``vote.cast``; a team without meetings
+    A team with meetings counts the holders of ``team.vote.cast``; a team without meetings
     counts each member (spec 003563).
     """
     features = await session.scalar(select(Team.features).where(Team.id == team_id))
@@ -515,14 +515,18 @@ NEW_TEAM_ROLES: tuple[tuple[str, dict[str, str], tuple[str, ...]], ...] = (
         {"de": "Leitung", "en": "Lead"},
         (
             "team.view",
-            "todo.read",
-            "todo.write",
-            "team.roles",
-            "todo.configure",
-            "info.write",
+            "team.board.view",
+            "team.board.edit",
+            "team.role.manage",
+            "team.board.configure",
+            "team.info.edit",
         ),
     ),
-    ("mitglied", {"de": "Mitglied", "en": "Member"}, ("team.view", "todo.read", "todo.write")),
+    (
+        "mitglied",
+        {"de": "Mitglied", "en": "Member"},
+        ("team.view", "team.board.view", "team.board.edit"),
+    ),
 )
 
 

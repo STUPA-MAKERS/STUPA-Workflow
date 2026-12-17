@@ -1,7 +1,7 @@
 """Observers of an application on a real Postgres.
 
 (spec 000751) the applicant adds and removes up to five observers;
-an observer and a member without ``application.manage`` cannot. (spec 000752) an observer
+an observer and a member without ``org.application.edit`` cannot. (spec 000752) an observer
 reads the application through an account or an e-mail session and changes nothing; the
 lists mark the observed application. (spec 000753) the observer view has no ``isPII`` answer
 and no applicant block. (spec 000754) the end link removes the observer without a login.
@@ -44,12 +44,12 @@ _OWNER = Principal(sub="owner-sub", roles=["member"], email="luis@example.org", 
 _OBSERVER = Principal(sub="adrian-sub", roles=["member"], email="Adrian@Example.org")
 _STRANGER = Principal(sub="other-sub", roles=["member"], email="other@example.org")
 _READER = Principal(
-    sub="reader-sub", roles=["member"], permissions={"application.read"}, email="r@example.org"
+    sub="reader-sub", roles=["member"], permissions={"org.application.view"}, email="r@example.org"
 )
 _MANAGER = Principal(
     sub="manager-sub",
     roles=["member"],
-    permissions={"application.read", "application.manage"},
+    permissions={"org.application.view", "org.application.edit"},
     email="m@example.org",
 )
 _ADRIAN = "adrian@example.org"

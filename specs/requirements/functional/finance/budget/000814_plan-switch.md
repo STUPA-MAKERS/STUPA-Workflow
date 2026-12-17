@@ -4,7 +4,7 @@ title: A top-level Kostenstelle has a plan switch
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-14
+updated: 2026-12-17
 tests:
   - "backend/tests/integration/modules/budget/test_budget_plan.py:test_plan_switch_needs_a_top_level_node"
   - "backend/tests/integration/modules/budget/test_budget_plan.py:test_plan_switch_gives_open_years_a_draft"
@@ -24,7 +24,7 @@ scope:
 
 # A top-level Kostenstelle has a plan switch
 
-A top-level Kostenstelle must have the switch "Haushaltsplan". The switch must be off for a new and for an existing Kostenstelle. The rules for a Haushaltsplan must apply only to a Kostenstelle below a top-level Kostenstelle with the switch on. The change of the switch needs `budget.structure`.
+A top-level Kostenstelle must have the switch "Haushaltsplan". The switch must be off for a new and for an existing Kostenstelle. The rules for a Haushaltsplan must apply only to a Kostenstelle below a top-level Kostenstelle with the switch on. The change of the switch needs `org.finance.budget.configure`.
 
 The switch must go off only while each Haushaltsplan of the budget is a single version in `draft` that belongs to an open fiscal year. The platform must then delete those plans and keep the allocations. A budget with a different plan must answer 409 `plan_switch_has_plans`. While the switch is off, each write to a plan or to the steps of the budget must answer 409 `plan_not_enabled`.
 

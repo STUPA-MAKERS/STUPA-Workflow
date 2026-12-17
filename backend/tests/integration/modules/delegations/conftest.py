@@ -131,7 +131,7 @@ async def member(
     maker: async_sessionmaker[AsyncSession],
     team_id: uuid.UUID,
     name: str,
-    permissions: tuple[str, ...] = ("vote.cast",),
+    permissions: tuple[str, ...] = ("team.vote.cast",),
 ) -> tuple[str, uuid.UUID]:
     """Write a team member with a role of `permissions` and return sub and id."""
     sub, pid = await person(maker, name)

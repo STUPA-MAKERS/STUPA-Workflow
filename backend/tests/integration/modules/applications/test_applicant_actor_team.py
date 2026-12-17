@@ -90,7 +90,7 @@ async def test_magic_link_applicant_sees_the_team(
     ]
     assert MEMBER_NAME not in str(timeline) + str(comments)
 
-    as_principal(api, Principal(sub="reader", permissions={"application.read"}))
+    as_principal(api, Principal(sub="reader", permissions={"org.application.view"}))
     timeline = get_json(api, f"/api/applications/{app_id}/timeline")
     comments = get_json(api, f"/api/applications/{app_id}/comments")
     assert isinstance(timeline, list) and isinstance(comments, list)
@@ -247,7 +247,7 @@ async def test_creator_in_the_team_read_scope_reads_as_a_member(
 
 @pytest.mark.parametrize(
     "perm",
-    ["application.manage", "application.transition", "application.edit_any"],
+    ["org.application.edit", "org.application.status.change", "org.application.edit_locked"],
 )
 async def test_creator_with_a_member_right_reads_as_a_member(
     migrated: tuple[str, str],
@@ -276,7 +276,9 @@ async def test_creator_without_a_member_right_outside_the_scope_reads_as_applica
     api = build_read_api(migrated[1], monkeypatch)
     as_principal(
         api,
-        Principal(sub=seed.owner_sub, display_name=OWNER_NAME, permissions={"application.archive"}),
+        Principal(
+            sub=seed.owner_sub, display_name=OWNER_NAME, permissions={"org.application.archive"}
+        ),
     )
     comments = get_json(api, f"/api/applications/{app_id}/comments")
     timeline = get_json(api, f"/api/applications/{app_id}/timeline")
@@ -310,7 +312,9 @@ async def test_comment_mail_to_the_applicant_names_the_team(
     api.dependency_overrides[get_comment_mail_sender] = lambda: _record
     as_principal(
         api,
-        Principal(sub=seed.member_sub, display_name=MEMBER_NAME, permissions={"application.read"}),
+        Principal(
+            sub=seed.member_sub, display_name=MEMBER_NAME, permissions={"org.application.view"}
+        ),
     )
     with TestClient(api) as client:
         resp = client.post(

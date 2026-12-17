@@ -7,10 +7,10 @@ only from a document form, which has no `from`. An upload becomes a version of t
 document that its symbol names, or a new document. Each version keeps its PDF; a restore
 makes an earlier one current again.
 
-A read needs `document.view` or `document.manage` (scope `read`), or the read of the
-element. A write needs `document.manage` (scope `applications:write`); the document forms
-and the assignments need `admin.documents` (scope `admin:write`). A route that makes a PDF
-answers 503 `documents_not_configured` without the document service; while the switch
+A read needs `org.document.view` or `org.document.manage` (scope `read`), or the read of the
+element. A write needs `org.document.manage` (scope `applications:write`); the document forms
+and the assignments need `org.admin.doc_template.manage` (scope `admin:write`). A route that makes a
+PDF answers 503 `documents_not_configured` without the document service; while the switch
 `documents` is off every route answers 404 `feature_disabled`.
 """
 
@@ -63,14 +63,14 @@ async def document_form_list() -> list:
     """List the active document forms that a document can be made from.
 
     Each has `id`, `key`, `edition`, `title` and `content` (`sections` and
-    `signatures`). Requires `document.manage`.
+    `signatures`). Requires `org.document.manage`.
     """
     return await api().get("/documents/forms")
 
 
 @group.tool
 async def document_create(form_id: str, values: dict[str, Any] | None = None) -> dict:
-    """Make a document from an active document form. Requires `document.manage`.
+    """Make a document from an active document form. Requires `org.document.manage`.
 
     `values` follows the sections of the form: `{"sections": [{"values": [...]} or
     {"rows": [[...]]}, ...], "signatures": [...]}`, one entry per section in its order.
@@ -91,7 +91,7 @@ async def document_form_print(
 
     `values` holds the typed values in the shape of `document_create`; a value that is not
     given stays empty for the hand. Nothing is stored. A scan of the filled printed copy
-    becomes a new document on upload. Requires `document.manage`.
+    becomes a new document on upload. Requires `org.document.manage`.
     """
     return await download_to(
         "POST",
@@ -107,7 +107,7 @@ async def document_form_print(
 async def document_upload(file_path: str, more_paths: list[str] | None = None) -> dict:
     """Upload a local PDF, or 1 to 20 PNG or JPEG images of one printed copy.
 
-    Requires `document.manage`. Give the first file in `file_path` and the other images in
+    Requires `org.document.manage`. Give the first file in `file_path` and the other images in
     `more_paths`, in the sequence of the pages. The platform makes one PDF from images. A
     PDF whose symbol names a document becomes its new version; a scan of an empty form
     becomes a new document; another file is refused with 422 (`document_not_recognized`,
@@ -205,13 +205,13 @@ async def document_field_image(
 
 @group.tool
 async def document_restore_version(document_id: str, number: int) -> dict:
-    """Make an earlier version of a document the current one. Requires `document.manage`."""
+    """Make an earlier version of a document the current one. Requires `org.document.manage`."""
     return await api().post(f"/documents/{document_id}/versions/{number}/restore")
 
 
 @group.tool
 async def document_rename(document_id: str, title: str) -> dict:
-    """Change the title of a document. Requires `document.manage`. Audited."""
+    """Change the title of a document. Requires `org.document.manage`. Audited."""
     return await api().patch(f"/documents/{document_id}", json={"title": title})
 
 
@@ -219,7 +219,7 @@ async def document_rename(document_id: str, title: str) -> dict:
 async def document_delete(document_id: str) -> dict:
     """Delete a document without `from`, with all its versions and PDFs.
 
-    Requires `document.manage`. A document of an element answers 409. This cannot be
+    Requires `org.document.manage`. A document of an element answers 409. This cannot be
     undone. Audited.
     """
     await api().delete(f"/documents/{document_id}")
@@ -228,13 +228,14 @@ async def document_delete(document_id: str) -> dict:
 
 @group.tool
 async def document_admin_form_list() -> list:
-    """List all document forms, also the inactive ones. Requires `admin.documents`."""
+    """List all document forms, also the inactive ones. Requires `org.admin.doc_template.manage`."""
     return await api().get("/admin/documents/forms")
 
 
 @group.tool
 async def document_admin_form_get(form_id: str) -> dict:
-    """One document form with its sections and signature fields. Requires `admin.documents`."""
+    """One document form with its sections and signature fields. Requires
+    `org.admin.doc_template.manage`."""
     return await api().get(f"/admin/documents/forms/{form_id}")
 
 
@@ -242,7 +243,7 @@ async def document_admin_form_get(form_id: str) -> dict:
 async def document_admin_form_create(
     key: str, edition: str, title: str, content: dict[str, Any] | None = None
 ) -> dict:
-    """Make a document form. Requires `admin.documents`.
+    """Make a document form. Requires `org.admin.doc_template.manage`.
 
     `content` has `sections` (each `kind` `fields`, `table`, `sums` or `text`) and
     `signatures`. A new form is inactive. Audited as a config revision.
@@ -255,20 +256,22 @@ async def document_admin_form_create(
 async def document_admin_form_save(
     form_id: str, key: str, edition: str, title: str, content: dict[str, Any]
 ) -> dict:
-    """Save a document form; only a change makes a new revision. Requires `admin.documents`."""
+    """Save a document form; only a change makes a new revision. Requires
+    `org.admin.doc_template.manage`."""
     body = {"key": key, "edition": edition, "title": title, "content": content}
     return await api().put(f"/admin/documents/forms/{form_id}", json=body)
 
 
 @group.tool
 async def document_admin_form_active(form_id: str, active: bool) -> dict:
-    """Switch a document form on or off for the tab Dokumente. Requires `admin.documents`."""
+    """Switch a document form on or off for the tab Dokumente. Requires
+    `org.admin.doc_template.manage`."""
     return await api().put(f"/admin/documents/forms/{form_id}/active", json={"active": active})
 
 
 @group.tool
 async def document_admin_form_delete(form_id: str) -> dict:
-    """Delete a document form; its documents stay. Requires `admin.documents`."""
+    """Delete a document form; its documents stay. Requires `org.admin.doc_template.manage`."""
     await api().delete(f"/admin/documents/forms/{form_id}")
     return {"deleted": True}
 
@@ -279,7 +282,7 @@ async def document_assignment_list() -> list:
 
     Each has `typeId`, `kind`, `applicationTypeId`, `name`, `key`, `edition`, `title`,
     `protocol` (the first page and the signatures of a protocol) and `revision`. Requires
-    `admin.documents`.
+    `org.admin.doc_template.manage`.
     """
     return await api().get("/admin/documents/assignments")
 
@@ -294,8 +297,8 @@ async def document_assignment_save(
 ) -> dict:
     """Save an assignment: `key`, `edition` and `title` together, or none to remove it.
 
-    `protocol` is only for the type of the protocol. Requires `admin.documents`. Only a
-    change makes a new revision.
+    `protocol` is only for the type of the protocol. Requires `org.admin.doc_template.manage`. Only
+    a change makes a new revision.
     """
     body = params(key=key, edition=edition, title=title, protocol=protocol)
     return await api().put(f"/admin/documents/assignments/{type_id}", json=body)

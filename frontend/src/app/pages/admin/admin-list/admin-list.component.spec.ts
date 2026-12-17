@@ -157,7 +157,7 @@ describe('AdminListComponent (spec 001480, github.com/STUPA-MAKERS/ui-kit:001481
   });
 
   it('shows only the pages of the held permissions, and leaves out empty groups', async () => {
-    const view = await setup(['form.configure', 'admin.types']);
+    const view = await setup(['org.admin.form.manage', 'org.admin.type.manage']);
     expect(links(view.container)).toEqual(['/admin/forms', '/admin/flow']);
     expect(screen.queryByRole('heading', { name: 'Finanzen' })).toBeNull();
   });
@@ -251,14 +251,14 @@ describe('AdminListComponent in account mode', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
   it('lists the account pages under "Konto", without search and group heading', async () => {
-    const view = await setup(['mcp.use'], '/account', true, 'account');
+    const view = await setup(['org.integration.mcp.use'], '/account', true, 'account');
     expect(screen.getByRole('heading', { name: 'Konto', level: 1 })).toBeInTheDocument();
     expect(links(view.container)).toEqual(['/account/profile', '/account/notifications', '/account/grants']);
     expect(screen.queryByRole('searchbox')).toBeNull();
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
   });
 
-  it('shows "API-Zugang" only with mcp.use, like the account menu', async () => {
+  it('shows "API-Zugang" only with org.integration.mcp.use, like the account menu', async () => {
     const view = await setup([], '/account', true, 'account');
     expect(links(view.container)).toEqual(['/account/profile', '/account/notifications']);
   });
@@ -281,7 +281,7 @@ describe('AdminListComponent in account mode', () => {
   });
 
   it('leads an account page back to /account', async () => {
-    const view = await setup(['mcp.use'], '/account/grants', false, 'account');
+    const view = await setup(['org.integration.mcp.use'], '/account/grants', false, 'account');
     const router = view.fixture.debugElement.injector.get(Router);
     const nav = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     await userEvent.click(screen.getByRole('button', { name: 'Zur Liste' }));
@@ -307,7 +307,7 @@ describe('AdminListComponent mode from the route', () => {
           ],
           withComponentInputBinding(),
         ),
-        { provide: AuthService, useValue: fakeAuth(['admin.users']) },
+        { provide: AuthService, useValue: fakeAuth(['org.admin.user.manage']) },
         { provide: AdminApiService, useValue: fakeApi() },
       ],
     });

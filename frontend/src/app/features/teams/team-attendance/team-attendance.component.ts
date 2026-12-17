@@ -152,7 +152,7 @@ export interface RowModel {
  * - Under the name of a person stands the number of unexcused absences of the chosen
  *   term (the current one with a range of months) with the limit ("2 von 3 unentschuldigt"), in the warning colour from the
  *   limit minus one on (spec 000920).
- * - "Anwesenheitsliste (XLSX)" shows with `session.manage` in the Team: the server
+ * - "Anwesenheitsliste (XLSX)" shows with `team.meeting.run` in the Team: the server
  *   builds the list of the chosen range for the Sitzungsgeld (spec 000923).
  * - A phone shows a card per person with a small cell per month; a tap opens the bottom
  *   sheet with every meeting of the range.
@@ -211,8 +211,8 @@ export class TeamAttendanceComponent {
   readonly data = signal<TeamAttendance | null>(null);
   /** The server builds the XLSX list. */
   readonly exporting = signal(false);
-  /** The person leads meetings of the Team (`session.manage`), or is an admin. */
-  readonly canExportList = computed(() => this.auth.canInTeam(this.teamId(), 'session.manage'));
+  /** The person leads meetings of the Team (`team.meeting.run`), or is an admin. */
+  readonly canExportList = computed(() => this.auth.canInTeam(this.teamId(), 'team.meeting.run'));
   private sub: Subscription | null = null;
 
   /** What the server gets: a day of the term, or the months of the preset. */

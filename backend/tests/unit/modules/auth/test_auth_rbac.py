@@ -40,7 +40,7 @@ async def test_resolve_principal_full_path(monkeypatch: pytest.MonkeyPatch) -> N
     """Split the root rights from the team rights (specs 003538, 003540).
 
     The keys of the root roles are the roles. The role ``member`` of the root team
-    lets the account see the root team. A team role with ``vote.cast`` adds the
+    lets the account see the root team. A team role with ``team.vote.cast`` adds the
     namespaced vote group, and the OIDC groups stay as they are.
     """
     patch_holdings(
@@ -52,16 +52,16 @@ async def test_resolve_principal_full_path(monkeypatch: pytest.MonkeyPatch) -> N
             SimpleNamespace(key="vorstand", team_id=TEAM),
         ],
         by_team={
-            ROOT: frozenset({"application.read", "team.view"}),
-            TEAM: frozenset({"vote.cast", "team.view"}),
+            ROOT: frozenset({"org.application.view", "team.view"}),
+            TEAM: frozenset({"team.vote.cast", "team.view"}),
         },
     )
     p = await rbac.resolve_principal(fake_session(), _row("u2", ["grpA"]), NOW)
-    assert p.permissions == {"application.read", "team.view"}
+    assert p.permissions == {"org.application.view", "team.view"}
     assert p.roles == ["manager", "member"]
     assert p.groups == {"grpA", rbac.vote_group_key(TEAM)}
     assert dict(p.team_permissions) == {
-        TEAM: frozenset({"vote.cast", "team.view"}),
+        TEAM: frozenset({"team.vote.cast", "team.view"}),
         ROOT: frozenset({"team.view"}),
     }
 

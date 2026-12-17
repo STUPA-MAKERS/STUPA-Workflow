@@ -41,7 +41,7 @@ _STORAGE = MemoryStorage()
 _OWNER = Principal(sub="owner-sub", roles=["member"], email="luis@example.org", display_name="Luis")
 _STRANGER = Principal(sub="other-sub", roles=["member"], email="other@example.org")
 _READER = Principal(
-    sub="reader-sub", roles=["member"], permissions={"application.read"}, email="r@example.org"
+    sub="reader-sub", roles=["member"], permissions={"org.application.view"}, email="r@example.org"
 )
 _ADRIAN = "adrian@example.org"
 

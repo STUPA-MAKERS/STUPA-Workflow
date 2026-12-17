@@ -36,15 +36,15 @@ export class MeetingsTimelineService {
 
   /**
    * The user may read the overview timeline. The server filters the result: admins and
-   * `meeting.view` readers get every Team, members and substitute-pool entries get
+   * `team.meeting.view` readers get every Team, members and substitute-pool entries get
    * their own. The page and `loadList()` use this one predicate, so a user who sees the
    * overview always gets its data.
    */
   readonly canReadTimeline = computed(
     () =>
       this.auth.isAdmin() ||
-      this.auth.can('meeting.view') ||
-      this.auth.can('agenda.write') ||
+      this.auth.can('team.meeting.view') ||
+      this.auth.can('team.meeting.edit') ||
       this.auth.teams().length > 0 ||
       this.auth.inSubstitutePool(),
   );
@@ -87,8 +87,8 @@ export class MeetingsTimelineService {
     () =>
       !this.filterTeamsLoaded() &&
       (this.auth.isAdmin() ||
-        this.auth.can('meeting.view') ||
-        this.auth.can('agenda.write') ||
+        this.auth.can('team.meeting.view') ||
+        this.auth.can('team.meeting.edit') ||
         this.auth.teams().length > 1),
   );
   readonly filterTeamOptions = computed<SelectOption[]>(() => [

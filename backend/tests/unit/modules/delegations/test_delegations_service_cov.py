@@ -183,19 +183,19 @@ async def test_membership_vote_cast_without_a_row_is_false() -> None:
 
 
 async def test_membership_vote_cast_true() -> None:
-    """The roster query selects the own role with `vote.cast` (spec 003563)."""
+    """The roster query selects the own role with `team.vote.cast` (spec 003563)."""
     db = fake_session(result(uuid4()))
     assert await _membership_with_vote_cast(db, uuid4(), TEAM_ID) is True
 
 
 async def test_eligible_via_membership_vote_cast() -> None:
-    """Accept a membership with `vote.cast` without a further query."""
-    db = fake_session(result(["vote.cast"]))
+    """Accept a membership with `team.vote.cast` without a further query."""
+    db = fake_session(result(["team.vote.cast"]))
     assert await _independently_eligible(db, uuid4(), TEAM_ID) is True
 
 
 async def test_eligible_needs_a_vote_cast_membership() -> None:
-    """Give the voting right only through a membership with `vote.cast`.
+    """Give the voting right only through a membership with `team.vote.cast`.
 
     A global role, a raw OIDC group or a global group mapping never gives the voting right
     in a Team. Only the membership query runs.
@@ -257,7 +257,7 @@ def _create_db(
     db = fake_session(
         result(me),
         result(delegate),
-        result(["vote.cast"]),
+        result(["team.vote.cast"]),
         result(*pool_ids),
         result(*member_ids),
         result(),
@@ -399,7 +399,7 @@ async def test_list_admin_sees_all_with_meeting_filter() -> None:
             (row[0].delegate_principal_id, "Y", None),
         ),
     )
-    out = await _svc(db).list(_actor(perms={"admin.offices"}), meeting_id=MEETING_ID)
+    out = await _svc(db).list(_actor(perms={"org.admin.office.assign"}), meeting_id=MEETING_ID)
     assert len(out) == 1
     assert out[0].direction is None
 
@@ -415,7 +415,7 @@ async def test_list_admin_without_principal_row_still_lists() -> None:
         result(row),
         _names(),
     )
-    out = await _svc(db).list(_actor(perms={"admin.offices"}))
+    out = await _svc(db).list(_actor(perms={"org.admin.office.assign"}))
     assert len(out) == 1
     assert out[0].direction is None
 
@@ -476,7 +476,7 @@ async def test_meeting_context_full_with_outgoing_incoming_and_recipients() -> N
     db = fake_session(
         _membership(),
         result(me),
-        result(["vote.cast"]),
+        result(["team.vote.cast"]),
         result((out_row, _meeting(), "StuPa"), (in_row, _meeting(), "StuPa")),
         _names(
             (me.id, "Me", None),
@@ -890,7 +890,7 @@ async def test_create_external_recipient_forbidden() -> None:
     db = fake_session(
         result(_me()),
         result(delegate),
-        result(["vote.cast"]),
+        result(["team.vote.cast"]),
         result(),
         result(),
     )
@@ -911,7 +911,7 @@ async def test_create_after_lead_deadline_validation() -> None:
     db = fake_session(
         result(_me()),
         result(delegate),
-        result(["vote.cast"]),
+        result(["team.vote.cast"]),
         result(),
         result(delegate.id),
     )
@@ -1106,7 +1106,7 @@ async def test_revoke_foreign_non_admin_forbidden() -> None:
 async def test_revoke_owner_after_start_validation() -> None:
     """Refuse the revoke of the owner after the start.
 
-    The caller has no `session.manage` role, and the meeting is live, so the row is not
+    The caller has no `team.meeting.run` role, and the meeting is live, so the row is not
     revocable.
     """
     me = _me()
@@ -1137,7 +1137,7 @@ async def test_revoke_admin_skips_meeting_lookup() -> None:
     row = SimpleNamespace(id=uuid4(), meeting_id=MEETING_ID, delegator_principal_id=uuid4())
     db = fake_session(result(_me()), result(), result())
     db.get_results = [row]
-    await _svc(db).revoke(row.id, _actor(perms={"admin.offices"}))
+    await _svc(db).revoke(row.id, _actor(perms={"org.admin.office.assign"}))
     assert db.deleted == [row]
 
 
@@ -1162,7 +1162,7 @@ async def test_substitutes_list_non_member_403() -> None:
     """Refuse the roster to a non-member with 403.
 
     The caller has no admin or manage right, no membership, no pool place and no
-    `session.manage`. All three view queries stay empty, so the roster with personal data
+    `team.meeting.run`. All three view queries stay empty, so the roster with personal data
     does not leak to every logged-in user.
     """
     db = fake_session(
@@ -1207,7 +1207,7 @@ async def test_substitutes_list_pool_member_sees_roster() -> None:
 
 
 async def test_substitutes_list_session_manage_sees_roster() -> None:
-    """Let a holder of the team role `session.manage` read the roster.
+    """Let a holder of the team role `team.meeting.run` read the roster.
 
     The role is held in the team, so the check reads no membership.
     """
@@ -1219,7 +1219,7 @@ async def test_substitutes_list_session_manage_sees_roster() -> None:
         _names((row.principal_id, "Sub", None)),
     )
     db.get_results = [_team()]
-    lead = Principal(sub="lead", team_permissions={TEAM_ID: frozenset({"session.manage"})})
+    lead = Principal(sub="lead", team_permissions={TEAM_ID: frozenset({"team.meeting.run"})})
     out = await _svc(db).substitutes_list(TEAM_ID, lead)
     assert out[0].substitute_name == "Sub"
 
@@ -1227,7 +1227,7 @@ async def test_substitutes_list_session_manage_sees_roster() -> None:
 async def test_meeting_context_non_member_403() -> None:
     """Refuse the meeting context to a non-member with 403.
 
-    The membership, the pool and the `session.manage` queries stay empty.
+    The membership, the pool and the `team.meeting.run` queries stay empty.
     """
     db = fake_session(
         result(),
@@ -1242,7 +1242,7 @@ async def test_meeting_context_non_member_403() -> None:
 async def test_recipients_non_member_403() -> None:
     """Refuse the recipients to a non-member with 403.
 
-    The membership, the pool and the `session.manage` queries stay empty.
+    The membership, the pool and the `team.meeting.run` queries stay empty.
     """
     db = fake_session(
         result(),
@@ -1255,7 +1255,7 @@ async def test_recipients_non_member_403() -> None:
 
 
 async def test_meeting_view_all_perm_bypasses_view_check() -> None:
-    """Skip the view check for the global read permission `meeting.view`.
+    """Skip the view check for the global read permission `team.meeting.view`.
 
     An empty caller lookup is enough for `can_delegate` False.
     """
@@ -1263,7 +1263,7 @@ async def test_meeting_view_all_perm_bypasses_view_check() -> None:
         result(),
     )
     db.get_results = [_meeting(), _team()]
-    viewer = Principal(sub="v", roles=["member"], permissions={"meeting.view"})
+    viewer = Principal(sub="v", roles=["member"], permissions={"team.meeting.view"})
     ctx = await _svc(db).meeting_context(MEETING_ID, viewer)
     assert ctx.can_delegate is False
 
@@ -1311,13 +1311,13 @@ def test_recipient_out_is_camel_model() -> None:
 async def test_view_team_admin_with_read_scope_passes() -> None:
     """Let an admin with the `read` scope pass without a query.
 
-    The `read` scope carries `meeting.view`.
+    The `read` scope carries `team.meeting.view`.
     """
     admin = Principal(
         sub="admin",
         roles=["admin"],
         permissions=set(ROOT_TEAM_PERMISSIONS),
-        scope_permissions=frozenset({"application.read", "meeting.view"}),
+        scope_permissions=frozenset({"org.application.view", "team.meeting.view"}),
     )
     db = fake_session()
     await _svc(db)._assert_can_view_team(TEAM_ID, admin)
@@ -1327,15 +1327,15 @@ async def test_view_team_admin_with_read_scope_passes() -> None:
 async def test_view_team_admin_token_without_read_scope_denied() -> None:
     """Refuse an admin token without the `read` scope.
 
-    A `budget:write` token of an admin holds neither `meeting.view` nor
-    `admin.offices`. Without a membership or a pool place it cannot read the roster of a
+    A `budget:write` token of an admin holds neither `team.meeting.view` nor
+    `org.admin.office.assign`. Without a membership or a pool place it cannot read the roster of a
     foreign team, which carries names and email addresses.
     """
     admin = Principal(
         sub="admin",
         roles=["admin"],
         permissions=set(),
-        scope_permissions=frozenset({"budget.structure", "budget.book"}),
+        scope_permissions=frozenset({"org.finance.budget.configure", "org.finance.booking.manage"}),
     )
     db = fake_session(
         result(),

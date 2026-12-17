@@ -75,7 +75,7 @@ def test_has_ended() -> None:
 
 
 def test_forbidden_teams() -> None:
-    """F/collaboration/teams/003069: only an own team, every team with calendar.manage."""
+    """F/collaboration/teams/003069: only an own team, every team with org.calendar.manage."""
     other = uuid.uuid4()
     assert rules.forbidden_teams([TEAM, other], None, []) == frozenset()
     assert rules.forbidden_teams([TEAM, other], [TEAM], []) == {other}

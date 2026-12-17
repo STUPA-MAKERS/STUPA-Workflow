@@ -17,13 +17,13 @@ The OAuth scopes must carry these permissions of the scope `team` and these perm
 
 | Scope | Permissions |
 | --- | --- |
-| `read` | `team.view`, `meeting.view`, `todo.read` |
-| `todos:write` | `todo.write`, `todo.configure` |
-| `meetings:write` | `agenda.write`, `session.manage`, `protocol.write`, `protocol.finalize` |
-| `teams:write` | `info.write`, `members.notify` |
-| `admin:write` | `admin.teams`, `admin.statuses` |
+| `read` | `team.view`, `team.meeting.view`, `team.board.view` |
+| `todos:write` | `team.board.edit`, `team.board.configure` |
+| `meetings:write` | `team.meeting.edit`, `team.meeting.run`, `team.protocol.edit`, `team.protocol.finalize` |
+| `teams:write` | `team.info.edit`, `team.member.notify` |
+| `admin:write` | `org.admin.team.manage`, `org.admin.status.manage` |
 
-No scope must carry `team.roles`, `admin.offices`, `admin.integrations`, `privacy.erase`, `privacy.export` or `admin.privacy`. A token still gets a permission only when the person of the token holds it, in the team where the person holds it. The other permissions of each scope stay as they are.
+No scope must carry `team.role.manage`, `org.admin.office.assign`, `org.admin.integration.manage`, `org.privacy.erase`, `org.privacy.export` or `org.admin.privacy.manage`. A token still gets a permission only when the person of the token holds it, in the team where the person holds it. The other permissions of each scope stay as they are.
 
 The name of the scope is in spec 003595.
 

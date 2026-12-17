@@ -119,9 +119,23 @@ async def test_the_language_reaches_every_source() -> None:
 @pytest.mark.parametrize(
     ("source", "perms"),
     [
-        ("_invoices", ("budget.view", "budget.structure", "budget.book")),
-        ("_expenses", ("budget.view", "budget.structure", "budget.book")),
-        ("_principals", ("admin.users", "admin.teams")),
+        (
+            "_invoices",
+            (
+                "org.finance.budget.view",
+                "org.finance.budget.configure",
+                "org.finance.booking.manage",
+            ),
+        ),
+        (
+            "_expenses",
+            (
+                "org.finance.budget.view",
+                "org.finance.budget.configure",
+                "org.finance.booking.manage",
+            ),
+        ),
+        ("_principals", ("org.admin.user.manage", "org.admin.team.manage")),
     ],
 )
 async def test_a_gated_source_answers_nothing_without_its_permission(
@@ -132,7 +146,7 @@ async def test_a_gated_source_answers_nothing_without_its_permission(
     assert await getattr(svc, source)("query", Principal(sub="u"), "de") == []
 
 
-@pytest.mark.parametrize("perm", ["admin.users", "admin.teams"])
+@pytest.mark.parametrize("perm", ["org.admin.user.manage", "org.admin.team.manage"])
 async def test_a_team_hit_needs_somewhere_to_go(perm: str) -> None:
     """A Team row links to the members page, which only an administrator may open.
 
@@ -234,7 +248,7 @@ async def test_a_nameless_record_reads_as_untitled_not_as_its_id(
     monkeypatch.setattr(BudgetTreeService, "list_expenses_paged", _expenses)
 
     svc = SearchService(session=None)  # type: ignore[arg-type]
-    reader = Principal(sub="s", permissions={"budget.view"})
+    reader = Principal(sub="s", permissions={"org.finance.budget.view"})
     hits = [
         *(await svc._applications("antrag", reader, lang)),
         *(await svc._invoices("antrag", reader, lang)),
@@ -264,7 +278,7 @@ async def test_a_team_hit_names_its_kind(lang: str, expected: str) -> None:
             return _Scalars()
 
     svc = SearchService(session=_Session())  # type: ignore[arg-type]
-    admin = Principal(sub="a", permissions={"admin.teams"})
+    admin = Principal(sub="a", permissions={"org.admin.team.manage"})
     hits = await svc._teams("stupa", admin, lang)
 
     assert [(h.title, h.subtitle) for h in hits] == [("Studierendenparlament", expected)]
@@ -286,7 +300,7 @@ async def test_a_nameless_person_reads_no_name_not_its_sub(
 
     monkeypatch.setattr(ConfigService, "search_principals", _search)
     svc = SearchService(session=None)  # type: ignore[arg-type]
-    admin = Principal(sub="a", permissions={"admin.users"})
+    admin = Principal(sub="a", permissions={"org.admin.user.manage"})
     hits = await svc._principals("ghost", admin, lang)
 
     assert [(h.title, h.subtitle) for h in hits] == [(expected, None)]

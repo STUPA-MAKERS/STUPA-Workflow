@@ -1,7 +1,7 @@
 """Unit tests for the pool helpers of `teams.substitutes`.
 
 The pool of a team is the set of the holders of its roles with
-``delegation.substitute`` (spec 003524). The fake session answers each statement
+``team.vote.substitute`` (spec 003524). The fake session answers each statement
 from a queue. These tests cover the Python side: the statements and the result sets.
 The integration suite runs the same helpers against Postgres.
 """

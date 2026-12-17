@@ -22,7 +22,7 @@ import { assignmentChange, assignmentValue, missingHead } from './documents-admi
 
 /**
  * The assignment of an Antragsart, of the protocol or of the Haushaltsplan
- * (`/admin/documents/assignments/:typeId`, right `admin.documents`, spec 003311): the ID,
+ * (`/admin/documents/assignments/:typeId`, right `org.admin.doc_template.manage`, spec 003311): the ID,
  * the edition and the title of the type that the platform gives the document service, all
  * three or none; the protocol also has its first page and its signature fields (spec 003349,
  * 003350). Each save is a new revision (spec 003369).

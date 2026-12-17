@@ -102,72 +102,71 @@ const MOCK_PRINCIPAL: Principal = {
    * The mock grants every permission a gated view needs, so the dev, harness and demo
    * builds show those views.
    *
-   * - `application.manage` drives the RBAC actions on the detail page.
-   * - `application.transition`, `.export`, `.share`, `.archive`, `.delete` and
-   *   `.force_status` drive the row menu and the header of the applications page.
-   * - `application.create_on_behalf` drives "Antrag erfassen" on the applications page.
-   * - The team permissions (`session.manage`, `vote.manage`, `vote.cast`,
-   *   `protocol.write`, `protocol.finalize`) drive the vote views, the beamer, the meeting
+   * - `org.application.edit` drives the RBAC actions on the detail page.
+   * - `org.application.status.change`, `.export`, `.share`, `.archive`, `.delete` and
+   *   `.status.force` drive the row menu and the header of the applications page.
+   * - `org.application.create_on_behalf` drives "Antrag erfassen" on the applications page.
+   * - The team permissions (`team.meeting.run`, `team.vote.run`, `team.vote.cast`,
+   *   `team.protocol.edit`, `team.protocol.finalize`) drive the vote views, the beamer, the meeting
    *   management and the protocol editor.
-   * - `admin.site`, `admin.teams`, `admin.types`, `form.configure`, `flow.configure`,
-   *   `admin.roles` and `webhook.manage` drive the admin UIs. `admin.users` and
+   * - `org.admin.site.manage`, `org.admin.team.manage`, `org.admin.type.manage`, `org.admin.form.manage`, `org.admin.flow.manage`,
+   *   `org.admin.role.manage` and `org.admin.webhook.manage` drive the admin UIs. `org.admin.user.manage` and
    *   the keys after it drive the other pages of the admin frame: people and rights,
    *   teams, the security and data pages.
-   * - The `budget.*` keys drive the budget page and its export.
-   * - `mcp.use` drives "API-Zugang" in the account menu, the account navigation and the
+   * - The `org.finance.*` keys drive the budget page and its export.
+   * - `org.integration.mcp.use` drives "API-Zugang" in the account menu, the account navigation and the
    *   MCP setup.
    */
   permissions: [
-    'application.read',
-    'application.manage',
-    'application.transition',
-    'application.export',
-    'application.archive',
-    'application.delete',
-    'application.force_status',
-    'application.record_decision',
-    'application.amend_decision',
-    'application.create_on_behalf',
-    'application.change_type',
-    'admin.site',
-    'admin.teams',
-    'admin.types',
-    'admin.notifications',
-    'admin.roles',
-    'form.configure',
-    'flow.configure',
-    'webhook.manage',
-    'admin.integrations',
-    'admin.statuses',
-    'admin.documents',
-    'document.view',
-    'document.manage',
-    'pretix.use',
-    'admin.features',
-    'paperless.use',
-    'calendar.manage',
-    'calendar.publish',
-    'admin.users',
-    'admin.users.merge',
-    'admin.users.revoke_groups',
-    'admin.cd_variants',
-    'admin.offices',
-    'admin.deadlines',
-    'admin.translations',
-    'audit.read',
-    'audit.verify',
-    'audit.revert',
-    'privacy.erase',
-    'privacy.export',
-    'admin.privacy',
-    'backup.manage',
-    'budget.view',
-    'budget.structure',
-    'budget.book',
-    'order.manage',
-    'finance.export',
-    'budget.plan.set_state',
-    'mcp.use',
+    'org.application.view',
+    'org.application.edit',
+    'org.application.status.change',
+    'org.application.export',
+    'org.application.archive',
+    'org.application.delete',
+    'org.application.status.force',
+    'org.application.decision.record',
+    'org.application.decision.amend',
+    'org.application.create_on_behalf',
+    'org.application.type.change',
+    'org.admin.site.manage',
+    'org.admin.team.manage',
+    'org.admin.type.manage',
+    'org.admin.notification.manage',
+    'org.admin.role.manage',
+    'org.admin.form.manage',
+    'org.admin.flow.manage',
+    'org.admin.webhook.manage',
+    'org.admin.integration.manage',
+    'org.admin.status.manage',
+    'org.admin.doc_template.manage',
+    'org.document.view',
+    'org.document.manage',
+    'org.integration.pretix.use',
+    'org.admin.feature.manage',
+    'org.integration.paperless.use',
+    'org.calendar.manage',
+    'org.calendar.publish',
+    'org.admin.user.manage',
+    'org.admin.user.merge',
+    'org.admin.user.revoke_groups',
+    'org.admin.cd_variant.manage',
+    'org.admin.office.assign',
+    'org.admin.deadline.manage',
+    'org.admin.translation.manage',
+    'org.audit.view',
+    'org.audit.revert',
+    'org.privacy.erase',
+    'org.privacy.export',
+    'org.admin.privacy.manage',
+    'org.backup.manage',
+    'org.finance.budget.view',
+    'org.finance.budget.configure',
+    'org.finance.booking.manage',
+    'org.finance.order.manage',
+    'org.finance.export',
+    'org.finance.plan.manage',
+    'org.integration.mcp.use',
   ],
   groups: [],
   teams: [
@@ -177,13 +176,13 @@ const MOCK_PRINCIPAL: Principal = {
   session_manage_teams: ['g0000000-0000-0000-0000-000000000001'],
   team_permissions: {
     'g0000000-0000-0000-0000-000000000001': [
-      'session.manage',
-      'vote.manage',
-      'vote.cast',
-      'protocol.write',
-      'protocol.finalize',
+      'team.meeting.run',
+      'team.vote.run',
+      'team.vote.cast',
+      'team.protocol.edit',
+      'team.protocol.finalize',
     ],
-    'g0000000-0000-0000-0000-000000000002': ['vote.cast'],
+    'g0000000-0000-0000-0000-000000000002': ['team.vote.cast'],
   },
 };
 
@@ -997,7 +996,7 @@ let MOCK_MEETING: MeetingOutWire = {
   canManageVotes: true,
   canFinalize: true,
   canDelete: true,
-  /** The demo user holds `vote.cast` in the team of the meeting. */
+  /** The demo user holds `team.vote.cast` in the team of the meeting. */
   canVote: true,
   /** The demo user keeps the minutes since the start; a handover adds a period. */
   keeperPeriods: [
@@ -1348,9 +1347,9 @@ interface MockAttendance {
   readonly source: 'self' | 'lead' | null;
   readonly note: string | null;
   readonly isSelf: boolean;
-  /** The member holds `protocol.write` and can keep the minutes. */
+  /** The member holds `team.protocol.edit` and can keep the minutes. */
   readonly canKeepProtocol: boolean;
-  /** The member has an own vote (`vote.cast`) and can be substituted. */
+  /** The member has an own vote (`team.vote.cast`) and can be substituted. */
   readonly canVote: boolean;
   /** The members whose voting right a delegate holds (spec 003150). */
   readonly represents?: readonly { readonly principalId: string; readonly displayName: string | null }[];
@@ -1709,7 +1708,7 @@ const MOCK_NEW_USER: Principal = {
   display_name: 'Jana Roth',
   email: 'jana.roth@stupa.example',
   roles: ['member'],
-  permissions: ['application.read'],
+  permissions: ['org.application.view'],
   groups: [],
   teams: [],
 };

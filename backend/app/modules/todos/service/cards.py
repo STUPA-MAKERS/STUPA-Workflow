@@ -242,7 +242,7 @@ class CardOps(DetailOps):
 
         Labels are per board: a label of the card stays when the target board has a
         label with the same name (case-insensitive), else it is dropped. The service
-        never creates a label on the target, because that needs ``todo.configure``.
+        never creates a label on the target, because that needs ``team.board.configure``.
         Assignees who are not members of the target board are dropped, without a mail.
         Links, comments, the checklist and the events stay with the card. A card
         without an assignee that leaves the actor's personal board gets the actor as

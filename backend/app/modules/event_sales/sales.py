@@ -35,9 +35,9 @@ from app.modules.pretix.schemas import LinkOut
 from app.modules.pretix.shares import Weights, share_of, weights_from
 
 #: The permission of the link to a pretix event (spec 003091).
-PRETIX_USE = "pretix.use"
+PRETIX_USE = "org.integration.pretix.use"
 #: The permission of the field `Einnahmen-Kostenstelle` (spec 003086).
-BUDGET_BOOK = "budget.book"
+BUDGET_BOOK = "org.finance.booking.manage"
 
 
 def _number(value: object) -> int:

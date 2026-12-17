@@ -1,9 +1,9 @@
 """Who reads and who manages a poll of a Team (no meeting).
 
-A poll is no application vote: ``application.read`` does not open it. Only an
+A poll is no application vote: ``org.application.view`` does not open it. Only an
 eligible voter, a manager in its Team and the admin role read it. The edit and
-the lifecycle take the right that creates it (``vote.manage`` or the admin role),
-so ``session.manage`` alone does not manage it.
+the lifecycle take the right that creates it (``team.vote.run`` or the admin role),
+so ``team.meeting.run`` alone does not manage it.
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ async def test_application_reader_cannot_read_a_team_poll(
     rights: dict[str, set[UUID]],
 ) -> None:
     svc = VotingService(fake_session())
-    for perm in ("application.read", "application.read_all"):
+    for perm in ("org.application.view", "org.application.view_all"):
         with pytest.raises(ForbiddenError):
             await svc.assert_can_read(_poll(), Principal(sub="r", permissions={perm}))  # pyright: ignore[reportArgumentType]
 
@@ -62,7 +62,7 @@ async def test_application_reader_still_reads_an_application_vote(
 ) -> None:
     svc = VotingService(fake_session())
     vote = _poll(kind="motion")
-    await svc.assert_can_read(vote, Principal(sub="r", permissions={"application.read"}))  # pyright: ignore[reportArgumentType]
+    await svc.assert_can_read(vote, Principal(sub="r", permissions={"org.application.view"}))  # pyright: ignore[reportArgumentType]
 
 
 async def test_voter_manager_and_admin_read_a_team_poll(
@@ -72,7 +72,7 @@ async def test_voter_manager_and_admin_read_a_team_poll(
     await svc.assert_can_read(_poll(), Principal(sub="v", groups={vote_group_key(GID)}))  # pyright: ignore[reportArgumentType]
     admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     await svc.assert_can_read(_poll(), admin)  # pyright: ignore[reportArgumentType]
-    rights["session.manage"] = {GID}
+    rights["team.meeting.run"] = {GID}
     await svc.assert_can_read(_poll(), Principal(sub="m"))  # pyright: ignore[reportArgumentType]
 
 
@@ -82,7 +82,7 @@ async def test_scope_capped_admin_token_cannot_read_a_team_poll(
     capped = Principal(
         sub="a",
         roles=["admin"],
-        scope_permissions=frozenset({"vote.cast"}),
+        scope_permissions=frozenset({"team.vote.cast"}),
         permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     with pytest.raises(ForbiddenError):
@@ -92,8 +92,8 @@ async def test_scope_capped_admin_token_cannot_read_a_team_poll(
 async def test_session_manage_alone_does_not_manage_a_team_poll(
     rights: dict[str, set[UUID]],
 ) -> None:
-    """session.manage alone does not manage a Team poll, but an application vote."""
-    rights["session.manage"] = {GID}
+    """team.meeting.run alone does not manage a Team poll, but an application vote."""
+    rights["team.meeting.run"] = {GID}
     svc = VotingService(fake_session())
     principal = Principal(sub="s")
     assert await svc.can_manage(_poll(), principal) is False  # pyright: ignore[reportArgumentType]
@@ -108,7 +108,7 @@ async def test_vote_manage_and_admin_manage_a_team_poll(
     svc = VotingService(fake_session())
     admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     await svc.assert_can_manage(_poll(), admin)  # pyright: ignore[reportArgumentType]
-    rights["vote.manage"] = {GID}
+    rights["team.vote.run"] = {GID}
     await svc.assert_can_manage(_poll(), Principal(sub="m"))  # pyright: ignore[reportArgumentType]
 
 
@@ -117,7 +117,7 @@ async def test_poll_with_a_free_group_key_is_managed_only_by_the_admin(
 ) -> None:
     svc = VotingService(fake_session())
     vote = _poll(eligible_group="free-key")
-    rights["vote.manage"] = {GID}
+    rights["team.vote.run"] = {GID}
     assert await svc.can_manage(vote, Principal(sub="m")) is False  # pyright: ignore[reportArgumentType]
     admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     assert await svc.can_manage(vote, admin) is True  # pyright: ignore[reportArgumentType]

@@ -197,13 +197,13 @@ describe('OAuthConsentComponent', () => {
   });
 
   /** The person can still deny, so the client learns the outcome. */
-  it('without mcp.use: shows the error line, no choices, and disables "Erlauben"', async () => {
+  it('without org.integration.mcp.use: shows the error line, no choices, and disables "Erlauben"', async () => {
     const api = makeApi({
       consentRequest: jest.fn(() => of({ ...clone(REQ), canUseMcp: false })),
     });
     await setup(api);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Dir fehlt die Berechtigung »mcp.use« für API-Agenten.',
+      'Dir fehlt die Berechtigung »org.integration.mcp.use« für API-Agenten.',
     );
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Erlauben' })).toBeDisabled();

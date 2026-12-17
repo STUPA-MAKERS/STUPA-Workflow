@@ -4,7 +4,7 @@ The module holds the queries that more than one part of the meeting module needs
 
 * `member_permissions` gives the team-role permissions of each current member.
 * `keeper_principal_ids` gives the members of a team who can keep the minutes.
-  The keeper needs the team permission `protocol.write`.
+  The keeper needs the team permission `team.protocol.edit`.
 * `agenda_positions` gives the 1-based number of each agenda item in the agenda
   order.
 * `keeper_summaries` gives the periods and the planned handover of meetings, as
@@ -26,10 +26,10 @@ from app.modules.meetings.schemas import KeeperPeriodOut
 from app.modules.teams import holders
 
 #: The team permission that a protocol keeper needs.
-KEEPER_PERMISSION = "protocol.write"
+KEEPER_PERMISSION = "team.protocol.edit"
 
 #: The team permission that gives a member the own vote (the cast gate of voting).
-VOTE_PERMISSION = "vote.cast"
+VOTE_PERMISSION = "team.vote.cast"
 
 #: Per meeting: the running and ended periods in time order, and the planned one.
 KeeperSummary = tuple[list[KeeperPeriodOut], KeeperPeriodOut | None]
@@ -41,7 +41,7 @@ async def member_permissions(session: AsyncSession, team_id: UUID) -> dict[UUID,
 
 
 async def keeper_principal_ids(session: AsyncSession, team_id: UUID) -> set[UUID]:
-    """Return the members of the team whose role grants `protocol.write`."""
+    """Return the members of the team whose role grants `team.protocol.edit`."""
     perms = await member_permissions(session, team_id)
     return {pid for pid, held in perms.items() if KEEPER_PERMISSION in held}
 

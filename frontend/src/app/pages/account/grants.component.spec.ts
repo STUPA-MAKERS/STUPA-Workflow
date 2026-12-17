@@ -203,9 +203,9 @@ describe('AccountGrantsComponent', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Widerrufen fehlgeschlagen.');
   });
 
-  it('has no MCP card and loads no setup without mcp.use', async () => {
+  it('has no MCP card and loads no setup without org.integration.mcp.use', async () => {
     const { api, auth } = await setup({ canMcp: false });
-    expect(auth.canAny).toHaveBeenCalledWith('mcp.use');
+    expect(auth.canAny).toHaveBeenCalledWith('org.integration.mcp.use');
     expect(api.mcpConfig).not.toHaveBeenCalled();
     expect(screen.queryByRole('heading', { name: 'MCP-Server' })).toBeNull();
   });

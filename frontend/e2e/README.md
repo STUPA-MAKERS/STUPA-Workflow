@@ -71,9 +71,9 @@ would only fake coverage.
 - **OIDC and ALTCHA OFF**: the optional secrets must NOT be set to an empty string.
   `app.settings` demands `min_length=16`, so an empty value breaks `get_settings()`
   and migrate exits 1. `scripts/e2e.sh` strips the empty lines from the e2e `.env`.
-- **Migration 0019** (`application.manage`): the flow transition endpoints and the
-  frontend gating need the permission `application.manage`. Migration `0003` seeded it
-  to NO role, the same seed gap as `form.configure` and `flow.configure` in 0010 and
+- **Migration 0019** (`org.application.edit`): the flow transition endpoints and the
+  frontend gating need the permission `org.application.edit`. Migration `0003` seeded it
+  to NO role, the same seed gap as `org.admin.form.manage` and `org.admin.flow.manage` in 0010 and
   0016. Without it even an admin cannot move an application through the flow.
   `0019_seed_application_manage` adds it to the admin role, idempotent
   (down_revision = 0018, single head).

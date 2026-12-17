@@ -70,7 +70,7 @@ async def test_active_team_roles_and_permission_helpers(
         return [role, root_role]
 
     async def perms(_s: object, _ids: object) -> dict[object, frozenset[str]]:
-        return {role.id: frozenset({"session.manage", "vote.cast"})}
+        return {role.id: frozenset({"team.meeting.run", "team.vote.cast"})}
 
     monkeypatch.setattr(holders, "account_id_of_sub", account)
     monkeypatch.setattr(holders, "root_team_id", root_id)
@@ -79,9 +79,9 @@ async def test_active_team_roles_and_permission_helpers(
     db = fake_session()
     pairs = await active_team_roles(db, "sub-1")
     assert [(t, r.key) for t, r in pairs] == [(gid, "vorstand")]
-    assert "session.manage" in pairs[0][1].permissions
-    assert await team_ids_with_permission(db, "sub-1", "session.manage") == {gid}
-    assert await team_ids_with_permission(db, "sub-1", "protocol.write") == set()
+    assert "team.meeting.run" in pairs[0][1].permissions
+    assert await team_ids_with_permission(db, "sub-1", "team.meeting.run") == {gid}
+    assert await team_ids_with_permission(db, "sub-1", "team.protocol.edit") == set()
     assert await team_member_ids(db, "sub-1") == {gid}
     assert await team_member_ids(db, "sub-1") == {gid}
 

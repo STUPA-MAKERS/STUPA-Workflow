@@ -62,7 +62,7 @@ async def test_a_card_shows_what_others_did(maker: async_sessionmaker[AsyncSessi
     alice, alice_id = await add_person(maker, "Alice")
     _, bob_id = await add_person(maker, "Bob")
     team_id, board_id = await add_team(maker)
-    await add_member(maker, team_id, alice_id, "todo.write")
+    await add_member(maker, team_id, alice_id, "team.board.edit")
     alice = await resolve(maker, alice)
     card_id = await _card(maker, board_id, bob_id)
     async with maker() as session:
@@ -124,7 +124,7 @@ async def test_the_archive_of_the_cron_is_no_activity(
     alice, alice_id = await add_person(maker, "Alice")
     _, bob_id = await add_person(maker, "Bob")
     team_id, board_id = await add_team(maker)
-    await add_member(maker, team_id, alice_id, "todo.write")
+    await add_member(maker, team_id, alice_id, "team.board.edit")
     alice = await resolve(maker, alice)
     card_id = await _card(maker, board_id, alice_id)
     async with maker() as session:
@@ -292,7 +292,7 @@ async def test_the_cursor_pages_and_the_mark_counts(
     alice, alice_id = await add_person(maker, "Alice")
     _, bob_id = await add_person(maker, "Bob")
     team_id, board_id = await add_team(maker)
-    await add_member(maker, team_id, alice_id, "todo.write")
+    await add_member(maker, team_id, alice_id, "team.board.edit")
     alice = await resolve(maker, alice)
     card_id = await _card(maker, board_id, alice_id)
     async with maker() as session:
@@ -409,7 +409,7 @@ async def test_the_navigation_marks_come_in_one_read(
     _, bob_id = await add_person(maker, "Bob")
     team_id, board_id = await add_team(maker)
     foreign_id, _ = await add_team(maker, "AStA")
-    await add_member(maker, team_id, alice_id, "todo.write")
+    await add_member(maker, team_id, alice_id, "team.board.edit")
     alice = await resolve(maker, alice)
     card_id = await _card(maker, board_id, bob_id)
     async with maker() as session:

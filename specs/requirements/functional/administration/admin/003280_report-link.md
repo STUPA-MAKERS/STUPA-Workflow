@@ -4,7 +4,7 @@ title: Problem melden opens a configured address
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-17
 tests:
   - "backend/tests/unit/modules/admin/test_admin_extra_cov.py:test_put_help_page_writes_a_new_active_version"
   - "backend/tests/unit/modules/admin/test_admin_extra_cov.py:test_put_help_page_refuses_a_bad_report_address"
@@ -21,7 +21,7 @@ scope:
 
 # Problem melden opens a configured address
 
-The page `Hilfe` of Verwaltung (`/admin/help`, permission `admin.site`) must have the field `Adresse für Problem melden` (`help.reportUrl`) below `Adresse des Handbuchs`. The save must accept an empty value, an absolute `http` or `https` address and a `mailto:` address. It must answer 422 `help_report_url_invalid` for a different value.
+The page `Hilfe` of Verwaltung (`/admin/help`, permission `org.admin.site.manage`) must have the field `Adresse für Problem melden` (`help.reportUrl`) below `Adresse des Handbuchs`. The save must accept an empty value, an absolute `http` or `https` address and a `mailto:` address. It must answer 422 `help_report_url_invalid` for a different value.
 
 While the field holds an address, the help menu must show `Problem melden` after `Handbuch im Wiki`, with and without a login, as a link to this address. An `http` or `https` address must open in a new tab. While the field is empty, the help menu must not show `Problem melden`. The code must have no default address.
 

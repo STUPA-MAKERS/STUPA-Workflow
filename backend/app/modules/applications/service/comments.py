@@ -362,7 +362,7 @@ class CommentOps(ApplicationsServiceBase):
         """Gate the edit and the delete of one comment, server-side.
 
         The author may fix or withdraw the own comment. A principal with
-        ``application.manage`` may do it for anybody, because an internal
+        ``org.application.edit`` may do it for anybody, because an internal
         comment posted as public needs a fast removal. The author identity
         comes from the session, never from the request body.
 

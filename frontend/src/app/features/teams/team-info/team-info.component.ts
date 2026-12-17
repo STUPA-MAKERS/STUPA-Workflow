@@ -20,7 +20,7 @@ import { infoEmpty, infoUrlShown } from '../teams.util';
  * The sub-tab "Info" of a team (spec 001010, 001011, 001012, 001013, 001014, 001015): the Markdown text and the
  * labelled links (wikis, chat groups), for everyone who sees the team.
  *
- * A holder of `info.write` gets "Info bearbeiten", which opens the editor. An empty Info
+ * A holder of `team.info.edit` gets "Info bearbeiten", which opens the editor. An empty Info
  * shows the empty state with that action; a reader never reaches an empty tab, because
  * the detail hides it (`infoTabShown`). The detail loads the Info, because the tab list
  * depends on it, and gets each saved Info back through `changed`.

@@ -53,7 +53,7 @@ def _stub(service: TodoService) -> list[Any]:
 
 
 async def test_list_boards_needs_the_scope() -> None:
-    token = Principal(sub="t", scope_permissions=frozenset({"vote.cast"}))
+    token = Principal(sub="t", scope_permissions=frozenset({"team.vote.cast"}))
     with pytest.raises(ForbiddenError):
         await _svc(ScriptedSession()).list_boards(token)
 

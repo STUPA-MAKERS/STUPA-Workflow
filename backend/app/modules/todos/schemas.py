@@ -325,7 +325,7 @@ class TodoAssignedBoard(FrozenCamelModel, frozen=True):
     ones included: under ``mine`` only the ones assigned to the caller, under ``all``
     every one. ``labels`` are the labels of the board.
     ``canWrite`` is the write right of the board (``BoardAccess.can_write``): false for
-    a board that the caller only reads (``todo.read``).
+    a board that the caller only reads (``team.board.view``).
     """
 
     id: UUID

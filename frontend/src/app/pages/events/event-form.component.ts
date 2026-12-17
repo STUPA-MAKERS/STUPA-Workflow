@@ -51,9 +51,9 @@ const FIELD_ERROR: Readonly<Record<string, readonly [string, TranslationKey]>> =
  * (`Folgeveranstaltung anlegen`, 003030): the name, the description, the place, the shop,
  * the team and the series, and no dates and no status.
  *
- * While the pretix events can be read, which needs `pretix.use` and a connection (spec 003083), the
+ * While the pretix events can be read, which needs `org.integration.pretix.use` and a connection (spec 003083), the
  * form has the picker "Pretix-Veranstaltung"; a picked series adds the picker "Pretix-Termin" with
- * "Ganze Reihe" and each of its dates. With a picked event and `budget.book` it has the
+ * "Ganze Reihe" and each of its dates. With a picked event and `org.finance.booking.manage` it has the
  * field "Einnahmen-Kostenstelle" (spec 003086), the shared cost centre picker (spec 000138) in
  * a slot field of the form (spec github.com/STUPA-MAKERS/ui-kit:002255). The save of the Event sets them after it.
  */
@@ -266,7 +266,7 @@ export class EventFormComponent {
   }
 
   private mayBook(): boolean {
-    return this.auth.can('budget.book');
+    return this.auth.can('org.finance.booking.manage');
   }
 
   private startStatus(): string {

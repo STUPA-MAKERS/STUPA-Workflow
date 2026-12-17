@@ -3587,3 +3587,249 @@ def test_predecessor_links_become_links(alembic_cfg: Config, engine: Engine) -> 
     )
     assert tables == [None, None]
     assert unknown == 0
+
+
+#: Old key -> new key, the table of spec 003596.
+_KEY_NAMES: tuple[tuple[str, str], ...] = (
+    ("team.roles", "team.role.manage"),
+    ("info.write", "team.info.edit"),
+    ("members.notify", "team.member.notify"),
+    ("meeting.view", "team.meeting.view"),
+    ("agenda.write", "team.meeting.edit"),
+    ("session.manage", "team.meeting.run"),
+    ("meeting.delete_finalized", "team.meeting.delete_final"),
+    ("vote.manage", "team.vote.run"),
+    ("vote.cast", "team.vote.cast"),
+    ("protocol.write", "team.protocol.edit"),
+    ("protocol.finalize", "team.protocol.finalize"),
+    ("todo.read", "team.board.view"),
+    ("todo.write", "team.board.edit"),
+    ("todo.configure", "team.board.configure"),
+    ("delegation.substitute", "team.vote.substitute"),
+    ("application.read", "org.application.view"),
+    ("application.read_all", "org.application.view_all"),
+    ("application.transition", "org.application.status.change"),
+    ("application.force_status", "org.application.status.force"),
+    ("application.record_decision", "org.application.decision.record"),
+    ("application.amend_decision", "org.application.decision.amend"),
+    ("application.manage", "org.application.edit"),
+    ("application.edit_any", "org.application.edit_locked"),
+    ("application.delete", "org.application.delete"),
+    ("application.archive", "org.application.archive"),
+    ("application.create_on_behalf", "org.application.create_on_behalf"),
+    ("application.change_type", "org.application.type.change"),
+    ("application.export", "org.application.export"),
+    ("budget.view", "org.finance.budget.view"),
+    ("budget.structure", "org.finance.budget.configure"),
+    ("budget.book", "org.finance.booking.manage"),
+    ("budget.plan.set_state", "org.finance.plan.manage"),
+    ("finance.export", "org.finance.export"),
+    ("order.manage", "org.finance.order.manage"),
+    ("invoice.manage", "org.finance.invoice.manage"),
+    ("calendar.manage", "org.calendar.manage"),
+    ("calendar.publish", "org.calendar.publish"),
+    ("document.view", "org.document.view"),
+    ("document.manage", "org.document.manage"),
+    ("graph.view", "org.graph.view"),
+    ("paperless.use", "org.integration.paperless.use"),
+    ("pretix.use", "org.integration.pretix.use"),
+    ("mcp.use", "org.integration.mcp.use"),
+    ("admin.site", "org.admin.site.manage"),
+    ("admin.features", "org.admin.feature.manage"),
+    ("admin.translations", "org.admin.translation.manage"),
+    ("admin.teams", "org.admin.team.manage"),
+    ("admin.roles", "org.admin.role.manage"),
+    ("admin.offices", "org.admin.office.assign"),
+    ("admin.users", "org.admin.user.manage"),
+    ("admin.users.merge", "org.admin.user.merge"),
+    ("admin.users.revoke_groups", "org.admin.user.revoke_groups"),
+    ("admin.types", "org.admin.type.manage"),
+    ("admin.types_delete", "org.admin.type.delete"),
+    ("form.configure", "org.admin.form.manage"),
+    ("flow.configure", "org.admin.flow.manage"),
+    ("admin.statuses", "org.admin.status.manage"),
+    ("admin.deadlines", "org.admin.deadline.manage"),
+    ("admin.cd_variants", "org.admin.cd_variant.manage"),
+    ("admin.documents", "org.admin.doc_template.manage"),
+    ("admin.integrations", "org.admin.integration.manage"),
+    ("admin.notifications", "org.admin.notification.manage"),
+    ("webhook.manage", "org.admin.webhook.manage"),
+    ("audit.read", "org.audit.view"),
+    ("audit.verify", "org.audit.view"),
+    ("audit.revert", "org.audit.revert"),
+    ("privacy.erase", "org.privacy.erase"),
+    ("privacy.export", "org.privacy.export"),
+    ("admin.privacy", "org.admin.privacy.manage"),
+    ("backup.manage", "org.backup.manage"),
+)
+
+
+def test_permission_keys_take_their_new_names(alembic_cfg: Config, engine: Engine) -> None:
+    """c7a7f5dba373 gives each stored permission key its new name (spec 003596).
+
+    A role with each old key holds each new key, and ``org.audit.view`` once. A recipient
+    with the ``ref`` ``privacy.erase`` in a state, in a transition and in a snapshot has
+    the ``ref`` ``org.privacy.erase``. An override of ``admin.perm.budget.book`` has the
+    new key, and of the two audit overrides the one of ``audit.read`` stays. The role
+    ``admin`` of the root team gets ``org.admin.staff.manage`` and no ``org.staff`` key
+    (spec 003539). The count and the hashes of the audit entries stay the same. The
+    downgrade gives the old keys back.
+    """
+    command.downgrade(alembic_cfg, "2aeaa5a457ec")
+    old_keys = {old for old, _ in _KEY_NAMES}
+    new_keys = {new for _, new in _KEY_NAMES}
+    recipient = {"kind": "permission", "ref": "privacy.erase"}
+    other = {"kind": "role", "ref": "privacy.erase"}
+    notify = [{"type": "notify", "templateKey": "x", "recipients": [recipient, other]}]
+    snapshot = {"states": [{"key": "s", "tasks": [{"recipients": [recipient]}]}]}
+    entity = f"keys-{uuid.uuid4()}"
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM ui_translation"))
+        team = conn.execute(text("INSERT INTO team (name) VALUES ('K') RETURNING id")).scalar_one()
+
+        def _role(key: str, perms: set[str]) -> Any:
+            role = conn.execute(
+                text("INSERT INTO team_role (team_id, key) VALUES (:t, :k) RETURNING id"),
+                {"t": team, "k": key},
+            ).scalar_one()
+            for perm in perms:
+                conn.execute(
+                    text("INSERT INTO team_role_permission (role_id, permission) VALUES (:r, :p)"),
+                    {"r": role, "p": perm},
+                )
+            return role
+
+        every = _role("every", old_keys | {"team.view"})
+        verify = _role("verify", {"audit.verify"})
+        stale = _role("stale", {"no.such_key", "team.view"})
+        flow = conn.execute(
+            text("INSERT INTO flow_version (version) VALUES (9002) RETURNING id")
+        ).scalar_one()
+        state = conn.execute(
+            text(
+                "INSERT INTO state (flow_version_id, key, config) VALUES "
+                "(:f, 'k1', CAST(:c AS jsonb)) RETURNING id"
+            ),
+            {"f": flow, "c": json.dumps({"tasks": [{"recipients": [recipient]}]})},
+        ).scalar_one()
+        transition = conn.execute(
+            text(
+                "INSERT INTO transition (flow_version_id, from_state_id, to_state_id, actions) "
+                "VALUES (:f, :s, :s, CAST(:a AS jsonb)) RETURNING id"
+            ),
+            {"f": flow, "s": state, "a": json.dumps(notify)},
+        ).scalar_one()
+        revision = conn.execute(
+            text(
+                "INSERT INTO config_revision (entity_type, entity_id, version, snapshot) "
+                "VALUES ('flow', :e, 1, CAST(:s AS jsonb)) RETURNING id"
+            ),
+            {"e": entity, "s": json.dumps(snapshot)},
+        ).scalar_one()
+        for locale, key, value in (
+            ("de", "admin.perm.budget.book", "Buchen DE"),
+            ("de", "admin.perm.audit.read", "Lesen"),
+            ("de", "admin.perm.audit.verify", "Prüfen"),
+            ("en", "admin.perm.audit.verify", "Check"),
+            ("de", "admin.teamPerm.vote.cast", "Stimme"),
+            ("de", "keys.test.other", "bleibt"),
+        ):
+            conn.execute(
+                text("INSERT INTO ui_translation (locale, key, value) VALUES (:l, :k, :v)"),
+                {"l": locale, "k": key, "v": value},
+            )
+        audit_before = conn.execute(
+            text(
+                "SELECT count(*), md5(string_agg(encode(hash, 'hex'), '' ORDER BY id::text)) "
+                "FROM audit_entry"
+            )
+        ).one()
+
+    def _perms(conn: Connection, role: Any) -> list[str]:
+        found = conn.execute(
+            text("SELECT permission FROM team_role_permission WHERE role_id = :r"), {"r": role}
+        ).scalars()
+        return sorted(found)
+
+    def _admin(conn: Connection) -> set[str]:
+        found = conn.execute(
+            text(
+                "SELECT p.permission FROM team_role_permission p "
+                "JOIN team_role r ON r.id = p.role_id JOIN team t ON t.id = r.team_id "
+                "WHERE t.is_root AND r.key = 'admin'"
+            )
+        ).scalars()
+        return set(found)
+
+    def _stored(conn: Connection) -> dict[str, Any]:
+        return {
+            "state": conn.execute(
+                text("SELECT config FROM state WHERE id = :i"), {"i": state}
+            ).scalar_one(),
+            "actions": conn.execute(
+                text("SELECT actions FROM transition WHERE id = :i"), {"i": transition}
+            ).scalar_one(),
+            "snapshot": conn.execute(
+                text("SELECT snapshot FROM config_revision WHERE id = :i"), {"i": revision}
+            ).scalar_one(),
+            "ui": {
+                (r[0], r[1], r[2])
+                for r in conn.execute(text("SELECT locale, key, value FROM ui_translation"))
+            },
+        }
+
+    def _with_ref(value: Any, ref: str) -> Any:
+        return json.loads(json.dumps(value).replace('"ref": "privacy.erase"', f'"ref": "{ref}"', 1))
+
+    command.upgrade(alembic_cfg, "head")
+    with engine.connect() as conn:
+        new = _stored(conn)
+        assert _perms(conn, every) == sorted(new_keys | {"team.view"})
+        assert _perms(conn, verify) == ["org.audit.view"]
+        assert _perms(conn, stale) == ["team.view"]
+        admin = _admin(conn)
+        audit_after = conn.execute(
+            text(
+                "SELECT count(*), md5(string_agg(encode(hash, 'hex'), '' ORDER BY id::text)) "
+                "FROM audit_entry"
+            )
+        ).one()
+    assert "org.admin.staff.manage" in admin
+    assert not admin & {"org.staff.absence.view", "org.staff.approve", "org.staff.manage"}
+    assert not admin & old_keys
+    new_recipient = {"kind": "permission", "ref": "org.privacy.erase"}
+    assert new["state"] == {"tasks": [{"recipients": [new_recipient]}]}
+    assert new["actions"] == [
+        {"type": "notify", "templateKey": "x", "recipients": [new_recipient, other]}
+    ]
+    assert new["snapshot"] == _with_ref(snapshot, "org.privacy.erase")
+    assert new["ui"] == {
+        ("de", "admin.perm.org.finance.booking.manage", "Buchen DE"),
+        ("de", "admin.perm.org.audit.view", "Lesen"),
+        ("en", "admin.perm.org.audit.view", "Check"),
+        ("de", "admin.teamPerm.team.vote.cast", "Stimme"),
+        ("de", "keys.test.other", "bleibt"),
+    }
+    assert tuple(audit_after) == tuple(audit_before)
+
+    command.downgrade(alembic_cfg, "2aeaa5a457ec")
+    with engine.connect() as conn:
+        old = _stored(conn)
+        assert _perms(conn, every) == sorted(old_keys | {"team.view"})
+        assert _perms(conn, verify) == ["audit.read", "audit.verify"]
+        assert not _admin(conn) & (new_keys | {"org.admin.staff.manage"})
+    assert old["state"] == {"tasks": [{"recipients": [recipient]}]}
+    assert old["actions"] == notify
+    assert old["snapshot"] == snapshot
+    assert old["ui"] == {
+        ("de", "admin.perm.budget.book", "Buchen DE"),
+        ("de", "admin.perm.audit.read", "Lesen"),
+        ("en", "admin.perm.audit.read", "Check"),
+        ("de", "admin.teamPerm.vote.cast", "Stimme"),
+        ("de", "keys.test.other", "bleibt"),
+    }
+    command.upgrade(alembic_cfg, "head")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM ui_translation"))
+        conn.execute(text("DELETE FROM flow_version WHERE id = :f"), {"f": flow})
+        conn.execute(text("DELETE FROM team WHERE id = :t"), {"t": team})

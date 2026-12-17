@@ -1,6 +1,6 @@
 """The mail to the applicant of an application captured on their behalf.
 
-A person with ``application.create_on_behalf`` entered the application. The applicant
+A person with ``org.application.create_on_behalf`` entered the application. The applicant
 gets one mail with a link:
 
 - An applicant account gets the normal link to the application

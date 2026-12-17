@@ -41,7 +41,7 @@ function makeApi(initial: FeatureSwitches = ALL_ON) {
 async function setup(opts: { api?: Record<string, jest.Mock>; perms?: string[] } = {}) {
   localStorage.setItem('ap.locale', 'de');
   const api = opts.api ?? makeApi();
-  const perms = new Set(opts.perms ?? ['admin.features']);
+  const perms = new Set(opts.perms ?? ['org.admin.feature.manage']);
   const toast = { success: jest.fn(), error: jest.fn() };
   const view = await render(FeaturesComponent, {
     providers: [
@@ -115,8 +115,8 @@ describe('FeaturesComponent', () => {
     expect(screen.queryByRole('button', { name: 'Verwerfen' })).toBeNull();
   });
 
-  it('does not load without admin.features', async () => {
-    const { api } = await setup({ perms: ['admin.site'] });
+  it('does not load without org.admin.feature.manage', async () => {
+    const { api } = await setup({ perms: ['org.admin.site.manage'] });
     expect(api['getFeatures']).not.toHaveBeenCalled();
     expect(screen.queryByRole('switch')).toBeNull();
   });

@@ -58,7 +58,7 @@ async function setup(
   opts: { api?: ReturnType<typeof makeApi>; perms?: string[]; pools?: string[] } = {},
 ) {
   const api = opts.api ?? makeApi();
-  const perms = opts.perms ?? ['admin.teams', 'admin.roles'];
+  const perms = opts.perms ?? ['org.admin.team.manage', 'org.admin.role.manage'];
   const pools = opts.pools ?? [];
   const delegations = {
     substitutes: jest.fn(() => of([])),
@@ -148,7 +148,7 @@ describe('TeamMembersComponent', () => {
 
   /** (spec 003528): the pool has its own page; the members page loads none. */
   it('shows no mappings link and no pool', async () => {
-    const { delegations } = await setup({ perms: ['admin.teams', 'admin.offices'] });
+    const { delegations } = await setup({ perms: ['org.admin.team.manage', 'org.admin.office.assign'] });
     expect(screen.queryByRole('link', { name: 'Gruppen-Zuordnung' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Stellvertretungen' })).toBeNull();
     expect(delegations.substitutes).not.toHaveBeenCalled();

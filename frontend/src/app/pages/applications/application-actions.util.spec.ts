@@ -8,12 +8,12 @@ import {
 
 const t = (key: string): string => key;
 const ALL = [
-  'application.transition',
-  'application.manage',
-  'application.record_decision',
-  'application.force_status',
-  'application.archive',
-  'application.delete',
+  'org.application.status.change',
+  'org.application.edit',
+  'org.application.decision.record',
+  'org.application.status.force',
+  'org.application.archive',
+  'org.application.delete',
 ];
 const facts = (over: Partial<ApplicationActionFacts> = {}, perms: string[] = ALL): ApplicationActionFacts => ({
   can: (p) => perms.includes(p),
@@ -58,7 +58,7 @@ describe('applicationActions', () => {
     const returned = facts({ state: { kind: 'normal', isInitial: false, editAllowed: true } });
     expect(ids(applicationActions(returned, [], t).main)).not.toContain('newVersion');
     expect(ids(applicationActions(facts({ state: null }), [], t).main)).toEqual(['force', 'archive', 'pdf']);
-    const reader = facts({ state: { kind: 'normal', isTerminal: true, editAllowed: false } }, ['application.read']);
+    const reader = facts({ state: { kind: 'normal', isTerminal: true, editAllowed: false } }, ['org.application.view']);
     expect(ids(applicationActions(reader, [], t).main)).toEqual(['pdf']);
   });
 

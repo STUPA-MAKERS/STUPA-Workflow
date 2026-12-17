@@ -93,8 +93,10 @@ async def _principal_from_access_token(
     Returns:
         The scoped principal, or `None` when the token is invalid or expired.
 
-    The kill switch re-checks ``mcp.use`` against the UNSCOPED permission set (before the
-    scope cap), because revoking ``mcp.use`` must invalidate the tokens already issued.
+    The kill switch re-checks ``org.integration.mcp.use`` against the UNSCOPED permission set
+    (before the
+    scope cap), because revoking ``org.integration.mcp.use`` must invalidate the tokens already
+    issued.
     """
     resolved = await oauth_service.resolve_access_grant(db, token=token, now=now)
     if resolved is None:
@@ -106,7 +108,7 @@ async def _principal_from_access_token(
     if row is None or row.active is False:
         return None
     principal = await rbac.resolve_principal(db, row, now)
-    if not principal.has("mcp.use"):
+    if not principal.has("org.integration.mcp.use"):
         return None
     return replace(
         principal,

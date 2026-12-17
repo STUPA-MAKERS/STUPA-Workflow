@@ -137,16 +137,16 @@ export class MeetingSessionService implements OnDestroy {
   private draftSeen: ReadonlyMap<Uuid, number> = new Map();
 
   /** The admin manages the meetings of every Team. Everybody else manages per
-   *  Team through `session.manage`, which the server reports as `canManage`. */
+   *  Team through `team.meeting.run`, which the server reports as `canManage`. */
   readonly canManageAny = computed(() => this.auth.isAdmin());
   readonly canManage = computed(() => this.meeting()?.canManage ?? this.canManageAny());
   readonly canWrite = computed(() => this.meeting()?.canWrite ?? false);
   readonly canManageVotes = computed(() => this.meeting()?.canManageVotes ?? false);
   readonly canVote = computed(() => this.meeting()?.canVote ?? false);
-  /** Global read of every meeting: `meeting.view`, or `agenda.write`, which reads
+  /** Global read of every meeting: `team.meeting.view`, or `team.meeting.edit`, which reads
    *  every meeting it edits (spec 003576). */
   readonly canViewAll = computed(
-    () => this.auth.can('meeting.view') || this.auth.can('agenda.write'),
+    () => this.auth.can('team.meeting.view') || this.auth.can('team.meeting.edit'),
   );
   /** The server resolves this. The FE only knows `principal.sub`, not the principal id. */
   readonly isProtokollant = computed(() => this.meeting()?.isProtokollant ?? false);
@@ -154,7 +154,7 @@ export class MeetingSessionService implements OnDestroy {
    * Write the minutes. Two people must not type into one protocol, so in a live
    * meeting with a named protokollant only that person edits it. Everybody else with
    * `canWrite` reads the pane. The server grants `canWrite` to the protokollant,
-   * the manager and any `protocol.write` role alike, so this last step is the
+   * the manager and any `team.protocol.edit` role alike, so this last step is the
    * frontend's alone.
    *
    * Before the start and after the close there is no live keeper to protect. Every
@@ -164,8 +164,8 @@ export class MeetingSessionService implements OnDestroy {
    */
   readonly canEditProtocol = computed(() => {
     const m = this.meeting();
-    // `agenda.write` writes the agenda item texts too (spec 003576).
-    if (!m || (!m.canWrite && !this.auth.can('agenda.write'))) return false;
+    // `team.meeting.edit` writes the agenda item texts too (spec 003576).
+    if (!m || (!m.canWrite && !this.auth.can('team.meeting.edit'))) return false;
     if (m.status !== 'live') return true;
     return !m.protokollantId || this.isProtokollant();
   });
@@ -418,7 +418,7 @@ export class MeetingSessionService implements OnDestroy {
     this.reloadQuietly();
   }
 
-  /** Cast a ballot (protokollant/member with `vote.cast`). */
+  /** Cast a ballot (protokollant/member with `team.vote.cast`). */
   cast(voteId: Uuid, choice: string): void {
     if (this.casting()) return;
     this.casting.set(voteId);

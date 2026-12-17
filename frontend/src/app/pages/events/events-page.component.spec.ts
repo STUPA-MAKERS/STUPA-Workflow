@@ -37,7 +37,7 @@ interface Options {
 
 async function setup(options: Options = {}) {
   localStorage.setItem('ap.locale', 'de');
-  const permissions = options.permissions ?? ['finance.export'];
+  const permissions = options.permissions ?? ['org.finance.export'];
   const fail = () => throwError(() => ({ status: 500 }));
   const api = {
     page: jest.fn(() => of(PAGE)),
@@ -138,9 +138,9 @@ describe('EventsPageComponent', () => {
 
   /** (spec 003027): only a member of a team creates an Event. */
   it.each([
-    [TEAMS, ['finance.export'], ['new', 'export']],
+    [TEAMS, ['org.finance.export'], ['new', 'export']],
     [TEAMS, [], ['new']],
-    [[], ['finance.export'], ['export']],
+    [[], ['org.finance.export'], ['export']],
     [[], [], []],
   ])('offers the actions to a person with the teams %j and the permissions %j', async (teams, permissions, keys) => {
     const { cmp } = await setup({ teams, permissions });

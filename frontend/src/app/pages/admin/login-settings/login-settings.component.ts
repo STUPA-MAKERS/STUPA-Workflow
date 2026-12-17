@@ -36,7 +36,7 @@ function draftOf(s: LoginSettings): Draft {
 }
 
 /**
- * "Anmeldung" (permission `admin.users`): the lifetimes of an SSO login.
+ * "Anmeldung" (permission `org.admin.user.manage`): the lifetimes of an SSO login.
  *
  * Two settings of `GET/PUT /admin/login-settings`, each a whole number of days from 1
  * to 400:
@@ -49,7 +49,7 @@ function draftOf(s: LoginSettings): Draft {
  * session at its next renewal. The upper bound is 400, because browsers delete a cookie
  * after 400 days at the latest.
  *
- * The page shows the form only with `admin.users` and not after a 403, so a person
+ * The page shows the form only with `org.admin.user.manage` and not after a 403, so a person
  * without the right never sees a form that the server refuses.
  */
 @Component({
@@ -72,7 +72,7 @@ export class LoginSettingsComponent {
   private readonly i18n = inject(I18nService);
 
   protected readonly form: SettingsForm<LoginSettings, Draft> = settingsForm<LoginSettings, Draft, LoginSettingsBody>({
-    allowed: () => this.auth.can('admin.users'),
+    allowed: () => this.auth.can('org.admin.user.manage'),
     load: () => this.api.getLoginSettings(),
     put: (body) => this.api.putLoginSettings(body),
     draftOf,

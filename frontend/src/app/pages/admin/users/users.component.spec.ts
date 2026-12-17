@@ -15,13 +15,13 @@ const ROLES: Role[] = [
     id: 'r-admin',
     key: 'admin',
     label: { de: 'administrator', en: 'administrator' },
-    permissions: ['admin.roles'],
+    permissions: ['org.admin.role.manage'],
   },
   {
     id: 'r-member',
     key: 'member',
     label: { de: 'mitglied', en: 'member' },
-    permissions: ['application.read'],
+    permissions: ['org.application.view'],
   },
   { id: 'r-ref', key: 'referent', label: { en: 'officer' }, permissions: [] },
 ];
@@ -68,10 +68,10 @@ function makeAuth(sub: string | null, canMappings = true, canMerge = false, canE
   return {
     principal: () => (sub === null ? null : { sub }),
     can: (p: string) =>
-      p === 'admin.users' ||
-      (canMappings && p === 'admin.roles') ||
-      (canMerge && p === 'admin.users.merge') ||
-      (canErase && p === 'privacy.erase'),
+      p === 'org.admin.user.manage' ||
+      (canMappings && p === 'org.admin.role.manage') ||
+      (canMerge && p === 'org.admin.user.merge') ||
+      (canErase && p === 'org.privacy.erase'),
   } as unknown as AuthService;
 }
 
@@ -176,7 +176,7 @@ describe('UsersComponent', () => {
     expect(screen.queryByRole('link', { name: 'Gruppen-Zuordnung' })).toBeNull();
   });
 
-  it('without admin.roles: no mapping request', async () => {
+  it('without org.admin.role.manage: no mapping request', async () => {
     const api = makeApi();
     const { inst } = await setup(api, makeAuth(null, false));
     expect(api.listGroupMappings).not.toHaveBeenCalled();
@@ -376,7 +376,7 @@ describe('UsersComponent', () => {
       expect(screen.queryByRole('button', { name: /Aktivieren|Deaktivieren|Weitere Aktionen/ })).toBeNull();
     });
 
-    it('without admin.users.merge the menu holds only the activation', async () => {
+    it('without org.admin.user.merge the menu holds only the activation', async () => {
       const { inst } = await setup(makeApi(), makeAuth(null));
       expect(screen.getAllByRole('button', { name: /^Weitere Aktionen/ })).toHaveLength(2);
       expect(inst.menuFor(PRINCIPALS[1])[1].items).toEqual([]);
@@ -398,7 +398,7 @@ describe('UsersComponent', () => {
       expect(inst.mergeSource()).toEqual(PRINCIPALS[1]);
     });
 
-    it('"Konto löschen (DSGVO)" needs privacy.erase and opens the privacy page', async () => {
+    it('"Konto löschen (DSGVO)" needs org.privacy.erase and opens the privacy page', async () => {
       const { inst, fixture } = await setup(makeApi(), makeAuth(null, true, false, true));
       expect(screen.getAllByRole('button', { name: /^Weitere Aktionen: / })).toHaveLength(2);
       const items = inst.menuFor(PRINCIPALS[1])[1].items;
@@ -436,7 +436,7 @@ describe('UsersComponent', () => {
     function revokeAuth(sub: string | null = null) {
       return {
         principal: () => (sub === null ? null : { sub }),
-        can: (p: string) => p === 'admin.users' || p === 'admin.users.revoke_groups',
+        can: (p: string) => p === 'org.admin.user.manage' || p === 'org.admin.user.revoke_groups',
       } as unknown as AuthService;
     }
     const WITH_ACCESS = PRINCIPALS.map((p) => ({ ...p, hasAccess: p.id === 'p-1' }));

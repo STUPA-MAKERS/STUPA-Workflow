@@ -21,7 +21,7 @@ Rules that this module enforces:
   replaces the own name with the pseudonym "Gast n" at once. The finalization of the
   protocol pseudonymizes all guests again.
 
-The lead routes need ``session.manage`` in the team of the meeting (the router
+The lead routes need ``team.meeting.run`` in the team of the meeting (the router
 checks it). The public routes authenticate the guest by the token alone.
 """
 

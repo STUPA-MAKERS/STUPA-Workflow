@@ -65,7 +65,7 @@ Groups of ``OPTIONAL_PRINCIPAL_ROUTES`` and who checks the caller:
   caller with neither.
   The prefill also refuses the magic-link session, and a Vorgänger change needs the
   edit right on both applications. A new version needs the applicant or
-  ``application.manage``.
+  ``org.application.edit``.
 - Attachment by id and its download: the files service applies the same read rule.
 - Markdown images: the upload refuses a caller without an upload right, the read
   needs a session of either kind.

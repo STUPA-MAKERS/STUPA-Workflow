@@ -1,4 +1,4 @@
-"""CRUD for the corporate-design variants and their logos (`admin.cd_variants`).
+"""CRUD for the corporate-design variants and their logos (`org.admin.cd_variant.manage`).
 
 Every mutation writes an audit entry (`AuditAction.CONFIG_CHANGE`, target type
 ``cd_variant``) in the same transaction as the change, like the other admin

@@ -32,7 +32,7 @@ def _sql(stmt: object) -> str:
     return str(stmt.compile(dialect=postgresql.dialect()))  # type: ignore[attr-defined]
 
 
-TOKEN = Principal(sub="t", scope_permissions=frozenset({"vote.cast"}))
+TOKEN = Principal(sub="t", scope_permissions=frozenset({"team.vote.cast"}))
 ITEM = uuid.UUID(int=51)
 
 

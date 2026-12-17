@@ -69,8 +69,8 @@ def test_principal_out_maps_last_login_iso() -> None:
 def test_list_permissions_includes_seeded_keys() -> None:
     perms = ConfigService(fake_session()).list_permissions()
     assert perms == list(PERMISSION_CATALOGUE)
-    assert "flow.configure" in perms
-    assert "admin.roles" in perms
+    assert "org.admin.flow.manage" in perms
+    assert "org.admin.role.manage" in perms
 
 
 async def test_set_principal_active_blocks_self_deactivation() -> None:

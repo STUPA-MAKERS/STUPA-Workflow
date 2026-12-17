@@ -77,7 +77,7 @@ class ListingOps(ApplicationsServiceBase):
         """List applications with filters, paging and sorting for `GET /applications`.
 
         `owner_sub` limits the result to applications with that `created_by`. Set it for
-        a user without `application.read` who may see only own applications.
+        a user without `org.application.view` who may see only own applications.
 
         `team_sub` adds the Team read scope. The result then holds an
         application in a view cost center of a member Team. It also holds an
@@ -88,7 +88,7 @@ class ListingOps(ApplicationsServiceBase):
         the applications that the address observes to the read scope.
 
         The query combines both limits with OR. If the caller sets neither, the list
-        holds every application. That is the full view for `application.read` and for
+        holds every application. That is the full view for `org.application.view` and for
         admin.
 
         `state_ids` keeps the applications in one of these states. None or an
@@ -243,7 +243,7 @@ class ListingOps(ApplicationsServiceBase):
         The clause holds the own applications (`owner_sub`) OR the Team read scope
         (`team_sub`, see `_team_read_clauses`) OR the applications that the
         address observes (`observer_email`). None means no limit: the full view of
-        `application.read`, `application.read_all` and admin.
+        `org.application.view`, `org.application.view_all` and admin.
         """
         owner = (Application.created_by == owner_sub,) if owner_sub is not None else ()
         team = await self._team_read_clauses(team_sub) if team_sub is not None else []
@@ -458,7 +458,7 @@ class ListingOps(ApplicationsServiceBase):
         * a ballot: an open vote of the application takes a ballot of the principal
           now (`VotingService.can_still_cast`, the gate of the cast route), or
         * a transition: a manual transition with `requiresAction` that the principal
-          may fire. The member route needs `application.transition` and the read
+          may fire. The member route needs `org.application.status.change` and the read
           access (`flow.router.require_transition_principal`) and lists
           `available_transitions`. The applicant route admits the creator
           (`access.require_app_applicant`) and lists
@@ -478,7 +478,7 @@ class ListingOps(ApplicationsServiceBase):
 
         flow = FlowService(self.session)
         now = datetime.now(UTC)
-        can_transition = principal.has("application.transition")
+        can_transition = principal.has("org.application.status.change")
         rows = (
             await self.session.execute(
                 select(Application, State, ApplicationType.name_i18n)
@@ -517,7 +517,7 @@ class ListingOps(ApplicationsServiceBase):
         The filter keeps the confirmed applications with a state inside the read
         scope of the principal. Of these it keeps the ones with an open vote, and the
         ones whose current state has a manual exit with `requiresAction`. Without
-        `application.transition` only the own applications keep that second path,
+        `org.application.status.change` only the own applications keep that second path,
         because only the applicant route is open to the creator.
         """
         from app.modules.flow.models import Transition
@@ -580,7 +580,7 @@ class ListingOps(ApplicationsServiceBase):
         """Tell whether the principal may fire a manual transition with `requiresAction`.
 
         The member route lists `available_transitions` for a holder of
-        `application.transition`. The caller already applied the read scope. The
+        `org.application.status.change`. The caller already applied the read scope. The
         applicant route lists `available_applicant_transitions` for the creator.
         """
         if can_transition and any(

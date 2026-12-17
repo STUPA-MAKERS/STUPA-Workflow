@@ -44,7 +44,7 @@ const UPLOAD_ERROR: Readonly<Record<number, TranslationKey>> = {
  *
  * They are files of the Bestellung and no attachments of the Antrag, so the attachments
  * list of the Antrag does not show them. A person who reads the Bestellung reads and
- * downloads them with a click on the row; the upload and the delete need `order.manage` (`canManage`). A file
+ * downloads them with a click on the row; the upload and the delete need `org.finance.order.manage` (`canManage`). A file
  * downloads only after a clean scan. Several files upload one after the other, because
  * parallel requests trip the rate limit.
  */

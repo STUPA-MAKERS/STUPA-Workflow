@@ -53,9 +53,9 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 
 
 async def _members(session: AsyncSession, team_id: uuid.UUID, count: int) -> list[str]:
-    """Add ``count`` members with ``vote.cast`` and return their subs."""
+    """Add ``count`` members with ``team.vote.cast`` and return their subs."""
     role = await meeting_team_role(
-        session, team_id, f"r-{uuid.uuid4()}", ["vote.cast", "vote.read"]
+        session, team_id, f"r-{uuid.uuid4()}", ["team.vote.cast", "vote.read"]
     )
     await session.flush()
     rows = [
@@ -296,7 +296,9 @@ async def test_only_the_team_reads_and_manages_a_circular_vote(session: AsyncSes
     assert member.can_manage is False
     admin = await voting.get_scoped(out.id, ADMIN)
     assert admin.can_manage is True
-    reader = Principal(sub="reader", permissions={"application.read", "application.read_all"})
+    reader = Principal(
+        sub="reader", permissions={"org.application.view", "org.application.view_all"}
+    )
     with pytest.raises(ForbiddenError):
         await voting.get_scoped(out.id, reader)
 

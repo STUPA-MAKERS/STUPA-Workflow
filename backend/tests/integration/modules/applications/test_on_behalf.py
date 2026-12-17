@@ -1,6 +1,6 @@
 """Capture an application on behalf of an applicant (real Postgres).
 
-A person with `application.create_on_behalf` enters an application for an account or
+A person with `org.application.create_on_behalf` enters an application for an account or
 for a guest. The application belongs to the applicant. The capturing person shows only
 in the history (version 1, the first status event, the capture block) and in the audit
 log. The route validates against the effective form like a normal submission, and the
@@ -43,7 +43,7 @@ pytestmark = pytest.mark.integration
 _CLERK = Principal(
     sub="clerk-sub",
     roles=["member"],
-    permissions={"application.create_on_behalf"},
+    permissions={"org.application.create_on_behalf"},
     email="clerk@example.org",
     display_name="Clara Clerk",
 )

@@ -4,7 +4,7 @@ title: Only a team without history is deleted
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 structures:
   - "003513"
 implementation: null
@@ -15,7 +15,7 @@ scope:
 
 # Only a team without history is deleted
 
-Only a person with `admin.teams` must be able to delete a team. The delete must get 409 while one of these is true:
+Only a person with `org.admin.team.manage` must be able to delete a team. The delete must get 409 while one of these is true:
 
 - A role of the team has or had a membership, also an ended one (`team_has_history`).
 - The team has a child team (`team_has_sub_teams`).

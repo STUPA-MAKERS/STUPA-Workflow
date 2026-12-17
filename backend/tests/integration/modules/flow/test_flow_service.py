@@ -56,7 +56,7 @@ def _manager() -> Principal:
     return Principal(
         sub="mgr-1",
         roles=["reviewer"],
-        permissions={"application.manage"},
+        permissions={"org.application.edit"},
     )
 
 

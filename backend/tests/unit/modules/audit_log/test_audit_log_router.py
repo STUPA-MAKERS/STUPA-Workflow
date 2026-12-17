@@ -112,7 +112,7 @@ def test_list_requires_authentication() -> None:
 
 
 def test_list_requires_audit_read_permission() -> None:
-    client = _client(_FakeService(), _principal("application.read"))
+    client = _client(_FakeService(), _principal("org.application.view"))
     assert client.get("/api/admin/audit").status_code == 403
 
 
@@ -127,7 +127,7 @@ def test_list_returns_entries_with_hex_hashes_and_cursor() -> None:
     service.has_more = True
     service.names = {"admin-1": "Admin One"}
     service.revertable = {2: True, 1: False}
-    client = _client(service, _principal("audit.read"))
+    client = _client(service, _principal("org.audit.view"))
     resp = client.get("/api/admin/audit")
     assert resp.status_code == 200
     body = resp.json()
@@ -147,7 +147,7 @@ def test_list_no_more_has_null_cursor() -> None:
     service = _FakeService()
     service.items = [_entry(1, prev=None)]
     service.has_more = False
-    client = _client(service, _principal("audit.read"))
+    client = _client(service, _principal("org.audit.view"))
     body = client.get("/api/admin/audit").json()
     assert body["hasMore"] is False
     assert body["nextCursor"] is None
@@ -155,7 +155,7 @@ def test_list_no_more_has_null_cursor() -> None:
 
 def test_list_passes_cursor_filters_to_service() -> None:
     service = _FakeService()
-    client = _client(service, _principal("audit.read"))
+    client = _client(service, _principal("org.audit.view"))
     resp = client.get(
         "/api/admin/audit",
         params={
@@ -178,7 +178,7 @@ def test_list_passes_cursor_filters_to_service() -> None:
 def test_list_passes_the_search() -> None:
     """(spec 002693): `q` and every `labelAction` reach the query."""
     service = _FakeService()
-    client = _client(service, _principal("audit.read"))
+    client = _client(service, _principal("org.audit.view"))
     resp = client.get(
         "/api/admin/audit",
         params=[("q", "anna status"), ("labelAction", "login"), ("labelAction", "logout")],
@@ -196,7 +196,7 @@ def test_list_rejects_naive_since_with_422() -> None:
     the value with 422 instead, so the query is never reached.
     """
     service = _FakeService()
-    client = _client(service, _principal("audit.read"))
+    client = _client(service, _principal("org.audit.view"))
     resp = client.get("/api/admin/audit", params={"since": "2026-06-01T00:00:00"})
     assert resp.status_code == 422
     assert service.cursor_kwargs is None
@@ -204,7 +204,7 @@ def test_list_rejects_naive_since_with_422() -> None:
 
 def test_list_rejects_naive_until_with_422() -> None:
     service = _FakeService()
-    client = _client(service, _principal("audit.read"))
+    client = _client(service, _principal("org.audit.view"))
     resp = client.get("/api/admin/audit", params={"until": "2026-06-01T00:00:00"})
     assert resp.status_code == 422
     assert service.cursor_kwargs is None
@@ -212,7 +212,7 @@ def test_list_rejects_naive_until_with_422() -> None:
 
 def test_list_accepts_aware_since_until() -> None:
     service = _FakeService()
-    client = _client(service, _principal("audit.read"))
+    client = _client(service, _principal("org.audit.view"))
     resp = client.get(
         "/api/admin/audit",
         params={
@@ -229,7 +229,7 @@ def test_list_accepts_aware_since_until() -> None:
 def test_actors_endpoint_lists_distinct_actors() -> None:
     service = _FakeService()
     service.actors = [("u-1", "User One"), ("sys", None)]
-    client = _client(service, _principal("audit.read"))
+    client = _client(service, _principal("org.audit.view"))
     resp = client.get("/api/admin/audit/actors")
     assert resp.status_code == 200
     assert resp.json() == [
@@ -246,7 +246,7 @@ def test_actors_requires_permission() -> None:
 def test_verify_endpoint_ok() -> None:
     service = _FakeService()
     service.verification = ChainVerification(valid=True, checked=3)
-    client = _client(service, _principal("audit.verify"))
+    client = _client(service, _principal("org.audit.view"))
     resp = client.get("/api/admin/audit/verify")
     assert resp.status_code == 200
     assert resp.json() == {"valid": True, "checked": 3, "brokenAt": None, "reason": None}
@@ -257,7 +257,7 @@ def test_verify_endpoint_reports_break() -> None:
     service.verification = ChainVerification(
         valid=False, checked=1, broken_at=2, reason="hash_mismatch"
     )
-    client = _client(service, _principal("audit.verify"))
+    client = _client(service, _principal("org.audit.view"))
     resp = client.get("/api/admin/audit/verify")
     body = resp.json()
     assert body["valid"] is False
@@ -275,7 +275,7 @@ def test_post_verify_stores_a_manual_check() -> None:
     service.verification = ChainVerification(
         valid=False, checked=4, broken_at=5, reason="hash_mismatch"
     )
-    client = _client(service, _principal("audit.verify"))
+    client = _client(service, _principal("org.audit.view"))
     resp = client.post("/api/admin/audit/verify")
     assert resp.status_code == 200
     assert service.stored == [("manual", "admin-1")]
@@ -292,9 +292,10 @@ def test_post_verify_stores_a_manual_check() -> None:
     }
 
 
-def test_post_verify_requires_audit_verify() -> None:
+def test_post_verify_requires_audit_view() -> None:
+    """(spec 003594): ``org.audit.revert`` alone starts no check."""
     service = _FakeService()
-    client = _client(service, _principal("audit.read"))
+    client = _client(service, _principal("org.audit.revert"))
     resp = client.post("/api/admin/audit/verify")
     assert resp.status_code == 403
     assert resp.headers["content-type"].startswith("application/problem+json")
@@ -308,7 +309,7 @@ def test_post_verify_requires_authentication() -> None:
 def test_post_verify_while_a_check_runs_is_409() -> None:
     service = _FakeService()
     service.refuse = ConflictError("busy", code="audit_verify_running")
-    resp = _client(service, _principal("audit.verify")).post("/api/admin/audit/verify")
+    resp = _client(service, _principal("org.audit.view")).post("/api/admin/audit/verify")
     assert resp.status_code == 409
     assert resp.json()["code"] == "audit_verify_running"
     assert service.stored == []
@@ -317,7 +318,7 @@ def test_post_verify_while_a_check_runs_is_409() -> None:
 def test_post_verify_inside_the_cooldown_is_429() -> None:
     service = _FakeService()
     service.refuse = RateLimitedError("too soon", retry_after=120, code="audit_verify_cooldown")
-    resp = _client(service, _principal("audit.verify")).post("/api/admin/audit/verify")
+    resp = _client(service, _principal("org.audit.view")).post("/api/admin/audit/verify")
     assert resp.status_code == 429
     assert resp.headers["Retry-After"] == "120"
     assert resp.json()["code"] == "audit_verify_cooldown"
@@ -334,7 +335,7 @@ def test_latest_verification_returns_the_stored_row() -> None:
         checked=12,
         trigger="cron",
     )
-    client = _client(service, _principal("audit.read"))
+    client = _client(service, _principal("org.audit.view"))
     resp = client.get("/api/admin/audit/verify/latest")
     assert resp.status_code == 200
     body = resp.json()
@@ -345,13 +346,27 @@ def test_latest_verification_returns_the_stored_row() -> None:
 
 
 def test_latest_verification_is_null_before_the_first_check() -> None:
-    client = _client(_FakeService(), _principal("audit.read"))
+    client = _client(_FakeService(), _principal("org.audit.view"))
     resp = client.get("/api/admin/audit/verify/latest")
     assert resp.status_code == 200
     assert resp.json() is None
 
 
-def test_latest_verification_requires_audit_read() -> None:
-    """Require audit.read for the latest verification; audit.verify alone is not enough."""
-    client = _client(_FakeService(), _principal("audit.verify"))
+def test_latest_verification_requires_audit_view() -> None:
+    """Require org.audit.view for the latest verification; org.audit.revert is not enough."""
+    client = _client(_FakeService(), _principal("org.audit.revert"))
     assert client.get("/api/admin/audit/verify/latest").status_code == 403
+
+
+def test_audit_view_reads_and_checks_and_does_not_revert() -> None:
+    """(spec 003594): ``org.audit.view`` reads the log and starts a check, and no more."""
+    viewer = _client(_FakeService(), _principal("org.audit.view"))
+    assert viewer.get("/api/admin/audit").status_code == 200
+    assert viewer.get("/api/admin/audit/verify").status_code == 200
+    assert viewer.post("/api/admin/audit/verify").status_code == 200
+    assert viewer.post("/api/admin/audit/1/revert").status_code == 403
+
+    reverter = _client(_FakeService(), _principal("org.audit.revert"))
+    assert reverter.get("/api/admin/audit").status_code == 403
+    assert reverter.get("/api/admin/audit/verify").status_code == 403
+    assert reverter.post("/api/admin/audit/verify").status_code == 403

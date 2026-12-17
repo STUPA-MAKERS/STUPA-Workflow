@@ -37,7 +37,7 @@ export function pathValue(fromKey: string | null, toKey: string): string {
  * "Erzwungene Statusänderungen" (spec 001651, 001652): one list of the forced status changes, the
  * newest first, with filters for the reason, the path (from state, to state) and the
  * period (the last 90 days by default). A row opens the application. A forced change from
- * before the reason list reads "Ohne Grund". The page needs `audit.read`.
+ * before the reason list reads "Ohne Grund". The page needs `org.audit.view`.
  */
 @Component({
   selector: 'app-forced-status',

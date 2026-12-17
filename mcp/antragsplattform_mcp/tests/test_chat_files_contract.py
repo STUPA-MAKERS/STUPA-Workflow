@@ -317,7 +317,7 @@ def _principal(scope: str) -> Principal:
     """A manager of applications, capped like an MCP token of `scope`."""
     return Principal(
         sub="agent-user",
-        permissions={"application.read", "application.manage"},
+        permissions={"org.application.view", "org.application.edit"},
         scope_permissions=oauth.scope_permissions(oauth.parse_scope(scope)),
     )
 
@@ -372,7 +372,7 @@ def files(tmp_path: Path) -> list[Path]:
 
 def test_default_scope_reaches_every_route() -> None:
     perms = oauth.scope_permissions(oauth.parse_scope(DEFAULT_SCOPE))
-    assert {"todo.write", "application.read"} <= perms
+    assert {"team.board.edit", "org.application.view"} <= perms
     assert DEFAULT_SCOPE == oauth.DEFAULT_SCOPE
 
 

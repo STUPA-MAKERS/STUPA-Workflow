@@ -54,7 +54,7 @@ const PAGE_SIZE = 25;
  * server caps every token lifetime, so there is no "never expires"; a missing time
  * shows as a dash.
  *
- * The page and the revoke control both need `admin.users`. That gate is UX only — the
+ * The page and the revoke control both need `org.admin.user.manage`. That gate is UX only — the
  * server enforces the same permission.
  */
 @Component({
@@ -147,7 +147,7 @@ export class AdminOAuthGrantsComponent {
   readonly pageSize = PAGE_SIZE;
 
   /** The revoke control needs the same permission as the route. UX only. */
-  readonly canRevoke = computed(() => this.auth.can('admin.users'));
+  readonly canRevoke = computed(() => this.auth.can('org.admin.user.manage'));
 
   /** The person filter. A principal without a name or an email gets the placeholder. */
   readonly principalOptions = computed<FilterSelectOption[]>(() => {

@@ -22,7 +22,7 @@ function fakeAuth(perms: string[]): Partial<AuthService> {
 type Api = Record<string, any>;
 
 /**
- * The page opens on form.configure, but create and delete each need their own admin key. The
+ * The page opens on org.admin.form.manage, but create and delete each need their own admin key. The
  * default grants both, so the dialog tests reach the button.
  */
 async function setup(opts: { api?: Api; perms?: string[] } = {}) {
@@ -44,7 +44,7 @@ async function setup(opts: { api?: Api; perms?: string[] } = {}) {
       { provide: AdminApiService, useValue: api },
       {
         provide: AuthService,
-        useValue: fakeAuth(opts.perms ?? ['admin.types', 'admin.types_delete']),
+        useValue: fakeAuth(opts.perms ?? ['org.admin.type.manage', 'org.admin.type.delete']),
       },
       { provide: ToastService, useFactory: () => toastWith(toast) },
       provideRouter([{ path: 'admin/forms/:id', children: [] }]),
@@ -259,8 +259,8 @@ describe('FormsListComponent', () => {
       expect(c.blocks()[1].types.map((t: { id: string }) => t.id)).toEqual(['f9']);
     });
 
-    it('offers no group actions without admin.types', async () => {
-      const { c } = await setupGroups({}, ['admin.types_delete']);
+    it('offers no group actions without org.admin.type.manage', async () => {
+      const { c } = await setupGroups({}, ['org.admin.type.delete']);
       expect(screen.queryByRole('button', { name: 'Gruppe anlegen' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Nach oben/ })).not.toBeInTheDocument();
       expect(c.rowMenus().get('f1')).toEqual([{ items: [expect.objectContaining({ id: 'delete' })] }]);
@@ -464,24 +464,24 @@ describe('FormsListComponent — create dialog state', () => {
 describe('FormsListComponent — create gate', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  it('offers the create button with admin.types', async () => {
-    const { c } = await setup({ perms: ['form.configure', 'admin.types'] });
+  it('offers the create button with org.admin.type.manage', async () => {
+    const { c } = await setup({ perms: ['org.admin.form.manage', 'org.admin.type.manage'] });
     expect(c.canCreate()).toBe(true);
     expect(screen.getByRole('button', { name: 'Formular anlegen' })).toBeInTheDocument();
   });
 
   /**
-   * The page itself opens on form.configure. The create posts an application type, which needs
-   * admin.types, so the button must not be offered.
+   * The page itself opens on org.admin.form.manage. The create posts an application type, which needs
+   * org.admin.type.manage, so the button must not be offered.
    */
-  it('hides the create button for a form manager without admin.types', async () => {
-    const { c } = await setup({ perms: ['form.configure'] });
+  it('hides the create button for a form manager without org.admin.type.manage', async () => {
+    const { c } = await setup({ perms: ['org.admin.form.manage'] });
     expect(c.canCreate()).toBe(false);
     expect(screen.queryByRole('button', { name: 'Formular anlegen' })).toBeNull();
   });
 
-  it('keeps the dialog shut when openCreate is called without admin.types', async () => {
-    const { c } = await setup({ perms: ['form.configure'] });
+  it('keeps the dialog shut when openCreate is called without org.admin.type.manage', async () => {
+    const { c } = await setup({ perms: ['org.admin.form.manage'] });
     c.openCreate();
     expect(c.dialogOpen()).toBe(false);
   });
@@ -491,7 +491,7 @@ describe('FormsListComponent — delete flow', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
   it('allows the delete action with the permission', async () => {
-    const { c } = await setup({ perms: ['admin.types_delete'] });
+    const { c } = await setup({ perms: ['org.admin.type.delete'] });
     expect(c.canDelete()).toBe(true);
   });
 

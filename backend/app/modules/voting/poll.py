@@ -13,7 +13,7 @@ race-safe ballot tables and the reveal rule. A poll is always secret
 * The close: ``tally.tally_poll`` counts; the vote stores ``poll_result`` and keeps
   ``result`` NULL.
 * The poll of a Team (``POST /votes``): no meeting, a planned end (``closesAt``, at
-  least one hour ahead), created by a holder of ``vote.manage`` in the Team. The
+  least one hour ahead), created by a holder of ``team.vote.run`` in the Team. The
   deadline cron closes it at its end.
 * The edit (``PATCH /votes/{id}``): question, options and end, only while the poll
   holds no ballot (409 ``poll_has_answers``).
@@ -255,22 +255,22 @@ class PollService:
     async def can_create(self, team_id: UUID, principal: Principal) -> bool:
         """Tell whether the principal creates a poll in this Team.
 
-        The admin role or the team permission ``vote.manage``, both scope-capped
+        The admin role or the team permission ``team.vote.run``, both scope-capped
         (``policy.has_team_permission``).
         """
         from app.modules.auth.policy import has_team_permission
 
-        return await has_team_permission(self.session, principal, "vote.manage", team_id)
+        return await has_team_permission(self.session, principal, "team.vote.run", team_id)
 
     async def create(self, payload: PollCreate, principal: Principal, *, now: datetime) -> VoteOut:
         """Create the poll of a Team, as a draft or open at once.
 
-        The eligible voters are the members with ``vote.cast`` in the Team (the
+        The eligible voters are the members with ``team.vote.cast`` in the Team (the
         roster count). Without ``draft`` the poll opens in the same call, with a
         ``vote_open`` audit entry.
 
         Raises:
-            ForbiddenError: The principal lacks ``vote.manage`` in the Team (403).
+            ForbiddenError: The principal lacks ``team.vote.run`` in the Team (403).
             ValidationProblem: The Team does not exist (``eligible_group_invalid``),
                 the end is too soon (``closes_at_too_soon``), the options do not fit
                 the mode (``poll_invalid``) or the body asks for an open poll

@@ -47,7 +47,9 @@ from tests.integration.modules.orders.test_orders import (
 pytestmark = pytest.mark.integration
 
 _VIEWER = Principal(
-    sub="viewer-sub", roles=["member"], permissions={"application.read", "budget.view"}
+    sub="viewer-sub",
+    roles=["member"],
+    permissions={"org.application.view", "org.finance.budget.view"},
 )
 
 

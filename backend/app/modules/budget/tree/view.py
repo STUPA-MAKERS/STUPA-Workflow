@@ -178,7 +178,7 @@ class TreeViewOps(BudgetTreeServiceBase):
         does not. A requested (in-flight) application is reduced by its booked expenses
         too, so an expense never counts twice.
 
-        Without a global ``budget.*`` permission only the assigned subtrees become
+        Without a global ``org.finance.*`` permission only the assigned subtrees become
         roots: those that one of the Teams of the member reads (`access.viewed_by`).
         """
         nodes = sorted(

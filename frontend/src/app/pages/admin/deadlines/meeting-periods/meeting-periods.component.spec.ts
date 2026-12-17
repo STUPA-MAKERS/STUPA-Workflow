@@ -31,7 +31,7 @@ function makeApi() {
 
 async function setup(opts: { api?: Record<string, jest.Mock>; perms?: string[] } = {}) {
   const api = opts.api ?? makeApi();
-  const perms = new Set(opts.perms ?? ['admin.deadlines']);
+  const perms = new Set(opts.perms ?? ['org.admin.deadline.manage']);
   const toast = { success: jest.fn(), error: jest.fn() };
   const view = await render(MeetingPeriodsSettingsComponent, {
     providers: [

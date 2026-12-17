@@ -6,7 +6,7 @@ These tests run against a real schema. They prove:
   deletable.
 * `ConfigRevisionService.record` chains the snapshots (version+1, prev_revision_id). It
   also writes the linked audit entry. `diff` computes the field diff.
-* Migration 0034 seeds the permission `audit.revert` to the `admin` role.
+* Migration 0034 seeds the permission `org.audit.revert` to the `admin` role.
 """
 
 from __future__ import annotations
@@ -122,7 +122,7 @@ def test_audit_revert_permission_seeded_to_admin(engine: Engine) -> None:
             text(
                 "SELECT count(*) FROM team_role_permission rp "
                 "JOIN team_role r ON r.id = rp.role_id JOIN team t ON t.id = r.team_id "
-                "WHERE t.is_root AND r.key = 'admin' AND rp.permission = 'audit.revert'"
+                "WHERE t.is_root AND r.key = 'admin' AND rp.permission = 'org.audit.revert'"
             )
         ).scalar_one()
     assert seeded == 1

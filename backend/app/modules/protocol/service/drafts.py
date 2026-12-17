@@ -93,7 +93,7 @@ class DraftOps(ProtocolServiceBase):
         exactly as `update_markdown` does.
 
         Permission: the same `authorize_write` scope that the PATCH already
-        enforces, and NOT `protocol.finalize`. `protocol.finalize` gates
+        enforces, and NOT `team.protocol.finalize`. `team.protocol.finalize` gates
         publishing, a different axis: it decides who may turn a draft into a
         signed record and mail it out. Discarding a draft is the opposite
         direction and touches nothing that ever left the platform. The holder

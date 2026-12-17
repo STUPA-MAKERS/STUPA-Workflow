@@ -1,6 +1,6 @@
 """The periods of the Geschäftsordnung (spec 000917).
 
-The one row of ``meeting_settings`` holds them. An admin with ``admin.deadlines``
+The one row of ``meeting_settings`` holds them. An admin with ``org.admin.deadline.manage``
 changes them (``GET/PUT /admin/meeting-periods``). The meeting form reads the two
 invitation periods with ``GET /teams/{id}/meeting-defaults``.
 

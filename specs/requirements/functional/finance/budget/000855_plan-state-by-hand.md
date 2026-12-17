@@ -4,7 +4,7 @@ title: A person with an own permission sets the state of a plan by hand
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-15
+updated: 2026-12-17
 tests:
   - "backend/tests/integration/modules/budget/test_budget_plan.py:test_a_state_by_hand_moves_forwards_and_backwards"
   - "backend/tests/integration/modules/budget/test_budget_plan.py:test_a_state_by_hand_checks_the_step_and_the_draft"
@@ -27,8 +27,8 @@ scope:
 
 # A person with an own permission sets the state of a plan by hand
 
-The permission `budget.plan.set_state` ("Zustand des Haushaltsplans setzen") must let a person set the state of the newest version of a Haushaltsplan by hand: the draft, each step of the version, and the state in force, forwards and backwards (`PUT /budget-plan-versions/{id}/state` with `state`, `step` and `reason`).
-`budget.structure` alone must not give this action. The migration gives the permission to the role `admin` only. No MCP tool and no OAuth scope must carry it.
+The permission `org.finance.plan.manage` ("Zustand des Haushaltsplans setzen") must let a person set the state of the newest version of a Haushaltsplan by hand: the draft, each step of the version, and the state in force, forwards and backwards (`PUT /budget-plan-versions/{id}/state` with `state`, `step` and `reason`).
+`org.finance.budget.configure` alone must not give this action. The migration gives the permission to the role `admin` only. No MCP tool and no OAuth scope must carry it.
 
 The platform must record the steps before the chosen state as passed by hand (`byHand`), must clear the steps after it, and must end the open votes of the version (spec 000839). An older version must answer 409 `plan_state_invalid`, and so must a request that changes nothing. A step that the version does not have, and a step beside the draft or the state in force, must answer 422 `plan_step_invalid`.
 
@@ -42,4 +42,4 @@ When the person moves a version in force back to the draft or to a step, the dia
 
 Reason: The plans of the years that ran before the platform have their decisions on paper. A person with an own permission records their state, and the audit log keeps who did it and why. The right to write a plan must not be the right to put it in force without its steps.
 
-Test: The backend tests set each state forwards and backwards, read the steps, the allocations and the audit entries, send a wrong step and an older version, leave the draft without a side, and end an open vote. The router test calls the route with `budget.structure` only. The page tests open the dialog with and without the permission and save a state with a reason.
+Test: The backend tests set each state forwards and backwards, read the steps, the allocations and the audit entries, send a wrong step and an older version, leave the draft without a side, and end an open vote. The router test calls the route with `org.finance.budget.configure` only. The page tests open the dialog with and without the permission and save a state with a reason.

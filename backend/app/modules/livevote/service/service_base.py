@@ -79,9 +79,9 @@ class MeetingServiceBase(MeetingReads):
         """Mirror the delete gate of `LifecycleOps.check_deletable` for the read model.
 
         A final protocol is a signed and mailed document, so its meeting needs the
-        global ``meeting.delete_finalized`` on top of ``canManage``.
+        global ``team.meeting.delete_final`` on top of ``canManage``.
         """
-        return can_manage and (not final or principal.has("meeting.delete_finalized"))
+        return can_manage and (not final or principal.has("team.meeting.delete_final"))
 
     @staticmethod
     def _to_out(

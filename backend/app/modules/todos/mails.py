@@ -7,7 +7,7 @@ best effort: a mail failure never fails the write. ``todo_due`` reminds the
 assignees of an open card the day before it is due; the deadline cron sends it
 (``worker/todos.py``). Each kind is in ``NOTIFICATION_KINDS``, so a person can
 switch it off. The link opens the card on its board. ``todo_board_added`` goes to a
-person who got a membership by hand of a role with ``todo.read`` in a team with
+person who got a membership by hand of a role with ``team.board.view`` in a team with
 ``board`` on (spec 001071); its link opens the board.
 """
 

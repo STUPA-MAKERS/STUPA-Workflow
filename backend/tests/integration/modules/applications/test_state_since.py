@@ -87,7 +87,7 @@ async def test_state_since_in_list_detail_and_tasks(
     await _pin_times(maker, fresh, seed.pruefung_id)
 
     api = build_read_api(migrated[1], monkeypatch)
-    as_principal(api, Principal(sub="reader", permissions={"application.read"}))
+    as_principal(api, Principal(sub="reader", permissions={"org.application.view"}))
     page = get_json(api, "/api/applications")
     assert isinstance(page, dict)
     since = {i["id"]: _at(i["stateSince"]) for i in page["items"]}
@@ -136,7 +136,7 @@ async def test_list_sorts_by_state_since(
         await session.commit()
 
     api = build_read_api(migrated[1], monkeypatch)
-    as_principal(api, Principal(sub="reader", permissions={"application.read"}))
+    as_principal(api, Principal(sub="reader", permissions={"org.application.view"}))
 
     def ids(query: str) -> list[str]:
         page = get_json(api, f"/api/applications?{query}")

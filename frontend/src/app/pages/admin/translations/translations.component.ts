@@ -65,7 +65,7 @@ interface LanguageDraft {
 }
 
 /**
- * "Übersetzungen" (permission `admin.translations`): the UI texts of every key, per locale,
+ * "Übersetzungen" (permission `org.admin.translation.manage`): the UI texts of every key, per locale,
  * and the extra UI languages.
  *
  * - The language chip picks the locale to edit: DE, EN or an extra language (inactive ones

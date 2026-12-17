@@ -1,14 +1,14 @@
 """Team-only votes: no global vote right, a team UUID as the eligible group.
 
-The global permissions `vote.manage` and `vote.cast` are gone. These tests pin the rules
+The global permissions `team.vote.run` and `team.vote.cast` are gone. These tests pin the rules
 that replace them:
 
 - `POST /applications/{id}/votes` takes a team UUID as `eligibleGroup` and no
   `eligibleCount`. The server counts the roster.
 - The team must exist (`eligible_group_invalid`) and must be the team of the
   application (`eligible_group_mismatch`).
-- The team permission `vote.manage` or `session.manage` manages a standalone vote.
-- An eligible voter reads the vote without `application.read`.
+- The team permission `team.vote.run` or `team.meeting.run` manages a standalone vote.
+- An eligible voter reads the vote without `org.application.view`.
 - `GET /votes/{id}` carries the `canManage` and `canCast` flags of the caller.
 
 The suite runs without a database, like the other voting unit tests.
@@ -64,7 +64,7 @@ def _application(**over: Any) -> SimpleNamespace:
 
 
 def _roster(casters: int, others: int = 0) -> list[UUID]:
-    """The roster query selects the holders of `vote.cast` only (spec 003563)."""
+    """The roster query selects the holders of `team.vote.cast` only (spec 003563)."""
     del others
     return [uuid4() for _ in range(casters)]
 
@@ -110,7 +110,7 @@ def test_body_refuses_a_client_eligible_count() -> None:
 
 
 async def test_create_stores_the_roster_count() -> None:
-    """`eligible_count` is the number of members with `vote.cast` in the team."""
+    """`eligible_count` is the number of members with `team.vote.cast` in the team."""
     app = _application()
     db = fake_session(result(app), result(*_roster(3, others=2)))
     db.scalar_results = [GID]
@@ -208,14 +208,14 @@ async def test_create_application_without_team_only_the_admin() -> None:
 
 
 async def test_create_application_without_team_scoped_admin_token_403() -> None:
-    """The scope cap applies: an admin token without `vote.manage` cannot create."""
+    """The scope cap applies: an admin token without `team.vote.run` cannot create."""
     app = _application(team_id=None)
     db = fake_session(result(app))
     db.scalar_results = [GID]
     token = Principal(
         sub="a",
         roles=["admin"],
-        scope_permissions=frozenset({"application.read"}),
+        scope_permissions=frozenset({"org.application.view"}),
         permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     with pytest.raises(ForbiddenError):
@@ -225,7 +225,7 @@ async def test_create_application_without_team_scoped_admin_token_403() -> None:
 async def test_session_manage_manages_a_standalone_vote(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _patch_team_perms(monkeypatch, {"session.manage": {GID}})
+    _patch_team_perms(monkeypatch, {"team.meeting.run": {GID}})
     svc = VotingService(fake_session())
     lead = Principal(sub="lead")
     await svc.assert_can_manage_group(str(GID), None, lead)
@@ -236,14 +236,14 @@ async def test_session_manage_manages_a_standalone_vote(
 async def test_vote_manage_manages_a_standalone_vote(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _patch_team_perms(monkeypatch, {"vote.manage": {GID}})
+    _patch_team_perms(monkeypatch, {"team.vote.run": {GID}})
     await VotingService(fake_session()).assert_can_manage_group(str(GID), None, Principal(sub="m"))
 
 
 async def test_free_key_vote_only_the_admin_manages(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _patch_team_perms(monkeypatch, {"vote.manage": {GID}, "session.manage": {GID}})
+    _patch_team_perms(monkeypatch, {"team.vote.run": {GID}, "team.meeting.run": {GID}})
     svc = VotingService(fake_session())
     with pytest.raises(ForbiddenError):
         await svc.assert_can_manage_group("stupa", None, Principal(sub="m"))
@@ -261,12 +261,12 @@ async def test_eligible_voter_reads_without_application_read(
 
 
 async def test_team_manager_reads(monkeypatch: pytest.MonkeyPatch) -> None:
-    _patch_team_perms(monkeypatch, {"session.manage": {GID}})
+    _patch_team_perms(monkeypatch, {"team.meeting.run": {GID}})
     await VotingService(fake_session()).assert_can_read(_vote(), Principal(sub="lead"))  # pyright: ignore[reportArgumentType]
 
 
 async def test_outsider_cannot_read(monkeypatch: pytest.MonkeyPatch) -> None:
-    _patch_team_perms(monkeypatch, {"vote.manage": {OTHER}})
+    _patch_team_perms(monkeypatch, {"team.vote.run": {OTHER}})
     outsider = Principal(sub="o", groups={vote_group_key(OTHER)})
     with pytest.raises(ForbiddenError):
         await VotingService(fake_session()).assert_can_read(_vote(), outsider)  # pyright: ignore[reportArgumentType]
@@ -275,12 +275,12 @@ async def test_outsider_cannot_read(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_free_key_vote_needs_application_read(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _patch_team_perms(monkeypatch, {"vote.manage": {GID}})
+    _patch_team_perms(monkeypatch, {"team.vote.run": {GID}})
     vote = _vote(eligible_group="stupa")
     svc = VotingService(fake_session())
     with pytest.raises(ForbiddenError):
         await svc.assert_can_read(vote, Principal(sub="m", groups={"stupa"}))  # pyright: ignore[reportArgumentType]
-    await svc.assert_can_read(vote, Principal(sub="r", permissions={"application.read_all"}))  # pyright: ignore[reportArgumentType]
+    await svc.assert_can_read(vote, Principal(sub="r", permissions={"org.application.view_all"}))  # pyright: ignore[reportArgumentType]
 
 
 async def test_get_scoped_flags_for_a_voter(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -296,7 +296,7 @@ async def test_get_scoped_flags_for_a_voter(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 async def test_get_scoped_flags_for_a_manager(monkeypatch: pytest.MonkeyPatch) -> None:
-    _patch_team_perms(monkeypatch, {"vote.manage": {GID}})
+    _patch_team_perms(monkeypatch, {"team.vote.run": {GID}})
     vote = _vote()
     db = fake_session(result(vote), result(vote))
     out = await VotingService(db).get_scoped(vote.id, Principal(sub="m"))
@@ -312,7 +312,7 @@ async def test_get_scoped_token_never_casts(monkeypatch: pytest.MonkeyPatch) -> 
     agent = Principal(
         sub="v",
         groups={vote_group_key(GID)},
-        scope_permissions=frozenset({"application.read"}),
+        scope_permissions=frozenset({"org.application.view"}),
     )
     out = await VotingService(db).get_scoped(vote.id, agent)
     assert out.can_cast is False

@@ -333,7 +333,7 @@ async def test_a_write_that_waits_for_a_transfer_answers_card_moved(
     me, me_id = await add_person(maker, "Ada")
     board, columns = await _personal(maker, me_id)
     gid, target = await add_team(maker, "StuPa")
-    await add_member(maker, gid, me_id, "todo.write")
+    await add_member(maker, gid, me_id, "team.board.edit")
     me = await resolve(maker, me)
     async with maker() as session:
         payload = CardCreate.model_validate({"boardId": str(board.id), "title": "Plakat"})

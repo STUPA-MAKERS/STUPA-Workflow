@@ -111,12 +111,12 @@ const TRANSITIONS: TransitionOutWire[] = [
 ];
 
 const ALL = [
-  'application.read',
-  'application.manage',
-  'application.transition',
-  'application.archive',
-  'application.force_status',
-  'application.delete',
+  'org.application.view',
+  'org.application.edit',
+  'org.application.status.change',
+  'org.application.archive',
+  'org.application.status.force',
+  'org.application.delete',
 ];
 
 interface Opts {
@@ -206,7 +206,7 @@ async function setup(opts: Opts = {}) {
     .expectOne((r) => r.url === '/api/applications/app-1/versions')
     .flush(opts.versions ?? VERSIONS);
   http.expectOne((r) => r.url === '/api/applications/app-1/comments').flush([]);
-  if (perms.has('application.transition')) {
+  if (perms.has('org.application.status.change')) {
     http
       .expectOne((r) => r.url === '/api/applications/app-1/transitions')
       .flush(opts.transitions ?? TRANSITIONS);
@@ -362,7 +362,7 @@ describe('ApplicationsDetailComponent — header', () => {
 
   it('offers no edit in a locked state and only the PDF without rights', async () => {
     const { http, cmp } = await setup({
-      perms: ['application.read'],
+      perms: ['org.application.view'],
       app: { state: { ...SUBMITTED, editAllowed: false } },
       versions: [VERSIONS[0]],
     });
@@ -373,9 +373,9 @@ describe('ApplicationsDetailComponent — header', () => {
     http.verify();
   });
 
-  it('offers edit in a locked state to a holder of application.edit_any', async () => {
+  it('offers edit in a locked state to a holder of org.application.edit_locked', async () => {
     await setup({
-      perms: ['application.read', 'application.edit_any'],
+      perms: ['org.application.view', 'org.application.edit_locked'],
       app: { state: { ...SUBMITTED, editAllowed: false }, canEditLocked: true },
     });
     expect(screen.getByRole('button', { name: 'Bearbeiten' })).toBeInTheDocument();
@@ -383,23 +383,23 @@ describe('ApplicationsDetailComponent — header', () => {
 
   it('lets the creator upload, but not delete, attachments in a locked state', async () => {
     const { cmp } = await setup({
-      perms: ['application.read'],
+      perms: ['org.application.view'],
       app: { state: { ...SUBMITTED, editAllowed: false } },
     });
     expect(cmp.canUploadFiles()).toBe(true);
     expect(cmp.canDeleteFiles()).toBe(false);
   });
 
-  it('lets a holder of application.edit_any delete attachments in a locked state', async () => {
+  it('lets a holder of org.application.edit_locked delete attachments in a locked state', async () => {
     const { cmp } = await setup({
-      perms: ['application.read', 'application.edit_any'],
+      perms: ['org.application.view', 'org.application.edit_locked'],
       app: { state: { ...SUBMITTED, editAllowed: false }, canEditLocked: true },
     });
     expect(cmp.canDeleteFiles()).toBe(true);
   });
 
   it('offers no attachment upload or delete without canEdit', async () => {
-    const { cmp } = await setup({ perms: ['application.read'], app: { canEdit: false } });
+    const { cmp } = await setup({ perms: ['org.application.view'], app: { canEdit: false } });
     expect(cmp.canUploadFiles()).toBe(false);
     expect(cmp.canDeleteFiles()).toBe(false);
   });
@@ -432,7 +432,7 @@ describe('ApplicationsDetailComponent — header', () => {
     });
 
     it('offers the owner the anonymization, and nobody once it is anonymized', async () => {
-      const owner = await setup({ perms: ['application.read'], app: { isOwner: true } });
+      const owner = await setup({ perms: ['org.application.view'], app: { isOwner: true } });
       await openMenu(owner.detectChanges);
       expect(screen.getAllByRole('menuitem').map((el) => el.textContent?.trim())).toEqual([
         'Beobachter:innen',
@@ -448,7 +448,7 @@ describe('ApplicationsDetailComponent — header', () => {
     });
 
     it('opens the observers dialog for the owner', async () => {
-      const owner = await setup({ perms: ['application.read'], app: { isOwner: true } });
+      const owner = await setup({ perms: ['org.application.view'], app: { isOwner: true } });
       await openMenu(owner.detectChanges);
       await userEvent.click(screen.getByRole('menuitem', { name: 'Beobachter:innen' }));
       owner.detectChanges();
@@ -461,7 +461,7 @@ describe('ApplicationsDetailComponent — header', () => {
 
     it('shows an observer no action, and the name of the applicant', async () => {
       const { cmp } = await setup({
-        perms: ['application.read', 'application.transition'],
+        perms: ['org.application.view', 'org.application.status.change'],
         app: { observer: true, submittedBy: 'Luis Meyer', canEdit: false, applicant: null },
       });
       expect(screen.getByText('Eingereicht von Luis Meyer')).toBeInTheDocument();
@@ -499,7 +499,7 @@ describe('ApplicationsDetailComponent — header', () => {
     });
 
     it('offers "Antragsart ändern" with its permission and opens the dialog', async () => {
-      const { cmp, detectChanges } = await setup({ perms: [...ALL, 'application.change_type'] });
+      const { cmp, detectChanges } = await setup({ perms: [...ALL, 'org.application.type.change'] });
       expect(cmp.menuSections().flatMap((s) => s.items.map((i) => i.id))).toEqual([
         'force',
         'archive',
@@ -516,7 +516,7 @@ describe('ApplicationsDetailComponent — header', () => {
     /** (spec 001660): a draft keeps its Antragsart, so the menu leaves the entry out. */
     it('leaves "Antragsart ändern" out for a draft', async () => {
       const { cmp } = await setup({
-        perms: [...ALL, 'application.change_type'],
+        perms: [...ALL, 'org.application.type.change'],
         app: { state: { ...SUBMITTED, isInitial: true } },
       });
       expect(cmp.menuSections().flatMap((s) => s.items.map((i) => i.id))).not.toContain('type');
@@ -545,7 +545,7 @@ describe('ApplicationsDetailComponent — header', () => {
     it('holds only the rights the reader has on a phone', async () => {
       const { cmp } = await setup({
         phone: true,
-        perms: ['application.read'],
+        perms: ['org.application.view'],
         versions: [VERSIONS[0]],
         app: { state: { ...SUBMITTED, editAllowed: false } },
       });

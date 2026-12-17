@@ -132,11 +132,11 @@ class CircularService:
     ) -> VoteOut:
         """Create the circular vote of a Team, as a draft or open at once.
 
-        The right is the right that creates a poll of the Team (``vote.manage`` or
-        the admin role). The eligible voters are the members with ``vote.cast``.
+        The right is the right that creates a poll of the Team (``team.vote.run`` or
+        the admin role). The eligible voters are the members with ``team.vote.cast``.
 
         Raises:
-            ForbiddenError: The principal lacks ``vote.manage`` in the Team (403).
+            ForbiddenError: The principal lacks ``team.vote.run`` in the Team (403).
             ValidationProblem: The Team does not exist (``eligible_group_invalid``)
                 or the window is too short (``circular_window_too_short``) (422).
         """

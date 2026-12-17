@@ -70,7 +70,7 @@ def _mcp_principal() -> Principal:
         sub="u1",
         email="e@x.de",
         roles=["member"],
-        permissions={"mcp.use", "application.read", "vote.manage"},
+        permissions={"org.integration.mcp.use", "org.application.view", "team.vote.run"},
     )
 
 
@@ -387,7 +387,7 @@ def test_consent_request_invalid_tx_400() -> None:
 
 
 def test_consent_request_marks_held_scopes() -> None:
-    """Mark ``read`` (application.read) and ``votes:write`` (vote.manage) as held."""
+    """Mark ``read`` (org.application.view) and ``votes:write`` (team.vote.run) as held."""
     client = _build_client(ENABLED, principal=_mcp_principal())
     client.cookies.set(ENABLED.oauth_tx_cookie_name, _issue_tx())
     body = client.get("/api/oauth/consent-request").json()
@@ -402,7 +402,7 @@ def test_consent_request_marks_held_scopes() -> None:
 
 def test_consent_request_unheld_scope() -> None:
     """A principal without admin permissions does not hold admin:write."""
-    p = Principal(sub="u", permissions={"mcp.use"})
+    p = Principal(sub="u", permissions={"org.integration.mcp.use"})
     client = _build_client(ENABLED, principal=p)
     client.cookies.set(ENABLED.oauth_tx_cookie_name, _issue_tx(scope="admin:write"))
     body = client.get("/api/oauth/consent-request").json()
@@ -412,7 +412,14 @@ def test_consent_request_unheld_scope() -> None:
 
 def test_consent_request_marks_the_opt_in_scope() -> None:
     """The default request holds `paperless:use`; a holder sees it marked opt-in (spec 002920)."""
-    p = Principal(sub="u", permissions={"mcp.use", "application.read", "paperless.use"})
+    p = Principal(
+        sub="u",
+        permissions={
+            "org.integration.mcp.use",
+            "org.application.view",
+            "org.integration.paperless.use",
+        },
+    )
     client = _build_client(ENABLED, principal=p)
     client.cookies.set(ENABLED.oauth_tx_cookie_name, _issue_tx(scope=oauth.DEFAULT_SCOPE))
     body = client.get("/api/oauth/consent-request").json()
@@ -427,10 +434,10 @@ def test_consent_request_counts_team_permissions_as_held(
     """A team chair holds `meetings:write` through the team role alone."""
 
     async def _roles(db: object, sub: str, *a: object) -> list[tuple[str, object]]:
-        return [("g1", SimpleNamespace(permissions=["session.manage", "protocol.write"]))]
+        return [("g1", SimpleNamespace(permissions=["team.meeting.run", "team.protocol.edit"]))]
 
     monkeypatch.setattr(oauth_router_mod, "active_team_roles", _roles)
-    p = Principal(sub="chair", permissions={"mcp.use", "application.read"})
+    p = Principal(sub="chair", permissions={"org.integration.mcp.use", "org.application.view"})
     client = _build_client(ENABLED, principal=p)
     client.cookies.set(
         ENABLED.oauth_tx_cookie_name, _issue_tx(scope="read meetings:write votes:write")
@@ -465,7 +472,7 @@ def test_consent_deny_without_state() -> None:
 
 
 def test_consent_approve_missing_mcp_use_403() -> None:
-    p = Principal(sub="u", permissions={"application.read"})
+    p = Principal(sub="u", permissions={"org.application.view"})
     client = _build_client(ENABLED, principal=p)
     client.cookies.set(ENABLED.oauth_tx_cookie_name, _issue_tx())
     resp = client.post("/api/oauth/consent", json={"approve": True, "scopes": ["read"]})
@@ -1126,8 +1133,8 @@ def test_mcp_config_requires_mcp_use_401() -> None:
 
 
 def test_mcp_config_forbidden_without_perm_403() -> None:
-    """Answer 403 without ``mcp.use``."""
-    p = Principal(sub="u", permissions={"application.read"})
+    """Answer 403 without ``org.integration.mcp.use``."""
+    p = Principal(sub="u", permissions={"org.application.view"})
     client = _build_client(ENABLED, principal=p)
     assert client.get("/api/mcp/config").status_code == 403
 
@@ -1328,7 +1335,7 @@ async def test_me_teams_helpers_with_rows(monkeypatch: pytest.MonkeyPatch) -> No
 
     out2 = await account_mod._session_manage_teams(fake_session(), Principal(sub="u1"))
     assert out2 == [gid]
-    capped = Principal(sub="u1", scope_permissions=frozenset({"application.read"}))
+    capped = Principal(sub="u1", scope_permissions=frozenset({"org.application.view"}))
     assert await account_mod._session_manage_teams(fake_session(), capped) == []
 
 
@@ -1342,13 +1349,13 @@ async def test_me_team_permissions_scope_capped(monkeypatch: pytest.MonkeyPatch)
 
     async def _roles(db: object, sub: str, *a: object) -> list[tuple[str, object]]:
         return [
-            ("g1", SimpleNamespace(permissions=["vote.cast", "session.manage", "bogus"])),
+            ("g1", SimpleNamespace(permissions=["team.vote.cast", "team.meeting.run", "bogus"])),
             ("g2", SimpleNamespace(permissions=None)),
         ]
 
     monkeypatch.setattr(gr, "active_team_roles", _roles)
     full = await account_mod._team_permissions(fake_session(), Principal(sub="u1"))
-    assert full == {"g1": ["session.manage", "vote.cast"], "g2": []}
+    assert full == {"g1": ["team.meeting.run", "team.vote.cast"], "g2": []}
     capped = Principal(sub="u1", scope_permissions=oauth.scope_permissions(["read"]))
     assert await account_mod._team_permissions(fake_session(), capped) == {
         "g1": [],
@@ -1440,7 +1447,7 @@ def test_me_endpoint_aggregates(monkeypatch: pytest.MonkeyPatch) -> None:
         sub="u1",
         email="e@x.de",
         roles=["member"],
-        permissions={"application.read"},
+        permissions={"org.application.view"},
         groups={"g"},
     )
     client = TestClient(app)

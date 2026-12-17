@@ -4,7 +4,7 @@ title: An admin merges two accounts
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-17
 implementation:
   - backend/app/modules/admin/principal_merge.py
   - backend/app/modules/admin/router/principals_router.py
@@ -16,4 +16,4 @@ scope:
 
 # An admin merges two accounts
 
-A holder of `admin.users.merge` must be able to merge an old principal into a new one in Verwaltung → Benutzer. A preview must show what changes before the merge runs.
+A holder of `org.admin.user.merge` must be able to merge an old principal into a new one in Verwaltung → Benutzer. A preview must show what changes before the merge runs.

@@ -54,7 +54,7 @@ interface StartOptions {
   media?: string[];
   plan?: boolean;
   admin?: boolean;
-  /** The own team role in g-1 holds `members.notify`. */
+  /** The own team role in g-1 holds `team.member.notify`. */
   notify?: boolean;
   overview?: jest.Mock;
   /** The boards the person reads in the Team. */
@@ -70,9 +70,9 @@ async function start(url: string, opts: StartOptions = {}) {
   const boardId = opts.boards?.find((b) => b.kind === 'team' && (b.teamId ?? 'g-1') === 'g-1')?.id ?? null;
   const items = ITEMS.map((g) => (g.id === 'g-1' ? { ...g, boardId } : g));
   const auth = {
-    can: jest.fn((p: string) => (p === 'admin.teams' && opts.admin === true) || p === 'team.view'),
-    canInTeam: jest.fn((_id: string, p: string) => opts.plan === true && p === 'session.manage'),
-    teamPermissions: jest.fn(() => (opts.notify === true ? { 'g-1': ['members.notify'] } : {})),
+    can: jest.fn((p: string) => (p === 'org.admin.team.manage' && opts.admin === true) || p === 'team.view'),
+    canInTeam: jest.fn((_id: string, p: string) => opts.plan === true && p === 'team.meeting.run'),
+    teamPermissions: jest.fn(() => (opts.notify === true ? { 'g-1': ['team.member.notify'] } : {})),
   };
   const todos = {
     boards: jest.fn(() => of(opts.boards ?? [])),
@@ -206,7 +206,7 @@ describe('TeamDetailComponent', () => {
     expect(screen.getByRole('button', { name: 'Zur laufenden Sitzung' })).toBeTruthy();
   });
 
-  it('plans a meeting with session.manage and opens the Team in the administration with admin.teams (spec 002600)', async () => {
+  it('plans a meeting with team.meeting.run and opens the Team in the administration with org.admin.team.manage (spec 002600)', async () => {
     const s = await start('/teams/g-1', { plan: true, admin: true });
     restore = s.restore;
     const d = s.detail();
@@ -256,8 +256,8 @@ describe('TeamDetailComponent', () => {
     expect(s.router.url).toBe('/meetings?team=g-1');
   });
 
-  /** (spec 001850): "Mitglieder benachrichtigen" for `members.notify`, not for the admin. */
-  it('offers "Mitglieder benachrichtigen" to a holder of members.notify only', async () => {
+  /** (spec 001850): "Mitglieder benachrichtigen" for `team.member.notify`, not for the admin. */
+  it('offers "Mitglieder benachrichtigen" to a holder of team.member.notify only', async () => {
     const s = await start('/teams/g-1', { media: [MEDIA.wide], notify: true });
     restore = s.restore;
     const d = s.detail();

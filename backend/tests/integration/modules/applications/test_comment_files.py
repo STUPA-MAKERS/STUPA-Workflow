@@ -37,7 +37,7 @@ pytestmark = pytest.mark.integration
 _MANAGER = Principal(
     sub="comment-manager",
     display_name="Mia",
-    permissions={"application.read", "application.manage"},
+    permissions={"org.application.view", "org.application.edit"},
 )
 
 

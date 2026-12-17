@@ -49,7 +49,7 @@ const SWITCHES = [
 }[];
 
 /**
- * "Pretix" (permission `admin.integrations`, spec 003080): the address of a pretix instance, the
+ * "Pretix" (permission `org.admin.integration.manage`, spec 003080): the address of a pretix instance, the
  * organizer, the team token and the switches `Verkaufszahlen zeigen` and `Einnahmen buchen`
  * (spec 003082). The server never returns the token, refuses a host outside
  * `PRETIX_HOST_ALLOWLIST` (422 `pretix_host_not_allowed`) and needs the token again for a
@@ -85,7 +85,7 @@ export class PretixComponent {
     PretixDraft,
     PretixConnectionIn
   >({
-    allowed: () => this.auth.can('admin.integrations'),
+    allowed: () => this.auth.can('org.admin.integration.manage'),
     load: () => this.api.getPretix(),
     put: (body) => this.put(body),
     draftOf: (s) => ({
@@ -202,7 +202,7 @@ export class PretixComponent {
   });
 
   constructor() {
-    if (this.auth.can('admin.integrations')) this.shared.loadFailed(this.api.pretixFailed());
+    if (this.auth.can('org.admin.integration.manage')) this.shared.loadFailed(this.api.pretixFailed());
   }
 
   private put(body: PretixConnectionIn): Observable<PretixConnection> {

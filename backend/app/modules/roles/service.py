@@ -2,14 +2,15 @@
 
 Rights (specs 003506, 003546, 003547, 003548, 003583):
 
-* roles — ``admin.roles`` makes, changes and deletes each role; ``team.roles`` in a team
-  the roles of the team, but no role with ``vote.cast`` or ``delegation.substitute``,
+* roles — ``org.admin.role.manage`` makes, changes and deletes each role; ``team.role.manage`` in a
+  team the roles of the team, but no role with ``team.vote.cast`` or ``team.vote.substitute``,
   and no source ``oidc``.
-* memberships by hand — only of a role with the source ``manual``: ``admin.offices``
-  for each such role, ``team.roles`` in a team for its roles without ``vote.cast`` and
-  ``delegation.substitute``. A role with an ``admin.`` permission only by ``admin.roles``.
-  ``admin.offices`` without ``admin.roles`` does not add or change an own membership.
-* OIDC mappings — only ``admin.roles``.
+* memberships by hand — only of a role with the source ``manual``: ``org.admin.office.assign``
+  for each such role, ``team.role.manage`` in a team for its roles without ``team.vote.cast`` and
+  ``team.vote.substitute``. A role with an ``admin.`` permission only by ``org.admin.role.manage``.
+  ``org.admin.office.assign`` without ``org.admin.role.manage`` does not add or change an own
+  membership.
+* OIDC mappings — only ``org.admin.role.manage``.
 
 Each write goes into the audit log. No method commits; the router commits.
 """
@@ -56,6 +57,8 @@ from app.modules.todos.models import TodoBoard
 from app.modules.todos.service import TodoMail
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 from app.shared.permissions import (
+    ADMIN_ASSIGN_GUARDED_PERMISSIONS,
+    ADMIN_OPTIONAL_PERMISSIONS,
     ORGANISATION_PERMISSIONS,
     PERMISSION_CATALOGUE,
     PERMISSION_SCOPE,
@@ -63,11 +66,11 @@ from app.shared.permissions import (
     VOTING_PERMISSIONS,
 )
 
-ADMIN_ROLES = "admin.roles"
-ADMIN_OFFICES = "admin.offices"
-TEAM_ROLES = "team.roles"
+ADMIN_ROLES = "org.admin.role.manage"
+ADMIN_OFFICES = "org.admin.office.assign"
+TEAM_ROLES = "team.role.manage"
 TEAM_VIEW = "team.view"
-SUBSTITUTE = "delegation.substitute"
+SUBSTITUTE = "team.vote.substitute"
 _DAYS_IN_MONTH = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 
 
@@ -83,7 +86,7 @@ def _invalid(field: str, msg: str, code: str | None = None) -> ValidationProblem
     return ValidationProblem(msg, code=code, errors=[{"field": field, "msg": msg}])
 
 
-TODO_READ = "todo.read"
+TODO_READ = "team.board.view"
 
 
 def _write(row: object, **values: object) -> None:
@@ -173,8 +176,8 @@ class RoleService:
     async def list_roles(self, principal: Principal, team_id: uuid.UUID | None) -> list[RoleOut]:
         """List the roles, of one team or of each team, that the caller may read.
 
-        ``admin.roles`` reads each role; ``admin.offices`` each role with the source
-        ``manual`` (spec 003549); a reader of a team the roles of that team.
+        ``org.admin.role.manage`` reads each role; ``org.admin.office.assign`` each role with the
+        source ``manual`` (spec 003549); a reader of a team the roles of that team.
         """
         stmt = (
             select(Role)
@@ -212,7 +215,7 @@ class RoleService:
         if team.is_root and perms & ROOT_FORBIDDEN_PERMISSIONS:
             raise _invalid(
                 "permissions",
-                "a role of the root team holds neither vote.cast nor delegation.substitute",
+                "a role of the root team holds neither team.vote.cast nor team.vote.substitute",
                 "permission_not_for_root_role",
             )
         if not team.is_root and perms & set(ORGANISATION_PERMISSIONS):
@@ -222,9 +225,11 @@ class RoleService:
                 "permission_scope",
             )
         if perms & VOTING_PERMISSIONS and not principal.has(ADMIN_ROLES):
-            raise ForbiddenError("Only admin.roles gives vote.cast or delegation.substitute.")
+            raise ForbiddenError(
+                "Only org.admin.role.manage gives team.vote.cast or team.vote.substitute."
+            )
         if team.is_root and role_key == holders.ADMIN_ROLE_KEY:
-            missing = set(ORGANISATION_PERMISSIONS) - perms
+            missing = set(ORGANISATION_PERMISSIONS) - ADMIN_OPTIONAL_PERMISSIONS - perms
             if missing:
                 raise ConflictError(
                     "the role admin holds each organisation permission",
@@ -244,10 +249,10 @@ class RoleService:
         """Make a role of a team (specs 003517, 003546)."""
         team = await self._team(team_id)
         if not self._can_edit_roles(principal, team_id):
-            raise ForbiddenError("Only admin.roles or team.roles makes a role.")
+            raise ForbiddenError("Only org.admin.role.manage or team.role.manage makes a role.")
         await features.require_active(self.session, team_id)
         if body.source == "oidc" and not principal.has(ADMIN_ROLES):
-            raise ForbiddenError("Only admin.roles makes a role with the source oidc.")
+            raise ForbiddenError("Only org.admin.role.manage makes a role with the source oidc.")
         perms = set(body.permissions)
         await self._check_permissions(principal, team, perms, role_key=body.key)
         self._check_term_end(body.term_end_day, body.term_end_month)
@@ -280,10 +285,12 @@ class RoleService:
         role = await self._role(role_id)
         team = await self._team(role.team_id)
         if not self._can_edit_roles(principal, role.team_id):
-            raise ForbiddenError("Only admin.roles or team.roles changes a role.")
+            raise ForbiddenError("Only org.admin.role.manage or team.role.manage changes a role.")
         current = await self._perms(role.id)
         if current & VOTING_PERMISSIONS and not principal.has(ADMIN_ROLES):
-            raise ForbiddenError("Only admin.roles changes a role with a voting permission.")
+            raise ForbiddenError(
+                "Only org.admin.role.manage changes a role with a voting permission."
+            )
         sent = body.model_fields_set
         if "source" in sent and body.source is not None and body.source != role.source:
             await self._change_source(principal, role, body.source)
@@ -320,7 +327,7 @@ class RoleService:
 
     async def _change_source(self, principal: Principal, role: Role, source: str) -> None:
         if not principal.has(ADMIN_ROLES):
-            raise ForbiddenError("Only admin.roles changes the source of a role.")
+            raise ForbiddenError("Only org.admin.role.manage changes the source of a role.")
         today = holders.local_today()
         running = await self.session.scalar(
             select(Membership.id).where(
@@ -363,9 +370,11 @@ class RoleService:
         role = await self._role(role_id)
         team = await self._team(role.team_id)
         if not self._can_edit_roles(principal, role.team_id):
-            raise ForbiddenError("Only admin.roles or team.roles deletes a role.")
+            raise ForbiddenError("Only org.admin.role.manage or team.role.manage deletes a role.")
         if await self._perms(role.id) & VOTING_PERMISSIONS and not principal.has(ADMIN_ROLES):
-            raise ForbiddenError("Only admin.roles deletes a role with a voting permission.")
+            raise ForbiddenError(
+                "Only org.admin.role.manage deletes a role with a voting permission."
+            )
         if team.is_root and role.key in (holders.ADMIN_ROLE_KEY, holders.MEMBER_ROLE_KEY):
             raise ConflictError("the roles admin and member stay", code="role_protected")
         used = await self.session.scalar(select(Membership.id).where(Membership.role_id == role.id))
@@ -407,20 +416,24 @@ class RoleService:
         if await self._is_root_member_role(role):
             raise _invalid("roleId", "each active account holds the role member")
         perms = await self._perms(role.id)
-        if any(p.startswith("admin.") for p in perms) and not principal.has(ADMIN_ROLES):
-            raise ForbiddenError("Only admin.roles assigns a role with an admin permission.")
+        if perms & ADMIN_ASSIGN_GUARDED_PERMISSIONS and not principal.has(ADMIN_ROLES):
+            raise ForbiddenError(
+                "Only org.admin.role.manage assigns a role with an admin permission."
+            )
         if principal.has(ADMIN_OFFICES) or principal.has(ADMIN_ROLES):
             return
         if principal.has_in(role.team_id, TEAM_ROLES) and not perms & VOTING_PERMISSIONS:
             return
-        raise ForbiddenError("Only admin.offices or team.roles assigns the role.")
+        raise ForbiddenError("Only org.admin.office.assign or team.role.manage assigns the role.")
 
     def _no_self(self, principal: Principal, principal_id: uuid.UUID) -> None:
-        """Refuse an own membership through admin.offices alone (spec 003548)."""
+        """Refuse an own membership through org.admin.office.assign alone (spec 003548)."""
         if principal.has(ADMIN_ROLES) or principal.account_id != principal_id:
             return
         if principal.has(ADMIN_OFFICES):
-            raise ForbiddenError("admin.offices does not assign a role to the own account.")
+            raise ForbiddenError(
+                "org.admin.office.assign does not assign a role to the own account."
+            )
 
     async def _check_term(
         self,
@@ -591,7 +604,7 @@ class RoleService:
     async def _board_mail(self, principal: Principal, role: Role, person: uuid.UUID) -> None:
         """Queue ``todo_board_added`` for a new reader of the team board (spec 001071).
 
-        Only a role with ``todo.read`` in a team with ``board`` on; never to the actor.
+        Only a role with ``team.board.view`` in a team with ``board`` on; never to the actor.
         """
         perms = (await holders.role_permissions(self.session, (role.id,))).get(role.id, frozenset())
         actor = await holders.account_id_of_sub(self.session, principal.sub)
@@ -758,9 +771,9 @@ class RoleService:
         """Set the voting members that a substitute membership represents (spec 003563)."""
         row, role = await self._membership(membership_id)
         if not principal.has(ADMIN_OFFICES):
-            raise ForbiddenError("Only admin.offices sets the represented members.")
+            raise ForbiddenError("Only org.admin.office.assign sets the represented members.")
         if SUBSTITUTE not in await self._perms(role.id):
-            raise _invalid("membershipId", "the role holds no delegation.substitute")
+            raise _invalid("membershipId", "the role holds no team.vote.substitute")
         voters = set(
             (await self.session.scalars(holders.voting_member_ids_stmt(role.team_id))).all()
         )

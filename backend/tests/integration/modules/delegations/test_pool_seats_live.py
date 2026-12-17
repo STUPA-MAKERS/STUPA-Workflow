@@ -90,7 +90,7 @@ async def _voters(maker: async_sessionmaker[AsyncSession], vote_id: uuid.UUID) -
 
 
 def _as_member(api: FastAPI, w: _World, name: str) -> None:
-    """Act as a member with the vote key that the resolver sets for `vote.cast`."""
+    """Act as a member with the vote key that the resolver sets for `team.vote.cast`."""
     principal = Principal(sub=w.subs[name], groups={vote_group_key(str(w.team_id))})
     api.dependency_overrides[get_current_principal] = lambda: principal
 

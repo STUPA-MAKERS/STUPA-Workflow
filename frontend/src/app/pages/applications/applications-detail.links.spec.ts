@@ -78,7 +78,7 @@ async function loaded(links: ApplicationLinksWire, canEdit = true) {
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: USE_MOCK_API, useValue: false },
-      { provide: AuthService, useValue: fakeAuth(['application.read']) },
+      { provide: AuthService, useValue: fakeAuth(['org.application.view']) },
       { provide: RailStatusService, useValue: { refresh: jest.fn() } },
       {
         provide: ActivatedRoute,

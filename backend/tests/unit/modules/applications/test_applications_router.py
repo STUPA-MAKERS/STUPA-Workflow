@@ -479,7 +479,7 @@ def test_create_application_oversize_payload_413(
 def test_get_application_principal_sees_pii(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     app_id = uuid4()
     r = client.get(f"/api/applications/{app_id}")
     assert r.status_code == 200
@@ -518,8 +518,8 @@ def test_patch_application_applicant_edit(app: FastAPI, client: TestClient) -> N
 
 
 def test_read_all_reads_any_application(app: FastAPI, client: TestClient) -> None:
-    """Let `application.read_all` read any application without owner or manage."""
-    _as_principal(app, "application.read_all")
+    """Let `org.application.view_all` read any application without owner or manage."""
+    _as_principal(app, "org.application.view_all")
     r = client.get(f"/api/applications/{uuid4()}")
     assert r.status_code == 200
 
@@ -527,8 +527,8 @@ def test_read_all_reads_any_application(app: FastAPI, client: TestClient) -> Non
 def test_edit_any_bypasses_state_lock(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    """Let `application.edit_any` write and lift the state lock."""
-    _as_principal(app, "application.edit_any")
+    """Let `org.application.edit_locked` write and lift the state lock."""
+    _as_principal(app, "org.application.edit_locked")
     r = client.patch(f"/api/applications/{uuid4()}", json={"data": {"title": "X"}})
     assert r.status_code == 200
     assert fake_service.last_bypass_state_lock is True
@@ -537,11 +537,11 @@ def test_edit_any_bypasses_state_lock(
 def test_get_marks_edit_any_holder(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    """Tell the read that the reader holds `application.edit_any`."""
-    _as_principal(app, "application.read_all", "application.edit_any")
+    """Tell the read that the reader holds `org.application.edit_locked`."""
+    _as_principal(app, "org.application.view_all", "org.application.edit_locked")
     assert client.get(f"/api/applications/{uuid4()}").status_code == 200
     assert fake_service.last_requester_edits_any is True
-    _as_principal(app, "application.read_all")
+    _as_principal(app, "org.application.view_all")
     assert client.get(f"/api/applications/{uuid4()}").status_code == 200
     assert fake_service.last_requester_edits_any is False
 
@@ -551,7 +551,7 @@ def test_delete_application_admin(
 ) -> None:
     app_id = uuid4()
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="a", roles=["admin"], permissions={"application.manage"}
+        sub="a", roles=["admin"], permissions={"org.application.edit"}
     )
     app.dependency_overrides[get_current_applicant] = lambda: None
     r = client.delete(f"/api/applications/{app_id}")
@@ -562,14 +562,14 @@ def test_delete_application_admin(
 def test_delete_application_permission_holder(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    """A NON-admin role that holds ``application.delete`` may delete.
+    """A NON-admin role that holds ``org.application.delete`` may delete.
 
     The route gates on the permission and not on the literal ``admin`` role string,
     so the capability is delegable to any role.
     """
     app_id = uuid4()
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="office", roles=["office"], permissions={"application.delete"}
+        sub="office", roles=["office"], permissions={"org.application.delete"}
     )
     app.dependency_overrides[get_current_applicant] = lambda: None
     r = client.delete(f"/api/applications/{app_id}")
@@ -578,12 +578,12 @@ def test_delete_application_permission_holder(
 
 
 def test_archive_needs_its_own_permission(app: FastAPI, client: TestClient) -> None:
-    """`application.manage` covers editing.
+    """`org.application.edit` covers editing.
 
     Archiving decides what everyone else sees by default, so it needs its own key — and it
-    is not `application.delete` either, because it destroys nothing and is reversible.
+    is not `org.application.delete` either, because it destroys nothing and is reversible.
     """
-    _as_principal(app, "application.manage")
+    _as_principal(app, "org.application.edit")
     r = client.post(f"/api/applications/{uuid4()}/archive")
     assert r.status_code == 403
     assert r.json()["code"] == "forbidden"
@@ -594,7 +594,7 @@ def test_archive_and_unarchive_reach_the_service(
 ) -> None:
     app_id = uuid4()
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="office", roles=["office"], permissions={"application.archive"}
+        sub="office", roles=["office"], permissions={"org.application.archive"}
     )
     app.dependency_overrides[get_current_applicant] = lambda: None
 
@@ -619,7 +619,7 @@ def test_an_applicant_cannot_archive(app: FastAPI, client: TestClient) -> None:
 def test_the_list_hides_archived_applications_by_default(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     client.get("/api/applications")
     assert fake_service.list_kwargs["archived"] is False
 
@@ -632,7 +632,7 @@ def test_the_list_can_ask_for_only_archived_or_for_both(
     "Only the archived ones" and "both" are different questions, and a boolean answers only
     one of them.
     """
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     client.get("/api/applications", params={"archived": "true"})
     assert fake_service.list_kwargs["archived"] is True
 
@@ -641,11 +641,11 @@ def test_the_list_can_ask_for_only_archived_or_for_both(
 
 
 def test_delete_application_manager_forbidden(app: FastAPI, client: TestClient) -> None:
-    """A principal without ``application.delete`` must NOT delete.
+    """A principal without ``org.application.delete`` must NOT delete.
 
-    ``application.manage`` covers the editing only. The delete needs the own key.
+    ``org.application.edit`` covers the editing only. The delete needs the own key.
     """
-    _as_principal(app, "application.manage")
+    _as_principal(app, "org.application.edit")
     r = client.delete(f"/api/applications/{uuid4()}")
     assert r.status_code == 403
     assert r.headers["content-type"].startswith("application/problem+json")
@@ -674,7 +674,7 @@ def test_timeline_ap(app: FastAPI, client: TestClient, fake_service: _FakeServic
 def test_versions_principal_full(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.get(f"/api/applications/{uuid4()}/versions")
     assert r.status_code == 200
     assert fake_service.versions_applicant_view is False
@@ -706,9 +706,9 @@ def test_list_applications_filters_passed(
 ) -> None:
     """Pass the filters through.
 
-    With application.read there is no owner filter, and the search covers the PII values.
+    With org.application.view there is no owner filter, and the search covers the PII values.
     """
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     state, team = uuid4(), uuid4()
     r = client.get(f"/api/applications?state={state}&teamId={team}&q=foo&limit=10")
     assert r.status_code == 200
@@ -725,7 +725,7 @@ def test_list_applications_filters_passed(
 def test_list_applications_without_read_scopes_to_own(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    """Scope the list to the own applications without application.read and without admin.
+    """Scope the list to the own applications without org.application.view and without admin.
 
     The search skips the isPII values of the team-scope applications.
     """
@@ -739,11 +739,11 @@ def test_list_applications_without_read_scopes_to_own(
 def test_list_applications_mine_forces_owner_filter(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    """Force the owner filter with mine=true, EVEN with application.read.
+    """Force the owner filter with mine=true, EVEN with org.application.view.
 
     Without it a permitted user sees other applications on the dashboard.
     """
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.get("/api/applications?mine=true")
     assert r.status_code == 200
     assert fake_service.list_kwargs["owner_sub"] == "admin"
@@ -755,7 +755,7 @@ def test_list_applications_amount_date_sort_passed(
     from datetime import date
     from decimal import Decimal
 
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.get(
         "/api/applications"
         "?amountMin=100&amountMax=500&createdFrom=2026-01-01&createdTo=2026-02-01"
@@ -771,14 +771,14 @@ def test_list_applications_amount_date_sort_passed(
 def test_list_applications_state_since_sort_passed(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.get("/api/applications?mine=true&sort=stateSince&order=desc")
     assert r.status_code == 200
     assert fake_service.list_kwargs["sort"] == "stateSince"
 
 
 def test_list_applications_rejects_bad_sort_422(app: FastAPI, client: TestClient) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     assert client.get("/api/applications?sort=bogus").status_code == 422
 
 
@@ -790,7 +790,7 @@ _XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 def test_applications_export_requires_permission(app: FastAPI, client: TestClient) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     assert client.get("/api/applications/export.xlsx").status_code == 403
 
 
@@ -798,7 +798,7 @@ def test_applications_export_xlsx(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
     """Export and audit in one transaction."""
-    _as_principal(app, "application.export")
+    _as_principal(app, "org.application.export")
     team = uuid4()
     r = client.get(f"/api/applications/export.xlsx?teamId={team}&q=foo")
     assert r.status_code == 200
@@ -819,7 +819,7 @@ def test_applications_export_archived_filter(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
     """The export takes `archived` as the list does: hidden by default, else only or both."""
-    _as_principal(app, "application.export")
+    _as_principal(app, "org.application.export")
     expected = {None: False, "false": False, "true": True, "all": None}
     for raw, value in expected.items():
         suffix = f"?archived={raw}" if raw else ""
@@ -860,7 +860,7 @@ def test_applications_export_caps_rows(app: FastAPI, client: TestClient) -> None
     big = _BigService()
     app.dependency_overrides[get_applications_service] = lambda: big
     app.dependency_overrides[get_type_gate] = lambda: _open_gate
-    _as_principal(app, "application.export")
+    _as_principal(app, "org.application.export")
     r = client.get("/api/applications/export.xlsx")
     assert r.status_code == 413
     assert big.name_maps_called is False
@@ -890,7 +890,7 @@ def test_applications_export_caps_rows_by_item_count(app: FastAPI, client: TestC
     app.dependency_overrides[get_applications_service] = lambda: _ManyItemsService()
 
     app.dependency_overrides[get_type_gate] = lambda: _open_gate
-    _as_principal(app, "application.export")
+    _as_principal(app, "org.application.export")
     r = client.get("/api/applications/export.xlsx")
     assert r.status_code == 413
 
@@ -898,7 +898,7 @@ def test_applications_export_caps_rows_by_item_count(app: FastAPI, client: TestC
 def test_comment_principal_internal_ok(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.post(
         f"/api/applications/{uuid4()}/comments",
         json={"body": "intern", "visibility": "internal"},
@@ -920,7 +920,7 @@ def test_comment_with_files_only_mails_the_file_names(
         mails.append(args)
 
     app.dependency_overrides[get_comment_mail_sender] = lambda: _record
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     ids = [uuid4(), uuid4()]
     r = client.post(
         f"/api/applications/{uuid4()}/comments",
@@ -939,7 +939,7 @@ def test_comment_with_files_only_mails_the_file_names(
 
 
 def test_comment_needs_a_text_or_a_file(app: FastAPI, client: TestClient) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.post(f"/api/applications/{uuid4()}/comments", json={"body": "  "})
     assert r.status_code == 422
     assert r.json()["errors"][0]["field"] == "body"
@@ -984,7 +984,7 @@ def test_list_comments_applicant_public_only(
 def test_list_comments_principal_all(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.get(f"/api/applications/{uuid4()}/comments")
     assert r.status_code == 200
     assert fake_service.last_include_internal is True
@@ -992,7 +992,7 @@ def test_list_comments_principal_all(
 
 def test_comment_body_too_long_422(app: FastAPI, client: TestClient) -> None:
     """Free-text cap: a body above 10 000 characters gives 422."""
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.post(
         f"/api/applications/{uuid4()}/comments",
         json={"body": "x" * 10_001, "visibility": "public"},
@@ -1004,7 +1004,7 @@ def test_comment_body_at_cap_ok(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
     """A body exactly at the cap of 10 000 characters stays valid."""
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.post(
         f"/api/applications/{uuid4()}/comments",
         json={"body": "x" * 10_000, "visibility": "public"},
@@ -1037,7 +1037,7 @@ def test_patch_comment_passes_session_identity(
 
     The body carries a foreign author on purpose. The server ignores it.
     """
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     cid = uuid4()
     r = client.patch(
         f"/api/applications/{uuid4()}/comments/{cid}",
@@ -1057,7 +1057,7 @@ def test_patch_comment_passes_session_identity(
 def test_patch_comment_sets_can_manage_for_manager(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    _as_principal(app, "application.read", "application.manage")
+    _as_principal(app, "org.application.view", "org.application.edit")
     r = client.patch(f"/api/applications/{uuid4()}/comments/{uuid4()}", json={"body": "x"})
     assert r.status_code == 200
     assert fake_service.comment_write_args is not None
@@ -1090,13 +1090,13 @@ def test_patch_comment_requires_auth_401(client: TestClient) -> None:
 
 
 def test_patch_comment_empty_body_422(app: FastAPI, client: TestClient) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.patch(f"/api/applications/{uuid4()}/comments/{uuid4()}", json={"body": ""})
     assert r.status_code == 422
 
 
 def test_delete_comment_204(app: FastAPI, client: TestClient, fake_service: _FakeService) -> None:
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     cid = uuid4()
     r = client.delete(f"/api/applications/{uuid4()}/comments/{cid}")
     assert r.status_code == 204

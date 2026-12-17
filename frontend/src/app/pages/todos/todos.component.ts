@@ -130,7 +130,7 @@ const DUE_TEXT: Record<BoardFilter['due'], TranslationKey> = {
  *
  * `/todos` opens the personal board "Meine To-Dos", else the board of the first own Team;
  * a board in the URL wins. The header holds "Board | Liste" and, at its end, the board
- * settings (`todo.configure`); "+ To-Do" is the floating button at the bottom right on
+ * settings (`team.board.configure`); "+ To-Do" is the floating button at the bottom right on
  * every width. The bar below holds the board picker, the search and the chips Zuständig,
  * Label, Fällig. Filters run in the browser over the cards of the board.
  *

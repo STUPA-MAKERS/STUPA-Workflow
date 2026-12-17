@@ -137,15 +137,15 @@ export class FormsListComponent {
   private readonly router = inject(Router);
 
   /**
-   * Create posts to `POST /api/admin/application-types`, which needs `admin.types`.
-   * The page itself opens on `form.configure`, so a form manager reaches it without
+   * Create posts to `POST /api/admin/application-types`, which needs `org.admin.type.manage`.
+   * The page itself opens on `org.admin.form.manage`, so a form manager reaches it without
    * that key. Without this gate the button is offered and the save answers 403.
    * The gate is UX only. The server stays authoritative.
    */
-  protected readonly canCreate = computed(() => this.auth.can('admin.types'));
+  protected readonly canCreate = computed(() => this.auth.can('org.admin.type.manage'));
 
   /** Delete needs its own permission. This gate is UX only. The server is authoritative. */
-  protected readonly canDelete = computed(() => this.auth.can('admin.types_delete'));
+  protected readonly canDelete = computed(() => this.auth.can('org.admin.type.delete'));
   protected readonly confirmDelete = signal<ApplicationTypeFull | null>(null);
   /**
    * The ⋮ menu of each type, by type id: move up and down inside its group, change the
@@ -258,7 +258,7 @@ export class FormsListComponent {
 
   /**
    * The dropdown source is the authenticated /teams, not admin/teams, so a form manager with
-   * form.configure fills the Team column without the admin.teams permission.
+   * org.admin.form.manage fills the Team column without the org.admin.team.manage permission.
    */
   constructor() {
     this.reload();

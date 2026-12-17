@@ -2,7 +2,7 @@
 
 (spec 003299) without the service a route that makes a PDF answers 503, the key 404.
 (spec 003301) the public key and its name. (spec 003302) a document has a number ``D-…``.
-(spec 003304) the read: ``document.view`` or the read of the element. (spec 003313,
+(spec 003304) the read: ``org.document.view`` or the read of the element. (spec 003313,
 003320) the filter and the search of the tab. (spec 003338, 003343) a document from an
 active document form, without ``from``. (spec 003307, 003366) an upload with the document
 UUID adds a version, an upload without it is a new document. (spec 003382) images
@@ -63,12 +63,16 @@ from worker.documents import examine_scans
 
 pytestmark = pytest.mark.integration
 
-_READ = {"application.read", "application.read_all"}
-_MANAGER = Principal(sub="doc-manager", roles=["member"], permissions={*_READ, "document.manage"})
-_VIEWER = Principal(sub="doc-viewer", roles=["member"], permissions={"document.view"})
+_READ = {"org.application.view", "org.application.view_all"}
+_MANAGER = Principal(
+    sub="doc-manager", roles=["member"], permissions={*_READ, "org.document.manage"}
+)
+_VIEWER = Principal(sub="doc-viewer", roles=["member"], permissions={"org.document.view"})
 _READER = Principal(sub="doc-reader", roles=["member"], permissions=_READ)
 _ADMIN = Principal(
-    sub="doc-admin", roles=["member"], permissions={*_READ, "document.manage", "admin.documents"}
+    sub="doc-admin",
+    roles=["member"],
+    permissions={*_READ, "org.document.manage", "org.admin.doc_template.manage"},
 )
 _STRANGER = Principal(sub="doc-stranger", roles=["member"], permissions=set())
 _FORM: dict[str, Any] = {

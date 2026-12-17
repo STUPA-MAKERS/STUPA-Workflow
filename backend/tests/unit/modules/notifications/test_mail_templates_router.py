@@ -1,4 +1,4 @@
-"""Mail template router tests: endpoint wiring and the admin.notifications gate.
+"""Mail template router tests: endpoint wiring and the org.admin.notification.manage gate.
 
 Other unit tests cover the service (CRUD and preview). These tests fake the service and
 check the wiring and the permission gate only.
@@ -104,7 +104,7 @@ def _client(principal: Principal | None) -> tuple[TestClient, _FakeService]:
 
 
 def test_list_templates_ok_for_admin() -> None:
-    client, _ = _client(Principal(sub="a", permissions={"admin.notifications"}))
+    client, _ = _client(Principal(sub="a", permissions={"org.admin.notification.manage"}))
     r = client.get("/api/admin/mail-templates")
     assert r.status_code == 200
     assert r.json()[0]["key"] == "magic_link"
@@ -112,7 +112,7 @@ def test_list_templates_ok_for_admin() -> None:
 
 
 def test_templates_require_admin_notifications() -> None:
-    client, _ = _client(Principal(sub="u", permissions={"admin.types"}))
+    client, _ = _client(Principal(sub="u", permissions={"org.admin.type.manage"}))
     assert client.get("/api/admin/mail-templates").status_code == 403
 
 
@@ -122,7 +122,7 @@ def test_templates_require_login() -> None:
 
 
 def test_update_and_preview_template() -> None:
-    client, svc = _client(Principal(sub="a", permissions={"admin.notifications"}))
+    client, svc = _client(Principal(sub="a", permissions={"org.admin.notification.manage"}))
     upd = client.patch(
         f"/api/admin/mail-templates/{svc.tpl_id}",
         json={"subjectI18n": {"de": "Neu"}},
@@ -138,7 +138,7 @@ def test_update_and_preview_template() -> None:
 
 
 def test_upsert_template_by_key() -> None:
-    client, svc = _client(Principal(sub="a", permissions={"admin.notifications"}))
+    client, svc = _client(Principal(sub="a", permissions={"org.admin.notification.manage"}))
     r = client.put(
         "/api/admin/mail-templates",
         json={"key": "task_new", "subjectI18n": {"de": "Neu"}, "bodyI18n": {"de": "Text"}},
@@ -150,7 +150,7 @@ def test_upsert_template_by_key() -> None:
 
 
 def test_reset_template_by_key() -> None:
-    client, svc = _client(Principal(sub="a", permissions={"admin.notifications"}))
+    client, svc = _client(Principal(sub="a", permissions={"org.admin.notification.manage"}))
     r = client.delete("/api/admin/mail-templates/by-key/task_new")
     assert r.status_code == 200
     assert r.json()["source"] == "builtin"
@@ -159,7 +159,7 @@ def test_reset_template_by_key() -> None:
 
 
 def test_preview_payload() -> None:
-    client, _ = _client(Principal(sub="a", permissions={"admin.notifications"}))
+    client, _ = _client(Principal(sub="a", permissions={"org.admin.notification.manage"}))
     r = client.post(
         "/api/admin/mail-templates/preview",
         json={"subjectI18n": {"de": "Hi"}, "bodyI18n": {"de": "B"}, "lang": "de", "context": {}},
@@ -169,7 +169,7 @@ def test_preview_payload() -> None:
 
 
 def test_upsert_requires_admin() -> None:
-    client, _ = _client(Principal(sub="u", permissions={"admin.types"}))
+    client, _ = _client(Principal(sub="u", permissions={"org.admin.type.manage"}))
     r = client.put(
         "/api/admin/mail-templates",
         json={"key": "task_new", "subjectI18n": {"de": "x"}, "bodyI18n": {"de": "y"}},

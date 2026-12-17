@@ -2,9 +2,9 @@
 
 The tests prove four things.
 
-1. Every `/admin/cd-variants*` route gates on `admin.cd_variants`. Without the
+1. Every `/admin/cd-variants*` route gates on `org.admin.cd_variant.manage`. Without the
    key the answer is 403 problem+json, without a session it is 401.
-2. The slim option list `/api/cd-variants` also opens to `admin.teams`, so the
+2. The slim option list `/api/cd-variants` also opens to `org.admin.team.manage`, so the
    Teams page can fill its dropdown without the write permission.
 3. The DTOs serialize to camelCase.
 4. The logo download never echoes the stored type. A stored SVG comes back as an
@@ -156,8 +156,8 @@ def test_requires_auth_401(
 def test_forbidden_without_the_permission(
     app: FastAPI, client: TestClient, method: str, path: str, kwargs: dict[str, Any]
 ) -> None:
-    """Another admin key is not enough. The routes gate on `admin.cd_variants`."""
-    _as(app, "admin.teams", "admin.site", "admin.roles")
+    """Another admin key is not enough. The routes gate on `org.admin.cd_variant.manage`."""
+    _as(app, "org.admin.team.manage", "org.admin.site.manage", "org.admin.role.manage")
     response = getattr(client, method)(path, **kwargs)
     assert response.status_code == 403
     assert response.json()["code"] == "forbidden"
@@ -165,7 +165,7 @@ def test_forbidden_without_the_permission(
 
 
 def test_upload_logo_requires_the_permission(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.teams")
+    _as(app, "org.admin.team.manage")
     response = client.post(
         f"/api/admin/cd-variants/{VARIANT_ID}/logos",
         data={"slot": "title"},
@@ -175,7 +175,7 @@ def test_upload_logo_requires_the_permission(app: FastAPI, client: TestClient) -
 
 
 def test_list_variants_camel_case(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.cd_variants")
+    _as(app, "org.admin.cd_variant.manage")
     body = client.get("/api/admin/cd-variants").json()
     assert body[0]["key"] == "stupa" and "baseVariant" not in body[0]
     assert body[0]["logos"][0]["vendoredName"] == "STUPA"
@@ -183,33 +183,33 @@ def test_list_variants_camel_case(app: FastAPI, client: TestClient) -> None:
 
 
 def test_create_variant_201(app: FastAPI, client: TestClient, service: _FakeCdVariants) -> None:
-    _as(app, "admin.cd_variants")
+    _as(app, "org.admin.cd_variant.manage")
     response = client.post("/api/admin/cd-variants", json={"key": "senat", "name": "Senat"})
     assert response.status_code == 201 and service.calls == ["create:senat"]
 
 
 @pytest.mark.parametrize("key", ["Senat", "mit leerzeichen", "-lead", "trail-", ""])
 def test_create_variant_rejects_a_non_slug_key(app: FastAPI, client: TestClient, key: str) -> None:
-    _as(app, "admin.cd_variants")
+    _as(app, "org.admin.cd_variant.manage")
     response = client.post("/api/admin/cd-variants", json={"key": key, "name": "X"})
     assert response.status_code == 422
 
 
 def test_patch_variant_key_conflicts(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.cd_variants")
+    _as(app, "org.admin.cd_variant.manage")
     response = client.patch(f"/api/admin/cd-variants/{VARIANT_ID}", json={"key": "asta"})
     assert response.status_code == 409
     assert response.headers["content-type"].startswith("application/problem+json")
 
 
 def test_delete_variant_in_use_conflicts(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.cd_variants")
+    _as(app, "org.admin.cd_variant.manage")
     response = client.delete(f"/api/admin/cd-variants/{VARIANT_ID}")
     assert response.status_code == 409 and response.json()["code"] == "conflict"
 
 
 def test_add_vendored_logo_rejects_an_unknown_name(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.cd_variants")
+    _as(app, "org.admin.cd_variant.manage")
     response = client.post(
         f"/api/admin/cd-variants/{VARIANT_ID}/logos/vendored",
         json={"slot": "title", "vendoredName": "NOT-A-LOGO"},
@@ -218,7 +218,7 @@ def test_add_vendored_logo_rejects_an_unknown_name(app: FastAPI, client: TestCli
 
 
 def test_add_vendored_logo_rejects_an_unknown_slot(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.cd_variants")
+    _as(app, "org.admin.cd_variant.manage")
     response = client.post(
         f"/api/admin/cd-variants/{VARIANT_ID}/logos/vendored",
         json={"slot": "sidebar", "vendoredName": "INF"},
@@ -227,7 +227,7 @@ def test_add_vendored_logo_rejects_an_unknown_slot(app: FastAPI, client: TestCli
 
 
 def test_add_vendored_logo_201(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.cd_variants")
+    _as(app, "org.admin.cd_variant.manage")
     response = client.post(
         f"/api/admin/cd-variants/{VARIANT_ID}/logos/vendored",
         json={"slot": "footer", "vendoredName": "MAKERS-RAlign"},
@@ -239,7 +239,7 @@ def test_add_vendored_logo_201(app: FastAPI, client: TestClient) -> None:
 def test_upload_logo_passes_the_bytes_and_slot(
     app: FastAPI, client: TestClient, service: _FakeCdVariants
 ) -> None:
-    _as(app, "admin.cd_variants")
+    _as(app, "org.admin.cd_variant.manage")
     response = client.post(
         f"/api/admin/cd-variants/{VARIANT_ID}/logos",
         data={"slot": "title"},
@@ -250,7 +250,7 @@ def test_upload_logo_passes_the_bytes_and_slot(
 
 
 def test_reorder_logos_200(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.cd_variants")
+    _as(app, "org.admin.cd_variant.manage")
     response = client.put(
         f"/api/admin/cd-variants/{VARIANT_ID}/logos/order",
         json={"slot": "title", "logoIds": [str(LOGO_ID)]},
@@ -259,7 +259,7 @@ def test_reorder_logos_200(app: FastAPI, client: TestClient) -> None:
 
 
 def test_delete_logo_204_and_404(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.cd_variants")
+    _as(app, "org.admin.cd_variant.manage")
     assert client.delete(f"/api/admin/cd-variant-logos/{LOGO_ID}").status_code == 204
     missing = "00000000-0000-0000-0000-000000000001"
     assert client.delete(f"/api/admin/cd-variant-logos/{missing}").status_code == 404
@@ -270,7 +270,7 @@ def test_logo_download_is_always_an_attachment(app: FastAPI, client: TestClient)
 
     The newline is gone, and the quote stays only in the percent-encoded exact name.
     """
-    _as(app, "admin.cd_variants")
+    _as(app, "org.admin.cd_variant.manage")
     response = client.get(f"/api/admin/cd-variant-logos/{LOGO_ID}/file")
     assert response.status_code == 200
     assert response.content == SVG
@@ -281,19 +281,19 @@ def test_logo_download_is_always_an_attachment(app: FastAPI, client: TestClient)
 
 
 def test_options_list_open_to_the_teams_page(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.teams")
+    _as(app, "org.admin.team.manage")
     response = client.get("/api/cd-variants")
     assert response.status_code == 200
     assert response.json() == [{"id": str(VARIANT_ID), "key": "stupa", "name": "StuPa"}]
 
 
 def test_options_list_open_to_the_cd_page(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.cd_variants")
+    _as(app, "org.admin.cd_variant.manage")
     assert client.get("/api/cd-variants").status_code == 200
 
 
 def test_options_list_forbidden_without_either_key(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin.site")
+    _as(app, "org.admin.site.manage")
     assert client.get("/api/cd-variants").status_code == 403
 
 

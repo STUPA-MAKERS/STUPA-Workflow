@@ -101,7 +101,7 @@ async def _meeting(
 
 
 async def test_public_termin(api: CalendarApi, maker: async_sessionmaker[AsyncSession]) -> None:
-    """(spec 000730): only ``calendar.publish`` sets the switch.
+    """(spec 000730): only ``org.calendar.publish`` sets the switch.
 
     A read without a session gives no creator, no invitation and no answer.
     """
@@ -113,7 +113,7 @@ async def test_public_termin(api: CalendarApi, maker: async_sessionmaker[AsyncSe
         api.login(anna)
         _ok(client.post("/api/calendar/appointments", json={**TERMIN, "public": True}), 403)
         private = _ok(client.post("/api/calendar/appointments", json=TERMIN), 201)
-        api.login(_with(anna, "calendar.publish", "calendar.manage"))
+        api.login(_with(anna, "org.calendar.publish", "org.calendar.manage"))
         made = _ok(
             client.post(
                 "/api/calendar/appointments",
@@ -239,7 +239,7 @@ async def test_public_search(api: CalendarApi, maker: async_sessionmaker[AsyncSe
     team_id, _ = await add_team(maker, "StuPa")
     await _meeting(maker, team_id, "Wahlsitzung", public=True)
     with TestClient(api.app) as client:
-        api.login(_with(anna, "calendar.publish"))
+        api.login(_with(anna, "org.calendar.publish"))
         _ok(
             client.post(
                 "/api/calendar/appointments",
@@ -269,7 +269,7 @@ async def test_public_feed(api: CalendarApi, maker: async_sessionmaker[AsyncSess
     cache = _Cache()
     api.app.dependency_overrides[get_public_feed_cache] = lambda: cache
     with TestClient(api.app) as client:
-        api.login(_with(anna, "calendar.publish"))
+        api.login(_with(anna, "org.calendar.publish"))
         _ok(
             client.post(
                 "/api/calendar/appointments",
@@ -298,7 +298,7 @@ async def test_public_feed(api: CalendarApi, maker: async_sessionmaker[AsyncSess
         assert "ATTENDEE" not in body
         assert len(cache.bodies) == 1
 
-        api.login(_with(anna, "calendar.publish"))
+        api.login(_with(anna, "org.calendar.publish"))
         _ok(
             client.post(
                 "/api/calendar/appointments", json={**TERMIN, "title": "Neu", "public": True}

@@ -28,7 +28,7 @@ interface Options {
 
 async function setup(options: Options = {}) {
   localStorage.setItem('ap.locale', 'de');
-  const permissions = options.permissions ?? ['order.manage', 'finance.export'];
+  const permissions = options.permissions ?? ['org.finance.order.manage', 'org.finance.export'];
   const fail = () => throwError(() => ({ status: 500 }));
   const api = {
     page: jest.fn(() => of(PAGE)),
@@ -231,11 +231,11 @@ describe('OrdersPageComponent', () => {
     expect(show).toHaveBeenCalledWith('Der Export ist fehlgeschlagen.', 'error');
   });
 
-  /** (spec 002886): the export needs `finance.export`, not `order.manage`. */
+  /** (spec 002886): the export needs `org.finance.export`, not `org.finance.order.manage`. */
   it.each([
-    [['order.manage'], ['new']],
-    [['budget.view', 'finance.export'], ['export']],
-    [['budget.view'], []],
+    [['org.finance.order.manage'], ['new']],
+    [['org.finance.budget.view', 'org.finance.export'], ['export']],
+    [['org.finance.budget.view'], []],
   ])('offers the actions of the permissions %j', async (permissions, keys) => {
     const { cmp } = await setup({ permissions });
     expect(cmp.actions().map((a: { key: string }) => a.key)).toEqual(keys);
@@ -312,35 +312,35 @@ describe('OrdersPageComponent', () => {
   });
 
   it('gives no selection without the right', async () => {
-    const { cmp } = await setup({ permissions: ['finance.export'] });
+    const { cmp } = await setup({ permissions: ['org.finance.export'] });
     expect(cmp.selection()).toBeNull();
   });
 
   /** (spec 003406): the ⋮ of a row holds the actions of the detail without Bearbeiten. */
   it('gives each row the actions of its detail without Bearbeiten', async () => {
-    const { cmp, rows } = await setup({ permissions: ['order.manage', 'budget.book'] });
+    const { cmp, rows } = await setup({ permissions: ['org.finance.order.manage', 'org.finance.booking.manage'] });
     cmp.orders.set([order({ id: 'o-1', invoiceId: 'i-1' }), order({ id: 'o-2', invoiceId: null })]);
     const data = (rows() as { data: readonly ListRow[] }).data;
     expect(data[0].actions?.map((a) => a.key)).toEqual(['invoiceLink', 'invoiceUnlink', 'invoiceNew', 'booking', 'delete']);
     expect(data[1].actions?.map((a) => a.key)).toEqual(['invoiceLink', 'invoiceNew', 'booking', 'delete']);
   });
 
-  it('gives a row only Löschen without budget rights and nothing without order.manage', async () => {
-    const view = await setup({ permissions: ['order.manage'] });
+  it('gives a row only Löschen without budget rights and nothing without org.finance.order.manage', async () => {
+    const view = await setup({ permissions: ['org.finance.order.manage'] });
     view.cmp.orders.set([order({ id: 'o-1', invoiceId: null })]);
     expect((view.rows() as { data: readonly ListRow[] }).data[0].actions?.map((a) => a.key)).toEqual(['delete']);
     view.fixture.destroy();
   });
 
-  it('gives a row no actions without order.manage', async () => {
-    const { cmp, rows } = await setup({ permissions: ['finance.export'] });
+  it('gives a row no actions without org.finance.order.manage', async () => {
+    const { cmp, rows } = await setup({ permissions: ['org.finance.export'] });
     cmp.orders.set([order({ id: 'o-1' })]);
     expect((rows() as { data: readonly ListRow[] }).data[0].actions).toEqual([]);
   });
 
   /** (spec 003406): Rechnung verknüpfen opens the picker; the unlink tells the open detail. */
   it('links and unlinks the invoice of a row and tells its detail', async () => {
-    const { cmp, api, refresh, toast } = await setup({ permissions: ['order.manage', 'budget.view'] });
+    const { cmp, api, refresh, toast } = await setup({ permissions: ['org.finance.order.manage', 'org.finance.budget.view'] });
     cmp.orders.set([order({ id: 'o-1', invoiceId: 'i-1', version: 3 })]);
     const start = jest.spyOn(cmp.invoiceDialog(), 'start').mockImplementation(() => undefined);
     cmp.onAction({ key: 'invoiceLink', ids: ['o-1'] });

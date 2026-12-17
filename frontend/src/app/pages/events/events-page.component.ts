@@ -42,7 +42,7 @@ export const EVENTS_PAGE_SIZE = 50;
  * and `Reihe` and the search filter the list, and all of them live in the URL. A row shows the name, the
  * status, the dates and the place, and opens the Event in the pane. The action
  * "Veranstaltung anlegen" shows for a member of a team, the export (spec 003034) for a person
- * with `finance.export`. A member of a team selects several Events to set one status or to
+ * with `org.finance.export`. A member of a team selects several Events to set one status or to
  * delete them (spec 003284).
  */
 @Component({
@@ -79,7 +79,7 @@ export class EventsPageComponent {
 
   /** A member of a team creates an Event (spec 003026). */
   protected readonly canCreate = computed(() => this.teams().length > 0);
-  protected readonly canExport = computed(() => this.auth.can('finance.export'));
+  protected readonly canExport = computed(() => this.auth.can('org.finance.export'));
 
   protected readonly filters = computed<readonly FilterDef[]>(() => {
     const t = this.i18n.translate.bind(this.i18n);

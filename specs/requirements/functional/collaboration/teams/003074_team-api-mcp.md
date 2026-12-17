@@ -4,7 +4,7 @@ title: Teams have an API and read tools in the MCP
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 implementation: null
 scope:
   - backend/app/modules/teams
@@ -17,9 +17,9 @@ The API must list, read, make, rename, move, archive and delete teams, switch th
 
 | Tool | Route | Right |
 | --- | --- | --- |
-| `set_team_info` | `PUT /api/teams/{id}/info` | `info.write` (spec 001011) |
-| `notify_team_members` | `POST /api/teams/{id}/notify` | `members.notify` (spec 001851) |
-| `set_team_mail_recipients` | `PUT /api/teams/{id}/mail-recipients` | `admin.teams` (spec 003705) |
+| `set_team_info` | `PUT /api/teams/{id}/info` | `team.info.edit` (spec 001011) |
+| `notify_team_members` | `POST /api/teams/{id}/notify` | `team.member.notify` (spec 001851) |
+| `set_team_mail_recipients` | `PUT /api/teams/{id}/mail-recipients` | `org.admin.team.manage` (spec 003705) |
  No name of an MCP tool and no parameter of an MCP tool must hold `gremium`, `gremien` or `committee`.
 
 Reason: The pages and other clients use one API. A change of who may do what stays with a person (spec 003554). The three write tools change a text, send a mail or change a list of addresses, and none of them changes who may do what. Two families of routes for one thing give two sets of rights checks.

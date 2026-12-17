@@ -4,7 +4,7 @@ Auth is transparent. See `client` and `auth`. The first tool call starts a brows
 with OAuth2 and PKCE. The server caches the token and refreshes it automatically. The
 platform caps every right server-side, at the permissions of the user intersected with
 the granted scope. One thing is forbidden by design. There is no `cast_ballot` tool and
-no token ever gets the team permission `vote.cast`. An agent manages votes but never
+no token ever gets the team permission `team.vote.cast`. An agent manages votes but never
 votes.
 
 The tool definitions live in `tools`, one module per domain group. The `schemas` module
@@ -53,15 +53,15 @@ TYPICAL FLOWS:
   `form_update_field`, `form_remove_field`, `form_move_field`. Each op creates + activates
   a new form version. `create_form_version` replaces the whole field list.
 - Run a meeting: `create_meeting` → `add_agenda_item` → `create_meeting_vote` → `close_vote`.
-  Meeting rights are TEAM rights: `session.manage`, `protocol.write`,
-  `protocol.finalize` and `vote.manage` come from your role in the meeting's team (or
+  Meeting rights are TEAM rights: `team.meeting.run`, `team.protocol.edit`,
+  `team.protocol.finalize` and `team.vote.run` come from your role in the meeting's team (or
   from admin), and the `meetings:write` / `votes:write` scope must let them through.
 - Votes are TEAM votes: `create_application_vote` takes the team UUID of the
   application as `eligibleGroup`: `voteTeamId` of `get_application` while the
-  application sits in a vote state. There is no global vote right; `vote.manage` or
-  `session.manage` in that team manages the vote. `get_vote` returns `canManage`.
+  application sits in a vote state. There is no global vote right; `team.vote.run` or
+  `team.meeting.run` in that team manages the vote. `get_vote` returns `canManage`.
 - Minutes (Protokoll): `get_or_create_protocol(meeting_id)` → `update_protocol(markdown)` →
-  `finalize_protocol`. Finalize needs the team permission `protocol.finalize` on top of
+  `finalize_protocol`. Finalize needs the team permission `team.protocol.finalize` on top of
   the write access (`canFinalize` on the meeting). Finalize is ASYNC: re-fetch until
   `status` is `final`, a fall back to `draft` means the render failed.
 - Budget: `list_budgets` (tree, with the own and the inherited deciding Team per node:
@@ -87,13 +87,13 @@ TYPICAL FLOWS:
   to `create_invoice`.
 - Application attachments: `list_attachments(application_id)` →
   `upload_attachment(application_id, file_path, field_key?)` (a local file: PDF, image
-  or Office/OpenDocument, at most 10 MB; needs `application.manage` and scope
+  or Office/OpenDocument, at most 10 MB; needs `org.application.edit` and scope
   `applications:write`) → `scanned` is false until the
   virus scan is clean. `download_attachment(attachment_id, target_path)` writes the file
   to disk (409 while the scan runs); `delete_attachment` removes it.
 - To-do boards: each board is the board of a team; a new board is a new team with only
-  the feature `board`. The permissions `todo.read`, `todo.write`, `todo.configure` of the
-  caller in the team give the rights on its board.
+  the feature `board`. The permissions `team.board.view`, `team.board.edit`, `team.board.configure`
+  of the caller in the team give the rights on its board.
 - To-dos: `todo_boards` → `todo_board(board_id)` (columns, cards; the `isDone` column is
   done) → `todo_card_get` → `todo_card_update(card_id, {version, ...})` with the card's
   current `version` (409 `card_version_conflict`: read again), `todo_card_move` into a
@@ -101,8 +101,8 @@ TYPICAL FLOWS:
   membership; `before_id`/`after_id` as in the move; never from a shared board into
   a personal one, 403 `transfer_to_personal`), `todo_comment`. `todo_my_cards`
   lists my cards on the other boards, by board; `todo_all_boards` lists every readable
-  board with all its cards. Writes need the scope `todos:write` (`todo.write` of a role
-  of the team or of the root team); `read` reads only with `todo.read` of a root role
+  board with all its cards. Writes need the scope `todos:write` (`team.board.edit` of a role
+  of the team or of the root team); `read` reads only with `team.board.view` of a root role
   (403 `todo_write_required` on a write; `canWrite` false).
 - To-do card parts: subtasks are the checklist of a card — `todo_checklist_add`,
   `todo_checklist_update(card_id, item_id, done=True)` ticks one, `todo_checklist_remove`;
@@ -123,7 +123,7 @@ TYPICAL FLOWS:
   `order_applications` (the approved Anträge that take a Bestellung), `order_bookings`
   and `export_orders_xlsx`.
   Only a person creates a Bestellung, for an approved Antrag of a type with money. A
-  write needs `order.manage`.
+  write needs `org.finance.order.manage`.
 - Veranstaltungen (Events) belong to a team, and a member of the team reads and writes
   them: `event_list` (status, period, team, series, search), `event_get`, `event_teams`,
   `event_create`, `event_update` (needs `version`), `event_set_status`, `event_delete`,

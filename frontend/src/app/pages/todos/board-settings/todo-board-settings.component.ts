@@ -64,7 +64,7 @@ const ERROR_TEXT: Record<string, TranslationKey> = {
 };
 
 /**
- * "Board-Einstellungen" (`todo.configure`): the name, the columns (rename,
+ * "Board-Einstellungen" (`team.board.configure`): the name, the columns (rename,
  * order by drag or by the menu, the done column, add, delete), the labels (name and
  * colour from the fixed palette), the archive of done cards, and on a Team board or a
  * free board the section "Mitglieder" (spec 003587). A free board also has

@@ -4,7 +4,7 @@ title: A vote state takes a decision made outside the platform
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 implementation:
   - backend/app/modules/flow/outside_decision.py
   - backend/app/modules/flow/router.py
@@ -16,7 +16,7 @@ scope:
 
 # A vote state takes a decision made outside the platform
 
-A person with the permission `application.record_decision` must be able to record a decision on an Antrag in a vote state when the team decided in a meeting without a vote on the platform.
+A person with the permission `org.application.decision.record` must be able to record a decision on an Antrag in a vote state when the team decided in a meeting without a vote on the platform.
 The dialog `Beschluss erfassen` (`Record decision`) must ask for:
 
 - the result: `Angenommen` (`Passed`) or `Abgelehnt` (`Failed`),

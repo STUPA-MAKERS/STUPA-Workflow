@@ -13,7 +13,7 @@ background task, so a mail failure never fails the write.
 
 `GET /calendar/external/{entry_id}` reads one entry of an external calendar under the
 read rule of its calendar. `admin_router` (`/admin/calendars`) manages the external
-calendars behind `admin.integrations`. No route fetches an external address: a write makes
+calendars behind `org.admin.integration.manage`. No route fetches an external address: a write makes
 the calendar due, and the worker fetches it.
 """
 
@@ -185,7 +185,7 @@ async def update_appointment(
     request: Request,
     send: MailSenderDep,
 ) -> AppointmentOut:
-    """Replace the data and the invitations of a Termin (creator or `calendar.manage`)."""
+    """Replace the data and the invitations of a Termin (creator or `org.calendar.manage`)."""
     written = await AppointmentService(db).update(principal, appointment_id, body)
     await db.commit()
     _send(written.mails, background, request, settings, send)
@@ -206,7 +206,7 @@ async def delete_appointment(
     request: Request,
     send: MailSenderDep,
 ) -> Response:
-    """Delete a Termin (creator or `calendar.manage`)."""
+    """Delete a Termin (creator or `org.calendar.manage`)."""
     written = await AppointmentService(db).delete(principal, appointment_id)
     await db.commit()
     _send(written.mails, background, request, settings, send)
@@ -322,7 +322,7 @@ async def calendar_external_entry(
     return await ExternalCalendarService(db).entry(principal, entry_id)
 
 
-CalendarsAdmin = Annotated[Principal, Depends(require_principal("admin.integrations"))]
+CalendarsAdmin = Annotated[Principal, Depends(require_principal("org.admin.integration.manage"))]
 _ADMIN_ERRORS: dict[int | str, dict[str, Any]] = {401: _PROBLEM, 403: _PROBLEM}
 
 

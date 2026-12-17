@@ -127,7 +127,7 @@ class VoteDeleteOps(VotingServiceBase):
         of the record of the meeting and blocks the remove.
 
         ``may_delete`` tells if the caller may delete a vote of the meeting. The
-        agenda right alone (``protocol.write``) does not delete a vote: that needs
+        agenda right alone (``team.protocol.edit``) does not delete a vote: that needs
         ``canManageVotes``, as on ``DELETE /meetings/{id}/votes/{voteId}``.
 
         Returns:

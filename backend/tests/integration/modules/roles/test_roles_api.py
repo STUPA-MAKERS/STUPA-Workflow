@@ -9,7 +9,7 @@
 (spec 000158): the revoke ends the memberships with the source oidc.
 (spec 003558): the erasure keeps the memberships as history.
 (spec 003551): a membership change by hand is audited and reverts.
-(spec 003547): ``team.roles`` assigns no role with a voting permission.
+(spec 003547): ``team.role.manage`` assigns no role with a voting permission.
 """
 
 from __future__ import annotations
@@ -105,7 +105,8 @@ async def test_a_team_role_holds_team_permissions_only(
     api.login(ADMIN)
     with TestClient(api.app) as client:
         res = client.post(
-            f"/api/teams/{team}/roles", json={"key": "falsch", "permissions": ["admin.users"]}
+            f"/api/teams/{team}/roles",
+            json={"key": "falsch", "permissions": ["org.admin.user.manage"]},
         )
         assert res.status_code == 422, res.text
         unknown = client.post(
@@ -122,7 +123,7 @@ async def test_a_role_with_memberships_is_not_deleted(
     ada = await add_principal(maker, name="Ada")
     api.login(ADMIN)
     with TestClient(api.app) as client:
-        role = _role(client, team, "protokoll", permissions=["protocol.write"])
+        role = _role(client, team, "protokoll", permissions=["team.protocol.edit"])
         membership = _grant(client, role, ada, local_today())
         assert membership.status_code == 201  # type: ignore[attr-defined]
         refused = client.delete(f"/api/roles/{role}")
@@ -136,14 +137,14 @@ async def test_a_role_with_memberships_is_not_deleted(
 async def test_team_roles_assigns_no_voting_role(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """A holder of ``team.roles`` assigns a plain role, but not one with ``vote.cast``."""
+    """``team.role.manage`` assigns a plain role, but not one with ``team.vote.cast``."""
     team = await _team(maker)
     ada = await add_principal(maker, name="Ada")
     api.login(ADMIN)
     with TestClient(api.app) as client:
-        plain = _role(client, team, "info", permissions=["info.write"])
-        voting = _role(client, team, "stimme", permissions=["vote.cast"])
-    lead = Principal(sub="lead-sub", team_permissions={team: frozenset({"team.roles"})})
+        plain = _role(client, team, "info", permissions=["team.info.edit"])
+        voting = _role(client, team, "stimme", permissions=["team.vote.cast"])
+    lead = Principal(sub="lead-sub", team_permissions={team: frozenset({"team.role.manage"})})
     api.login(lead)
     with TestClient(api.app) as client:
         assert _grant(client, plain, ada, local_today()).status_code == 201  # type: ignore[attr-defined]
@@ -161,7 +162,9 @@ async def test_oidc_mapping_gives_and_ends_the_role(
     assert root is not None
     api.login(ADMIN)
     with TestClient(api.app) as client:
-        role = _role(client, root, "finanzen", source="oidc", permissions=["budget.book"])
+        role = _role(
+            client, root, "finanzen", source="oidc", permissions=["org.finance.booking.manage"]
+        )
         res = client.post("/api/admin/oidc-mappings", json={"oidcGroup": group, "roleId": role})
         assert res.status_code == 201, res.text
         assert {m["oidcGroup"] for m in client.get("/api/admin/oidc-mappings").json()} >= {group}
@@ -194,7 +197,9 @@ async def test_oidc_membership_of_today_goes_with_its_group(
     assert root is not None
     api.login(ADMIN)
     with TestClient(api.app) as client:
-        role = _role(client, root, "heute", source="oidc", permissions=["budget.book"])
+        role = _role(
+            client, root, "heute", source="oidc", permissions=["org.finance.booking.manage"]
+        )
         res = client.post("/api/admin/oidc-mappings", json={"oidcGroup": group, "roleId": role})
         assert res.status_code == 201, res.text
     async with maker() as session:

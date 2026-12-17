@@ -1,7 +1,7 @@
 """The Info tab of a team (F/collaboration/teams/003077, 001010, 001011, 001014).
 
 Each person who reads the team reads its Info (spec 003574), else 404; the router
-checks that ``info`` is on (spec 003515). Only a holder of ``info.write`` in the team
+checks that ``info`` is on (spec 003515). Only a holder of ``team.info.edit`` in the team
 saves it, by a role of the team or of the root team (spec 001011, 003538). A save sends
 the version that the editor read: an older version gives 409
 ``team_info_version_conflict``, so two editors do not overwrite each other unseen.
@@ -29,7 +29,7 @@ from app.modules.team_pages.tab_schemas import TeamInfoIn, TeamInfoLink, TeamInf
 from app.modules.teams.models import TeamInfo
 from app.shared.errors import ConflictError, ForbiddenError
 
-INFO_WRITE: Final = "info.write"
+INFO_WRITE: Final = "team.info.edit"
 VERSION_CONFLICT: Final = "team_info_version_conflict"
 
 
@@ -37,7 +37,7 @@ class TeamInfoService(TeamService):
     """The read and the save of the Info of a team (spec 003574)."""
 
     async def _can_edit(self, team_id: UUID, principal: Principal) -> bool:
-        """Check that the caller reads the team; return ``canEdit`` (``info.write``).
+        """Check that the caller reads the team; return ``canEdit`` (``team.info.edit``).
 
         Raises:
             NotFoundError: No team has the id, or the caller does not read it (404).
@@ -83,12 +83,12 @@ class TeamInfoService(TeamService):
 
         Raises:
             NotFoundError: The caller does not read the team (404).
-            ForbiddenError: The caller does not hold ``info.write`` in the team (403).
+            ForbiddenError: The caller does not hold ``team.info.edit`` in the team (403).
             ConflictError: ``version`` is not the stored version (409
                 ``team_info_version_conflict``).
         """
         if not await self._can_edit(team_id, principal):
-            raise ForbiddenError("Only info.write edits the info of this team.")
+            raise ForbiddenError("Only team.info.edit edits the info of this team.")
         row = (
             await self.session.execute(
                 select(TeamInfo).where(TeamInfo.team_id == team_id).with_for_update()

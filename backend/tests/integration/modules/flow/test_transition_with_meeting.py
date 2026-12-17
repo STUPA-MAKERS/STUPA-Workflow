@@ -159,7 +159,7 @@ async def test_fire_with_unfit_meeting_is_422(session: AsyncSession, case: str) 
         elif case == "normal_target":
             transition = flow.to_done
         else:
-            principal = Principal(sub="stranger", permissions={"application.transition"})
+            principal = Principal(sub="stranger", permissions={"org.application.status.change"})
 
     with pytest.raises(ValidationProblem) as exc:
         await FlowService(session).fire(app.id, transition.id, principal, meeting_id=meeting_id)

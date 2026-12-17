@@ -1,7 +1,7 @@
 """Integration (real Postgres): the audience of an Antragsart (spec 003450, 003451).
 
 The admin sets the switch "Öffentlich" and the teams. The public list holds only the
-types of the audience of the caller; a holder of `application.read` gets every type with
+types of the audience of the caller; a holder of `org.application.view` gets every type with
 ``usable``. A deleted team leaves the list of its types.
 """
 
@@ -147,7 +147,7 @@ async def test_the_list_holds_the_audience_of_the_caller(session: AsyncSession) 
         _ACTOR,
     )
     other = Principal(sub=f"s-{uuid.uuid4()}")
-    reader = Principal(sub=f"s-{uuid.uuid4()}", permissions={"application.read"})
+    reader = Principal(sub=f"s-{uuid.uuid4()}", permissions={"org.application.view"})
 
     visitor = await _names(session, None)
     assert f"Offen {tag}" in visitor
@@ -171,6 +171,6 @@ async def test_the_list_holds_the_audience_of_the_caller(session: AsyncSession) 
         await check_may_file(session, other, teamed)
     await check_may_file(session, member, teamed)
 
-    capturer = Principal(sub=f"s-{uuid.uuid4()}", permissions={"application.create_on_behalf"})
+    capturer = Principal(sub=f"s-{uuid.uuid4()}", permissions={"org.application.create_on_behalf"})
     assert await may_read_form(session, capturer, teamed)
     assert not await may_read_form(session, other, teamed)

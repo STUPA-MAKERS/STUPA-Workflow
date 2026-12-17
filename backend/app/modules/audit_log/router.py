@@ -9,7 +9,7 @@ RBAC is fail-closed. A request without a session gets 401. A request without the
 permission gets 403. The read view resolves actor subs, target ids and ``data``
 UUIDs to display names on the server.
 
-WARNING: ``audit.read`` is a GLOBAL platform-wide read permission with no Team
+WARNING: ``org.audit.view`` is a GLOBAL platform-wide read permission with no Team
 scope. The resolved log exposes PII across all Teams. Grant it to the ``admin``
 role only. There is no "scoped" auditing.
 """
@@ -53,7 +53,7 @@ ServiceDep = Annotated[AuditLogService, Depends(get_audit_service)]
 @router.get(
     "",
     response_model=AuditPageOut,
-    dependencies=[Depends(require_principal("audit.read"))],
+    dependencies=[Depends(require_principal("org.audit.view"))],
     responses=_AUTH_ERRORS,
 )
 async def list_audit(
@@ -110,7 +110,7 @@ async def list_audit(
 @router.get(
     "/actors",
     response_model=list[AuditActorOut],
-    dependencies=[Depends(require_principal("audit.read"))],
+    dependencies=[Depends(require_principal("org.audit.view"))],
     responses=_AUTH_ERRORS,
 )
 async def list_audit_actors(service: ServiceDep) -> list[AuditActorOut]:
@@ -121,13 +121,13 @@ async def list_audit_actors(service: ServiceDep) -> list[AuditActorOut]:
 @router.get(
     "/verify",
     response_model=ChainVerificationOut,
-    dependencies=[Depends(require_principal("audit.verify"))],
+    dependencies=[Depends(require_principal("org.audit.view"))],
     responses=_AUTH_ERRORS,
 )
 async def verify_audit_chain(service: ServiceDep) -> ChainVerificationOut:
     """Recompute the hash chain and report ``valid`` plus the first break, if any.
 
-    The check has its own permission (``audit.verify``). Reads stay ``audit.read``.
+    The check needs ``org.audit.view``, like the reads (spec 003594).
     """
     result = await service.verify_chain()
     return ChainVerificationOut(
@@ -145,7 +145,7 @@ async def verify_audit_chain(service: ServiceDep) -> ChainVerificationOut:
 )
 async def run_audit_verification(
     service: ServiceDep,
-    principal: Annotated[Principal, Depends(require_principal("audit.verify"))],
+    principal: Annotated[Principal, Depends(require_principal("org.audit.view"))],
 ) -> AuditVerificationOut:
     """Verify the whole chain now and store the result (``trigger = manual``).
 
@@ -162,7 +162,7 @@ async def run_audit_verification(
 @router.get(
     "/verify/latest",
     response_model=AuditVerificationOut | None,
-    dependencies=[Depends(require_principal("audit.read"))],
+    dependencies=[Depends(require_principal("org.audit.view"))],
     responses=_AUTH_ERRORS,
 )
 async def latest_audit_verification(service: ServiceDep) -> AuditVerificationOut | None:
@@ -174,13 +174,13 @@ async def latest_audit_verification(service: ServiceDep) -> AuditVerificationOut
 @router.post(
     "/{entry_id}/revert",
     response_model=AuditRevertOut,
-    dependencies=[Depends(require_principal("audit.revert"))],
+    dependencies=[Depends(require_principal("org.audit.revert"))],
     responses={**_AUTH_ERRORS, 404: _PROBLEM, 409: _PROBLEM},
 )
 async def revert_audit_entry(
     entry_id: int,
     session: DbSession,
-    principal: Annotated[Principal, Depends(require_principal("audit.revert"))],
+    principal: Annotated[Principal, Depends(require_principal("org.audit.revert"))],
     publisher: Annotated[MeetingPublisher, Depends(get_meeting_publisher)],
 ) -> AuditRevertOut:
     """Revert the change that ``entry_id`` describes.
@@ -189,7 +189,7 @@ async def revert_audit_entry(
     is missing, and 409 when it is not revertable or stale. The platform logs the
     revert itself, and that log entry is revertable too.
 
-    The revert is destructive, so it has its own permission ``audit.revert``.
+    The revert is destructive, so it has its own permission ``org.audit.revert``.
     ``RevertService`` also re-asserts the granular permission of the original
     operation, so the route passes the principal through. A status revert that
     leaves a vote state cancels its votes, and the publisher sends

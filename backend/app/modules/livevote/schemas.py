@@ -282,17 +282,17 @@ class MeetingOut(FrozenCamelModel, frozen=True):
     can_control: bool = Field(default=False, alias="canControl")
     can_manage: bool = Field(default=False, alias="canManage")
     #: The principal may change the settings and the agenda items of the meeting:
-    #: ``canManage`` or the global ``agenda.write`` (spec 003576). The agenda items
+    #: ``canManage`` or the global ``team.meeting.edit`` (spec 003576). The agenda items
     #: are open to ``canWrite`` too.
     can_edit: bool = Field(default=False, alias="canEdit")
     can_write: bool = Field(default=False, alias="canWrite")
     can_manage_votes: bool = Field(default=False, alias="canManageVotes")
     can_vote: bool = Field(default=False, alias="canVote")
     #: The principal may finalize and send the protocol: the write access plus the
-    #: team permission ``protocol.finalize``.
+    #: team permission ``team.protocol.finalize``.
     can_finalize: bool = Field(default=False, alias="canFinalize")
     #: The principal may delete the meeting: ``canManage``, and for a meeting with a
-    #: final protocol also the global ``meeting.delete_finalized``. An open vote still
+    #: final protocol also the global ``team.meeting.delete_final``. An open vote still
     #: blocks the delete (409), because it can open after this read.
     can_delete: bool = Field(default=False, alias="canDelete")
     #: The protocol of the meeting is final, which locks every setting of a closed

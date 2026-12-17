@@ -67,7 +67,7 @@ describe('AppAccountMenuComponent', () => {
     expect(screen.getByText('Mia Member')).toBeInTheDocument();
   });
 
-  /** API access shows only with mcp.use. */
+  /** API access shows only with org.integration.mcp.use. */
   it('links the account pages', async () => {
     await setup();
     expect(screen.getByRole('link', { name: 'Profil' })).toHaveAttribute('href', '/account/profile');
@@ -78,8 +78,8 @@ describe('AppAccountMenuComponent', () => {
     expect(screen.queryByRole('link', { name: 'API-Zugang' })).not.toBeInTheDocument();
   });
 
-  it('offers API access with mcp.use', async () => {
-    await setup({ principal: { ...MEMBER, permissions: ['mcp.use'] } });
+  it('offers API access with org.integration.mcp.use', async () => {
+    await setup({ principal: { ...MEMBER, permissions: ['org.integration.mcp.use'] } });
     expect(screen.getByRole('link', { name: 'API-Zugang' })).toHaveAttribute('href', '/account/grants');
   });
 

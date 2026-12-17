@@ -876,13 +876,13 @@ export interface TeamRole {
  * dialog.
  */
 export const TEAM_PERMISSIONS = [
-  'session.manage',
-  'vote.manage',
-  'vote.cast',
-  'protocol.write',
-  'protocol.finalize',
-  'info.write',
-  'members.notify',
+  'team.meeting.run',
+  'team.vote.run',
+  'team.vote.cast',
+  'team.protocol.edit',
+  'team.protocol.finalize',
+  'team.info.edit',
+  'team.member.notify',
   'team.manage',
 ] as const;
 
@@ -912,7 +912,7 @@ export function sortTeamRoles(
 
 /**
  * One live OAuth grant (agent/MCP token pair) of any principal — the admin view of
- * `GET /admin/oauth-grants` (P `admin.users`).
+ * `GET /admin/oauth-grants` (P `org.admin.user.manage`).
  *
  * The server resolves the owner to a name, so the UI never renders an id.
  * `principalName` is `null` when the owner carries neither a display name nor an
@@ -1132,7 +1132,7 @@ export interface AuditRevertResult {
   readonly entityId: string;
 }
 
-/** Platform notification config (P admin.notifications). */
+/** Platform notification config (P org.admin.notification.manage). */
 export interface NotificationSettings {
   readonly taskReminderEnabled: boolean;
   /** Days without a status change before the platform sends a reminder (≥ 1). */
@@ -1142,7 +1142,7 @@ export interface NotificationSettings {
 }
 
 /**
- * Settings for applications without an account (P admin.deadlines):
+ * Settings for applications without an account (P org.admin.deadline.manage):
  * `GET/PUT /admin/guest-settings`.
  */
 export interface GuestSettings {
@@ -1160,7 +1160,7 @@ export const MAX_CONFIRM_TTL_HOURS = 720;
 export const MAX_LINK_TTL_DAYS = 3650;
 
 /**
- * The open window of meetings (P admin.deadlines): `GET/PUT /admin/meeting-settings`.
+ * The open window of meetings (P org.admin.deadline.manage): `GET/PUT /admin/meeting-settings`.
  * The value is minutes before the planned start of a meeting.
  */
 export interface MeetingSettings {
@@ -1169,7 +1169,7 @@ export interface MeetingSettings {
 }
 
 /**
- * Lifetimes of an SSO login (P admin.users): `GET/PUT /admin/login-settings`.
+ * Lifetimes of an SSO login (P org.admin.user.manage): `GET/PUT /admin/login-settings`.
  *
  * A login stays valid for that many days after its last use (sliding). A change applies
  * to every session at its next renewal.
@@ -1184,7 +1184,7 @@ export interface LoginSettings {
 }
 
 /**
- * The values that the form of a new Team starts with (P admin.teams):
+ * The values that the form of a new Team starts with (P org.admin.team.manage):
  * `GET/PUT /admin/meeting-defaults`. A change touches no Team that exists.
  */
 export interface TeamDefaults {
@@ -1197,7 +1197,7 @@ export interface TeamDefaults {
 }
 
 /**
- * The periods of the Geschäftsordnung (P admin.deadlines): `GET/PUT /admin/meeting-periods`
+ * The periods of the Geschäftsordnung (P org.admin.deadline.manage): `GET/PUT /admin/meeting-periods`
  * (spec 000917). The `…Days` values are days.
  */
 export interface MeetingPeriods {
@@ -1251,7 +1251,7 @@ export const MAX_LEAD_MINUTES = 10080;
  */
 export const MAX_SESSION_DAYS = 400;
 
-/** DSGVO erasure request (queue, P privacy.erase). */
+/** DSGVO erasure request (queue, P org.privacy.erase). */
 export type ErasureSubjectType = 'applicant' | 'principal';
 export type ErasureStatus = 'open' | 'executed' | 'rejected';
 
@@ -1272,7 +1272,7 @@ export interface ErasureRequest {
 /** The answer of the erasure of an account. It has no fields. */
 export type PrincipalErasure = Readonly<Record<string, never>>;
 
-/** Platform-wide DSGVO config (global retention default, P privacy.erase). */
+/** Platform-wide DSGVO config (global retention default, P org.privacy.erase). */
 export interface PrivacySettings {
   readonly defaultRetentionMonths: number;
 }
@@ -1373,13 +1373,13 @@ export interface Branding {
 }
 
 /**
- * The page "Funktionen" (`GET`/`PUT /admin/features`, permission `admin.features`): the
+ * The page "Funktionen" (`GET`/`PUT /admin/features`, permission `org.admin.feature.manage`): the
  * stored switch of each feature. A save writes a new active site-config version.
  */
 export type FeatureSwitches = Readonly<Record<FeatureKey, boolean>>;
 
 /**
- * The page "Hilfe" (`GET`/`PUT /admin/help`, permission `admin.site`). A save writes a new
+ * The page "Hilfe" (`GET`/`PUT /admin/help`, permission `org.admin.site.manage`). A save writes a new
  * active site-config version.
  */
 /** The page Link-Hosts: the hosts that a web link may lead to (spec 003392, 003394). */
@@ -1396,7 +1396,7 @@ export interface HelpSettings {
 }
 
 /**
- * The page "Paperless" (`GET`/`PUT /admin/paperless`, permission `admin.integrations`): the
+ * The page "Paperless" (`GET`/`PUT /admin/paperless`, permission `org.admin.integration.manage`): the
  * connection to one Paperless-ngx instance and the switch of the insert. The server never
  * returns the token; `tokenSet` tells only whether one is stored.
  */

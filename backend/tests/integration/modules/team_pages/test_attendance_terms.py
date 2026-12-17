@@ -4,7 +4,7 @@
   meetings of the current term with ``absent`` (spec 000920).
 * ``GET /teams/{id}/attendance/{principalId}`` carries ``lateExcuseUntil`` on the
   own absence while the window is open (spec 000922).
-* ``GET /teams/{id}/attendance/export.xlsx`` needs ``session.manage`` and gives one
+* ``GET /teams/{id}/attendance/export.xlsx`` needs ``team.meeting.run`` and gives one
   row per person, and an own row per pool substitute (spec 000923).
 """
 
@@ -58,8 +58,8 @@ async def _terms(maker: async_sessionmaker[AsyncSession]) -> Terms:
     async with maker() as s:
         g = await add_meeting_team(s, name=f"STUPA {tag}")
         await s.flush()
-        lead_role = await meeting_team_role(s, g.id, "lead", ("session.manage",))
-        member_role = await meeting_team_role(s, g.id, "member", ("vote.cast",))
+        lead_role = await meeting_team_role(s, g.id, "lead", ("team.meeting.run",))
+        member_role = await meeting_team_role(s, g.id, "member", ("team.vote.cast",))
         people = {
             name: PrincipalRow(
                 sub=f"{name}-{tag}", display_name=name.title(), email=f"{name}-{tag}@x.de"

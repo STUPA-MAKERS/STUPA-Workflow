@@ -186,12 +186,12 @@ describe('AdminTeamsComponent (spec 003597, 003599)', () => {
     expect(cmp.rows().state).toBe('error');
   });
 
-  it('has the entry Teams first in the group Teams, behind admin.teams', () => {
+  it('has the entry Teams first in the group Teams, behind org.admin.team.manage', () => {
     const group = ADMIN_PAGES.filter((p) => p.group === 'teams');
-    expect(group[0]).toMatchObject({ link: 'teams', permissions: ['admin.teams'] });
+    expect(group[0]).toMatchObject({ link: 'teams', permissions: ['org.admin.team.manage'] });
     const admin = routes.flatMap((r) => r.children ?? []).flatMap((r) => r.children ?? [r]);
     for (const path of ['teams', 'teams/new', 'teams/:id']) {
-      expect(admin.find((r) => r.path === path)?.data?.['permission']).toBe('admin.teams');
+      expect(admin.find((r) => r.path === path)?.data?.['permission']).toBe('org.admin.team.manage');
     }
   });
 });

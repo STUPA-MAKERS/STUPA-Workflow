@@ -1,6 +1,6 @@
 """Admin routes of the report of the forced status changes (spec 001651).
 
-Both routes need `audit.read`, because the report reads the forced changes of every
+Both routes need `org.audit.view`, because the report reads the forced changes of every
 application and their notes, as the audit log does.
 """
 
@@ -22,7 +22,7 @@ from app.modules.flow.forced_report import (
 )
 from app.shared.errors import ProblemDetail
 
-router = APIRouter(tags=["flow"], dependencies=[Depends(require_principal("audit.read"))])
+router = APIRouter(tags=["flow"], dependencies=[Depends(require_principal("org.audit.view"))])
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 _ERRORS: dict[int | str, dict[str, Any]] = dict.fromkeys((401, 403, 422), _PROBLEM)

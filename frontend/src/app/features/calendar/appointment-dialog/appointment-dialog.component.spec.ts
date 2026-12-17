@@ -31,7 +31,7 @@ async function setup(
       {
         provide: AuthService,
         useValue: {
-          can: (p: string) => (p === 'calendar.publish' && !!opts.publish) || (p === 'calendar.manage' && !!opts.manage),
+          can: (p: string) => (p === 'org.calendar.publish' && !!opts.publish) || (p === 'org.calendar.manage' && !!opts.manage),
         },
       },
     ],
@@ -138,12 +138,12 @@ describe('AppointmentDialogComponent', () => {
     expect(view.cmp.known()).toEqual([]);
   });
 
-  /** (spec 003069): the own teams, every team with calendar.manage. */
+  /** (spec 003069): the own teams, every team with org.calendar.manage. */
   it('offers only the own teams', async () => {
     expect((await setup()).cmp.known().map((t) => t.id)).toEqual(['g-1', 'g-2']);
   });
 
-  it('offers every team to calendar.manage', async () => {
+  it('offers every team to org.calendar.manage', async () => {
     expect((await setup({ manage: true })).cmp.known().map((t) => t.id)).toEqual(['g-1', 'g-2', 't-9']);
   });
 
@@ -240,15 +240,15 @@ describe('AppointmentDialogComponent', () => {
     });
   });
 
-  /** (spec 000718): only a person with `calendar.publish` sets the switch. */
-  it('shows "Für alle sichtbar" with the permission calendar.publish', async () => {
+  /** (spec 000718): only a person with `org.calendar.publish` sets the switch. */
+  it('shows "Für alle sichtbar" with the permission org.calendar.publish', async () => {
     const view = await setup({ publish: true });
     await userEvent.click(screen.getByRole('switch', { name: 'Für alle sichtbar' }));
     expect(view.cmp.form().forAll).toBe(true);
   });
 
-  /** (spec 000730): the switch "Öffentlich" needs `calendar.publish` too, and an edit keeps its value. */
-  it('shows "Öffentlich" with the permission calendar.publish', async () => {
+  /** (spec 000730): the switch "Öffentlich" needs `org.calendar.publish` too, and an edit keeps its value. */
+  it('shows "Öffentlich" with the permission org.calendar.publish', async () => {
     const view = await setup({ publish: true, appointment: appointment({ public: true }) });
     const toggle = screen.getByRole('switch', { name: 'Öffentlich' });
     expect(toggle).toBeChecked();

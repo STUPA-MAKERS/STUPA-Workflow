@@ -4,7 +4,7 @@ title: Each row of the Buchungen and Rechnungen has the menu of its detail
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-17
 implementation:
   - frontend/src/app/pages/expenses
   - frontend/src/app/pages/invoices
@@ -23,21 +23,21 @@ A row of a booking on the page Buchungen has these entries, in this order:
 
 | Entry | Shown when | What it does |
 | --- | --- | --- |
-| Duplizieren | The person has `budget.book` | Opens the form of a new booking with the values of this booking, as in the detail. |
-| Unterbuchung hinzufügen | The person has `budget.book` and the fiscal year of the booking is not closed | Opens the form of a new sub-booking, as in the detail. |
+| Duplizieren | The person has `org.finance.booking.manage` | Opens the form of a new booking with the values of this booking, as in the detail. |
+| Unterbuchung hinzufügen | The person has `org.finance.booking.manage` and the fiscal year of the booking is not closed | Opens the form of a new sub-booking, as in the detail. |
 | Beleg öffnen | The booking has an invoice with a file | Opens the file of the invoice in the file viewer, as in the detail. |
-| Löschen | The person has `budget.book` and the fiscal year of the booking is not closed | Asks with the dialog of the detail, then deletes the booking. |
+| Löschen | The person has `org.finance.booking.manage` and the fiscal year of the booking is not closed | Asks with the dialog of the detail, then deletes the booking. |
 
-A row of a transfer on the tab Umbuchungen has the entry Löschen. It shows when the person has `budget.book` and the fiscal year is not closed. It asks with the dialog of the detail.
+A row of a transfer on the tab Umbuchungen has the entry Löschen. It shows when the person has `org.finance.booking.manage` and the fiscal year is not closed. It asks with the dialog of the detail.
 
 A row of an invoice on the page Rechnungen has these entries, in this order:
 
 | Entry | Shown when | What it does |
 | --- | --- | --- |
-| Als bezahlt markieren | The person has `invoice.manage` (spec 003582), and the invoice is open | Marks the invoice as paid, like the main button of the detail. |
-| Buchung anlegen | The person has `budget.book` | Opens the dialog "Neue Buchung" with this invoice (spec 001292). |
+| Als bezahlt markieren | The person has `org.finance.invoice.manage` (spec 003582), and the invoice is open | Marks the invoice as paid, like the main button of the detail. |
+| Buchung anlegen | The person has `org.finance.booking.manage` | Opens the dialog "Neue Buchung" with this invoice (spec 001292). |
 | Beleg öffnen | The invoice has a file | Opens the file in the file viewer. |
-| Löschen | The person has `invoice.manage` | Asks with the dialog of the detail, then deletes the invoice. |
+| Löschen | The person has `org.finance.invoice.manage` | Asks with the dialog of the detail, then deletes the invoice. |
 
 In the detail of an invoice, "Als bezahlt markieren" stays the main button, and "Beleg öffnen" stays the button in the head of a wide screen.
 

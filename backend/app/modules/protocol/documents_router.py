@@ -17,7 +17,7 @@ alone is no protection: a text, a mail or a browser history can show it.
 
 ``POST /api/meetings/{meeting_id}/documents/paperless`` copies the PDF version of one
 Paperless document into the platform (spec 002528). The person
-needs the write right of the protocol and the permission `paperless.use`. The copy
+needs the write right of the protocol and the permission `org.integration.paperless.use`. The copy
 passes each check of an upload, keeps the number of the Paperless document and gets an
 audit entry (spec 002531). The answer is 404 while the part
 `Aus Paperless einfügen` is off and 503 `paperless_unavailable` when Paperless fails.
@@ -120,8 +120,8 @@ async def insert_paperless_document(
     ``cookie_session_required``, also with the scope ``paperless:use``
     (spec 002921).
     """
-    if not principal.has("paperless.use"):
-        raise ForbiddenError("Missing permission paperless.use.")
+    if not principal.has("org.integration.paperless.use"):
+        raise ForbiddenError("Missing permission org.integration.paperless.use.")
     refuse_agent_token(principal, "Agent tokens cannot copy a Paperless document.")
     await protocols.authorize_text_meeting(meeting_id, principal)
     client = await connection.client() if insert_on(await connection.row()) else None

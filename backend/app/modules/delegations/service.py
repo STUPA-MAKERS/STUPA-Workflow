@@ -12,7 +12,7 @@ The server enforces these invariants:
   choose a delegation without the vote.
 * Own vote only. The delegator must be a voting member of the meeting team.
   The right comes only from an active team membership whose team role
-  holds `vote.cast`. A global role, a role assignment or an OIDC group mapping
+  holds `team.vote.cast`. A global role, a role assignment or an OIDC group mapping
   does not give it. Every other caller gets 403.
 * No chains. Per meeting a principal is either delegator or recipient, never
   both, else 422.
@@ -88,11 +88,11 @@ from app.shared.errors import (
 )
 
 #: Permission that grants the view and the management of foreign delegations.
-_ADMIN_PERM = "admin.offices"
+_ADMIN_PERM = "org.admin.office.assign"
 #: Team-role permission that may manage the substitute pool. The same
 #: permission makes the meeting lead (`can_manage`), who enters a substitution
 #: during a live meeting.
-_POOL_MANAGE_PERM = "session.manage"
+_POOL_MANAGE_PERM = "team.meeting.run"
 #: Attendance states in which a member counts as missing. No record counts
 #: as missing too.
 _MISSING_STATES = frozenset({"excused", "absent"})
@@ -129,7 +129,7 @@ def meeting_start_utc(meeting: Meeting, tz_name: str) -> datetime | None:
 async def _membership_with_vote_cast(
     session: AsyncSession, principal_id: UUID, team_id: UUID
 ) -> bool:
-    """Report whether an own role of the team grants `vote.cast` today."""
+    """Report whether an own role of the team grants `team.vote.cast` today."""
     voters = holders.voting_member_ids_stmt(team_id).where(
         holders.Membership.principal_id == principal_id
     )
@@ -140,7 +140,7 @@ async def _independently_eligible(session: AsyncSession, principal_id: UUID, tea
     """Report whether the principal can vote without any delegation.
 
     The check uses the same source as the cast gate of the voting module: a
-    team membership whose team role holds `vote.cast`. The membership comes from
+    team membership whose team role holds `team.vote.cast`. The membership comes from
     the OIDC groups through the team mappings. A global role or a raw OIDC group
     never gives the voting right in a team.
     """
@@ -341,17 +341,17 @@ class DelegationService:
     async def _assert_can_view_team(self, team_id: UUID, actor: Principal) -> None:
         """Guard the roster and the pool of a team against cross-tenant PII reads.
 
-        Global readers and managers pass the guard. They hold `admin.offices`
-        or `meeting.view` of a role of the root team. Both checks go through
+        Global readers and managers pass the guard. They hold `org.admin.office.assign`
+        or `team.meeting.view` of a role of the root team. Both checks go through
         `Principal.has`, so the OAuth scope cap applies: an admin token without
         either right in its scope does not pass as a global reader. Members, the
-        substitute pool and the holders of the `session.manage` role of this team
+        substitute pool and the holders of the `team.meeting.run` role of this team
         also pass. They see the same data as in the meeting timeline.
 
         Raises:
             ForbiddenError: The actor may not view this team (403).
         """
-        if actor.has(_ADMIN_PERM) or actor.has("meeting.view"):
+        if actor.has(_ADMIN_PERM) or actor.has("team.meeting.view"):
             return
         if await holds_team_permission(self.session, actor, _POOL_MANAGE_PERM, team_id):
             return
@@ -362,7 +362,7 @@ class DelegationService:
         raise ForbiddenError("Not allowed to view this team's delegation roster.")
 
     async def _can_manage(self, team_id: UUID, actor: Principal) -> bool:
-        """Check for the meeting lead: team `session.manage` or the admin role.
+        """Check for the meeting lead: team `team.meeting.run` or the admin role.
 
         This is the same rule as `PermissionOps.can_manage` of the meeting module.
         The scope cap applies to both paths.
@@ -715,7 +715,7 @@ class DelegationService:
     async def list(self, actor: Principal, meeting_id: UUID | None = None) -> list[DelegationOut]:
         """Return the own outgoing and incoming delegations.
 
-        A holder of `admin.offices` sees every delegation. With `meeting_id`,
+        A holder of `org.admin.office.assign` sees every delegation. With `meeting_id`,
         the meeting lead (`can_manage`) sees every delegation of that meeting, so
         the lead can revoke one during the live meeting.
         """
@@ -787,7 +787,7 @@ class DelegationService:
         await self.session.commit()
 
     async def _revoke_as_lead(self, row: MeetingDelegation, actor: Principal) -> bool:
-        """Check the revoke of a caller without `admin.offices`.
+        """Check the revoke of a caller without `org.admin.office.assign`.
 
         Returns:
             True when the meeting lead revokes during a live meeting, False when the
@@ -1114,8 +1114,8 @@ class DelegationService:
         """List the substitute pool of a team.
 
         Only members, pool substitutes and managers of this team may read the
-        pool. A manager holds `admin.offices`, `meeting.view` of a role of the root team or the
-        team permission `session.manage`.
+        pool. A manager holds `org.admin.office.assign`, `team.meeting.view` of a role of the root
+        team or the team permission `team.meeting.run`.
 
         Raises:
             NotFoundError: The team does not exist (404).

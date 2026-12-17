@@ -76,7 +76,7 @@ class ReadOps(ApplicationsServiceBase):
         ``isPII`` form fields from ``data`` for a reader without the PII right.
         ``applicant_view`` and ``magic_link_view`` follow `timeline`: the capture
         block then names the Team instead of the capturing member.
-        ``requester_edits_any`` is ``application.edit_any``: it sets ``canEdit`` and
+        ``requester_edits_any`` is ``org.application.edit_locked``: it sets ``canEdit`` and
         ``canEditLocked``, because the PATCH lifts the state lock for that holder.
         ``observer`` marks the observer view and adds the applicant name as
         ``submittedBy``.
@@ -121,7 +121,7 @@ class ReadOps(ApplicationsServiceBase):
             access.application_id,
             include_pii=principal is not None and pii,
             requester_sub=principal.sub if principal is not None else None,
-            requester_can_manage=principal.has("application.manage")
+            requester_can_manage=principal.has("org.application.edit")
             if principal is not None
             else False,
             requester_edits_any=principal is not None and principal.has(EDIT_ANY_PERMISSION),

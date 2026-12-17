@@ -36,11 +36,11 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 
 
 async def _member(session: AsyncSession, team: Team) -> PrincipalRow:
-    """Create an active member with `protocol.write` in the team, as a protokollant needs."""
+    """Create an active member with `team.protocol.edit` in the team, as a protokollant needs."""
     p = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Max P", email="m@x.de")
     session.add(p)
     await session.flush()
-    role = await meeting_team_role(session, team.id, f"r-{uuid.uuid4()}", ["protocol.write"])
+    role = await meeting_team_role(session, team.id, f"r-{uuid.uuid4()}", ["team.protocol.edit"])
     await session.flush()
     await add_membership(session, p.id, role)
     await session.flush()

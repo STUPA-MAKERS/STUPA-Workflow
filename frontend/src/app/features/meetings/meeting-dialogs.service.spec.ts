@@ -170,7 +170,7 @@ describe('MeetingDialogsService', () => {
     expect(svc.handoverTarget()).toBeNull();
   });
 
-  it('names the minute-taker of a planned meeting and explains the protocol.write refusal as a toast', () => {
+  it('names the minute-taker of a planned meeting and explains the team.protocol.edit refusal as a toast', () => {
     const { svc, http, toasts } = setup();
     svc.setProtokollant(M({ status: 'planned' }), 'p-2');
     http.expectOne('/api/meetings/m-1').flush({ code: 'protokollant_needs_protocol_write' }, { status: 422, statusText: 'x' });

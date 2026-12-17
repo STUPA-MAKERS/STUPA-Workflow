@@ -40,7 +40,7 @@ Configure it in your MCP client. Set the platform URL with `ANTRAGSPLATTFORM_URL
   todos:write teams:write paperless:use forms:write flows:write
   admin:write`). Narrow it to limit what the agent can do.
   The scope `paperless:use` (links with Paperless documents) is an opt-in scope: the
-  consent page offers it only to a person with the permission `paperless.use`, and it
+  consent page offers it only to a person with the permission `org.integration.paperless.use`, and it
   starts unticked, so tick it to give it to the agent.
 
 The platform must have OIDC configured. It must also register the public client id of
@@ -53,11 +53,11 @@ clients.
 | Scope | Grants (capped by the user's own rights) |
 |-------|------------------------------------------|
 | `read` | read applications, budgets, votes, meetings (incl. `meeting.view_all`), teams (incl. `team.view_all`), every team and team to-do board (`todo.read_all`, read only), audit, exports |
-| `applications:write` | comment / transition / manage applications, capture an application on behalf of an applicant (`application.create_on_behalf`) |
-| `votes:write` | create / open / close / cancel / manage votes through the team right `vote.manage` (NEVER cast a ballot — only a human may do that. `vote.cast` is in `FORBIDDEN_PERMISSIONS` and is never grantable) |
-| `budget:write` | book expenses, manage cost centers, invoices (`invoice.manage`) & Bestellungen |
-| `todos:write` | read and write the to-do boards through the team rights `todo.write` and `todo.configure` (or the personal board), and every team and team board through the global `todo.all` (cards only, never the configuration) |
-| `meetings:write` | the team rights `session.manage` (meetings & agendas, and every vote of the team: the votes of its meetings and the application votes that no meeting holds), `protocol.write` (minutes) and `protocol.finalize` (finalize & send the minutes) |
+| `applications:write` | comment / transition / manage applications, capture an application on behalf of an applicant (`org.application.create_on_behalf`) |
+| `votes:write` | create / open / close / cancel / manage votes through the team right `team.vote.run` (NEVER cast a ballot — only a human may do that. `team.vote.cast` is in `FORBIDDEN_PERMISSIONS` and is never grantable) |
+| `budget:write` | book expenses, manage cost centers, invoices (`org.finance.invoice.manage`) & Bestellungen |
+| `todos:write` | read and write the to-do boards through the team rights `team.board.edit` and `team.board.configure` (or the personal board), and every team and team board through the global `todo.all` (cards only, never the configuration) |
+| `meetings:write` | the team rights `team.meeting.run` (meetings & agendas, and every vote of the team: the votes of its meetings and the application votes that no meeting holds), `team.protocol.edit` (minutes) and `team.protocol.finalize` (finalize & send the minutes) |
 
 The meeting and vote rights are team rights. No global permission grants them. The
 scope does not grant them either. It only
@@ -66,10 +66,10 @@ A token without `meetings:write` cannot manage a meeting or write minutes, whate
 team role says.
 
 The meeting lead includes the votes of the meeting. A `meetings:write` token of a holder of
-`session.manage` can thus create, open, close and cancel the votes of that team's
+`team.meeting.run` can thus create, open, close and cancel the votes of that team's
 meetings, the votes of its applications that no meeting holds, and change the current
-agenda item, also without `votes:write`. `votes:write` lets `vote.manage` through for all
-other people who manage votes: the minute-taker and a team role with `vote.manage`
+agenda item, also without `votes:write`. `votes:write` lets `team.vote.run` through for all
+other people who manage votes: the minute-taker and a team role with `team.vote.run`
 only. A vote names the team UUID as `eligibleGroup`.
 
 ## Tools
@@ -88,7 +88,7 @@ Invoices: `list_invoices`, `get_invoice`, `create_invoice`, `update_invoice`,
 `delete_invoice`, `parse_invoice` (ZUGFeRD/Factur-X PDF → fields + fileToken),
 `upload_invoice_file`.
 Attachments: `list_attachments`, `upload_attachment` (a local file, at most 10 MB, needs
-`application.manage`), `download_attachment` (to a local file, after a clean virus scan),
+`org.application.edit`), `download_attachment` (to a local file, after a clean virus scan),
 `delete_attachment`. `download_attachment` also fetches the files of chat messages.
 Chat files: `todo_comment` and `comment_application` take `file_paths`
 (at most 5 local files per message). The tool uploads each one as a draft
@@ -100,7 +100,7 @@ Public meeting: `list_meeting_guests`, `admit_meeting_guest`, `admit_all_meeting
 `reject_meeting_guest`, `remove_meeting_guest`, `rename_meeting_guest`,
 `get_meeting_join_link`, `rotate_meeting_join_code`. No tool casts a ballot for a guest.
 On behalf: `create_application_on_behalf`, `search_on_behalf_applicants` (needs
-`application.create_on_behalf`).
+`org.application.create_on_behalf`).
 To-dos: `todo_boards`, `todo_board`, `todo_my_cards` (my cards on the other boards, by
 board), `todo_all_boards` (every readable board with all its cards), `todo_card_get`, `todo_card_create`, `todo_card_update` (needs the card `version`),
 `todo_card_move`, `todo_card_transfer` (to another board, optionally between two
@@ -111,7 +111,7 @@ neighbors), `todo_comment`, the checklist (subtasks)
 `todo_label_*`, `todo_board_update`).
 Links between any two elements (spec 001409): `link_list`, `link_add`, `link_remove`,
 `link_targets`, `link_view`.
-Bestellungen of an Antrag (writes need `order.manage`): `order_list`, `order_get`,
+Bestellungen of an Antrag (writes need `org.finance.order.manage`): `order_list`, `order_get`,
 `order_create`, `order_update`, `order_set_status`, `order_delete`, `order_set_invoice`,
 `invoice_orders`, `order_attachments`, `order_attachment_upload`, `order_attachment_delete`,
 `order_list_all`, `order_applications`, `order_bookings`, `export_orders_xlsx`.
@@ -126,7 +126,7 @@ Teams and Kalender: `teams_overview`, `team_members`, `team_decisions`,
 Search and profile: `search`, `get_profile`.
 Activity: `list_activity`, `get_activity_status`, `get_navigation_status`, `mark_activity_seen`.
 
-Graph: `graph_read` (the elements of the caller and their relations, one page per call; needs `graph.view`).
+Graph: `graph_read` (the elements of the caller and their relations, one page per call; needs `org.graph.view`).
 Audit: `list_audit`, `verify_audit_chain` (live), `get_latest_audit_verification` (stored).
 
 The list above is not complete. The server has about 400 tools in the modules of

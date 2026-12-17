@@ -73,7 +73,7 @@ class NotificationSettings(Base):
     the first reminder goes out. `task_reminder_repeat_days` repeats the
     reminder every N days after that. A value of `0` sends the reminder only
     once per state stay. The admin manages this row under
-    `/admin/notification-settings` with the `admin.notifications` permission.
+    `/admin/notification-settings` with the `org.admin.notification.manage` permission.
     """
 
     __tablename__ = "notification_settings"

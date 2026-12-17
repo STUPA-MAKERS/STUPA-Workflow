@@ -3,8 +3,8 @@
 The suite runs without a database. It covers every branch of `_vote_team_id`,
 `assert_can_manage_group`, `assert_can_manage` and `assert_can_manage_vote`, because
 this module is critical and needs 100 % branch coverage. The cases are the admin role,
-a stale global `vote.manage` that grants nothing, and a per-Team role with
-`vote.manage` or `session.manage` that allows or denies. They
+a stale global `team.vote.run` that grants nothing, and a per-Team role with
+`team.vote.run` or `team.meeting.run` that allows or denies. They
 also cover a Team that does not resolve and the meeting-bound resolution through
 `meeting_id`.
 """
@@ -40,8 +40,8 @@ async def test_manage_admin_ok() -> None:
 
 
 async def test_manage_root_vote_manage_acts_in_every_team() -> None:
-    """`vote.manage` of a root role acts in every team (spec 003538)."""
-    principal = Principal(sub="m", permissions={"vote.manage"})
+    """`team.vote.run` of a root role acts in every team (spec 003538)."""
+    principal = Principal(sub="m", permissions={"team.vote.run"})
     await VotingService(fake_session()).assert_can_manage_group("stupa", None, principal)
 
 
@@ -50,7 +50,7 @@ async def test_manage_admin_read_token_denied() -> None:
     principal = Principal(
         sub="a",
         roles=["admin"],
-        scope_permissions=frozenset({"application.read"}),
+        scope_permissions=frozenset({"org.application.view"}),
         permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     with pytest.raises(ForbiddenError):
@@ -58,14 +58,14 @@ async def test_manage_admin_read_token_denied() -> None:
 
 
 async def test_manage_team_session_manage_ok(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The team permission `session.manage` alone manages a standalone vote.
+    """The team permission `team.meeting.run` alone manages a standalone vote.
 
     The lead of another team gets 403.
     """
     gid = uuid4()
 
     async def _fake(_session: object, _sub: str, perm: str, _now: object = None) -> set[object]:
-        return {gid} if perm == "session.manage" else set()
+        return {gid} if perm == "team.meeting.run" else set()
 
     monkeypatch.setattr(team_roles_mod, "team_ids_with_permission", _fake)
 
@@ -78,7 +78,7 @@ async def test_manage_team_session_manage_ok(monkeypatch: pytest.MonkeyPatch) ->
 
 
 async def test_manage_team_role_ok(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A per-Team role with `vote.manage` for the Team of the vote allows it.
+    """A per-Team role with `team.vote.run` for the Team of the vote allows it.
 
     The service resolves the Team from `eligible_group`, a UUID as text, without a
     `meeting_id`.
@@ -92,16 +92,16 @@ async def test_manage_team_role_ok(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_manage_team_role_capped_by_scope(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A token without `vote.manage` in its scope gets nothing from the role."""
+    """A token without `team.vote.run` in its scope gets nothing from the role."""
     gid = uuid4()
     _patch_permitted(monkeypatch, {gid})
-    principal = Principal(sub="g", scope_permissions=frozenset({"application.read"}))
+    principal = Principal(sub="g", scope_permissions=frozenset({"org.application.view"}))
     with pytest.raises(ForbiddenError):
         await VotingService(fake_session()).assert_can_manage_group(str(gid), None, principal)
 
 
 async def test_manage_team_role_denied(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The Team resolves, but the principal holds no `vote.manage` there, so 403."""
+    """The Team resolves, but the principal holds no `team.vote.run` there, so 403."""
     gid = uuid4()
     _patch_permitted(monkeypatch, set())
     principal = Principal(sub="g")
@@ -181,13 +181,13 @@ async def test_team_rule_admin_token_scope_capped(
     votes_token = Principal(
         sub="a",
         roles=["admin"],
-        scope_permissions=frozenset({"vote.manage"}),
+        scope_permissions=frozenset({"team.vote.run"}),
         permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     read_token = Principal(
         sub="a",
         roles=["admin"],
-        scope_permissions=frozenset({"application.read"}),
+        scope_permissions=frozenset({"org.application.view"}),
         permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert await manages_votes_in_team(fake_session(), gid, votes_token) is True

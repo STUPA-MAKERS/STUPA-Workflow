@@ -31,9 +31,9 @@ from tests.integration.modules.orders.test_orders import (
 
 pytestmark = pytest.mark.integration
 
-_ADMIN = Principal(sub="status-admin", roles=[], permissions={"admin.statuses"})
-_ORDER_ADMIN = Principal(sub="order-admin", roles=[], permissions={"admin.statuses"})
-_BUYER = Principal(sub="status-buyer", roles=["member"], permissions={"order.manage"})
+_ADMIN = Principal(sub="status-admin", roles=[], permissions={"org.admin.status.manage"})
+_ORDER_ADMIN = Principal(sub="order-admin", roles=[], permissions={"org.admin.status.manage"})
+_BUYER = Principal(sub="status-buyer", roles=["member"], permissions={"org.finance.order.manage"})
 _MEMBER = Principal(sub="status-member", roles=["member"], permissions=set())
 
 _ORDER_LIST = [

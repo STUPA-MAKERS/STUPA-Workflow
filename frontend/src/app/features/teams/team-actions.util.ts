@@ -5,7 +5,7 @@ import type { RowMenuItem } from '@stupa-makers/ui-kit';
 /** What the actions of a team depend on: the detail and the row fill it the same way. */
 export interface TeamActionFacts {
   readonly teamId: Uuid;
-  /** The own role in the team holds `members.notify`. */
+  /** The own role in the team holds `team.member.notify`. */
   readonly canNotify: boolean;
   /** The board that the person reads, else null. */
   readonly boardId: Uuid | null | undefined;

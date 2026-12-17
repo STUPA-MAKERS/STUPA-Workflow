@@ -1,7 +1,7 @@
 """Router tests for files: endpoint wiring and RBAC with a faked service.
 
 The attachment read covers the same paths as require_app_read, not only the global
-application.read: read_all, the creator and Team read.
+org.application.view: read_all, the creator and Team read.
 """
 
 from __future__ import annotations
@@ -200,7 +200,7 @@ def test_upload_requires_auth_401(client: TestClient) -> None:
 
 
 def test_list_attachments_ok(app: FastAPI, client: TestClient, fake_service: _FakeService) -> None:
-    _as(app, "application.read")
+    _as(app, "org.application.view")
     r = client.get(f"/api/applications/{APP_ID}/attachments")
     assert r.status_code == 200
     assert r.json()[0]["filename"] == "doc.pdf"
@@ -208,7 +208,7 @@ def test_list_attachments_ok(app: FastAPI, client: TestClient, fake_service: _Fa
 
 
 def test_upload_forbidden_without_manage(app: FastAPI, client: TestClient) -> None:
-    _as(app, "application.read")
+    _as(app, "org.application.view")
     r = client.post(
         f"/api/applications/{APP_ID}/attachments",
         files={"file": ("doc.pdf", b"%PDF", "application/pdf")},
@@ -218,7 +218,7 @@ def test_upload_forbidden_without_manage(app: FastAPI, client: TestClient) -> No
 
 
 def test_upload_ok(app: FastAPI, client: TestClient, fake_service: _FakeService) -> None:
-    _as(app, "application.manage")
+    _as(app, "org.application.edit")
     r = client.post(
         f"/api/applications/{APP_ID}/attachments",
         files={"file": ("doc.pdf", b"%PDF-data", "application/pdf")},
@@ -232,7 +232,7 @@ def test_upload_ok(app: FastAPI, client: TestClient, fake_service: _FakeService)
 
 
 def test_upload_missing_file_422(app: FastAPI, client: TestClient) -> None:
-    _as(app, "application.manage")
+    _as(app, "org.application.edit")
     r = client.post(f"/api/applications/{APP_ID}/attachments")
     assert r.status_code == 422
 
@@ -241,7 +241,7 @@ def test_upload_long_field_key_422(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
     """A field key longer than 256 characters gives 422 before the service."""
-    _as(app, "application.manage")
+    _as(app, "org.application.edit")
     r = client.post(
         f"/api/applications/{APP_ID}/attachments",
         files={"file": ("doc.pdf", b"%PDF-data", "application/pdf")},
@@ -253,7 +253,7 @@ def test_upload_long_field_key_422(
 
 def test_upload_too_large_413(app: FastAPI, client: TestClient, fake_service: _FakeService) -> None:
     """Answer 413 from the capped read of the router, before the service."""
-    _as(app, "application.manage")
+    _as(app, "org.application.edit")
     fake_service.max_bytes = 8
     r = client.post(
         f"/api/applications/{APP_ID}/attachments",
@@ -267,14 +267,14 @@ def test_get_url_requires_auth_401(client: TestClient) -> None:
 
 
 def test_get_url_not_found_404(app: FastAPI, client: TestClient) -> None:
-    _as(app, "application.read")
+    _as(app, "org.application.view")
     r = client.get("/api/attachments/00000000-0000-0000-0000-000000000000")
     assert r.status_code == 404
 
 
 def test_get_url_ok(app: FastAPI, client: TestClient) -> None:
     """Return the app-relative stream path instead of a presigned MinIO URL."""
-    _as(app, "application.read")
+    _as(app, "org.application.view")
     r = client.get(f"/api/attachments/{ATT_ID}")
     assert r.status_code == 200
     assert r.json()["url"] == f"/api/attachments/{ATT_ID}/download"
@@ -293,7 +293,7 @@ def test_download_requires_auth_401(client: TestClient) -> None:
 
 
 def test_download_streams_bytes_with_disposition(app: FastAPI, client: TestClient) -> None:
-    _as(app, "application.read")
+    _as(app, "org.application.view")
     r = client.get(f"/api/attachments/{ATT_ID}/download")
     assert r.status_code == 200
     assert r.content == b"PDF-BYTES"
@@ -303,7 +303,7 @@ def test_download_streams_bytes_with_disposition(app: FastAPI, client: TestClien
 
 def test_download_inline_renders_in_browser(app: FastAPI, client: TestClient) -> None:
     """Answer `inline` for ?inline=1 and a type of the non-scriptable allowlist."""
-    _as(app, "application.read")
+    _as(app, "org.application.view")
     r = client.get(f"/api/attachments/{ATT_ID}/download?inline=1")
     assert r.status_code == 200
     assert 'inline; filename="doc.pdf"' in r.headers["content-disposition"]
@@ -318,7 +318,7 @@ def test_download_inline_preview_may_be_framed_by_same_origin(
 ) -> None:
     """Let only 'self' frame the preview, in a sandbox."""
     fake_service.mime = mime
-    _as(app, "application.read")
+    _as(app, "org.application.view")
     r = client.get(f"/api/attachments/{ATT_ID}/download?inline=1")
     assert r.status_code == 200
     assert r.headers["content-type"] == mime
@@ -329,7 +329,7 @@ def test_download_inline_preview_may_be_framed_by_same_origin(
 
 
 def test_download_without_inline_keeps_frame_deny(app: FastAPI, client: TestClient) -> None:
-    _as(app, "application.read")
+    _as(app, "org.application.view")
     r = client.get(f"/api/attachments/{ATT_ID}/download")
     assert r.headers.get_list("x-frame-options") == ["DENY"]
     assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
@@ -351,7 +351,7 @@ def test_download_inline_refused_for_unsafe_types(
 ) -> None:
     """Keep a forced download that no page may frame outside the allowlist, even with ?inline=1."""
     fake_service.mime = mime
-    _as(app, "application.read")
+    _as(app, "org.application.view")
     r = client.get(f"/api/attachments/{ATT_ID}/download?inline=1")
     assert r.status_code == 200
     assert r.headers["content-disposition"].startswith("attachment;")
@@ -403,7 +403,7 @@ def test_delete_requires_auth_401(client: TestClient) -> None:
 
 
 def test_delete_forbidden_without_manage_404(app: FastAPI, client: TestClient) -> None:
-    """Answer 404 without application.manage and without creator rights."""
+    """Answer 404 without org.application.edit and without creator rights."""
     _as(app)
     r = client.delete(f"/api/attachments/{ATT_ID}")
     assert r.status_code == 404
@@ -412,7 +412,7 @@ def test_delete_forbidden_without_manage_404(app: FastAPI, client: TestClient) -
 def test_delete_ok_with_manage(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    _as(app, "application.manage")
+    _as(app, "org.application.edit")
     r = client.delete(f"/api/attachments/{ATT_ID}")
     assert r.status_code == 204
     assert fake_service.deleted == ATT_ID
@@ -421,13 +421,13 @@ def test_delete_ok_with_manage(
 def test_delete_ok_with_edit_any(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    """Allow the delete with application.edit_any.
+    """Allow the delete with org.application.edit_locked.
 
     edit_any is a global write permission. Like the upload path (require_app_edit), it
-    allows the delete. With the no-creator stub and no application.manage, only edit_any can
+    allows the delete. With the no-creator stub and no org.application.edit, only edit_any can
     pass.
     """
-    _as(app, "application.edit_any")
+    _as(app, "org.application.edit_locked")
     r = client.delete(f"/api/attachments/{ATT_ID}")
     assert r.status_code == 204
     assert fake_service.deleted == ATT_ID
@@ -466,7 +466,7 @@ def test_delete_manage_bypasses_lock(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
     fake_service.locked = True
-    _as(app, "application.manage")
+    _as(app, "org.application.edit")
     r = client.delete(f"/api/attachments/{ATT_ID}")
     assert r.status_code == 204
     assert fake_service.lock_checked == []
@@ -478,15 +478,15 @@ def test_delete_declares_409(app: FastAPI) -> None:
 
 
 def test_get_url_read_all_ok(app: FastAPI, client: TestClient) -> None:
-    """Grant access with application.read_all, without application.read."""
-    _as(app, "application.read_all")
+    """Grant access with org.application.view_all, without org.application.view."""
+    _as(app, "org.application.view_all")
     r = client.get(f"/api/attachments/{ATT_ID}")
     assert r.status_code == 200
     assert r.json()["url"] == f"/api/attachments/{ATT_ID}/download"
 
 
 def test_download_read_all_ok(app: FastAPI, client: TestClient) -> None:
-    _as(app, "application.read_all")
+    _as(app, "org.application.view_all")
     r = client.get(f"/api/attachments/{ATT_ID}/download")
     assert r.status_code == 200
     assert r.content == b"PDF-BYTES"
@@ -515,7 +515,7 @@ def _patch_team(monkeypatch: pytest.MonkeyPatch, *, can_read: bool) -> None:
 def test_get_url_creator_fallback_ok(
     app: FastAPI, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Answer 200 for the logged-in creator without application.read."""
+    """Answer 200 for the logged-in creator without org.application.view."""
     _as(app)
     _patch_creator(monkeypatch, is_creator=True)
     r = client.get(f"/api/attachments/{ATT_ID}")

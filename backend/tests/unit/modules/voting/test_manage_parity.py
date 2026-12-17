@@ -2,9 +2,9 @@
 
 The meeting payload advertises `canManageVotes`. The client renders the open, close and
 delete buttons from it. `MeetingRules.can_manage_votes` computes it for the session
-manager, the protokollant, and a team role with `vote.manage`. A lifecycle gate that
-admits only `vote.manage` lets the protokollant create, open and delete a vote of the
-meeting, but never close it, so the open vote strands until a `vote.manage` holder steps
+manager, the protokollant, and a team role with `team.vote.run`. A lifecycle gate that
+admits only `team.vote.run` lets the protokollant create, open and delete a vote of the
+meeting, but never close it, so the open vote strands until a `team.vote.run` holder steps
 in.
 
 These tests pin the invariant: the capability the API advertises equals the capability
@@ -93,8 +93,8 @@ async def test_protokollant_may_close_the_vote_it_opened(
 async def test_session_manager_may_close_the_vote(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A team `session.manage` role manages the votes of its meetings."""
-    _patch_team_perms(monkeypatch, {"session.manage": {GID}})
+    """A team `team.meeting.run` role manages the votes of its meetings."""
+    _patch_team_perms(monkeypatch, {"team.meeting.run": {GID}})
     meeting = _meeting(protokollant_id=uuid4())
     assert await _parity(meeting, Principal(sub="manager")) is True
 
@@ -127,15 +127,15 @@ async def test_read_token_of_protokollant_may_not_close_the_vote(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The scope cap also stops the protokollant path and the team roles."""
-    _patch_team_perms(monkeypatch, {"vote.manage": {GID}, "session.manage": {GID}})
-    principal = Principal(sub="protokoll", scope_permissions=frozenset({"application.read"}))
+    _patch_team_perms(monkeypatch, {"team.vote.run": {GID}, "team.meeting.run": {GID}})
+    principal = Principal(sub="protokoll", scope_permissions=frozenset({"org.application.view"}))
     assert await _parity(_meeting(), principal) is False
 
 
 async def test_team_vote_manage_may_close_the_vote(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _patch_team_perms(monkeypatch, {"vote.manage": {GID}})
+    _patch_team_perms(monkeypatch, {"team.vote.run": {GID}})
     meeting = _meeting(protokollant_id=uuid4())
     assert await _parity(meeting, Principal(sub="chair")) is True
 
@@ -152,7 +152,7 @@ async def test_plain_member_may_not_close_the_vote(
 async def test_vanished_meeting_falls_back_to_the_team_rule(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A vote whose meeting no longer exists keeps the team-scoped `vote.manage`.
+    """A vote whose meeting no longer exists keeps the team-scoped `team.vote.run`.
 
     ``get`` finds no meeting.
     """
@@ -204,13 +204,13 @@ async def test_run_vote_needs_the_protokollant_for_a_meeting_vote(
 async def test_admin_votes_token_may_close_the_vote(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An admin token with `vote.manage` but no `session.manage` passes the team rule."""
+    """An admin token with `team.vote.run` but no `team.meeting.run` passes the team rule."""
     _patch_team_perms(monkeypatch, {})
     meeting = _meeting(protokollant_id=uuid4())
     principal = Principal(
         sub="ops",
         roles=["admin"],
-        scope_permissions=frozenset({"vote.manage"}),
+        scope_permissions=frozenset({"team.vote.run"}),
         permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert await _parity(meeting, principal) is True

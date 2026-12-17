@@ -39,8 +39,8 @@ INVOICE = uuid.UUID(int=91)
 EXPENSE = uuid.UUID(int=101)
 G2 = uuid.UUID(int=22)
 USER = Principal(sub="u")
-READER = Principal(sub="r", permissions={"application.read"})
-BOOKER = Principal(sub="b", permissions={"budget.view"})
+READER = Principal(sub="r", permissions={"org.application.view"})
+BOOKER = Principal(sub="b", permissions={"org.finance.budget.view"})
 #: The real grant query, saved before the autouse fixture replaces it.
 REAL_GRANTED = LinkResolver.granted
 

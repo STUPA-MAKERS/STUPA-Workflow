@@ -46,8 +46,8 @@ async def test_card_links_a_termin(
     gid, board = await add_team(maker, "Kultur")
     anna, anna_id = await add_person(maker, "Anna")
     bert, bert_id = await add_person(maker, "Bert")
-    await add_member(maker, gid, anna_id, "todo.write")
-    await add_member(maker, gid, bert_id, "todo.write")
+    await add_member(maker, gid, anna_id, "team.board.edit")
+    await add_member(maker, gid, bert_id, "team.board.edit")
 
     api.login(anna)
     with TestClient(api.app) as client:

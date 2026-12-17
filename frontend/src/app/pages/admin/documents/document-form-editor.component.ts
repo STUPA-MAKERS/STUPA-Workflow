@@ -49,7 +49,7 @@ const EMPTY: FormValue = { key: '', edition: '', title: '', active: true };
 
 /**
  * The editor of one document form (`/admin/documents/forms/:id`, `new` makes one; right
- * `admin.documents`, spec 003338, 003339): the ID, the edition, the title and the switch
+ * `org.admin.doc_template.manage`, spec 003338, 003339): the ID, the edition, the title and the switch
  * "Aktiv", then each section with its kind and its rows, columns, sums or text, then the
  * signature fields. Each save is a new revision of the form (spec 003369); "Löschen" keeps
  * the documents made from it (spec 003372).

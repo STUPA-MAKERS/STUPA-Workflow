@@ -4,7 +4,7 @@ title: A plan line can set the Ansatz and the Ist of the year before by hand
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-17
 tests:
   - "backend/tests/unit/modules/budget/test_plan_export.py:test_a_value_set_by_hand_wins_and_the_rows_above_sum_it"
   - "backend/tests/integration/modules/budget/test_budget_plan.py:test_a_line_sets_the_year_before_by_hand"
@@ -31,7 +31,7 @@ A line of a Haushaltsplan version (a Titel or a Kostenstelle) can carry two opti
 - A value set by hand must win over the figure that the line takes from its Vorgänger or its own Kostenstelle (spec 001040) and over the sum of the rows below (spec 001041). The other value of the line keeps its computed figure.
 - A row that sums the rows below (spec 001041) must use the values set by hand of those rows.
   The sums of a side follow.
-- The values are set in the **detail of a line on the plan page**, only while the version is a draft (`budget.structure`), next to the Vorgänger. An empty field clears the value, and the line then shows the computed figure again. A value must be 0 or more, in euros with cents. Next to each field the detail shows the computed figure, so it is visible which value is set by hand. The tables, the XLSX and the PDF show the value without a mark.
+- The values are set in the **detail of a line on the plan page**, only while the version is a draft (`org.finance.budget.configure`), next to the Vorgänger. An empty field clears the value, and the line then shows the computed figure again. A value must be 0 or more, in euros with cents. Next to each field the detail shows the computed figure, so it is visible which value is set by hand. The tables, the XLSX and the PDF show the value without a mark.
 - The values hold on the plan page, in the detail of a line, in the XLSX and in the PDF file (spec 000875) and in the plan as Anlage of a protocol (spec 000876).
 - **Without a plan in force in the year before**, the columns of the year before must show when at least one line of the version has a value set by hand (an exception to (spec 000889)).
   Every other line then shows no figure in these columns.

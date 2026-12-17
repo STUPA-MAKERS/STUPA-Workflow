@@ -25,7 +25,7 @@ async def set_plan_switch(budget_id: str, enabled: bool) -> dict:
     On: each open fiscal year without a plan gets a draft from its allocations, and
     no allocation changes. Off: possible only while each plan is one draft, and it
     deletes those plans; otherwise 409 `plan_switch_has_plans`. Requires
-    budget.structure.
+    org.finance.budget.configure.
     """
     return await api().put(f"/budgets/{budget_id}/plan-switch", json={"enabled": enabled})
 
@@ -41,7 +41,7 @@ async def set_plan_steps(budget_id: str, steps: list[S.PlanStep]) -> dict:
     """Replace the ordered steps of a budget, at most 10. The list can be empty.
 
     A version that left the draft keeps the steps it started with. Requires
-    budget.structure.
+    org.finance.budget.configure.
     """
     return await api().put(
         f"/budgets/{budget_id}/plan-steps", json={"steps": [dump_create(s) for s in steps]}
@@ -86,7 +86,7 @@ async def create_budget_plan(
     """Create the Haushaltsplan of a fiscal year with a Stammplan in draft.
 
     `copy_from_fiscal_year_id` starts it with the lines of the version in force of
-    another year of the same budget. Requires budget.structure.
+    another year of the same budget. Requires org.finance.budget.configure.
     """
     body = {"copyFromFiscalYearId": copy_from_fiscal_year_id} if copy_from_fiscal_year_id else {}
     return await api().post(f"/budgets/{budget_id}/fiscal-years/{fiscal_year_id}/plan", json=body)
@@ -97,7 +97,7 @@ async def create_plan_nachtrag(budget_id: str, fiscal_year_id: str) -> dict:
     """Add a Nachtrag in draft with a copy of the lines of the version in force.
 
     The call gives 409 `plan_draft_exists` while a version is not in force yet.
-    Requires budget.structure.
+    Requires org.finance.budget.configure.
     """
     return await api().post(f"/budgets/{budget_id}/fiscal-years/{fiscal_year_id}/plan/versions")
 
@@ -106,7 +106,7 @@ async def create_plan_nachtrag(budget_id: str, fiscal_year_id: str) -> dict:
 async def delete_plan_version(version_id: str) -> dict:
     """Delete a draft version, and the plan with it when it has no other version.
 
-    Requires budget.structure.
+    Requires org.finance.budget.configure.
     """
     return await api().delete(f"/budget-plan-versions/{version_id}")
 
@@ -121,7 +121,7 @@ async def set_plan_line(version_id: str, budget_id: str, line: S.PlanLineSet) ->
     child line holds the sum of its children. The first child line of a parent takes the
     Ansatz of the parent when you give no amount above 0. The call gives 422
     `plan_amount_too_large` when a sum of Ansätze passes 9,999,999,999.99. Requires
-    budget.structure.
+    org.finance.budget.configure.
     """
     return await api().put(
         f"/budget-plan-versions/{version_id}/lines/{budget_id}", json=dump_patch(line)
@@ -136,7 +136,7 @@ async def rename_plan_line(version_id: str, budget_id: str, rename: S.PlanLineRe
     The draft shows the new values. Every other place shows the old ones until the
     version is in force. A field that you leave out keeps its value. The call gives 409
     `plan_version_locked` for a version that is not a draft and 409 `budget_key_exists`
-    for a key that a sibling has or takes in the draft. Requires budget.structure.
+    for a key that a sibling has or takes in the draft. Requires org.finance.budget.configure.
     """
     return await api().put(
         f"/budget-plan-versions/{version_id}/lines/{budget_id}/name", json=dump_patch(rename)
@@ -156,7 +156,7 @@ async def set_plan_line_predecessor(
     The call gives 422 `plan_predecessor_invalid` for a cost center that has no line in
     the plan in force of the year before, for one on the other side, or for a line
     without a side; 409 `plan_predecessor_taken` when another line names it; 409
-    `plan_version_locked` for a version that is not a draft. Requires budget.structure.
+    `plan_version_locked` for a version that is not a draft. Requires org.finance.budget.configure.
     """
     return await api().put(
         f"/budget-plan-versions/{version_id}/lines/{budget_id}/predecessor",
@@ -175,7 +175,7 @@ async def set_plan_line_year_before(
     or the rows below it). A value set by hand wins over the computed figure everywhere,
     and a row that sums the rows below uses it. The call gives 422 `plan_line_missing`
     for a cost center without a line in the version and 409 `plan_version_locked` for a
-    version that is not a draft. Requires budget.structure.
+    version that is not a draft. Requires org.finance.budget.configure.
     """
     return await api().put(
         f"/budget-plan-versions/{version_id}/lines/{budget_id}/year-before",
@@ -189,14 +189,15 @@ async def delete_plan_line(version_id: str, budget_id: str) -> dict:
 
     The call gives 422 `plan_line_has_children` while a child has a line, and 409
     `plan_line_has_bookings` while the cost center has a booking in the fiscal year of the
-    plan: set the amount of that line to 0 instead. Requires budget.structure.
+    plan: set the amount of that line to 0 instead. Requires org.finance.budget.configure.
     """
     return await api().delete(f"/budget-plan-versions/{version_id}/lines/{budget_id}")
 
 
 @group.tool
 async def create_plan_cost_centre(version_id: str, node: S.PlanNodeCreate) -> dict:
-    """Create a cost center and its line in a draft version. Requires budget.structure."""
+    """Create a cost center and its line in a draft version. Requires
+    org.finance.budget.configure."""
     return await api().post(
         f"/budget-plan-versions/{version_id}/cost-centres", json=dump_create(node)
     )
@@ -214,7 +215,7 @@ async def pass_plan_step(version_id: str, step: int | None = None) -> dict:
     platform can hold (422 `plan_amount_too_large`), and takes it out of the draft.
     The call gives 409 `plan_step_has_vote` while the step has a vote that is
     not cancelled, 409 `plan_not_enabled` while the plan switch of the budget is off
-    and 409 `fiscal_year_closed` for a closed year. Requires budget.structure.
+    and 409 `fiscal_year_closed` for a closed year. Requires org.finance.budget.configure.
     """
     return await api().post(
         f"/budget-plan-versions/{version_id}/steps/next",
@@ -231,7 +232,7 @@ async def request_plan_step(version_id: str) -> dict:
     puts it on the agenda, and `create_meeting_vote` on that item is the vote. An
     accepted vote passes the step, every other result sends the version back to the
     draft. 422 `plan_step_no_team` for a step without a Team, 409
-    `plan_step_waits` when the step already waits. Requires budget.structure.
+    `plan_step_waits` when the step already waits. Requires org.finance.budget.configure.
     """
     return await api().post(f"/budget-plan-versions/{version_id}/steps/next/request")
 
@@ -244,7 +245,7 @@ async def set_plan_state(version_id: str, state: Literal["in_force", "draft"]) -
     it writes the allocations of the year. Back to draft drops the passed steps,
     deletes a draft vote of the version and cancels an open one. The call gives 409
     `plan_not_enabled` while the plan switch of the budget is off. Requires
-    budget.structure.
+    org.finance.budget.configure.
     """
     return await api().post(f"/budget-plan-versions/{version_id}/state", json={"state": state})
 

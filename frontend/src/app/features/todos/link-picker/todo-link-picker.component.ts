@@ -90,7 +90,7 @@ const KIND_CHIPS: readonly { readonly value: PickerKind; readonly label: Transla
 ];
 
 /** The rights of which one links a cost centre (spec 001410). */
-const BUDGET_WRITE = ['budget.book', 'budget.structure'] as const;
+const BUDGET_WRITE = ['org.finance.booking.manage', 'org.finance.budget.configure'] as const;
 
 /** The feature of a link kind; a kind without an entry has no switch. */
 const LINK_FEATURE: Partial<Record<TodoLinkKind, FeatureKey>> = {
@@ -161,7 +161,7 @@ export class TodoLinkPickerComponent {
   protected readonly escLabel = isApplePlatform() ? '⎋' : 'Esc';
   /**
    * The chips of the kinds that this platform has (spec 000758). A cost centre needs a budget
-   * write right (spec 001410), a Paperless document `paperless.use` and a connection
+   * write right (spec 001410), a Paperless document `org.integration.paperless.use` and a connection
    * ((spec 002762), 002766).
    */
   private readonly paperless = inject(PaperlessService);

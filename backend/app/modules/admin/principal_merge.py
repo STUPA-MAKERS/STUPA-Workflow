@@ -2,7 +2,7 @@
 
 The OIDC provider moved from Keycloak to authentik. Each principal from the Keycloak
 time has an old ``sub``, so the history shows one person as two people. An admin with
-``admin.users.merge`` merges the old principal (the source) into the new one (the
+``org.admin.user.merge`` merges the old principal (the source) into the new one (the
 target):
 
 - ``preview`` counts per area what the merge rewrites, combines and removes, and lists
@@ -41,7 +41,7 @@ Privileges: the merge moves ownership and memberships. It
 therefore refuses with 409 ``merge_privileges`` when the source holds an effective
 right (role of the root team, or team role per team) that the target does not hold, unless
 the acting admin holds every such right. Without this rule a holder of
-``admin.users.merge`` could merge the old account of an admin into their own account.
+``org.admin.user.merge`` could merge the old account of an admin into their own account.
 It also refuses an erased account (``principal_erased``) and a deactivated target
 (``merge_target_inactive``).
 

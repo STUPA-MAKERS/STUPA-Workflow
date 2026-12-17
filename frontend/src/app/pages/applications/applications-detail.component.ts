@@ -201,7 +201,7 @@ const COMMENTS_FRAGMENT = /^comment(?:s|-(.+))$/;
  * screen, from the bottom on a phone. The header action "Kommentare" with the count
  * opens it. A link with `#comments` or `#comment-<id>` opens it too, and scrolls to that
  * comment. A comment is internal or public. The composer offers
- * the internal visibility only with `application.manage`, and there each new comment starts
+ * the internal visibility only with `org.application.edit`, and there each new comment starts
  * internal, because a wrong public comment mails the applicant at once. The switch names who
  * reads the comment, and the choice shows next to the send button. Without the permission, a
  * new comment is public. The author edits and deletes an own comment; the visibility stays as written.
@@ -345,7 +345,7 @@ export class ApplicationsDetailComponent {
    *  look a key up, so they share one map. */
   private readonly fieldByKey = computed(() => new Map(this.formFields().map((f) => [f.key, f])));
 
-  /** The composer offers the internal visibility only with `application.manage`, first. */
+  /** The composer offers the internal visibility only with `org.application.edit`, first. */
   readonly chatVisibilities = computed<ChatVisibility[]>(() =>
     this.canManage() ? ['internal', 'public'] : [],
   );
@@ -400,9 +400,9 @@ export class ApplicationsDetailComponent {
   );
 
   /** Upload attachments: as the server's `require_app_edit`, a manager, a holder of
-   *  `application.edit_any` or the creator, in every state. */
+   *  `org.application.edit_locked` or the creator, in every state. */
   readonly canUploadFiles = computed(() => !!this.app()?.canEdit);
-  /** Delete attachments: a manager and a holder of `application.edit_any` in every state,
+  /** Delete attachments: a manager and a holder of `org.application.edit_locked` in every state,
    *  the creator only while the state allows the edit (else the server answers 409). */
   readonly canDeleteFiles = computed(() => {
     const app = this.app();
@@ -429,7 +429,7 @@ export class ApplicationsDetailComponent {
   /** The transition of the decision dialog (into an accepted state). */
   readonly decisionTransition = signal<Transition | null>(null);
   readonly decisionOpen = signal(false);
-  readonly canTransition = computed(() => this.auth.can('application.transition'));
+  readonly canTransition = computed(() => this.auth.can('org.application.status.change'));
 
   protected readonly budgetTree = signal<BudgetTreeNode[]>([]);
   protected readonly budgetChoice = signal('');
@@ -523,15 +523,15 @@ export class ApplicationsDetailComponent {
   readonly requestingErasure = signal(false);
 
   /**
-   * Force status is a privileged override that needs `application.force_status`. The dialog
+   * Force status is a privileged override that needs `org.application.status.force`. The dialog
    * loads the flow states itself.
    */
-  readonly canForceStatus = computed(() => this.auth.can('application.force_status'));
+  readonly canForceStatus = computed(() => this.auth.can('org.application.status.force'));
   readonly forceDialogOpen = signal(false);
-  /** "Antragsart ändern" needs `application.change_type` and a submitted application (spec 001660). */
+  /** "Antragsart ändern" needs `org.application.type.change` and a submitted application (spec 001660). */
   readonly canChangeType = computed(() => {
     const state = this.app()?.state;
-    return Boolean(state) && !state?.isInitial && this.auth.can('application.change_type');
+    return Boolean(state) && !state?.isInitial && this.auth.can('org.application.type.change');
   });
   readonly typeDialogOpen = signal(false);
 
@@ -539,7 +539,7 @@ export class ApplicationsDetailComponent {
 
   /**
    * "Bewilligung bearbeiten" (spec 001620): for an application with money in an
-   * approved state, with `application.amend_decision`.
+   * approved state, with `org.application.decision.amend`.
    */
   readonly canAmendAmount = computed(() => {
     const app = this.app();
@@ -548,19 +548,19 @@ export class ApplicationsDetailComponent {
       !app.observer &&
       app.amount !== null &&
       !!app.state?.isApproved &&
-      this.auth.can('application.amend_decision')
+      this.auth.can('org.application.decision.amend')
     );
   });
   readonly amendOpen = signal(false);
 
   private readonly router = inject(Router);
-  readonly canManage = computed(() => this.auth.can('application.manage'));
+  readonly canManage = computed(() => this.auth.can('org.application.edit'));
   /**
-   * Delete is irreversible and needs `application.delete`. An admin holds it
+   * Delete is irreversible and needs `org.application.delete`. An admin holds it
    * through the role bypass. Any other role holds it through an explicit grant. The
    * server gates on the same key.
    */
-  readonly canDelete = computed(() => this.auth.can('application.delete'));
+  readonly canDelete = computed(() => this.auth.can('org.application.delete'));
   /**
    * The rows of "Verknüpft": the older and the newer versions of the Antrag first, then its
    * Bestellungen. The server sends only the Anträge the reader may open.
@@ -1021,7 +1021,7 @@ export class ApplicationsDetailComponent {
 
   /** The data can change: the edit button and the menu item. The edit form needs the
    *  fields of the form, so the button waits for them. `canEditLocked`
-   *  (`application.edit_any`) lifts the edit lock of the state. */
+   *  (`org.application.edit_locked`) lifts the edit lock of the state. */
   readonly canEditData = computed(() => {
     const app = this.app();
     const unlocked = !!app?.state?.editAllowed || !!app?.canEditLocked;
@@ -1031,7 +1031,7 @@ export class ApplicationsDetailComponent {
   /** The reader only observes the application (spec 000752): no action shows. */
   readonly observer = computed(() => !!this.app()?.observer);
 
-  /** The creator and a holder of `application.manage` manage the observers (spec 000751). */
+  /** The creator and a holder of `org.application.edit` manage the observers (spec 000751). */
   readonly canManageObservers = computed(() => {
     const app = this.app();
     return (
@@ -1349,7 +1349,7 @@ export class ApplicationsDetailComponent {
    *  an opened application, which takes what the list read ahead.
    *
    * Every reader loads the cost-centre tree (the server scopes it), so the row names the cost
-   * centre also for a reader without `application.manage`; only the "Ändern" button needs that
+   * centre also for a reader without `org.application.edit`; only the "Ändern" button needs that
    * right.
    */
   private loadAux(detail = false): void {
@@ -1688,7 +1688,7 @@ export class ApplicationsDetailComponent {
     });
   }
 
-  /** Without `application.manage` the composer has no toggle, so the comment is public. */
+  /** Without `org.application.edit` the composer has no toggle, so the comment is public. */
   protected sendComment(req: ChatSend): void {
     const comment: ChatSend = this.canManage() ? { ...req } : withoutKey(req, 'visibility');
     this.outbox.send(comment);

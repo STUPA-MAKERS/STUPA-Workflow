@@ -44,7 +44,7 @@ export function messageError(message: string): TranslationKey | null {
  * "Mitglieder benachrichtigen" (spec 001850, 001851, 001852, 001853, 001854): a subject and a plain-text message
  * that the server mails to each member and to each person in the substitute pool of the
  * team. The dialog asks for no confirmation; after the send a toast tells the number
- * of recipients. The server stays authoritative for `members.notify`.
+ * of recipients. The server stays authoritative for `team.member.notify`.
  */
 @Component({
   selector: 'app-team-notify-dialog',

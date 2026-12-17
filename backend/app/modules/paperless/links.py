@@ -35,7 +35,7 @@ from app.settings import get_settings
 #: The link kind of a Paperless document.
 LINK_KIND = "paperless"
 #: The permission that reads and links a Paperless document (spec 002764).
-PAPERLESS_USE = "paperless.use"
+PAPERLESS_USE = "org.integration.paperless.use"
 #: The high half of the id of a document row: the bytes of `paperles`.
 _PREFIX = int.from_bytes(b"paperles") << 64
 _NUMBER_BITS = (1 << 64) - 1

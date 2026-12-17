@@ -22,7 +22,7 @@ export function applicationReads(id: Uuid): readonly Observable<unknown>[] {
     api.comments(id, { quiet: true, detail: true }),
     api.timeline(id, { quiet: true, detail: true }),
     api.applicationLinks(id, { detail: true }),
-    ...(inject(AuthService).can('application.transition') ? [api.transitions(id, { detail: true })] : []),
+    ...(inject(AuthService).can('org.application.status.change') ? [api.transitions(id, { detail: true })] : []),
     api.listAttachments(id),
     todos.linked('application', id),
   ];

@@ -264,11 +264,11 @@ export class BudgetDashboardComponent {
     });
   }
 
-  readonly canExport = computed(() => this.auth.can('finance.export'));
+  readonly canExport = computed(() => this.auth.can('org.finance.export'));
   /** The bookings page needs a global budget permission; a team scope alone has none. */
   readonly canSeeBookings = computed(() => this.auth.canAny(...BUDGET_PERMISSIONS));
-  /** Only a reader with `budget.structure` can open /admin/budgets and add a year. */
-  readonly canManageStructure = computed(() => this.auth.can('budget.structure'));
+  /** Only a reader with `org.finance.budget.configure` can open /admin/budgets and add a year. */
+  readonly canManageStructure = computed(() => this.auth.can('org.finance.budget.configure'));
   readonly exporting = signal(false);
 
   readonly loading = signal(true);
@@ -300,7 +300,7 @@ export class BudgetDashboardComponent {
 
   /** The tree without the inactive Kostenstellen and their subtrees. This changes the
    *  display only: the values still count in the parent rollups. A person with
-   *  `budget.structure` sees them, marked "inaktiv", to set them active again. */
+   *  `org.finance.budget.configure` sees them, marked "inaktiv", to set them active again. */
   private readonly visibleTree = computed<readonly BudgetTreeNode[]>(() => {
     const shown = this.canManageStructure() ? this.tree() : activeOnly(this.tree());
     const members = memberIds(inForce(this.yearPlan()?.versions ?? []));
@@ -905,7 +905,7 @@ export class BudgetDashboardComponent {
     });
   }
 
-  /** The roots the reader sees: an inactive one only with `budget.structure`. */
+  /** The roots the reader sees: an inactive one only with `org.finance.budget.configure`. */
   private shownTops(tree: readonly BudgetTreeNode[]): readonly BudgetTreeNode[] {
     return this.canManageStructure() ? tree : tree.filter((n) => n.active);
   }

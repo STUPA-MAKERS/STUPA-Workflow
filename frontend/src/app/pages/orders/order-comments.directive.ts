@@ -34,7 +34,7 @@ const VISIBILITY_GUARD: ChatVisibilityGuard = {
  * A Bestellung has no comments of its own, because the people talk about a purchase
  * where they talk about the Antrag. A comment written here is a comment of the Antrag:
  * the read, the write and the visibility follow the rules of the Antrag, so the switch
- * to an internal comment shows only with `application.manage`. It is a directive on the
+ * to an internal comment shows only with `org.application.edit`. It is a directive on the
  * chat and not a component around it, because the sheet of the detail sizes the chat
  * itself, as in the Antrag.
  */
@@ -52,7 +52,7 @@ export class OrderCommentsDirective {
   readonly loading = signal(true);
   readonly mentionables = signal<readonly ChatPerson[]>([]);
   private readonly comments = signal<readonly ApplicationComment[]>([]);
-  private readonly canManage = computed(() => this.auth.can('application.manage'));
+  private readonly canManage = computed(() => this.auth.can('org.application.edit'));
 
   readonly visibilities = computed<readonly ChatVisibility[]>(() =>
     this.canManage() ? ['internal', 'public'] : [],
@@ -91,7 +91,7 @@ export class OrderCommentsDirective {
     });
   }
 
-  /** Without `application.manage` the composer has no switch, so the comment is public. */
+  /** Without `org.application.edit` the composer has no switch, so the comment is public. */
   send(req: ChatSend): void {
     this.outbox.send(this.canManage() ? { ...req } : withoutKey(req, 'visibility'));
   }

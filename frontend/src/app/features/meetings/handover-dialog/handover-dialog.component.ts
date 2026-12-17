@@ -45,7 +45,7 @@ interface ModeOption {
  * - "Ab TOP n+1" (`next_item`): the current person finishes the current TOP; the handover
  *   takes effect with the next TOP. The last TOP has no next one (409 `no_next_item`).
  *
- * The server refuses a member without `protocol.write` (422
+ * The server refuses a member without `team.protocol.edit` (422
  * `protokollant_needs_protocol_write`). The dialog shows a refusal in its body.
  *
  * The dialog asks only. `MeetingDialogsService.handOver` saves the open text first and

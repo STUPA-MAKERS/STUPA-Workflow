@@ -17,7 +17,7 @@ function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
           teamId: 'g-1',
           key: 'vorsitz',
           name: { de: 'Vorsitz' },
-          permissions: ['vote.cast'],
+          permissions: ['team.vote.cast'],
         },
       ]),
     ),

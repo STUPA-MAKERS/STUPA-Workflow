@@ -136,7 +136,7 @@ const TREE: BudgetTreeNode[] = [
 const app = itemApp;
 const booking = itemBooking;
 
-const ALL_PERMS = ['budget.view', 'budget.structure', 'budget.book', 'finance.export'];
+const ALL_PERMS = ['org.finance.budget.view', 'org.finance.budget.configure', 'org.finance.booking.manage', 'org.finance.export'];
 
 function authStub(perms: string[] = ALL_PERMS): AuthService {
   const can = (p: string): boolean => perms.includes(p);
@@ -1282,7 +1282,7 @@ describe('BudgetDashboardComponent', () => {
       }),
       node({ id: 'b-secret', key: 'SEC', active: false, byFiscalYear: [alloc({ fiscalYearId: 'fy-1', allocated: '10' })] }),
     ];
-    const { c } = await setup({ tree, perms: ['budget.view'] });
+    const { c } = await setup({ tree, perms: ['org.finance.budget.view'] });
     expect(c.tops().map((n: { id: string }) => n.id)).toEqual(['b-vs']);
     const ids = c.usageRows().map((r: { node: { id: string } }) => r.node.id);
     expect(ids).toEqual(['b-show']);
@@ -1420,7 +1420,7 @@ describe('BudgetDashboardComponent', () => {
     });
 
     it('hides the fiscal-year link from a reader who cannot create one', async () => {
-      await setup({ fys: [], perms: ['budget.view'] });
+      await setup({ fys: [], perms: ['org.finance.budget.view'] });
       expect(screen.getByText('Kein Haushaltsjahr angelegt')).toBeTruthy();
       expect(screen.queryByRole('link', { name: 'Haushaltsjahr anlegen' })).toBeNull();
     });
@@ -1709,8 +1709,8 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       expect(screen.getByLabelText('Name')).toBeDisabled();
     });
 
-    it('offers nothing to edit without budget.structure, and no settings for the budget itself', async () => {
-      const reader = await setup({ perms: ['budget.view'], queryParams: { costCentre: 'b-800' } });
+    it('offers nothing to edit without org.finance.budget.configure, and no settings for the budget itself', async () => {
+      const reader = await setup({ perms: ['org.finance.budget.view'], queryParams: { costCentre: 'b-800' } });
       expect(screen.queryByRole('button', { name: 'Kostenstelle anlegen' })).toBeNull();
       expect(reader.container.querySelector('app-cost-centre-settings')).toBeNull();
       expect(reader.container.querySelector('[name="allocation-b-800"]')).toBeNull();

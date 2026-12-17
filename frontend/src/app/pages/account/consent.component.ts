@@ -27,7 +27,7 @@ import { scopeDesc, scopeLabel } from './scope-labels';
  * the agent does not get. The lifetimes come from the server, "never" included (a token that only a
  * revoke ends), the default one starts chosen.
  *
- * Without `mcp.use` (`canUseMcp` false) the page shows the error line instead of the
+ * Without `org.integration.mcp.use` (`canUseMcp` false) the page shows the error line instead of the
  * choices, and "Erlauben" stays disabled; "Ablehnen" still reports the denial to the
  * client.
  *

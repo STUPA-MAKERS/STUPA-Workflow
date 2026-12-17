@@ -27,7 +27,7 @@ interface CheckRow {
 
 /**
  * The dialog "Datei prüfen" (spec 003479): what the platform knows about the picked files
- * (spec 003476), and for a person with `document.manage` the upload as its main action.
+ * (spec 003476), and for a person with `org.document.manage` the upload as its main action.
  */
 @Component({
   selector: 'app-document-check-dialog',
