@@ -136,7 +136,7 @@ export class OrderCommentsDirective {
       at: comment.at,
       editedAt: comment.editedAt,
       own: comment.isOwn,
-      canEdit: comment.isOwn || this.canManage(),
+      canEdit: comment.isOwn,
       visibility: comment.visibility,
       attachments: toChatAttachments(this.apiBase, comment.attachments),
       mentions: comment.mentions,

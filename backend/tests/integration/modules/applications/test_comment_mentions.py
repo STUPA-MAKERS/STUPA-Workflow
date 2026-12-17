@@ -265,7 +265,6 @@ async def _edit(
         actor=w.subs["reader"],
         viewer_sub=w.subs["reader"],
         viewer_is_applicant=False,
-        can_manage=False,
         mentions=mentions,
         may_mention=True,
     )

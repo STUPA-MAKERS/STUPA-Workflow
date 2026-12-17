@@ -71,7 +71,9 @@ describe('OrderCommentsDirective', () => {
       'Gremium',
       expect.any(String),
     ]);
-    expect(messages[0]).toMatchObject({ id: 'c-1', own: false, canEdit: true, visibility: 'public' });
+    expect(messages[0]).toMatchObject({ id: 'c-1', own: false, canEdit: false, visibility: 'public' });
+    /** (spec 003803): application.manage gives no right on the comment of another person. */
+    expect(messages.map((m: { canEdit: boolean }) => m.canEdit)).toEqual([false, true, false, false]);
     expect(messages[3].author.principalId).toBe('p-1');
     cmp.send({ body: 'Neu', visibility: 'internal', mentions: ['p-1'] });
     expect(api.addComment).toHaveBeenCalledWith(

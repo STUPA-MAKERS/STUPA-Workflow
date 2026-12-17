@@ -1023,8 +1023,8 @@ async def update_comment(
 ) -> CommentOut:
     """Replace the body of a comment.
 
-    Only the AUTHOR of the comment or a principal with ``application.manage``
-    may do this. The author comes from the session, never from the body. A
+    Only the AUTHOR of the comment may do this (spec 003803). The author comes
+    from the session, never from the body. A
     comment keeps no version history, so the new text replaces the old one and
     the audit log records the change.
 
@@ -1042,7 +1042,6 @@ async def update_comment(
         actor=access.actor,
         viewer_sub=access.principal.sub if access.principal is not None else None,
         viewer_is_applicant=access.is_owning_applicant,
-        can_manage=access.principal is not None and access.principal.has(MANAGE_PERMISSION),
         allow_unconfirmed=access.is_owning_applicant,
         mentions=payload.mentions,
         may_mention=access.can_see_internal,
@@ -1072,11 +1071,10 @@ async def delete_comment(
 ) -> None:
     """Delete a comment.
 
-    Only the AUTHOR of the comment or a principal with ``application.manage``
-    may do this. The delete is final and the audit log records it. Before this
-    route existed, a comment posted with the wrong visibility could only be
-    removed by anonymizing the whole application. The files of the comment go
-    with it, objects included.
+    Only the AUTHOR of the comment may do this (spec 003803). The delete is
+    final and the audit log records it. Before this route existed, a comment
+    posted with the wrong visibility could only be removed by anonymizing the
+    whole application. The files of the comment go with it, objects included.
     """
     storage = getattr(request.app.state, "object_storage", None)
     await service.delete_comment(
@@ -1085,7 +1083,6 @@ async def delete_comment(
         actor=access.actor,
         viewer_sub=access.principal.sub if access.principal is not None else None,
         viewer_is_applicant=access.is_owning_applicant,
-        can_manage=access.principal is not None and access.principal.has(MANAGE_PERMISSION),
         allow_unconfirmed=access.is_owning_applicant,
         files=FilesService(service.session, storage=storage),
     )
