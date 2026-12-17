@@ -1,7 +1,7 @@
 @if (mode() === 'back') {
   @if (back(); as b) {
     <app-button-group>
-      <a class="btn-back" appButton="text" [iconOnly]="true" [routerLink]="b.url" [attr.aria-label]="'shell.backTo' | t: { page: b.label }" [attr.title]="'shell.backTo' | t: { page: b.label }">
+      <a appButton="text" [iconOnly]="true" [routerLink]="b.url" [attr.aria-label]="'shell.backTo' | t: { page: b.label }" [attr.title]="'shell.backTo' | t: { page: b.label }">
         <app-icon name="back" [size]="20" />
       </a>
     </app-button-group>
