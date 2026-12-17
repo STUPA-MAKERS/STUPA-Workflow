@@ -165,11 +165,11 @@ async def test_only_role_manage_assigns_a_role_of_the_admin_area(
         forms = _role(
             client, root, "formulare", source="manual", permissions=["org.admin.form.manage"]
         )
-    offices = Principal(sub="office-sub", permissions=frozenset({"org.admin.office.assign"}))
+    offices = Principal(sub="office-sub", permissions={"org.admin.office.assign"})
     api.login(offices)
     with TestClient(api.app) as client:
         assert _grant(client, forms, ada, local_today()).status_code == 403  # type: ignore[attr-defined]
-    roles = Principal(sub="roles-sub", permissions=frozenset({"org.admin.role.manage"}))
+    roles = Principal(sub="roles-sub", permissions={"org.admin.role.manage"})
     api.login(roles)
     with TestClient(api.app) as client:
         assert _grant(client, forms, ada, local_today()).status_code == 201  # type: ignore[attr-defined]
