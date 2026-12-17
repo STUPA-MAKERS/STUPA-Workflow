@@ -112,7 +112,7 @@ export interface OrderQuery {
   readonly billing?: OrderBilling;
   readonly fiscalYear?: string;
   readonly budget?: string;
-  readonly team?: string;
+  readonly teamId?: string;
   readonly kind?: string;
   readonly buyer?: string;
   readonly q?: string;

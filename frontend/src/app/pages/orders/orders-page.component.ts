@@ -49,7 +49,7 @@ export function orderQuery(query: ListQuery): OrderQuery {
     billing: isBilling(f['billing']) ? f['billing'] : undefined,
     fiscalYear: text(f['fiscalYear']),
     budget: text(f['budget']),
-    team: text(f['team']),
+    teamId: text(f['team']),
     kind: text(f['kind']),
     buyer: text(f['buyer']),
     q: text(query.search.trim()),

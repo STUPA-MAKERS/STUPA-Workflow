@@ -168,7 +168,7 @@ async def test_the_page_finds_it_by_its_bookings(
     assert titles(_client(migrated, settings, monkeypatch, _LEDGER)) == ["Altkauf", "Regal"]
     assert titles(_client(migrated, settings, monkeypatch, _OWNER))[:1] == ["Altkauf"]
     assert _client(migrated, settings, monkeypatch, _READER).get("/api/orders").status_code == 403
-    assert titles(team=str(uuid.uuid4())) == []
+    assert titles(teamId=str(uuid.uuid4())) == []
     assert titles(fiscalYear=str(year_id)) == []
     assert titles(budget=str(budget_id)) == []
 
