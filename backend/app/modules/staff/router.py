@@ -45,6 +45,7 @@ from app.modules.staff.schemas import (
     MonthOut,
     MonthRowOut,
     OptionalReasonIn,
+    PersonOut,
     PreviewOut,
     ReasonIn,
     StartValueIn,
@@ -199,6 +200,14 @@ async def clock_out(db: DbSession, service: ServiceDep) -> EntryOut:
 
 
 # ------------------------------------------------------------- employments
+
+
+@router.get("/people", response_model=list[PersonOut], responses=_ERRORS, dependencies=_HUMAN)
+async def search_people(
+    service: ServiceDep, q: Annotated[str, Query(max_length=100)] = ""
+) -> list[PersonOut]:
+    """Search the accounts that can get an employment (spec 003604)."""
+    return await service.people(q)
 
 
 @router.get(

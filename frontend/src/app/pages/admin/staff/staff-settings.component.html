@@ -1,0 +1,46 @@
+<app-settings-screen
+  [head]="{ title: 'admin.staff.title' | t }"
+  [groups]="groups()"
+  [state]="screenState()"
+  [save]="{ dirty: form.dirty(), busy: form.saving(), disabled: !form.valid() }"
+  (save)="form.save()"
+  (discard)="form.reset()"
+>
+  <ng-template screenGroup="limits">
+    <app-form [form]="forms().limits" [value]="form.draft()" (valueChange)="patch($event)" />
+  </ng-template>
+  <ng-template screenGroup="hints">
+    <app-form [form]="forms().hints" [value]="form.draft()" (valueChange)="patch($event)" />
+  </ng-template>
+  <ng-template screenGroup="retention">
+    <app-form [form]="forms().retention" [value]="form.draft()" (valueChange)="patch($event)" />
+  </ng-template>
+  <ng-template screenGroup="freeDays">
+    <app-form [form]="regionForm()" [value]="form.draft()" (valueChange)="patch($event)" />
+    <app-record-section
+      [heading]="('admin.staff.year' | t) + ' ' + year()"
+      [level]="3"
+      [rows]="dayRows()"
+      [actions]="dayActions()"
+      (action)="dayAct($event.key)"
+      (rowAction)="dayRowAct($event.id, $event.key)"
+    />
+  </ng-template>
+  <ng-template screenGroup="kinds">
+    <app-record-section
+      [heading]="'admin.staff.group.kinds' | t"
+      [level]="3"
+      [rows]="kindRows()"
+      [actions]="kindActions()"
+      (action)="editKind(null)"
+      (rowAction)="kindRowAct($event.id, $event.key)"
+    />
+  </ng-template>
+</app-settings-screen>
+<app-staff-form-dialog
+  [dialog]="ui.dialog()"
+  [busy]="ui.busy()"
+  [errors]="ui.errors()"
+  [notes]="ui.notes()"
+  (closed)="ui.close()"
+/>

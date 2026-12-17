@@ -56,6 +56,16 @@ _BUDGET_NODE = "budget.tree_router._require_node_view"
 _SELF = "self: the data of the caller only"
 _TERMIN_READ = "calendar.rules.can_read (AppointmentService._readable_row)"
 _TERMIN_EDIT = "calendar.rules.can_edit"
+_STAFF = (
+    "StaffService (staff.access.Actor: own employment or a key org.staff.*, else 404, spec 003601)"
+)
+_STAFF_MANAGE = "StaffService (Actor.manages: org.staff.manage, else 404, spec 003604)"
+_STAFF_DECIDE = "StaffService/AbsenceService (Actor.approves, never the own data, spec 003603)"
+_STAFF_SETUP = "StaffSetup.__post_init__ (org.admin.staff.manage, else 404, spec 003636)"
+_DOCUMENT_MANAGE = (
+    "document_pages.router._managed (document.manage, or DocumentReader.manages for a "
+    "document of the feature Personal, spec 003625)"
+)
 _ROLE_EDIT = "RoleService._can_edit_roles (team.roles in the team or admin.roles, 003546)"
 _ROLE_ASSIGN = "RoleService._may_assign (team.roles or admin.offices, spec 003506)"
 _STATUS_LIST = "admin.statuses_router._list_admin (STATUS_LIST_PERMISSIONS of the list)"
@@ -344,6 +354,60 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
         "CircularService.object (VotingService.can_cast_own: roster of the vote)"
     ),
     ("POST", "/api/votes/{vote_id}/open"): _RUN_VOTE,
+    ("GET", "/api/admin/staff/free-days"): _STAFF_SETUP,
+    ("POST", "/api/admin/staff/free-days"): _STAFF_SETUP,
+    ("DELETE", "/api/admin/staff/free-days/{day_id}"): _STAFF_SETUP,
+    ("PUT", "/api/admin/staff/free-days/{day_id}"): _STAFF_SETUP,
+    ("GET", "/api/admin/staff/kinds"): _STAFF_SETUP,
+    ("POST", "/api/admin/staff/kinds"): _STAFF_SETUP,
+    ("DELETE", "/api/admin/staff/kinds/{kind_id}"): _STAFF_SETUP,
+    ("PUT", "/api/admin/staff/kinds/{kind_id}"): _STAFF_SETUP,
+    ("GET", "/api/admin/staff/settings"): _STAFF_SETUP,
+    ("PUT", "/api/admin/staff/settings"): _STAFF_SETUP,
+    ("DELETE", "/api/documents/{document_id}"): _DOCUMENT_MANAGE,
+    ("PATCH", "/api/documents/{document_id}"): _DOCUMENT_MANAGE,
+    ("POST", "/api/documents/{document_id}/versions/{number}/restore"): _DOCUMENT_MANAGE,
+    ("GET", "/api/staff/absences/{absence_id}"): _STAFF,
+    ("PATCH", "/api/staff/absences/{absence_id}"): _STAFF_MANAGE,
+    ("POST", "/api/staff/absences/{absence_id}/approve"): _STAFF_DECIDE,
+    ("POST", "/api/staff/absences/{absence_id}/cancel"): _STAFF,
+    ("POST", "/api/staff/absences/{absence_id}/delete"): _STAFF_MANAGE,
+    ("POST", "/api/staff/absences/{absence_id}/reject"): _STAFF_DECIDE,
+    ("POST", "/api/staff/absences/{absence_id}/withdraw"): _STAFF,
+    ("GET", "/api/staff/absent"): _STAFF,
+    ("GET", "/api/staff/approvals"): _STAFF_DECIDE,
+    ("POST", "/api/staff/clock/in"): _SELF,
+    ("POST", "/api/staff/clock/out"): _SELF,
+    ("GET", "/api/staff/employments"): _STAFF_MANAGE,
+    ("POST", "/api/staff/employments"): _STAFF_MANAGE,
+    ("DELETE", "/api/staff/employments/{employment_id}"): _STAFF_MANAGE,
+    ("GET", "/api/staff/employments/{employment_id}"): _STAFF,
+    ("PATCH", "/api/staff/employments/{employment_id}"): _STAFF_MANAGE,
+    ("GET", "/api/staff/employments/{employment_id}/absences"): _STAFF,
+    ("POST", "/api/staff/employments/{employment_id}/absences"): _STAFF,
+    ("POST", "/api/staff/employments/{employment_id}/absences/preview"): _STAFF,
+    ("POST", "/api/staff/employments/{employment_id}/corrections"): _STAFF_MANAGE,
+    ("PUT", "/api/staff/employments/{employment_id}/entitlements/{year}"): _STAFF_MANAGE,
+    ("POST", "/api/staff/employments/{employment_id}/entries"): _STAFF,
+    ("GET", "/api/staff/employments/{employment_id}/export/{year}.xlsx"): _STAFF,
+    ("GET", "/api/staff/employments/{employment_id}/months"): _STAFF,
+    ("GET", "/api/staff/employments/{employment_id}/months/{year}/{month}"): _STAFF,
+    ("POST", "/api/staff/employments/{employment_id}/months/{year}/{month}/close"): _STAFF,
+    ("POST", "/api/staff/employments/{employment_id}/months/{year}/{month}/return"): _STAFF_DECIDE,
+    (
+        "POST",
+        "/api/staff/employments/{employment_id}/months/{year}/{month}/sign-off",
+    ): _STAFF_DECIDE,
+    ("PUT", "/api/staff/employments/{employment_id}/start-values"): _STAFF_MANAGE,
+    ("DELETE", "/api/staff/employments/{employment_id}/start-values/{start_id}"): _STAFF_MANAGE,
+    ("PUT", "/api/staff/employments/{employment_id}/value-sets"): _STAFF_MANAGE,
+    ("DELETE", "/api/staff/employments/{employment_id}/value-sets/{value_set_id}"): _STAFF_MANAGE,
+    ("PATCH", "/api/staff/entries/{entry_id}"): _STAFF,
+    ("POST", "/api/staff/entries/{entry_id}/delete"): _STAFF,
+    ("GET", "/api/staff/hints"): _STAFF,
+    ("GET", "/api/staff/kinds"): _STAFF,
+    ("GET", "/api/staff/me"): _STAFF,
+    ("GET", "/api/staff/people"): _STAFF_MANAGE,
     ("WS", "/api/ws/meetings/{meeting_id}"): "livevote.router._authorize (is_participant)",
     ("WS", "/api/ws/meetings/{meeting_id}/projector"): (
         "livevote.router._authorize (is_participant)"

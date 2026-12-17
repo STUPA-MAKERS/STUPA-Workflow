@@ -1,0 +1,24 @@
+@if (facts().length) {
+  <dl appFacts [card]="true">
+    @for (fact of facts(); track fact.label) {
+      <div>
+        <dt>{{ fact.label }}</dt>
+        <dd>{{ fact.value }}</dd>
+      </div>
+    }
+    @if (proposal(); as mark) {
+      <div>
+        <dt>{{ mark.name }}</dt>
+        <dd>{{ mark.text }}</dd>
+      </div>
+    }
+  </dl>
+}
+<app-record-section
+  [heading]="heading()"
+  [level]="3"
+  [rows]="rows()"
+  [actions]="actions()"
+  (action)="act($event.key)"
+  (rowAction)="rowAct($event.id, $event.key)"
+/>

@@ -1,0 +1,32 @@
+<app-detail-screen
+  [head]="{ title: 'staff.name' | t, back: null }"
+  [state]="state()"
+  [tabs]="tabs()"
+  [actions]="actions()"
+  (action)="act($event.key)"
+>
+  @if (employment(); as e) {
+    <ng-template screenTab="times">
+      <app-staff-month [employmentId]="e.id" [start]="month()" [writes]="true" [own]="true" [name]="e.name" />
+    </ng-template>
+    <ng-template screenTab="absences">
+      <app-staff-absences [employmentId]="e.id" [own]="true" />
+    </ng-template>
+    <ng-template screenTab="months">
+      <app-staff-months [employmentId]="e.id" [own]="true" [name]="e.name" (opened)="openMonth($event)" />
+    </ng-template>
+  }
+  <ng-template screenTab="approve">
+    <app-staff-approve />
+  </ng-template>
+  <ng-template screenTab="employees">
+    <app-staff-employees />
+  </ng-template>
+</app-detail-screen>
+<app-staff-form-dialog
+  [dialog]="ui.dialog()"
+  [busy]="ui.busy()"
+  [errors]="ui.errors()"
+  [notes]="ui.notes()"
+  (closed)="ui.close()"
+/>

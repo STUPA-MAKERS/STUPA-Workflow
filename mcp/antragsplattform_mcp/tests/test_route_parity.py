@@ -103,6 +103,7 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("PUT", "/budget-plan-versions/{}/state"),
         # The feature Personal: no OAuth scope carries `org.staff.approve`, `org.staff.manage`
         # or `org.admin.staff.manage`, so a token gets 403 from these routes (spec 003631).
+        ("GET", "/staff/people"),
         ("GET", "/staff/employments"),
         ("POST", "/staff/employments"),
         ("PATCH", "/staff/employments/{}"),

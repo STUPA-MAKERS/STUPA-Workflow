@@ -34,6 +34,7 @@ const KIND_FEATURE: ReadonlyMap<string, FeatureKey> = new Map<string, FeatureKey
   ['poll_started', 'voting'],
   ['poll_reminder', 'voting'],
   ['appointment', 'calendar'],
+  ['staff', 'staff'],
 ]);
 
 /** The key prefix of a push switch row and of a device row. */

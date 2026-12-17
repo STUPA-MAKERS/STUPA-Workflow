@@ -159,5 +159,5 @@ def team_link(settings: Settings, team_id: UUID | str) -> MailLink:
 
 
 def staff_link(settings: Settings, view: str) -> MailLink:
-    """Return the link to a view of the page Personal (``/staff?view=<view>``)."""
-    return MailLink(f"{_base(settings)}/staff?view={view}", "staff")
+    """Return the link to a view of the page Personal (``/staff?tab=<view>``)."""
+    return MailLink(f"{_base(settings)}/staff?tab={view}", "staff")

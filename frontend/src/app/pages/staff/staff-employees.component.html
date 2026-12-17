@@ -1,0 +1,39 @@
+<app-record-section
+  [heading]="'staff.employees.heading' | t"
+  [level]="3"
+  [rows]="rows()"
+  [actions]="listActions()"
+  (action)="listAct()"
+  (rowAction)="rowAct($event.id)"
+/>
+@if (open(); as e) {
+  <app-record-section
+    [heading]="heading()"
+    [listLabel]="'staff.valueSet.heading' | t"
+    [level]="3"
+    [rows]="valueSets()"
+    [actions]="openActions()"
+    (action)="openAct($event.key)"
+    (rowAction)="valueSetAct($event.id, $event.key)"
+  />
+  <app-record-section
+    [heading]="'staff.startValue.heading' | t"
+    [level]="3"
+    [rows]="startValues()"
+    [actions]="startActions()"
+    (action)="startAct(null)"
+    (rowAction)="startRowAct($event.id, $event.key)"
+  />
+  <app-record-section
+    [heading]="'staff.correction.heading' | t"
+    [level]="3"
+    [rows]="corrections()"
+    [actions]="correctionActions()"
+    (action)="correctionAct()"
+  />
+  <app-staff-absences [employmentId]="e.id" [manages]="true" />
+  <app-staff-months [employmentId]="e.id" [manages]="true" [name]="name()" (opened)="month.set($event)" />
+  @if (month(); as at) {
+    <app-staff-month [employmentId]="e.id" [start]="at" [writes]="true" [name]="name()" />
+  }
+}

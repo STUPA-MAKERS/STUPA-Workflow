@@ -63,6 +63,7 @@ from app.modules.staff.schemas import (
     MeOut,
     MonthOut,
     MonthRowOut,
+    PersonOut,
     StartValueIn,
     StartValueOut,
     VacationOut,
@@ -72,6 +73,7 @@ from app.modules.staff.schemas import (
 from app.modules.staff.setup import stored_settings
 from app.modules.teams.holders import permission_holder_ids
 from app.shared.errors import ConflictError, FieldError, ForbiddenError, ValidationProblem
+from app.shared.search import escape_like
 
 OPEN = "open"
 CLOSED = "closed"
@@ -272,6 +274,34 @@ class StaffService:
         rows = (await self.session.scalars(select(StaffEmployment))).all()
         names = await self._names([r.principal_id for r in rows])
         return sorted((self._out(r, names) for r in rows), key=lambda e: e.name.casefold())
+
+    async def people(self, q: str, limit: int = 10) -> list[PersonOut]:
+        """Search the active accounts without an employment by name (spec 003604).
+
+        A holder of the staff data picks the account of a new employment here. The search
+        needs two characters and answers the name only, never the e-mail address.
+        """
+        actor = await self.actor()
+        if not actor.manages:
+            raise not_found()
+        term = q.strip()
+        if len(term) < 2:
+            return []
+        taken = select(StaffEmployment.principal_id)
+        rows = (
+            await self.session.execute(
+                select(PrincipalRow.id, PrincipalRow.display_name)
+                .where(
+                    PrincipalRow.active.is_(True),
+                    PrincipalRow.merged_into.is_(None),
+                    PrincipalRow.id.not_in(taken),
+                    PrincipalRow.display_name.ilike(f"%{escape_like(term)}%", escape="\\"),
+                )
+                .order_by(PrincipalRow.display_name, PrincipalRow.id)
+                .limit(limit)
+            )
+        ).all()
+        return [PersonOut(id=row.id, name=row.display_name or "") for row in rows]
 
     async def balances(self, ledger: Ledger, day: date) -> BalancesOut:
         """Return the time credit at the end of ``day`` and the vacation of its year.

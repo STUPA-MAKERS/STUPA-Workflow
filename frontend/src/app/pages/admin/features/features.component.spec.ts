@@ -29,6 +29,7 @@ const ALL_ON: FeatureSwitches = {
   mollie: true,
   nextcloud: true,
   documents: true,
+  staff: true,
 };
 
 function makeApi(initial: FeatureSwitches = ALL_ON) {

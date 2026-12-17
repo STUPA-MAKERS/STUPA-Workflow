@@ -227,7 +227,47 @@ describe('NavService', () => {
 
     it('shows every entry of a feature while all are on', () => {
       const keys = keysFor(ALL as Principal);
-      for (const item of NAV_ITEMS.filter((i) => i.feature)) expect(keys).toContain(item.key);
+      // "Personal" also needs an answer of the server, see the tests below.
+      for (const item of NAV_ITEMS.filter((i) => i.feature && i.key !== 'staff')) expect(keys).toContain(item.key);
+    });
+  });
+
+  /** Spec 003632: the entry "Personal" shows for a person with a view of the page. */
+  describe('the entry Personal', () => {
+    afterEach(() => localStorage.clear());
+
+    function staffKeys(me: object | null): string[] {
+      keysFor(BASE);
+      TestBed.tick();
+      const req = TestBed.inject(HttpTestingController).expectOne('/api/staff/me');
+      if (me) req.flush(me);
+      else req.flush(null, { status: 404, statusText: 'Not Found' });
+      return TestBed.inject(NavService)
+        .visible()
+        .map((i) => i.key);
+    }
+
+    it.each([
+      [{ employment: { id: 'e-1' }, approves: false, manages: false, views: false }],
+      [{ employment: null, approves: true, manages: false, views: false }],
+      [{ employment: null, approves: false, manages: true, views: false }],
+    ])('shows for an employment or a permission to approve or to manage', (me) => {
+      expect(staffKeys(me)).toContain('staff');
+    });
+
+    it('does not show for a holder of only the permission to view absences', () => {
+      expect(staffKeys({ employment: null, approves: false, manages: false, views: true })).not.toContain('staff');
+    });
+
+    it('does not show for a person outside the feature', () => {
+      expect(staffKeys(null)).not.toContain('staff');
+    });
+
+    it('does not show and asks nothing while the feature is off', () => {
+      localStorage.setItem('ap.features.off', JSON.stringify(['staff']));
+      expect(keysFor(BASE)).not.toContain('staff');
+      TestBed.tick();
+      TestBed.inject(HttpTestingController).expectNone('/api/staff/me');
     });
   });
 });

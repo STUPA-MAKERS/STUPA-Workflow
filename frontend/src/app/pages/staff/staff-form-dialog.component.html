@@ -1,0 +1,29 @@
+@if (dialog(); as d) {
+  <app-dialog
+    [open]="true"
+    size="md"
+    [heading]="d.heading"
+    [subtitle]="d.subtitle ?? ''"
+    [closeLabel]="'action.close' | t"
+    [actions]="[
+      { key: 'cancel', label: 'action.cancel' | t },
+      {
+        key: 'submit',
+        label: d.submitLabel ?? ('action.save' | t),
+        kind: d.danger ? 'danger' : 'main',
+        busy: busy(),
+      },
+    ]"
+    (closed)="closed.emit()"
+    (action)="act($event.key)"
+  >
+    <ng-template dialogBody>
+      @if (!empty()) {
+        <app-form [form]="form()" [value]="value()" [errors]="errors()" (valueChange)="change($event)" />
+      }
+      @for (note of notes(); track note) {
+        <app-note>{{ note }}</app-note>
+      }
+    </ng-template>
+  </app-dialog>
+}

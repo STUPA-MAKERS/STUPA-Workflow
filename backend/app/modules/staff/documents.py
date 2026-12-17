@@ -252,7 +252,7 @@ class StaffDocuments:
         )
 
     def _uri(self, view: str) -> str:
-        return f"{self.store.settings.public_base_url.rstrip('/')}/staff?view={view}"
+        return f"{self.store.settings.public_base_url.rstrip('/')}/staff?tab={view}"
 
     async def _texts(self) -> dict[str, str]:
         return await TranslationService(self.session).default_texts("staff.")

@@ -146,6 +146,13 @@ class EmploymentOut(FrozenCamelModel, frozen=True):
     ends_on: date | None = Field(serialization_alias="endsOn")
 
 
+class PersonOut(FrozenCamelModel, frozen=True):
+    """An account by id and name, for the pick of a new employment."""
+
+    id: UUID
+    name: str
+
+
 class EmploymentDetailOut(EmploymentOut, frozen=True):
     """An employment with its value sets, start values and corrections."""
 

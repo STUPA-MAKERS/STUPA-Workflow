@@ -1,0 +1,15 @@
+<app-record-section
+  [heading]="'staff.approve.requests' | t"
+  [level]="3"
+  [rows]="requests()"
+  (rowAction)="requestAct($event.id, $event.key)"
+/>
+<app-record-section
+  [heading]="'staff.approve.months' | t"
+  [level]="3"
+  [rows]="months()"
+  (rowAction)="monthAct($event.id, $event.key)"
+/>
+@if (shown(); as s) {
+  <app-staff-month [employmentId]="s.employmentId" [start]="s" [name]="s.name" />
+}

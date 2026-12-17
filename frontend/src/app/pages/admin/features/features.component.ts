@@ -39,6 +39,7 @@ export const FEATURE_LABELS: Readonly<Record<FeatureKey, TranslationKey>> = {
   mollie: 'admin.features.mollie',
   nextcloud: 'admin.features.nextcloud',
   documents: 'admin.features.documents',
+  staff: 'staff.name',
 };
 
 /** One place that still needs a feature, from the 409 `feature_in_use` of the save. */
@@ -55,7 +56,10 @@ const USE_TEXT: Readonly<Record<FeatureUse['kind'], TranslationKey>> = {
   type: 'admin.features.use.type',
 };
 
-/** The switches with every feature on: the state of a config without an entry. */
+/**
+ * The switches of a config without an entry: every feature on, except Personal, which is
+ * off in a new installation (spec 003600).
+ */
 const ALL_ON: FeatureSwitches = {
   activity: true,
   todos: true,
@@ -74,6 +78,7 @@ const ALL_ON: FeatureSwitches = {
   mollie: true,
   nextcloud: true,
   documents: true,
+  staff: false,
 };
 
 /** The features that are on: the own switch and each needed feature is on. */

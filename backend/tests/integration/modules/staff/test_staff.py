@@ -129,6 +129,18 @@ async def test_a_person_outside_gets_404_and_the_employee_reads_only_the_own(
     assert len(await _staff(session, world.manager).employments()) == 2
 
 
+async def test_the_people_search_finds_only_accounts_without_an_employment(
+    session: AsyncSession, world: World
+) -> None:
+    await _account(session, "newcomer")
+    found = await _staff(session, world.manager).people("newc")
+    assert [p.name for p in found] == ["newcomer"]
+    assert await _staff(session, world.manager).people("employee") == []
+    assert await _staff(session, world.manager).people("n") == []
+    with pytest.raises(NotFoundError):
+        await _staff(session, world.employee).people("newc")
+
+
 async def test_a_second_employment_of_an_account_gets_409(
     session: AsyncSession, world: World
 ) -> None:
