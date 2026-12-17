@@ -3823,6 +3823,8 @@
   "account.scope.paperless_use.desc": "Paperless-Dokumente mit Rechnungen, Buchungen und Anträgen verknüpfen.",
   "account.scope.nextcloud_use.label": "Nextcloud-Dateien verknüpfen",
   "account.scope.nextcloud_use.desc": "Dateien aus den verbundenen Nextcloud-Konten suchen und mit Elementen verknüpfen.",
+  "account.scope.staff_use.label": "Eigene Arbeitszeit und Abwesenheiten",
+  "account.scope.staff_use.desc": "Eigene Zeiten buchen, eigene Abwesenheiten und Anträge anlegen und die Abwesenheiten der anderen Beschäftigten lesen.",
   "account.scope.teams_write.label": "Team-Info bearbeiten",
   "account.scope.teams_write.desc": "Text und Links im Tab Info eines Teams ändern.",
   "help.a11y": "Barrierefreiheit",

@@ -48,6 +48,7 @@ from app.modules.staff.schemas import (
 )
 from app.modules.staff.service import StaffService
 from app.settings import Settings
+from app.shared.errors import ForbiddenError
 
 router = APIRouter(prefix="/staff", tags=["staff"])
 logger = logging.getLogger("app.staff")
@@ -60,6 +61,18 @@ Member = Annotated[Principal, Depends(require_principal())]
 Year = Annotated[int, Path(ge=2000, le=2100)]
 Month = Annotated[int, Path(ge=1, le=12)]
 
+
+def no_agent_token(principal: Member) -> None:
+    """Refuse each agent token with 403 (spec 003631).
+
+    The route needs ``org.staff.approve`` or ``org.staff.manage``, and no OAuth scope
+    carries these keys.
+    """
+    if principal.scope_permissions is not None:
+        raise ForbiddenError("An agent token does not use this route.", code="staff_no_token")
+
+
+_HUMAN = [Depends(no_agent_token)]
 
 #: Sends the mails of a write after the commit.
 StaffMailSender = Callable[[Settings, Sequence[StaffMail], object], Awaitable[None]]
@@ -155,13 +168,21 @@ async def clock_out(db: DbSession, service: ServiceDep) -> EntryOut:
 # ------------------------------------------------------------- employments
 
 
-@router.get("/employments", response_model=list[EmploymentOut], responses=_ERRORS)
+@router.get(
+    "/employments", response_model=list[EmploymentOut], responses=_ERRORS, dependencies=_HUMAN
+)
 async def list_employments(service: ServiceDep) -> list[EmploymentOut]:
     """List the employments for a holder of ``org.staff.manage`` (spec 003604)."""
     return await service.employments()
 
 
-@router.post("/employments", response_model=EmploymentDetailOut, status_code=201, responses=_ERRORS)
+@router.post(
+    "/employments",
+    response_model=EmploymentDetailOut,
+    status_code=201,
+    responses=_ERRORS,
+    dependencies=_HUMAN,
+)
 async def create_employment(
     db: DbSession, service: ServiceDep, body: EmploymentCreate
 ) -> EmploymentDetailOut:
@@ -181,7 +202,12 @@ async def get_employment(
     return out
 
 
-@router.patch("/employments/{employment_id}", response_model=EmploymentDetailOut, responses=_ERRORS)
+@router.patch(
+    "/employments/{employment_id}",
+    response_model=EmploymentDetailOut,
+    responses=_ERRORS,
+    dependencies=_HUMAN,
+)
 async def update_employment(
     db: DbSession, service: ServiceDep, employment_id: UUID, body: EmploymentUpdate
 ) -> EmploymentDetailOut:
@@ -191,7 +217,9 @@ async def update_employment(
     return out
 
 
-@router.delete("/employments/{employment_id}", status_code=204, responses=_ERRORS)
+@router.delete(
+    "/employments/{employment_id}", status_code=204, responses=_ERRORS, dependencies=_HUMAN
+)
 async def delete_employment(db: DbSession, service: ServiceDep, employment_id: UUID) -> Response:
     """Delete an employment without data."""
     await service.delete_employment(employment_id)
@@ -203,6 +231,7 @@ async def delete_employment(db: DbSession, service: ServiceDep, employment_id: U
     "/employments/{employment_id}/value-sets",
     response_model=EmploymentDetailOut,
     responses=_ERRORS,
+    dependencies=_HUMAN,
 )
 async def put_value_set(
     db: DbSession, service: ServiceDep, employment_id: UUID, body: ValueSetIn
@@ -217,6 +246,7 @@ async def put_value_set(
     "/employments/{employment_id}/value-sets/{value_set_id}",
     response_model=EmploymentDetailOut,
     responses=_ERRORS,
+    dependencies=_HUMAN,
 )
 async def delete_value_set(
     db: DbSession, service: ServiceDep, employment_id: UUID, value_set_id: UUID
@@ -231,6 +261,7 @@ async def delete_value_set(
     "/employments/{employment_id}/start-values",
     response_model=EmploymentDetailOut,
     responses=_ERRORS,
+    dependencies=_HUMAN,
 )
 async def put_start_value(
     db: DbSession, service: ServiceDep, employment_id: UUID, body: StartValueIn
@@ -245,6 +276,7 @@ async def put_start_value(
     "/employments/{employment_id}/start-values/{start_id}",
     response_model=EmploymentDetailOut,
     responses=_ERRORS,
+    dependencies=_HUMAN,
 )
 async def delete_start_value(
     db: DbSession, service: ServiceDep, employment_id: UUID, start_id: UUID
@@ -260,6 +292,7 @@ async def delete_start_value(
     response_model=EmploymentDetailOut,
     status_code=201,
     responses=_ERRORS,
+    dependencies=_HUMAN,
 )
 async def add_correction(
     db: DbSession, service: ServiceDep, employment_id: UUID, body: CorrectionIn
@@ -274,6 +307,7 @@ async def add_correction(
     "/employments/{employment_id}/entitlements/{year}",
     response_model=EmploymentDetailOut,
     responses=_ERRORS,
+    dependencies=_HUMAN,
 )
 async def confirm_entitlement(
     db: DbSession, service: ServiceDep, employment_id: UUID, year: Year, body: EntitlementIn
@@ -369,6 +403,7 @@ async def close_month(
     "/employments/{employment_id}/months/{year}/{month}/return",
     response_model=MonthOut,
     responses=_ERRORS,
+    dependencies=_HUMAN,
 )
 async def return_month(
     db: DbSession,
@@ -388,6 +423,7 @@ async def return_month(
     "/employments/{employment_id}/months/{year}/{month}/sign-off",
     response_model=MonthOut,
     responses=_ERRORS,
+    dependencies=_HUMAN,
 )
 async def sign_off_month(
     db: DbSession, service: ServiceDep, employment_id: UUID, year: Year, month: Month
@@ -420,7 +456,7 @@ async def list_absent(
     return await absences.absent(first, last)
 
 
-@router.get("/approvals", response_model=ApprovalsOut, responses=_ERRORS)
+@router.get("/approvals", response_model=ApprovalsOut, responses=_ERRORS, dependencies=_HUMAN)
 async def list_approvals(db: DbSession, absences: AbsencesDep) -> ApprovalsOut:
     """List the open requests and the closed months of the others (spec 003632)."""
     out = await absences.approvals()
@@ -480,7 +516,9 @@ async def get_absence(db: DbSession, absences: AbsencesDep, absence_id: UUID) ->
     return out
 
 
-@router.patch("/absences/{absence_id}", response_model=AbsenceOut, responses=_ERRORS)
+@router.patch(
+    "/absences/{absence_id}", response_model=AbsenceOut, responses=_ERRORS, dependencies=_HUMAN
+)
 async def update_absence(
     db: DbSession, absences: AbsencesDep, absence_id: UUID, body: AbsenceIn
 ) -> AbsenceOut:
@@ -490,7 +528,9 @@ async def update_absence(
     return out
 
 
-@router.post("/absences/{absence_id}/delete", status_code=204, responses=_ERRORS)
+@router.post(
+    "/absences/{absence_id}/delete", status_code=204, responses=_ERRORS, dependencies=_HUMAN
+)
 async def delete_absence(
     db: DbSession, absences: AbsencesDep, absence_id: UUID, body: OptionalReasonIn
 ) -> Response:
@@ -500,7 +540,12 @@ async def delete_absence(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/absences/{absence_id}/approve", response_model=AbsenceOut, responses=_ERRORS)
+@router.post(
+    "/absences/{absence_id}/approve",
+    response_model=AbsenceOut,
+    responses=_ERRORS,
+    dependencies=_HUMAN,
+)
 async def approve_absence(db: DbSession, absences: AbsencesDep, absence_id: UUID) -> AbsenceOut:
     """Approve a request (spec 003612)."""
     out = await absences.approve(absence_id)
@@ -508,7 +553,12 @@ async def approve_absence(db: DbSession, absences: AbsencesDep, absence_id: UUID
     return out
 
 
-@router.post("/absences/{absence_id}/reject", response_model=AbsenceOut, responses=_ERRORS)
+@router.post(
+    "/absences/{absence_id}/reject",
+    response_model=AbsenceOut,
+    responses=_ERRORS,
+    dependencies=_HUMAN,
+)
 async def reject_absence(
     db: DbSession, absences: AbsencesDep, absence_id: UUID, body: ReasonIn
 ) -> AbsenceOut:

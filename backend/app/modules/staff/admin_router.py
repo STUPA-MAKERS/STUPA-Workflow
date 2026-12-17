@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.deps import DbSession, SettingsDep, require_principal
 from app.modules.auth.principal import Principal
+from app.modules.staff.router import no_agent_token
 from app.modules.staff.schemas import (
     FreeDayIn,
     FreeDayOut,
@@ -25,7 +26,7 @@ from app.modules.staff.schemas import (
 )
 from app.modules.staff.setup import StaffSetup
 
-router = APIRouter(prefix="/admin/staff", tags=["staff"])
+router = APIRouter(prefix="/admin/staff", tags=["staff"], dependencies=[Depends(no_agent_token)])
 
 _ERRORS: dict[int | str, dict[str, object]] = {
     code: {"description": "problem+json"} for code in (401, 404, 409, 422)

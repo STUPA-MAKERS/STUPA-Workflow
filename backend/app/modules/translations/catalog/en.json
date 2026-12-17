@@ -3823,6 +3823,8 @@
   "account.scope.paperless_use.desc": "Link Paperless documents with invoices, bookings and applications.",
   "account.scope.nextcloud_use.label": "Link Nextcloud files",
   "account.scope.nextcloud_use.desc": "Search files in the connected Nextcloud accounts and link them with elements.",
+  "account.scope.staff_use.label": "Own working time and absences",
+  "account.scope.staff_use.desc": "Record the own times, make the own absences and requests, and read the absences of the other employees.",
   "account.scope.teams_write.label": "Edit team info",
   "account.scope.teams_write.desc": "Change the text and the links in the Info tab of a team.",
   "help.a11y": "Accessibility",
