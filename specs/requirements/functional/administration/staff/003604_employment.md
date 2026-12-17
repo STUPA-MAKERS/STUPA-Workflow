@@ -2,9 +2,9 @@
 id: "003604"
 title: "An employment has values that are valid from a date"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-14
+updated: 2026-12-15
 implementation: null
 scope:
   - backend/app/
