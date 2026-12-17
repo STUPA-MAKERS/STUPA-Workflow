@@ -8,6 +8,7 @@ The own data needs no permission; the data of the other employees opens through
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from datetime import UTC, date, datetime
 from typing import Annotated
@@ -15,11 +16,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
 
+from app.db import get_sessionmaker
 from app.deps import DbSession, SettingsDep, require_principal
 from app.modules.auth.principal import Principal
 from app.modules.notifications.provider import mail_queue_from_pool
 from app.modules.staff.absences import AbsenceService
-from app.modules.staff.mails import StaffMail, notify_staff_mails
+from app.modules.staff.mails import StaffMail, send_staff_mail
 from app.modules.staff.schemas import (
     AbsenceIn,
     AbsenceOut,
@@ -48,6 +50,7 @@ from app.modules.staff.service import StaffService
 from app.settings import Settings
 
 router = APIRouter(prefix="/staff", tags=["staff"])
+logger = logging.getLogger("app.staff")
 
 _ERRORS: dict[int | str, dict[str, object]] = {
     code: {"description": "problem+json"} for code in (401, 403, 404, 409, 422)
@@ -65,8 +68,19 @@ StaffMailSender = Callable[[Settings, Sequence[StaffMail], object], Awaitable[No
 async def _deliver_staff_mails(
     settings: Settings, mails: Sequence[StaffMail], pool: object
 ) -> None:
+    """Send each mail with a session of its own; a failure never fails the write."""
     queue = mail_queue_from_pool(pool)  # type: ignore[arg-type]
-    await notify_staff_mails(queue=queue, settings=settings, mails=mails)
+    maker = get_sessionmaker()
+
+    async def send_one(mail: StaffMail) -> None:
+        try:
+            async with maker() as session:
+                await send_staff_mail(session, queue=queue, settings=settings, mail=mail)
+                await session.commit()
+        except Exception:
+            logger.exception("%s mail failed", mail.key)
+
+    _ = [await send_one(mail) for mail in mails]
 
 
 def get_staff_mail_sender() -> StaffMailSender:

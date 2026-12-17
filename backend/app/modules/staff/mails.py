@@ -10,14 +10,12 @@ nobody gets a mail about the own action. Each mail is of the notification kind
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_sessionmaker
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.notifications.links import staff_link
 from app.modules.notifications.queue import MailQueue
@@ -108,30 +106,3 @@ async def send_staff_mail(
         await send(employee, "months" if "month" in mail.context else "absences", "employee"),
     ]
     return any(sent)
-
-
-async def notify_staff_mails(
-    *,
-    queue: MailQueue | None,
-    settings: Settings,
-    mails: Sequence[StaffMail],
-    sessionmaker: async_sessionmaker[AsyncSession] | None = None,
-) -> int:
-    """Send the outbox of a request (best effort).
-
-    Returns:
-        The number of the steps with an enqueued mail.
-    """
-    maker = sessionmaker if sessionmaker is not None else get_sessionmaker()
-
-    async def send_one(mail: StaffMail) -> bool:
-        try:
-            async with maker() as session:
-                sent = await send_staff_mail(session, queue=queue, settings=settings, mail=mail)
-                await session.commit()
-                return sent
-        except Exception:
-            logger.exception("%s mail failed", mail.key)
-            return False
-
-    return sum([await send_one(mail) for mail in mails])

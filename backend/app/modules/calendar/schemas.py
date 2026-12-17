@@ -14,7 +14,7 @@ from app.shared.schemas import FrozenCamelModel, FrozenModel, FrozenStrictCamelM
 AnswerKey = Literal["accept", "tentative", "decline"]
 #: The kinds of entries of the Kalender. An Event is the kind ``event`` on the wire, and
 #: the filter of the page counts it to the Termine.
-EntryKind = Literal["meeting", "card", "event", "appointment", "external"]
+EntryKind = Literal["meeting", "card", "event", "appointment", "external", "absence"]
 #: The fetch intervals of an external calendar in minutes.
 FetchInterval = Literal[15, 60, 360, 1440]
 
@@ -130,7 +130,8 @@ class AppointmentOut(FrozenCamelModel, frozen=True):
 class EntryOut(FrozenCamelModel, frozen=True):
     """One entry of the Kalender.
 
-    ``id`` is the id of the meeting, the card, the Termin or the external entry.
+    ``id`` is the id of the meeting, the card, the Termin, the external entry or the
+    absence. The title of an absence is the name of the employee (spec 003626).
     ``source`` is the name that the page shows below the title: the Team of a
     meeting, the board of a card or an Event, the first invited team of a Termin and
     the name of an external calendar. ``teamIds`` feeds the Team filter: the

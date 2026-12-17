@@ -5,7 +5,7 @@ nobody decides on the own data. (spec 003605, 003606, 003607) time entries, the 
 and the sums. (spec 003608) the list of free days and the preset of a region.
 (spec 003610) the kinds. (spec 003611, 003612, 003613, 003614, 003615) the absences
 and the requests.
-(spec 003619, 003620, 003621) the months. (spec 003636) the settings.
+(spec 003619, 003620, 003621) the months. (spec 003626) the Kalender. (spec 003636) the settings.
 """
 
 from __future__ import annotations
@@ -21,8 +21,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
+from app.modules.calendar.entries import absence_entry
 from app.modules.staff.absences import AbsenceService
 from app.modules.staff.access import APPROVE, MANAGE, OWN_MARK, SETTINGS, VIEW
+from app.modules.staff.calendar import absences_between
 from app.modules.staff.models import StaffAbsenceKind
 from app.modules.staff.schemas import (
     AbsenceIn,
@@ -357,6 +359,37 @@ async def test_a_holder_of_the_view_key_reads_only_name_and_span(
         await _absences(session, viewer).of_year(world.employment, 2026)
     with pytest.raises(NotFoundError):
         await _absences(session, world.employee).absent(date(2026, 6, 1), date(2026, 6, 30))
+
+
+async def test_the_calendar_shows_an_absence_only_as_absent(
+    session: AsyncSession, world: World
+) -> None:
+    """(spec 003626): the name and the span, the own ones for the employee, else none."""
+    await _staff(session, world.employee).settings()
+    sickness = await _kind(session, "ist_equals_soll")
+    await _absences(session, world.manager).create(
+        world.employment, _span(sickness, date(2026, 6, 1), date(2026, 6, 2))
+    )
+    viewer = await _account(session, "viewer", VIEW)
+    outside = await _account(session, "outside")
+    span = {"start": date(2026, 6, 1), "end": date(2026, 6, 30)}
+    wide = await absences_between(session, viewer, **span, only_mine=False)
+    assert [(a.name, a.first_day, a.last_day, a.mine) for a in wide] == [
+        ("employee", date(2026, 6, 1), date(2026, 6, 2), False)
+    ]
+    assert absence_entry(wide[0]).model_dump(exclude_none=True, exclude_defaults=True) == {
+        "kind": "absence",
+        "id": wide[0].id,
+        "title": "employee",
+        "starts_on": date(2026, 6, 1),
+        "ends_on": date(2026, 6, 2),
+    }
+    own = await absences_between(session, world.employee, **span, only_mine=False)
+    assert [a.mine for a in own] == [True]
+    assert await absences_between(session, viewer, **span, only_mine=True) == []
+    assert await absences_between(session, outside, **span, only_mine=False) == []
+    later = {"start": date(2026, 7, 1), "end": date(2026, 7, 31)}
+    assert await absences_between(session, viewer, **later, only_mine=False) == []
 
 
 async def test_a_month_is_closed_signed_off_and_locked(session: AsyncSession, world: World) -> None:
