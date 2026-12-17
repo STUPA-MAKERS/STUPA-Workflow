@@ -172,6 +172,17 @@ class AuditAction(StrEnum):
             the new values of the changed fields, so the entry is revertable.
         ORDER_STATUS: A person set the status of a Bestellung. ``data`` holds the old and
             the new status and dates, so the entry is revertable.
+        STAFF_EMPLOYMENT: A person made, changed or deleted an employment, a value set,
+            start values or an entitlement (spec 003629). The target is the employment.
+            ``data`` holds ``op`` and never a kind of absence (spec 003627). No entry of
+            the feature Personal is revertable.
+        STAFF_ENTRY: A time entry was made, changed, deleted, clocked or ended.
+        STAFF_ABSENCE: An absence was requested, entered, changed, decided, withdrawn or
+            cancelled. ``data`` holds ``op`` and the span, never the kind or the remark.
+        STAFF_MONTH: A month was closed, returned, signed off or corrected.
+        STAFF_BALANCE: A correction of a balance was booked.
+        STAFF_SETTINGS: A setting, a kind or a free day of the feature changed. The
+            entry has no target.
         ORDER_DELETE: A person deleted a Bestellung. ``data`` holds its last values. A
             delete is not revertable.
         DOCUMENT_CREATE: A person made a document through the document service
@@ -352,6 +363,12 @@ class AuditAction(StrEnum):
     ORDER_UPDATE = "order_update"
     ORDER_STATUS = "order_status"
     ORDER_DELETE = "order_delete"
+    STAFF_EMPLOYMENT = "staff_employment"
+    STAFF_ENTRY = "staff_entry"
+    STAFF_ABSENCE = "staff_absence"
+    STAFF_MONTH = "staff_month"
+    STAFF_BALANCE = "staff_balance"
+    STAFF_SETTINGS = "staff_settings"
     DOCUMENT_CREATE = "document_create"
     DOCUMENT_UPLOAD = "document_upload"
     DOCUMENT_REPLACE = "document_replace"
