@@ -13,17 +13,17 @@ scope:
 
 # The kinds of absence are a list with an effect
 
-The settings of the feature must have a list of absence kinds. Each kind must have a name, an effect and the switch "braucht Genehmigung". The effects are:
+The settings of the feature must have a list of absence kinds. Each kind must have a name, an effect and a switch that says that the kind needs a decision. The effects are:
 
 | Effect | Meaning |
 | --- | --- |
-| `vacation` | Each day lowers the remaining vacation (spec 003616) |
-| `time_off` | Each day lowers the time credit by its SOLL |
+| `vacation` | Each day lowers the remaining vacation (spec 003616) and raises the IST of the day to its SOLL |
+| `time_off` | The day has no IST, so its difference lowers the time credit (spec 003607) |
 | `ist_equals_soll` | The IST of each day becomes its SOLL |
 | `none` | The day only shows as absent |
 
-A new installation must have the kinds "Urlaub" (`vacation`, needs approval), "Zeitausgleich" (`time_off`, needs approval) and "Krankheit" (`ist_equals_soll`, no approval). A holder of `staff.manage` must be able to add, rename and switch off a kind. A kind in use must not be deleted.
+A new installation must have three kinds as a preset: one with `vacation` and a decision, one with `time_off` and a decision and one with `ist_equals_soll` and no decision. Their names come from the UI texts in the default language of the installation (spec 003633). A holder of `org.admin.staff.manage` must be able to add, rename and switch off each kind, also a kind of the preset. A kind that an absence uses must not be deleted (409). No code must name a kind.
 
-Reason: Besides vacation, Zeitausgleich and sickness there are more kinds, such as a training or a release from work. A list keeps the platform generic.
+Reason: Besides vacation, time off and sickness there are more kinds, such as a training or a release from work. A list keeps the platform generic, and the effect is the only part that the code must know.
 
-Test: A backend unit test adds a kind with the effect `none`, books it and finds no change of the balances.
+Test: A backend unit test adds a kind with the effect `none`, books it and finds no change of the balances. A delete of a kind in use gets 409.

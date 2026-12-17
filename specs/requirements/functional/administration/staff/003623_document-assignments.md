@@ -13,8 +13,8 @@ scope:
 
 # The feature has two assignments for documents
 
-On the page /admin/documents, an admin must be able to set two assignments with the limits of (spec 003311): "Abwesenheitsantrag" and "Monatsnachweis". The document of a request (spec 003612) and the month record (spec 003624) must have the ID, the edition and the title of their assignment. Without an assignment, the dataset must have no ID and no edition. The forms themselves stay on the page of the documents.
+While the features `staff` and `documents` are on, the page of the document assignments must have two assignments with the limits of (spec 003311): one for the request of an absence and one for the month record. A person with the permission of that page sets them. The document of a request (spec 003612) and the month record (spec 003624) must have the ID, the edition and the title of their assignment. Without the assignment for the request, an approval must make no document. Without the assignment for the month record, the month record must be a document without an ID and without an edition.
 
-Reason: Each student government has its own form numbers, for example VS-410 and VS-411.
+Reason: Each organisation has its own form numbers. The request in the platform is complete without a document, but the month record is the proof of the month.
 
-Test: A backend unit test builds the dataset of a request with the assignment and reads its ID in `type`.
+Test: A backend unit test builds the dataset of a request with the assignment and reads its ID in `type`. Without the assignment, an approval makes no document.

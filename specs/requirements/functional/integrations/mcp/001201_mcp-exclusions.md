@@ -2,9 +2,9 @@
 id: "001201"
 title: The MCP leaves out a closed list of functions
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-17
 tests:
   - "mcp/antragsplattform_mcp/tests/test_route_parity.py:test_exclusions_are_routes"
 implementation:
@@ -31,6 +31,7 @@ The MCP server must not have a tool for these functions:
 - the removal of the event data of a card, because the route always refuses it
 - the status change of a Haushaltsplan version by hand, because only a person with `budget.plan.set_state` sets it (spec 000855)
 - the branding images, the manifest, the page head, the avatars and the health check
+- the decision on a request, the sign-off and the return of a month, the staff data of a different person and the settings of the feature `staff`, because no OAuth scope carries their permissions (spec 003631)
 - the web push routes of a browser: the public key, the subscription of a device and the action of a push button, because only a browser and its service worker use them
 
 Reason: Each function acts for a person, cannot be undone, or exists only for a browser.

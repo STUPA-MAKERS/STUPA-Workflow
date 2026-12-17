@@ -13,8 +13,8 @@ scope:
 
 # No other module shows the kind of an absence
 
-The audit log, the webhooks, the search, the graph, the activity and the subjects of the mails must not show the kind of an absence or the remark. They must name only "Abwesenheit", the employee and the span. The feature must have no webhook event and no search source.
+The audit log, the activity, the notifications, the mails and the Kalender must not hold the kind of an absence, its remark or the mark for a certificate. They must name only that an absence exists, the employee and the span. The feature must have no webhook event, no source of the global search, no node and no edge in the graph and no link kind.
 
-Reason: A sickness is health data (Art. 9 DSGVO). The audit log cannot be deleted and `audit.read` is a wide right.
+Reason: The kind of an absence can be health data (Art. 9 GDPR). The audit log cannot be deleted, and its read is a wide permission.
 
-Test: A backend unit test books a sickness and finds no kind in the audit entry.
+Test: A backend unit test books an absence of a kind without a decision and finds no kind and no remark in the audit entry. A unit test finds no webhook event, no search source and no link kind of the feature.

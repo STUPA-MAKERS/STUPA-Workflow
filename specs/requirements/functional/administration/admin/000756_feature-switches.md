@@ -2,9 +2,9 @@
 id: "000756"
 title: An admin switches each feature on and off
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 tests:
   - "backend/tests/unit/modules/site_config/test_features.py:test_a_configuration_without_feature_entries_reads_each_feature_on"
   - "backend/tests/integration/modules/features/test_features_api.py:test_an_unknown_feature_key_is_refused"
@@ -20,7 +20,7 @@ scope:
 # An admin switches each feature on and off
 
 The platform must have one switch for each of these features, in the order of the navigation:
-`Aktivität` (key `activity`), `Boards` (`todos`), `Kalender` (`calendar`), `Sitzungen` (`meetings`), `Abstimmungen` (`voting`), `Budget` (`budget`), `Rechnungen` (`invoices`), `Bestellungen` (`orders`, spec 003013), `Veranstaltungen` (`events`, spec 003032), `Graph` (`graph`), `Öffentliche Seiten` (`public`), `Push-Benachrichtigungen` (`push`, spec 002504), `Paperless` (`paperless`, spec 002762), `Pretix` (`pretix`, spec 003081) and `Mollie` (`mollie`, spec 003093). A feature with a spec of its own takes its parts and its default from that spec. Each switch must be on in a new installation and in a configuration that does not name the feature. `Anträge`, `Aufgaben`, `Teams` and `Verwaltung` must not have a switch. The tab `Info` of a team must not have a switch, because an empty `Info` already does not show to a reader (spec 001015).
+`Aktivität` (key `activity`), `Boards` (`todos`), `Kalender` (`calendar`), `Sitzungen` (`meetings`), `Abstimmungen` (`voting`), `Budget` (`budget`), `Rechnungen` (`invoices`), `Bestellungen` (`orders`, spec 003013), `Veranstaltungen` (`events`, spec 003032), `Graph` (`graph`), `Öffentliche Seiten` (`public`), `Push-Benachrichtigungen` (`push`, spec 002504), `Paperless` (`paperless`, spec 002762), `Pretix` (`pretix`, spec 003081), `Mollie` (`mollie`, spec 003093) and `Personal` (`staff`, spec 003600). A feature with a spec of its own takes its parts and its default from that spec. Each switch must be on in a new installation and in a configuration that does not name the feature, unless the spec of the feature sets a different default. `Anträge`, `Aufgaben`, `Teams` and `Verwaltung` must not have a switch. The tab `Info` of a team must not have a switch, because an empty `Info` already does not show to a reader (spec 001015).
 
 A feature must include all of its parts:
 

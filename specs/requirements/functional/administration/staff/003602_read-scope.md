@@ -1,6 +1,6 @@
 ---
 id: "003602"
-title: "Each right reads only its part"
+title: "Each person reads only the own part of the data"
 kind: functional
 status: draft
 owner: frederikbeimgraben
@@ -11,19 +11,20 @@ scope:
   - frontend/src/app/
 ---
 
-# Each right reads only its part
+# Each person reads only the own part of the data
 
 The feature must answer only this data to a person:
 
-| Right | Reads |
+| Who | Reads |
 | --- | --- |
-| `staff.use` | The own employment, time entries, absences, requests, months, balances and documents |
-| `staff.view_absences` | Of the other employees only the name and the span of each approved absence, without the kind |
-| `staff.approve` | Of each employee the requests, the absences with their kind except a kind with the effect "IST = SOLL" (spec 003610), the months with their sums and the documents. No single time entry. |
-| `staff.manage` | All data of the feature |
+| A person with an employment | The own employment, time entries, absences, requests, months, balances and documents |
+| A holder of `org.staff.absence.view` | Of each other employee only the name and the span of each approved absence, without the kind and without the remark |
+| A holder of `org.staff.approve` | Of each employee the requests, the approved absences with their span, the kind of an absence only when the kind needs a decision (spec 003610), the months with their sums and the documents of the requests and the months. No single time entry outside a month record. |
+| A holder of `org.staff.manage` | All data of the feature |
+| A holder of `org.admin.staff.manage` | The settings of the feature and no data of an employee |
 
-A person with several rights reads the union. Each other read must answer 404.
+A person with several rows reads the union. Each other read must answer 404.
 
-Reason: An employee must not see the data of the others. The approver needs the requests and the month sums, but not the single times of the day and not a sickness.
+Reason: An employee must not see the data of the others. The approver needs the requests and the months, but not a kind that needs no decision, because such a kind can be a sickness.
 
-Test: A backend unit test reads the time entries of an employee as a holder of `staff.approve` and gets 404. It reads the month of the employee and gets the sums.
+Test: A backend unit test reads the time entries of an employee as a holder of `org.staff.approve` and gets 404. It reads the month of the employee and gets the sums. It reads an absence of a kind without a decision and finds the span without the kind.
