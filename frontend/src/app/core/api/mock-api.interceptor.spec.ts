@@ -1265,6 +1265,20 @@ describe('mockApiInterceptor', () => {
       expect(ms.filter((m) => !m.canKeepProtocol).length).toBe(4);
     });
 
+    it('GET /teams/{id}/members → the members, the first one is the chair and the caller', async () => {
+      const ms = await get<{ roleKey: string; isSelf: boolean }[]>('/api/teams/g1/members');
+      expect(ms.length).toBe(9);
+      expect(ms[0]).toEqual(expect.objectContaining({ roleKey: 'chair', isSelf: true }));
+      expect(ms.slice(1).every((m) => m.roleKey === 'member' && !m.isSelf)).toBe(true);
+    });
+
+    it('GET /teams/{id}/info → the text and a link, editable', async () => {
+      const info = await get<{ links: unknown[]; canEdit: boolean; version: number }>('/api/teams/g1/info');
+      expect(info.links.length).toBe(1);
+      expect(info.canEdit).toBe(true);
+      expect(info.version).toBe(1);
+    });
+
     it('GET /meetings/{id}/protocol → protocol', async () => {
       const p = await get<{ status: string }>('/api/meetings/m1/protocol');
       expect(p.status).toBeTruthy();
