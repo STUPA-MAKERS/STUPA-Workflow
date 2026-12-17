@@ -173,6 +173,10 @@ _MAIL_TEXT_COLUMNS = ("subject_i18n", "body_i18n", "body_html_i18n")
 _UI_PLACEHOLDERS: tuple[tuple[str, str], ...] = (("{gremium}", "{team}"), ("{committee}", "{team}"))
 
 
+#: The update guard of an append-only table whose stored names change (spec 003703).
+_APPEND_ONLY = {"config_revision": "trg_config_revision_no_update"}
+
+
 def _has_column(bind: sa.Connection, table: str, column: str) -> bool:
     return column in {c["name"] for c in sa.inspect(bind).get_columns(table)}
 
@@ -194,13 +198,20 @@ def _rename_json(rename: Callable[[str], str]) -> None:
         rows = bind.execute(
             sa.text(f"SELECT {pk}, {column} FROM {table} WHERE {column} IS NOT NULL{clause}")
         ).all()
-        for row_key, value in rows:
-            new = _walk(value, rename)
-            if new != value:
-                bind.execute(
-                    sa.text(f"UPDATE {table} SET {column} = CAST(:v AS jsonb) WHERE {pk} = :k"),
-                    {"v": json.dumps(new), "k": row_key},
-                )
+        changed = [(k, _walk(v, rename)) for k, v in rows]
+        changed = [(k, new) for (k, new), (_, old) in zip(changed, rows, strict=True) if new != old]
+        if not changed:
+            continue
+        guard = _APPEND_ONLY.get(table)
+        if guard:
+            op.execute(f"ALTER TABLE {table} DISABLE TRIGGER {guard}")
+        for row_key, new in changed:
+            bind.execute(
+                sa.text(f"UPDATE {table} SET {column} = CAST(:v AS jsonb) WHERE {pk} = :k"),
+                {"v": json.dumps(new), "k": row_key},
+            )
+        if guard:
+            op.execute(f"ALTER TABLE {table} ENABLE TRIGGER {guard}")
 
 
 def _rename_text(rename: Callable[[str], str]) -> None:

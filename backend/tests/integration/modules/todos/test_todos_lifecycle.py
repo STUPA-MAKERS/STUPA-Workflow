@@ -324,19 +324,20 @@ def test_the_migration_backfills_and_downgrades(alembic_cfg: Config, engine: Eng
                 {"g": gid, "k": key},
             )
     try:
-        command.upgrade(alembic_cfg, "59ccfd0a0856")
+        command.upgrade(alembic_cfg, "8c82b18747ce")
         with engine.connect() as conn:
             boards = conn.execute(
                 text(
-                    "SELECT b.kind, b.name, s.team_id FROM todo_board b "
-                    "LEFT JOIN team_meeting_settings s ON s.team_id = b.team_id ORDER BY b.kind"
+                    "SELECT b.kind, b.name, t.gremium_id FROM todo_board b "
+                    "LEFT JOIN team t ON t.id = b.team_id ORDER BY b.kind"
                 )
             ).all()
             columns = conn.execute(
                 text(
                     "SELECT c.name, c.is_done FROM todo_column c "
                     "JOIN todo_board b ON b.id = c.board_id "
-                    "WHERE b.team_id = :g ORDER BY c.position"
+                    "JOIN team t ON t.id = b.team_id "
+                    "WHERE t.gremium_id = :g ORDER BY c.position"
                 ),
                 {"g": gid},
             ).all()
@@ -359,5 +360,5 @@ def test_the_migration_backfills_and_downgrades(alembic_cfg: Config, engine: Eng
         assert "team.manage" not in perms["member"]
     finally:
         with engine.begin() as conn:
-            conn.execute(text("DELETE FROM team WHERE slug = 'todo-mig'"))
+            conn.execute(text("DELETE FROM gremium WHERE slug = 'todo-mig'"))
         command.upgrade(alembic_cfg, "head")
