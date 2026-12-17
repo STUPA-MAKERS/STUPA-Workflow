@@ -104,7 +104,7 @@ describe('NavService', () => {
     expect(NAV_ITEMS.findIndex((i) => i.key === 'todos')).toBe(NAV_ITEMS.findIndex((i) => i.key === 'tasks') + 1);
   });
 
-  /** (spec 000710): a person without a Gremium sees the Kalender too. */
+  /** (spec 000710): a person without a Team sees the Kalender too. */
   it('shows the Kalender to every session, after the Boards', () => {
     const calendar = NAV_ITEMS.find((i) => i.key === 'calendar');
     expect(calendar).toMatchObject({ path: '/calendar', labelKey: 'nav.calendar', icon: 'cal', permissions: [] });
@@ -138,35 +138,35 @@ describe('NavService', () => {
     expect(ADMIN_PAGES.find((p) => p.link === 'help')?.permissions).toEqual(['admin.site']);
   });
 
-  it('opens meetings for protocol.write in a gremium, without the voting area', () => {
-    const keys = keysFor({ ...BASE, gremium_permissions: { g1: ['protocol.write'] } });
+  it('opens meetings for protocol.write in a team, without the voting area', () => {
+    const keys = keysFor({ ...BASE, team_permissions: { g1: ['protocol.write'] } });
     expect(keys).toContain('meetings');
     expect(keys).not.toContain('voting');
   });
 
-  it('opens the gremien for a member of a gremium, after the meetings', () => {
-    const keys = keysFor({ ...BASE, gremien: [{ id: 'g1', name: 'StuPa' }] } as unknown as Principal);
-    expect(keys).toContain('gremien');
-    expect(keys.indexOf('gremien')).toBe(keys.indexOf('meetings') + 1);
+  it('opens the teams for a member of a team, after the meetings', () => {
+    const keys = keysFor({ ...BASE, teams: [{ id: 'g1', name: 'StuPa' }] } as unknown as Principal);
+    expect(keys).toContain('teams');
+    expect(keys.indexOf('teams')).toBe(keys.indexOf('meetings') + 1);
   });
 
-  it('opens the gremien with gremium.view_all, without a membership', () => {
-    const keys = keysFor({ ...BASE, permissions: ['gremium.view_all'] });
-    expect(keys).toContain('gremien');
+  it('opens the teams with team.view, without a membership', () => {
+    const keys = keysFor({ ...BASE, permissions: ['team.view'] });
+    expect(keys).toContain('teams');
     expect(keys).not.toContain('meetings');
   });
 
   /** Spec 003076: the tab Teams also opens for a member of a free team and for team.create. */
   it('opens the teams for a member of a free team', () => {
-    expect(keysFor({ ...BASE, in_any_team: true })).toContain('gremien');
+    expect(keysFor({ ...BASE, in_any_team: true })).toContain('teams');
   });
 
   it('opens the teams with team.create', () => {
-    expect(keysFor({ ...BASE, permissions: ['team.create'] })).toContain('gremien');
+    expect(keysFor({ ...BASE, permissions: ['team.create'] })).toContain('teams');
   });
 
   it('keeps the teams from a person in no team and without the rights', () => {
-    expect(keysFor(BASE)).not.toContain('gremien');
+    expect(keysFor(BASE)).not.toContain('teams');
   });
 
   /** (spec 003495): a signed-in person has no group "Öffentlich" and no public page in the navigation. */
@@ -184,8 +184,8 @@ describe('NavService', () => {
     expect(BOTTOM_BAR_KEYS).not.toContain('apply');
   });
 
-  it('keeps the gremien out of the phone bar', () => {
-    expect(BOTTOM_BAR_KEYS).not.toContain('gremien');
+  it('keeps the teams out of the phone bar', () => {
+    expect(BOTTOM_BAR_KEYS).not.toContain('teams');
   });
 
   it('points every entry at a route the app has, with the same gate', () => {

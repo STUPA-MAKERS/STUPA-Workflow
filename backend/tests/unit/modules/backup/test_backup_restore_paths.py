@@ -194,6 +194,9 @@ class _ImportSession:
 
 
 class _Empty:
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> _Empty:
         return self
 

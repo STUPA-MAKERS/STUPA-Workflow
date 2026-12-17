@@ -15,8 +15,8 @@ import { FormlyDraftFilesType } from './draft-files/formly-draft-files.type';
 import { toastMock } from '../../../testing/toast';
 
 const TYPES: ApplicationType[] = [
-  { id: 't1', name: 'Förderantrag', active: true, hasBudget: true, activeFormVersionId: 'v1', key: 'foerderantrag', gremiumId: null },
-  { id: 't2', name: 'Alt', active: false, hasBudget: false, activeFormVersionId: 'v2', key: null, gremiumId: null },
+  { id: 't1', name: 'Förderantrag', active: true, hasBudget: true, activeFormVersionId: 'v1', key: 'foerderantrag', teamId: null },
+  { id: 't2', name: 'Alt', active: false, hasBudget: false, activeFormVersionId: 'v2', key: null, teamId: null },
 ];
 
 /** A form with a PII section (IBAN plus its display text) and a file field. */

@@ -172,16 +172,16 @@ describe('JoinQrComponent', () => {
     expect(screen.queryByRole('button', { name: /Auf dem Beamer zeigen/ })).toBeNull();
   });
 
-describe('a Gremium that gives guests no ballot', () => {
+describe('a Team that gives guests no ballot', () => {
   /** (spec 000904), (spec 000905) */
   it('keeps the switch usable and shows the lock line in place of the choice', async () => {
     const { fixture } = await render(PublicJoinSettingsComponent, { inputs: { voteAllowed: false } });
     const sw = screen.getByRole('switch', { name: /Öffentliche Teilnahme/ });
     expect(sw).toBeEnabled();
-    expect(screen.queryByText('Gäste schauen in diesem Gremium nur zu.')).toBeNull();
+    expect(screen.queryByText('Gäste schauen in diesem Team nur zu.')).toBeNull();
     await userEvent.click(sw);
     expect(fixture.componentInstance.publicJoin()).toBe(true);
-    expect(screen.getByText('Gäste schauen in diesem Gremium nur zu.')).toBeInTheDocument();
+    expect(screen.getByText('Gäste schauen in diesem Team nur zu.')).toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: /Gäste dürfen abstimmen/ })).toBeNull();
   });
 });

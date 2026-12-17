@@ -159,7 +159,6 @@ def test_a_predecessor_outside_the_tree_has_no_ist() -> None:
     assert (row.prev, row.actual) == (D("25"), D("0.00"))
 
 
-
 def test_a_row_without_its_own_match_sums_the_rows_below() -> None:
     """A new Titel takes the Ansatz and the Ist of the year before of its rows below.
 
@@ -193,7 +192,6 @@ def test_a_row_without_its_own_match_sums_the_rows_below() -> None:
     assert (rows["VS-5"].prev, rows["VS-5"].actual) == (D("15"), D("7"))
     assert (rows["VS-5-9"].prev, rows["VS-5-9"].actual) == (None, None)
     assert (expense.prev, expense.actual) == (D("15"), D("7"))
-
 
 
 def test_a_value_set_by_hand_wins_and_the_rows_above_sum_it() -> None:

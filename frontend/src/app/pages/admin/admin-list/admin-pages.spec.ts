@@ -21,13 +21,13 @@ function adminChildPaths(): readonly string[] {
 
 /**
  * Routes that show the component of another admin page, or a part that several pages share.
- * `texts` shows the branding editor, and the roles of a committee are in `gremium-roles`
- * beside the role matrix that the committees page uses too.
+ * `texts` shows the branding editor, and the roles of a team are in `team-roles`
+ * beside the role matrix that the teams page uses too.
  */
 const SHARED_FOLDERS: Readonly<Record<string, readonly string[]>> = {
   admin: ['admin-list'],
   texts: ['branding'],
-  committees: ['committees', 'gremium-roles'],
+  teams: ['teams', 'team-roles'],
   'order-statuses': ['statuses'],
   'event-statuses': ['statuses'],
 };
@@ -52,9 +52,8 @@ describe('ADMIN_PAGES', () => {
     }
   });
 
-  it('links the committees page with the English path (spec 000591)', () => {
-    expect(ADMIN_PAGES.map((p) => p.link)).toContain('committees');
-    expect(ADMIN_PAGES.map((p) => p.link)).not.toContain('gremien');
+  it('links the teams page with the English path (spec 000591)', () => {
+    expect(ADMIN_PAGES.map((p) => p.link)).toContain('teams');
   });
 
   it('gives every entry its own icon (spec 000638)', () => {

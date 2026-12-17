@@ -4,13 +4,13 @@ title: The attendance average counts the pool seats
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-19
+updated: 2026-12-16
 tests:
-  - "frontend/src/app/features/gremien/gremium-attendance/gremium-attendance.component.spec.ts:poolRows"
+  - "frontend/src/app/features/teams/team-attendance/team-attendance.component.spec.ts:poolRows"
 implementation:
-  - frontend/src/app/features/gremien/gremien.util.ts
+  - frontend/src/app/features/teams/teams.util.ts
 scope:
-  - frontend/src/app/features/gremien/gremium-attendance
+  - frontend/src/app/features/teams/team-attendance
 ---
 
 # The attendance average counts the pool seats

@@ -37,6 +37,7 @@ from app.modules.pretix.models import PretixEventLink
 from app.modules.todos.models import Link
 from app.settings import Settings
 from tests._support.guest_apps import build_api, guest_settings
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.sales_fakes import (
     MOLLIE_TOKEN,
     ORGANIZER,
@@ -48,13 +49,24 @@ from tests._support.sales_fakes import (
     money,
 )
 from tests.integration.conftest import clear_privacy_tables
-from tests.integration.modules.todos.conftest import add_gremium, add_member, add_person, team_of
+from tests.integration.modules.todos.conftest import (
+    add_member,
+    add_person,
+    add_team,
+    delete_made_teams,
+    team_of,
+)
 
 pytestmark = pytest.mark.integration
 
 Maker = async_sessionmaker[AsyncSession]
 
-_ADMIN = Principal(sub="sales-admin", roles=["admin"], email="admin@example.org")
+_ADMIN = Principal(
+    sub="sales-admin",
+    roles=["admin"],
+    email="admin@example.org",
+    permissions=set(ROOT_TEAM_PERMISSIONS),
+)
 _NOBODY = Principal(sub="sales-nobody", roles=["member"], email="nobody@example.org")
 
 _SALES_TABLES = (
@@ -67,8 +79,7 @@ def _clear(eng: Engine) -> None:
     clear_privacy_tables(eng)
     with eng.begin() as conn:
         conn.execute(text(f"TRUNCATE {_SALES_TABLES} RESTART IDENTITY CASCADE"))
-        conn.execute(text("DELETE FROM team WHERE gremium_id IS NULL"))
-        conn.execute(text("DELETE FROM gremium WHERE slug LIKE 'todo-%'"))
+    delete_made_teams(eng)
 
 
 @pytest.fixture
@@ -262,8 +273,8 @@ async def _cost_centres(maker: Maker) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
 
 
 async def _person(maker: Maker, *permissions: str) -> tuple[Principal, uuid.UUID]:
-    """A member of a Gremium whose team holds the Events, with global permissions."""
-    gid, _board = await add_gremium(maker, "Kultur")
+    """A member of a Team whose team holds the Events, with global permissions."""
+    gid, _board = await add_team(maker, "Kultur")
     person, pid = await add_person(maker, "Ada")
     await add_member(maker, gid, pid)
     principal = Principal(
@@ -664,7 +675,8 @@ async def test_a_token_reads_the_sums_and_never_calls_pretix_or_mollie(
         admin_token = Principal(
             sub="sales-admin",
             roles=["admin"],
-            scope_permissions=frozenset({"admin.pretix", "admin.mollie"}),
+            scope_permissions=frozenset({"admin.integrations"}),
+            permissions=set(ROOT_TEAM_PERMISSIONS),
         )
         world.login(admin_token)
         assert _code(client.post("/api/admin/pretix/test"), 403) == "cookie_session_required"
@@ -985,10 +997,12 @@ async def test_the_cost_centres_of_the_page_mollie_need_budget_book(
 ) -> None:
     _parent, income, fees = await _cost_centres(maker)
     keeper = Principal(
-        sub="mollie-keeper", email="keeper@example.org", permissions={"admin.mollie"}
+        sub="mollie-keeper", email="keeper@example.org", permissions={"admin.integrations"}
     )
     booker = Principal(
-        sub="mollie-booker", email="booker@example.org", permissions={"admin.mollie", "budget.book"}
+        sub="mollie-booker",
+        email="booker@example.org",
+        permissions={"admin.integrations", "budget.book"},
     )
     with TestClient(world.app) as client:
         world.login(keeper)

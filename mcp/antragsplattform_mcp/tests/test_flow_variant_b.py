@@ -1,10 +1,10 @@
-"""Tests for the flow keys of variant B and the deciding Gremium of a cost center.
+"""Tests for the flow keys of variant B and the deciding Team of a cost center.
 
 The flow tools pass the new keys to the server unchanged: a vote state with
-`gremiumSource: "budget"`, `addToNextSession` without `gremiumId`, the recipient kinds
-`voteGremium` and `budgetGremium`, the guards `isInVoteGremium` and
-`budgetHasDecisionGremium`, and the actions `assignBudgetFromApplicantGremium` and
-`assignBudgetFromMap`. The budget tools write `decisionGremiumId`.
+`teamsource: "budget"`, `addToNextSession` without `teamId`, the recipient kinds
+`voteTeam` and `budgetTeam`, the guards `isInVoteTeam` and
+`budgetHasDecisionTeam`, and the actions `assignBudgetFromApplicantTeam` and
+`assignBudgetFromMap`. The budget tools write `decisionTeamId`.
 """
 
 from __future__ import annotations
@@ -68,65 +68,65 @@ def _saved_graph(fake: _FakeApi) -> dict[str, Any]:
 
 def test_vote_state_with_budget_source_passes_through(fake_api: _FakeApi) -> None:
     state = S.StateDef(
-        key="gremium_vote",
-        label={"de": "Gremium-Abstimmung"},
+        key="team_vote",
+        label={"de": "Team-Abstimmung"},
         kind="vote",
-        config={"gremiumSource": "budget"},
+        config={"teamsource": "budget"},
     )
     asyncio.run(flow_forms.flow_add_state(state))
     added = _saved_graph(fake_api)["states"][-1]
     assert added["kind"] == "vote"
-    assert added["config"] == {"gremiumSource": "budget"}
+    assert added["config"] == {"teamsource": "budget"}
 
 
-def test_vote_state_with_fixed_gremium_still_works() -> None:
-    state = S.StateDef(key="v", label={"de": "V"}, kind="vote", config={"gremiumId": _G})
-    assert S.dump_create(state)["config"] == {"gremiumId": _G}
+def test_vote_state_with_fixed_team_still_works() -> None:
+    state = S.StateDef(key="v", label={"de": "V"}, kind="vote", config={"teamId": _G})
+    assert S.dump_create(state)["config"] == {"teamId": _G}
 
 
 @pytest.mark.parametrize(
     "config",
     [
         {},
-        {"gremiumId": _G, "gremiumSource": "budget"},
-        {"gremiumSource": "applicant"},
-        {"gremiumId": ""},
+        {"teamId": _G, "teamsource": "budget"},
+        {"teamsource": "applicant"},
+        {"teamId": ""},
     ],
 )
-def test_vote_state_needs_exactly_one_gremium_key(config: dict[str, Any]) -> None:
+def test_vote_state_needs_exactly_one_team_key(config: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
         S.StateDef(key="v", label={"de": "V"}, kind="vote", config=config)
 
 
-def test_normal_state_ignores_the_gremium_rule() -> None:
+def test_normal_state_ignores_the_team_rule() -> None:
     state = S.StateDef(key="n", label={"de": "N"})
     assert S.dump_create(state)["config"] == {}
 
 
 def test_state_patch_with_budget_source(fake_api: _FakeApi) -> None:
-    patch = S.StateDefPatch(kind="vote", config={"gremiumSource": "budget"})
+    patch = S.StateDefPatch(kind="vote", config={"teamsource": "budget"})
     asyncio.run(flow_forms.flow_update_state("hhb", patch))
     state = _saved_graph(fake_api)["states"][1]
     assert state["kind"] == "vote"
-    assert state["config"] == {"gremiumSource": "budget"}
+    assert state["config"] == {"teamsource": "budget"}
 
 
 def test_state_patch_refuses_unknown_source() -> None:
     with pytest.raises(ValidationError):
-        S.StateDefPatch(config={"gremiumSource": "applicant"})
+        S.StateDefPatch(config={"teamsource": "applicant"})
 
 
 def test_transition_with_new_guards_and_actions_passes_through(fake_api: _FakeApi) -> None:
     guard = {
         "and": [
-            {"budgetHasDecisionGremium": True},
-            {"isInVoteGremium": True},
+            {"budgetHasDecisionTeam": True},
+            {"isInVoteTeam": True},
         ]
     }
     actions = [
         {"type": "addToNextSession"},
-        {"type": "notify", "recipients": [{"kind": "voteGremium"}, {"kind": "budgetGremium"}]},
-        {"type": "assignBudgetFromApplicantGremium", "parentId": _B},
+        {"type": "notify", "recipients": [{"kind": "voteTeam"}, {"kind": "budgetTeam"}]},
+        {"type": "assignBudgetFromApplicantTeam", "parentId": _B},
         {"type": "assignBudgetFromMap", "field": "we", "map": {"winter": _B}},
     ]
     transition = S.TransitionDef.model_validate(
@@ -141,39 +141,35 @@ def test_transition_with_new_guards_and_actions_passes_through(fake_api: _FakeAp
 def test_transition_patch_replaces_actions(fake_api: _FakeApi) -> None:
     patch = S.TransitionDefPatch(actions=[{"type": "addToNextSession"}])
     asyncio.run(flow_forms.flow_update_transition(0, patch))
-    assert _saved_graph(fake_api)["transitions"][0]["actions"] == [
-        {"type": "addToNextSession"}
-    ]
+    assert _saved_graph(fake_api)["transitions"][0]["actions"] == [{"type": "addToNextSession"}]
 
 
 def test_set_global_flow_passes_graph_unchanged(fake_api: _FakeApi) -> None:
     graph = copy.deepcopy(_BASE_GRAPH)
     graph["states"][1]["kind"] = "vote"
-    graph["states"][1]["config"] = {"gremiumSource": "budget"}
+    graph["states"][1]["config"] = {"teamsource": "budget"}
     asyncio.run(flow_forms.set_global_flow(graph))
-    assert fake_api.posts == [
-        ("/admin/flow-versions/global", {"graph": graph, "activate": True})
-    ]
+    assert fake_api.posts == [("/admin/flow-versions/global", {"graph": graph, "activate": True})]
 
 
-def test_update_budget_sets_and_clears_decision_gremium(fake_api: _FakeApi) -> None:
-    asyncio.run(budget.update_budget("b1", S.BudgetNodeUpdate(decisionGremiumId=_G)))
-    asyncio.run(budget.update_budget("b1", S.BudgetNodeUpdate(decisionGremiumId=None)))
+def test_update_budget_sets_and_clears_decision_team(fake_api: _FakeApi) -> None:
+    asyncio.run(budget.update_budget("b1", S.BudgetNodeUpdate(decisionTeamId=_G)))
+    asyncio.run(budget.update_budget("b1", S.BudgetNodeUpdate(decisionTeamId=None)))
     assert fake_api.patches == [
-        ("/budgets/b1", {"decisionGremiumId": _G}),
-        ("/budgets/b1", {"decisionGremiumId": None}),
+        ("/budgets/b1", {"decisionTeamId": _G}),
+        ("/budgets/b1", {"decisionTeamId": None}),
     ]
 
 
-def test_update_budget_leaves_decision_gremium_unset(fake_api: _FakeApi) -> None:
+def test_update_budget_leaves_decision_team_unset(fake_api: _FakeApi) -> None:
     asyncio.run(budget.update_budget("b1", S.BudgetNodeUpdate(name="X")))
     assert fake_api.patches == [("/budgets/b1", {"name": "X"})]
 
 
-def test_create_budget_with_decision_gremium(fake_api: _FakeApi) -> None:
-    node = S.BudgetNodeCreate(key="k", name="K", parentId=_B, decisionGremiumId=_G)
+def test_create_budget_with_decision_team(fake_api: _FakeApi) -> None:
+    node = S.BudgetNodeCreate(key="k", name="K", parentId=_B, decisionTeamId=_G)
     asyncio.run(budget.create_budget(node))
     path, body = fake_api.posts[-1]
     assert path == "/budgets"
-    assert body["decisionGremiumId"] == _G
+    assert body["decisionTeamId"] == _G
     assert body["parentId"] == _B

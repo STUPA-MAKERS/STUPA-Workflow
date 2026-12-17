@@ -193,7 +193,7 @@ async def put_features(
 @router.get(
     "/link-hosts",
     response_model=LinkHostsSettings,
-    dependencies=[Depends(require_principal("admin.link_hosts"))],
+    dependencies=[Depends(require_principal("admin.integrations"))],
     responses=_errors(401, 403),
 )
 async def get_link_hosts(service: SiteServiceDep) -> LinkHostsSettings:

@@ -71,7 +71,7 @@ const NOT_CAST: MyBallot = { cast: false, choice: null };
  * - A meeting vote follows its meeting over the WebSocket while it is a draft or open:
  *   the turnout grows with each ballot, an open or a close reads the vote again, so the
  *   result shows as the server has it, and a cancel shows the cancelled vote.
- * - A draft or an open vote without a channel (a poll of a Gremium) reads itself again
+ * - A draft or an open vote without a channel (a poll of a Team) reads itself again
  *   every `VOTE_POLL_MS` while the tab is visible and when the tab comes back.
  * - A meeting vote names its meeting and agenda item ("34. Sitzung · TOP 3") and links
  *   the beamer for a person who may run the meeting. A vote without a meeting links its
@@ -212,14 +212,14 @@ export class VoteCastComponent implements OnDestroy {
   readonly beamerLink = computed<string[] | null>(() => {
     const meetingId = this.loaded()?.meetingId;
     if (!meetingId) return null;
-    const gremiumId = this.context().meeting?.gremiumId;
-    const allowed = gremiumId
-      ? this.auth.canInGremium(gremiumId, 'session.manage')
-      : this.auth.canInAnyGremium('session.manage');
+    const teamId = this.context().meeting?.teamId;
+    const allowed = teamId
+      ? this.auth.canInTeam(teamId, 'session.manage')
+      : this.auth.canInAnyTeam('session.manage');
     return allowed ? ['/voting/projector', meetingId] : null;
   });
 
-  /** "Starten" or "Umfrage beenden" of a poll of a Gremium (spec 003430). */
+  /** "Starten" or "Umfrage beenden" of a poll of a Team (spec 003430). */
   readonly pollAction = computed<'start' | 'close' | null>(() => {
     const vote = this.loaded();
     return vote ? votePollAction(vote) : null;
@@ -596,7 +596,7 @@ export class VoteCastComponent implements OnDestroy {
 
   /**
    * The pane updates itself: a draft or an open vote without a live channel (a poll of a
-   * Gremium) is read again every `VOTE_POLL_MS` while the tab is visible, and when the tab
+   * Team) is read again every `VOTE_POLL_MS` while the tab is visible, and when the tab
    * comes back. The turnout grows, a start or an end shows. A new status tells the list.
    * A meeting vote has its channel, which is faster.
    */

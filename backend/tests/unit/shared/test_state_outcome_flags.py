@@ -42,6 +42,4 @@ def test_a_state_refuses_both_flags() -> None:
 @pytest.mark.parametrize("flag", ["isApproved", "isDenied"])
 def test_a_vote_state_refuses_a_flag(flag: str) -> None:
     with pytest.raises(ValidationError, match="vote state"):
-        StateDef.model_validate(
-            {"key": "v", "label": {"de": "V"}, "kind": "vote", flag: True}
-        )
+        StateDef.model_validate({"key": "v", "label": {"de": "V"}, "kind": "vote", flag: True})

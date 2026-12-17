@@ -4,7 +4,7 @@ title: A final protocol can be marked as approved
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-14
+updated: 2026-12-16
 implementation:
   - backend/app/modules/protocol/approval.py
   - frontend/src/app/features/meetings/protocol-approval-dialog/protocol-approval-dialog.component.ts
@@ -15,8 +15,8 @@ scope:
 
 # A final protocol can be marked as approved
 
-A person with `protocol.finalize` in the Gremium must be able to mark a final protocol as approved. The mark must name the meeting that approved the protocol. The protocol list must show the mark.
+A person with `protocol.finalize` in the team must be able to mark a final protocol as approved. The mark must name the meeting that approved the protocol. The protocol list must show the mark.
 
-Reason: The Gremium approves each protocol in its next Sitzung.
+Reason: The team approves each protocol in its next Sitzung.
 
 Test: An integration test that marks a draft protocol and gets 409.

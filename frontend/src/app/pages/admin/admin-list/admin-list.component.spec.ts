@@ -76,9 +76,9 @@ async function setup(
           children: [
             { path: '', component: StubPageComponent, pathMatch: 'full' },
             {
-              path: 'committees/g1/members',
+              path: 'teams/g1/members',
               component: StubPageComponent,
-              data: { parent: ['admin', 'admin/committees'] },
+              data: { parent: ['admin', 'admin/teams'] },
             },
             { path: '**', component: StubPageComponent },
           ],
@@ -125,7 +125,7 @@ describe('AdminListComponent (spec 001480, github.com/STUPA-MAKERS/ui-kit:001481
     expect(links(view.container)).toEqual(ADMIN_PAGES.map((p) => `/admin/${p.link}`));
     for (const group of [
       'Personen und Rechte',
-      'Gremien',
+      'Teams',
       'Anträge',
       'Finanzen',
       'Erscheinungsbild',
@@ -163,9 +163,9 @@ describe('AdminListComponent (spec 001480, github.com/STUPA-MAKERS/ui-kit:001481
   });
 
   it('selects the open page, also on a page below it', async () => {
-    const view = await setup(ALL, '/admin/committees/g1/members');
+    const view = await setup(ALL, '/admin/teams/g1/members');
     const on = [...view.container.querySelectorAll('a.li__title[aria-current="true"]')];
-    expect(on.map((a) => a.getAttribute('href'))).toEqual(['/admin/committees']);
+    expect(on.map((a) => a.getAttribute('href'))).toEqual(['/admin/teams']);
   });
 
   it('has no "Zustand" tiles', async () => {
@@ -200,11 +200,11 @@ describe('AdminListComponent (spec 001480, github.com/STUPA-MAKERS/ui-kit:001481
   });
 
   it('leads "Zur Liste" back to the parent page of the route', async () => {
-    const view = await setup(ALL, '/admin/committees/g1/members', false);
+    const view = await setup(ALL, '/admin/teams/g1/members', false);
     const router = view.fixture.debugElement.injector.get(Router);
     const nav = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     await userEvent.click(screen.getByRole('button', { name: 'Zur Liste' }));
-    expect(nav).toHaveBeenCalledWith('/admin/committees');
+    expect(nav).toHaveBeenCalledWith('/admin/teams');
   });
 
   it('leads "Zur Liste" of a page without a parent to /admin', async () => {

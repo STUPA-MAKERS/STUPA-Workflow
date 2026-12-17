@@ -21,14 +21,13 @@ from app.modules.audit.actions import AuditAction
 from app.modules.audit.models import AuditEntry
 from app.modules.audit.service import AuditService
 from app.modules.audit_log.service import AuditLogService
+from tests._support.teams_db import add_meeting_team
 
 pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -65,11 +64,7 @@ async def test_chain_orders_by_generation(session: AsyncSession) -> None:
         await svc.record(actor=f"u-{i}", action=AuditAction.LOGIN)
     await session.commit()
 
-    ids = (
-        (await session.execute(select(AuditEntry.id).order_by(AuditEntry.id)))
-        .scalars()
-        .all()
-    )
+    ids = (await session.execute(select(AuditEntry.id).order_by(AuditEntry.id))).scalars().all()
     assert ids == sorted(ids)
     assert (await svc.verify_chain()).valid is True
 
@@ -139,16 +134,13 @@ async def test_resolve_data_ids_resolves_embedded_uuids(session: AsyncSession) -
     """
     import uuid as _uuid
 
-    from app.modules.gremien.models import Gremium
-
-    g = Gremium(name="Finanzausschuss", slug="finanz")
-    session.add(g)
+    g = await add_meeting_team(session, name="Finanzausschuss")
     await session.flush()
     unknown = str(_uuid.uuid4())
 
     resolved = await AuditLogService(session).resolve_data_ids(
         [
-            {"gremiumId": str(g.id), "note": "kein-uuid"},
+            {"teamId": str(g.id), "note": "kein-uuid"},
             {"members": [{"delegateId": unknown}]},
             None,
         ]
@@ -207,11 +199,7 @@ async def test_concurrent_records_keep_chain_intact(
         await asyncio.gather(_one("u-1"), _one("u-2"))
 
         async with maker() as s:
-            entries = (
-                (await s.execute(select(AuditEntry).order_by(AuditEntry.id)))
-                .scalars()
-                .all()
-            )
+            entries = (await s.execute(select(AuditEntry).order_by(AuditEntry.id))).scalars().all()
             assert len(entries) == 2
             assert entries[0].prev_hash is None
             assert entries[1].prev_hash == entries[0].hash

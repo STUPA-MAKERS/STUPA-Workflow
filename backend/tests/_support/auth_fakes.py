@@ -22,6 +22,9 @@ class FakeResult:
     def scalar_one_or_none(self) -> Any:
         return self._items[0] if self._items else None
 
+    def tuples(self) -> Any:
+        return self
+
     def scalars(self) -> FakeResult:
         return self
 
@@ -56,9 +59,7 @@ class FakeSession:
     enough for the service and RBAC branches that touch the database, without Docker.
     """
 
-    def __init__(
-        self, results: Iterable[FakeResult] = (), gets: Iterable[Any] = ()
-    ) -> None:
+    def __init__(self, results: Iterable[FakeResult] = (), gets: Iterable[Any] = ()) -> None:
         self._results = list(results)
         self._gets = list(gets)
         self.added: list[Any] = []
@@ -90,6 +91,10 @@ class FakeSession:
 
     def add(self, obj: Any) -> None:
         self.added.append(obj)
+
+    def add_all(self, objs: Any) -> None:
+        for obj in objs:
+            self.add(obj)
 
     async def delete(self, obj: Any) -> None:
         self.deleted.append(obj)

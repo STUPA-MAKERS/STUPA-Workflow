@@ -40,11 +40,11 @@ async function createIds(api: APIRequestContext, pub: APIRequestContext): Promis
     email: uniqueEmail('axe'),
     title: 'Barrierefreiheit prüfen',
   });
-  const gremium = art.gremiumId ?? (await json<{ id: string }[]>(await api.get('/api/committees')))[0].id;
+  const team = art.teamId ?? (await json<{ id: string }[]>(await api.get('/api/teams')))[0].id;
   const meeting = await json<{ id: string }>(
     await api.post('/api/meetings', {
       headers,
-      data: { gremiumId: gremium, title: 'Axe-Sitzung', date: '2030-01-15', startTime: '18:00' },
+      data: { teamId: team, title: 'Axe-Sitzung', date: '2030-01-15', startTime: '18:00' },
     }),
   );
   const boards = await json<{ id: string }[]>(await api.get('/api/todos/boards'));
@@ -54,7 +54,7 @@ async function createIds(api: APIRequestContext, pub: APIRequestContext): Promis
   return {
     application,
     meeting: meeting.id,
-    gremium,
+    team,
     board: boards[0].id,
     card: card.id,
     form: art.typeId,

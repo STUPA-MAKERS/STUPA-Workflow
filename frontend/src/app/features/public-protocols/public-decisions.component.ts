@@ -27,13 +27,13 @@ import { PublicProtocolsService } from './public-protocols.service';
 import { decisionQuestion, useNoindex } from './public-protocols.util';
 
 /**
- * The public decisions of one Gremium (`/decisions/<slug>`, no login, specs 000926, 002401),
+ * The public decisions of one team (`/decisions?team=<id>`, no login, specs 000926, 002401),
  * newest first and grouped by semester.
  *
  * A motion shows its question, its date, the title of its meeting, its result and the
  * sums of the votes. An election shows its question and its date only. No row names a
  * person. The search (the question) and the Semester chip filter on the server. The head
- * has no link to the protocols (spec 002402). A slug of no public Gremium shows
+ * has no link to the protocols (spec 002402). An id of no public team shows
  * the empty state (spec 002403). The kit public screen (ui-kit 002245) draws the column, the
  * crumbs, the head and the first load; the body keeps the list on the page while a search
  * reads again. The page is `noindex`.
@@ -69,10 +69,10 @@ export class PublicDecisionsComponent {
   /** The list logic that this page shares with "Protokolle". */
   protected readonly list = publicList<PublicDecisionRow>({
     load: (query) => this.api.decisions(query),
-    semesterQuery: (filters) => ({ gremium: filters.gremium }),
+    semesterQuery: (filters) => ({ team: filters.team }),
   });
   protected readonly appliedQuery = this.list.appliedQuery;
-  protected readonly gremium = this.list.gremium;
+  protected readonly team = this.list.team;
   protected readonly unknown = this.list.unknown;
   protected readonly items = this.list.items;
   protected readonly total = this.list.total;
@@ -108,13 +108,13 @@ export class PublicDecisionsComponent {
   }
 
   protected readonly head = computed<ScreenHead>(() => ({
-    title: this.gremium()?.name ?? this.i18n.translate('publicDecisions.title'),
+    title: this.team()?.name ?? this.i18n.translate('publicDecisions.title'),
     back: null,
   }));
 
   /** "Start › Beschlüsse › Studierendenparlament" (spec 002402). */
   protected readonly crumbs = computed<readonly PublicCrumb[]>(() => {
-    const g = this.gremium();
+    const g = this.team();
     return [
       { label: this.i18n.translate('publicProtocols.crumbHome'), link: { commands: ['/'] } },
       { label: this.i18n.translate('publicDecisions.title'), link: { commands: ['/decisions'] } },
@@ -123,12 +123,12 @@ export class PublicDecisionsComponent {
   });
 
   /**
-   * The state of the screen: the first load, an unknown slug (spec 002403), a Gremium without
+   * The state of the screen: the first load, an unknown team id (spec 002403), a team without
    * public decisions, a failed first read. After the first page the screen stays `ready`.
    */
   protected readonly state = computed<LoadState<unknown>>(() => {
     if (this.unknown()) {
-      return { state: 'empty', heading: this.i18n.translate('publicProtocols.gremium.unknown'), icon: 'vote' };
+      return { state: 'empty', heading: this.i18n.translate('publicProtocols.team.unknown'), icon: 'vote' };
     }
     if (!this.loaded()) {
       return this.error()
@@ -141,12 +141,12 @@ export class PublicDecisionsComponent {
     return { state: 'ready', data: null };
   });
 
-  /** The button of the empty state: the list of Gremien, or the start page (spec 002402). */
+  /** The button of the empty state: the list of teams, or the start page (spec 002402). */
   protected readonly emptyAction = computed<Action>(() =>
     this.unknown()
       ? {
           key: 'all',
-          label: this.i18n.translate('publicProtocols.gremium.all'),
+          label: this.i18n.translate('publicProtocols.team.all'),
           icon: 'back',
           route: { commands: ['/decisions'] },
         }

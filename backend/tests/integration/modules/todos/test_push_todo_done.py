@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.notifications.push_tokens import PushActionClaim, sign_action
 from app.settings import Settings
-from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
+from tests.integration.modules.todos.conftest import Api, add_member, add_person, add_team
 
 pytestmark = pytest.mark.integration
 
@@ -40,7 +40,7 @@ async def test_done_button_moves_the_card_as_the_named_person(
     A person without the write right on the board, a forged token and an inactive
     account all get 404.
     """
-    gid, board = await add_gremium(maker, "Push")
+    gid, board = await add_team(maker, "Push")
     pia, pia_id = await add_person(maker, "Pia")
     _ole, ole_id = await add_person(maker, "Ole")
     await add_member(maker, gid, pia_id, "todo.write")

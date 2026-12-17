@@ -68,7 +68,8 @@ const LOGIN: Choice = {
  * Public home page.
  *
  * The body is equal choices: submit an application, read the public protocols or the
- * public decisions (spec 003521), or sign in as a Gremium member. The page cannot tell which kind of visitor it has, so it
+ * public decisions (spec 003521), or sign in as a team member. The page cannot tell which kind
+ * of visitor it has, so it
  * weights all of them the same instead of guessing. Above them the heading and, when the
  * admin set one, the welcome text of the branding (Freitext "welcome"); below them the
  * hint about the status link and the strip "Zuletzt veröffentlicht" with the newest

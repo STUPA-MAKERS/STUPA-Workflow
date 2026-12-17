@@ -119,7 +119,7 @@ describe('validateFlowGraph', () => {
     const g = graph({
       states: [
         { key: 'draft', label: { de: 'Entwurf' }, isInitial: true },
-        { key: 'voting', label: { de: 'Abstimmung' }, kind: 'vote', config: { gremiumId: 'g-1' } },
+        { key: 'voting', label: { de: 'Abstimmung' }, kind: 'vote', config: { teamId: 'g-1' } },
         { key: 'passed', label: { de: 'Angenommen' } },
         { key: 'failed', label: { de: 'Abgelehnt' } },
       ],
@@ -160,7 +160,7 @@ describe('validateFlowGraph', () => {
     const bad = validateFlowGraph(
       graph({
         transitions: [
-          { from: 'draft', to: 'review', actions: [{ type: 'addToNextSession', gremiumId: 'g1' }] },
+          { from: 'draft', to: 'review', actions: [{ type: 'addToNextSession', teamId: 'g1' }] },
           { from: 'review', to: 'done' },
         ],
       }),
@@ -171,12 +171,12 @@ describe('validateFlowGraph', () => {
     const ok = validateFlowGraph({
       states: [
         { key: 'draft', label: { de: 'D' }, isInitial: true },
-        { key: 'voting', label: { de: 'V' }, kind: 'vote', config: { gremiumId: 'g1' } },
+        { key: 'voting', label: { de: 'V' }, kind: 'vote', config: { teamId: 'g1' } },
         { key: 'passed', label: { de: 'P' } },
         { key: 'failed', label: { de: 'F' } },
       ],
       transitions: [
-        { from: 'draft', to: 'voting', actions: [{ type: 'addToNextSession', gremiumId: 'g1' }] },
+        { from: 'draft', to: 'voting', actions: [{ type: 'addToNextSession', teamId: 'g1' }] },
         { from: 'voting', to: 'passed', branch: 'pass' },
         { from: 'voting', to: 'failed', branch: 'fail' },
       ],
@@ -184,8 +184,8 @@ describe('validateFlowGraph', () => {
     expect(ok.valid).toBe(true);
   });
 
-  /** Without config.gremiumId and with only one outgoing branch, both errors fire. */
-  it('flags a vote state missing branches and missing committee', () => {
+  /** Without config.teamId and with only one outgoing branch, both errors fire. */
+  it('flags a vote state missing branches and missing team', () => {
     const r = validateFlowGraph({
       states: [
         { key: 'draft', label: { de: 'D' }, isInitial: true },
@@ -198,7 +198,7 @@ describe('validateFlowGraph', () => {
       ],
     });
     expect(r.valid).toBe(false);
-    expect(keys(r)).toContain('admin.flow.err.voteNeedsGremium');
+    expect(keys(r)).toContain('admin.flow.err.voteNeedsTeam');
     expect(keys(r)).toContain('admin.flow.err.voteBranches');
   });
 
@@ -258,7 +258,7 @@ describe('graph ↔ JSON round-trip', () => {
           isInitial: true,
           isTerminal: true,
           kind: 'vote',
-          config: { gremiumId: 'g1' },
+          config: { teamId: 'g1' },
         },
       ],
       transitions: [
@@ -286,7 +286,7 @@ describe('graph ↔ JSON round-trip', () => {
       isInitial: true,
       isTerminal: true,
       kind: 'vote',
-      config: { gremiumId: 'g1' },
+      config: { teamId: 'g1' },
     });
     expect(n.transitions[0]).toEqual({
       from: 'draft',
@@ -472,7 +472,7 @@ describe('validateFlowGraph defensive defaults', () => {
   });
 });
 
-describe('validateFlowGraph — vote state with the gremium from the cost center', () => {
+describe('validateFlowGraph — vote state with the team from the cost center', () => {
   function voteGraph(config: Record<string, unknown>, actions: FlowGraph['transitions'][number]['actions'] = []): FlowGraph {
     return {
       states: [
@@ -489,91 +489,91 @@ describe('validateFlowGraph — vote state with the gremium from the cost center
     };
   }
 
-  it('accepts gremiumSource "budget" alone and a fixed gremiumId alone', () => {
-    expect(validateFlowGraph(voteGraph({ gremiumSource: 'budget' })).valid).toBe(true);
-    expect(validateFlowGraph(voteGraph({ gremiumId: 'g1' })).valid).toBe(true);
+  it('accepts teamSource "budget" alone and a fixed teamId alone', () => {
+    expect(validateFlowGraph(voteGraph({ teamSource: 'budget' })).valid).toBe(true);
+    expect(validateFlowGraph(voteGraph({ teamId: 'g1' })).valid).toBe(true);
   });
 
   it('rejects both, neither and an unknown source', () => {
-    expect(keys(validateFlowGraph(voteGraph({ gremiumId: 'g1', gremiumSource: 'budget' })))).toEqual([
-      'admin.flow.err.voteGremiumBoth',
+    expect(keys(validateFlowGraph(voteGraph({ teamId: 'g1', teamSource: 'budget' })))).toEqual([
+      'admin.flow.err.voteTeamBoth',
     ]);
-    expect(keys(validateFlowGraph(voteGraph({})))).toEqual(['admin.flow.err.voteNeedsGremium']);
-    expect(keys(validateFlowGraph(voteGraph({ gremiumSource: 'meeting' })))).toEqual([
-      'admin.flow.err.voteGremiumSource',
+    expect(keys(validateFlowGraph(voteGraph({})))).toEqual(['admin.flow.err.voteNeedsTeam']);
+    expect(keys(validateFlowGraph(voteGraph({ teamSource: 'meeting' })))).toEqual([
+      'admin.flow.err.voteTeamSource',
     ]);
   });
 
-  it('takes addToNextSession without a gremium into a vote state', () => {
+  it('takes addToNextSession without a team into a vote state', () => {
     expect(
-      validateFlowGraph(voteGraph({ gremiumSource: 'budget' }, [{ type: 'addToNextSession' }])).valid,
+      validateFlowGraph(voteGraph({ teamSource: 'budget' }, [{ type: 'addToNextSession' }])).valid,
     ).toBe(true);
   });
 
-  /** Into a vote state with a fixed gremium the action stays allowed. */
+  /** Into a vote state with a fixed team the action stays allowed. */
   it('rejects a cost-center action on a transition into a budget vote state', () => {
     for (const action of [
       { type: 'assignBudget' as const, budgetId: 'b1' },
       { type: 'assignBudgetFromField' as const, field: 'ks' },
-      { type: 'assignBudgetFromApplicantGremium' as const },
+      { type: 'assignBudgetFromApplicantTeam' as const },
       { type: 'assignBudgetFromMap' as const, field: 'fs', map: { a: 'b1' } },
     ]) {
-      const r = validateFlowGraph(voteGraph({ gremiumSource: 'budget' }, [action]));
+      const r = validateFlowGraph(voteGraph({ teamSource: 'budget' }, [action]));
       expect(r.errors).toEqual([
         { key: 'admin.flow.err.assignIntoBudgetVote', params: { from: 'draft', to: 'vote' } },
       ]);
     }
     expect(
-      validateFlowGraph(voteGraph({ gremiumId: 'g1' }, [{ type: 'assignBudget', budgetId: 'b1' }]))
+      validateFlowGraph(voteGraph({ teamId: 'g1' }, [{ type: 'assignBudget', budgetId: 'b1' }]))
         .valid,
     ).toBe(true);
   });
 
   it('decides "both" by key presence and needs a non-empty fixed id, as the backend', () => {
-    expect(keys(validateFlowGraph(voteGraph({ gremiumId: '', gremiumSource: 'budget' })))).toEqual([
-      'admin.flow.err.voteGremiumBoth',
+    expect(keys(validateFlowGraph(voteGraph({ teamId: '', teamSource: 'budget' })))).toEqual([
+      'admin.flow.err.voteTeamBoth',
     ]);
-    expect(keys(validateFlowGraph(voteGraph({ gremiumId: '' })))).toEqual([
-      'admin.flow.err.voteNeedsGremium',
+    expect(keys(validateFlowGraph(voteGraph({ teamId: '' })))).toEqual([
+      'admin.flow.err.voteNeedsTeam',
     ]);
-    expect(keys(validateFlowGraph(voteGraph({ gremiumId: 7 })))).toEqual([
-      'admin.flow.err.voteNeedsGremium',
+    expect(keys(validateFlowGraph(voteGraph({ teamId: 7 })))).toEqual([
+      'admin.flow.err.voteNeedsTeam',
     ]);
   });
 
-  it('rejects gremiumSource "budget" on the initial state', () => {
-    const base = voteGraph({ gremiumSource: 'budget' });
+  it('rejects teamSource "budget" on the initial state', () => {
+    const base = voteGraph({ teamSource: 'budget' });
     const graph = {
       ...base,
       states: base.states.map((s, i) => (i < 2 ? { ...s, isInitial: i === 1 } : s)),
       transitions: [...base.transitions, { from: 'vote', to: 'draft' }],
     };
-    expect(keys(validateFlowGraph(graph))).toEqual(['admin.flow.err.voteGremiumInitial']);
+    expect(keys(validateFlowGraph(graph))).toEqual(['admin.flow.err.voteTeamInitial']);
   });
 
-  it('rejects a fixed agenda gremium into a budget vote state', () => {
+  it('rejects a fixed agenda team into a budget vote state', () => {
     const r = validateFlowGraph(
-      voteGraph({ gremiumSource: 'budget' }, [{ type: 'addToNextSession', gremiumId: 'g1' }]),
+      voteGraph({ teamSource: 'budget' }, [{ type: 'addToNextSession', teamId: 'g1' }]),
     );
     expect(r.errors).toEqual([
-      { key: 'admin.flow.err.sessionGremiumIntoBudgetVote', params: { from: 'draft', to: 'vote' } },
+      { key: 'admin.flow.err.sessionTeamIntoBudgetVote', params: { from: 'draft', to: 'vote' } },
     ]);
     expect(
-      validateFlowGraph(voteGraph({ gremiumId: 'g1' }, [{ type: 'addToNextSession', gremiumId: 'g1' }]))
+      validateFlowGraph(voteGraph({ teamId: 'g1' }, [{ type: 'addToNextSession', teamId: 'g1' }]))
         .valid,
     ).toBe(true);
   });
 
-  it('allows the voteGremium recipient only into a vote state', () => {
-    const notify = { type: 'notify' as const, recipients: [{ kind: 'voteGremium' as const }] };
-    expect(validateFlowGraph(voteGraph({ gremiumSource: 'budget' }, [notify])).valid).toBe(true);
-    const base = voteGraph({ gremiumSource: 'budget' });
+  it('allows the voteTeam recipient only into a vote state', () => {
+    const notify = { type: 'notify' as const, recipients: [{ kind: 'voteTeam' as const }] };
+    expect(validateFlowGraph(voteGraph({ teamSource: 'budget' }, [notify])).valid).toBe(true);
+    const base = voteGraph({ teamSource: 'budget' });
     const graph = {
       ...base,
       transitions: base.transitions.map((t, i) => (i === 1 ? { ...t, actions: [notify] } : t)),
     };
     expect(validateFlowGraph(graph).errors).toEqual([
-      { key: 'admin.flow.err.voteGremiumRecipientNeedsVote', params: { from: 'vote', to: 'ok' } },
+      { key: 'admin.flow.err.voteTeamRecipientNeedsVote', params: { from: 'vote', to: 'ok' } },
     ]);
   });
 });

@@ -157,7 +157,7 @@ const WRITE_ERRORS: Readonly<Record<string, TranslationKey>> = {
   plan_version_locked: 'budget.plan.error.locked',
   plan_state_invalid: 'budget.plan.error.stateInvalid',
   plan_no_step_left: 'budget.plan.error.stateInvalid',
-  plan_step_no_gremium: 'budget.plan.error.stepNoGremium',
+  plan_step_no_team: 'budget.plan.error.stepNoTeam',
   plan_step_vote_runs: 'budget.plan.error.stepVoteRuns',
   plan_step_waits: 'budget.plan.error.stepWaits',
   plan_step_has_vote: 'budget.plan.error.stepHasVote',
@@ -298,7 +298,7 @@ export class BudgetPlanComponent {
   readonly addOpen = signal(false);
   readonly addId = signal('');
   readonly createOpen = signal(false);
-  readonly gremiumOptions = signal<readonly SelectOption[]>([]);
+  readonly teamOptions = signal<readonly SelectOption[]>([]);
   /** The amounts and the Erläuterung a person typed and did not leave yet, by row id and field. */
   private readonly edits = signal<Readonly<Record<string, string>>>({});
 
@@ -608,8 +608,8 @@ export class BudgetPlanComponent {
 
   /**
    * The next action of a version that is not in force: "In Kraft setzen" after the last
-   * step, the way to the open vote or to the meeting of a step that waits for its Gremium,
-   * the request for the decision of a Gremium, or the step by hand.
+   * step, the way to the open vote or to the meeting of a step that waits for its Team,
+   * the request for the decision of a Team, or the step by hand.
    */
   private openAction(
     version: PlanVersion,
@@ -624,7 +624,7 @@ export class BudgetPlanComponent {
       const meeting = version.meetings?.[0];
       return meeting ? action(`openMeeting:${meeting.id}`, t('budget.plan.action.openMeeting'), 'users') : null;
     }
-    if (this.voting() && next.gremiumId)
+    if (this.voting() && next.teamId)
       return action('request', t('budget.plan.action.request'), 'vote', version.state === 'draft' ? blocked : null);
     return action(
       'step',
@@ -740,10 +740,10 @@ export class BudgetPlanComponent {
   });
 
   private readonly voting = computed(() => this.features.isOn('voting'));
-  /** The next step names a Gremium, and nobody asked for its decision yet. */
+  /** The next step names a Team, and nobody asked for its decision yet. */
   private readonly canRequest = computed(() => {
     const next = this.next();
-    return this.moves() && this.voting() && !!next?.gremiumId && !next.requestedAt;
+    return this.moves() && this.voting() && !!next?.teamId && !next.requestedAt;
   });
 
   /** One menu entry per meeting that has the version on its agenda, without the one of the head. */
@@ -855,9 +855,9 @@ export class BudgetPlanComponent {
       this.selId.set(id);
     });
     if (this.canWrite())
-      this.adminApi.listGremienOptions().subscribe({
-        next: (list) => this.gremiumOptions.set(list.map((g) => ({ value: g.id, label: g.name }))),
-        error: () => this.gremiumOptions.set([]),
+      this.adminApi.listTeamsOptions().subscribe({
+        next: (list) => this.teamOptions.set(list.map((g) => ({ value: g.id, label: g.name }))),
+        error: () => this.teamOptions.set([]),
       });
   }
 
@@ -1755,7 +1755,7 @@ export class BudgetPlanComponent {
 
   /**
    * Under a step: the date it was passed, else the open vote, else the meetings that have
-   * the plan on their agenda, else that the step waits for a meeting of its Gremium.
+   * the plan on their agenda, else that the step waits for a meeting of its Team.
    */
   private stepHint(step: PlanStep, version: PlanVersion | null): string | null {
     if (step.passedAt)
@@ -1767,7 +1767,7 @@ export class BudgetPlanComponent {
     const meetings = (version.meetings ?? []).map((meeting) => this.meetingName(meeting));
     return meetings.length
       ? this.i18n.translate('budget.plan.step.onAgenda', { meetings: meetings.join(' · ') })
-      : this.i18n.translate('budget.plan.step.waits', { gremium: step.gremiumName ?? '' });
+      : this.i18n.translate('budget.plan.step.waits', { team: step.teamName ?? '' });
   }
 
   private date(iso: string | null | undefined): string {

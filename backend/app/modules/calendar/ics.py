@@ -65,7 +65,7 @@ class MeetingEvent:
     start_time: _time | None
     end_time: _time | None
     stamp: datetime
-    gremium_name: str | None = None
+    team_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,7 +232,7 @@ def _build_event(event: MeetingEvent, *, domain: str, default_duration: timedelt
         ("uid", f"meeting-{event.uid}@{domain}"),
         ("dtstamp", _as_utc(event.stamp)),
         ("summary", event.title),
-        *_when(event.gremium_name, ("description", f"Gremium: {event.gremium_name}")),
+        *_when(event.team_name, ("description", f"Team: {event.team_name}")),
         *span,
     )
     return _filled(Event(), properties, (alarm,))

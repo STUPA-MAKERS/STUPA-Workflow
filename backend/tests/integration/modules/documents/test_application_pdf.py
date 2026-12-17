@@ -158,14 +158,14 @@ async def test_a_reader_downloads_the_antrag_with_every_field(
     assert ("Antragsteller", applicant | {"link": "mailto:luis@example.org"}) in found
 
 
-async def test_the_decision_names_only_the_gremium_of_its_vote(
+async def test_the_decision_names_only_the_team_of_its_vote(
     migrated: tuple[str, str],
     settings: Settings,
     monkeypatch: pytest.MonkeyPatch,
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """(spec 000881): no Gremium in the head; the Beschluss names the Gremium of its vote."""
+    """(spec 000881): no Team in the head; the Beschluss names the Team of its vote."""
     app_id = await _create(maker, seed)
     client = FakeDocumentClient()
     reader = _client(migrated, settings, monkeypatch, client, _READER)
@@ -177,11 +177,11 @@ async def test_the_decision_names_only_the_gremium_of_its_vote(
     assert reader.get(f"/api/applications/{app_id}/pdf").status_code == 200
     first = rows(client.datasets[-1]["data"])
     assert any(section == "Beschluss" for section, _, _ in first)
-    assert all(label != "Gremium" for _, label, _ in first)
+    assert all(label != "Team" for _, label, _ in first)
 
     async with maker() as session:
         vote = Vote(
-            application_id=app_id, eligible_group=str(seed.gremium_id), config={}, status="closed"
+            application_id=app_id, eligible_group=str(seed.team_id), config={}, status="closed"
         )
         session.add(vote)
         await session.flush()
@@ -193,7 +193,7 @@ async def test_the_decision_names_only_the_gremium_of_its_vote(
         await session.commit()
     assert reader.get(f"/api/applications/{app_id}/pdf").status_code == 200
     found = rows(client.datasets[-1]["data"])
-    assert [r for r in found if r[1] == "Gremium"] == [("Beschluss", "Gremium", "G")]
+    assert [r for r in found if r[1] == "Team"] == [("Beschluss", "Team", "G")]
     assert ("Beschluss", "Ergebnis", "Angenommen") in found
 
 
@@ -212,7 +212,7 @@ async def test_a_vote_without_a_decision_row_still_gives_the_beschluss(
     assert all(section != "Beschluss" for section, _, _ in rows(client.datasets[-1]["data"]))
 
     start = datetime.now(UTC)
-    common = {"application_id": app_id, "eligible_group": str(seed.gremium_id), "config": {}}
+    common = {"application_id": app_id, "eligible_group": str(seed.team_id), "config": {}}
     async with maker() as session:
         session.add_all(
             [
@@ -223,7 +223,7 @@ async def test_a_vote_without_a_decision_row_still_gives_the_beschluss(
         await session.commit()
     assert reader.get(f"/api/applications/{app_id}/pdf").status_code == 200
     found = rows(client.datasets[-1]["data"])
-    assert ("Beschluss", "Gremium", "G") in found
+    assert ("Beschluss", "Team", "G") in found
     assert ("Beschluss", "Ergebnis", "Angenommen") in found
     assert ("Beschluss", "Bewilligter Betrag", "wie beantragt") in found
 

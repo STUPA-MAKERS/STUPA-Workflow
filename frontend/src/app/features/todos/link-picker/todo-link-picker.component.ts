@@ -75,7 +75,7 @@ const KIND_CHIPS: readonly { readonly value: PickerKind; readonly label: Transla
   { value: 'protocol', label: 'todos.picker.protocols' },
   { value: 'vote', label: 'todos.picker.votes' },
   { value: 'appointment', label: 'todos.picker.appointments' },
-  { value: 'gremium', label: 'todos.picker.gremien' },
+  { value: 'team', label: 'todos.picker.teams' },
   { value: 'invoice', label: 'todos.picker.invoices' },
   { value: 'expense', label: 'todos.picker.expenses' },
   { value: 'order', label: 'todos.picker.orders' },
@@ -120,7 +120,7 @@ export function linkKey(kind: TodoLinkKind, id: Uuid): string {
 /**
  * "Verknüpfen" (spec 001408): search what an element can link. The server lists per kind only
  * what the person may read. The chips narrow the kind; the hits come in groups (Anträge,
- * Sitzungen und TOPs, Abstimmungen, Gremien, Rechnungen, Buchungen, Bestellungen, Veranstaltungen, Kostenstellen,
+ * Sitzungen und TOPs, Abstimmungen, Teams, Rechnungen, Buchungen, Bestellungen, Veranstaltungen, Kostenstellen,
  * To-Dos), a
  * linked target carries a check mark. A pick of a linked target takes the link off again.
  *
@@ -262,7 +262,7 @@ export class TodoLinkPickerComponent {
       { key: 'protocol', label: 'todos.picker.protocols', hits: by(['protocol']) },
       { key: 'vote', label: 'todos.picker.votes', hits: by(['vote']) },
       { key: 'appointment', label: 'todos.picker.appointments', hits: by(['appointment']) },
-      { key: 'gremium', label: 'todos.picker.gremien', hits: by(['gremium']) },
+      { key: 'team', label: 'todos.picker.teams', hits: by(['team']) },
       { key: 'invoice', label: 'todos.picker.invoices', hits: by(['invoice']) },
       { key: 'expense', label: 'todos.picker.expenses', hits: by(['expense']) },
       { key: 'order', label: 'todos.picker.orders', hits: by(['order']) },

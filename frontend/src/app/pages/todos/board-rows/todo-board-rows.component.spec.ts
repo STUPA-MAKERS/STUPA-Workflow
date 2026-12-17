@@ -15,7 +15,7 @@ import {
 } from '@core/api/todos.service';
 import { LONG_PRESS_MS, ToastService } from '@stupa-makers/ui-kit';
 import { NO_FILTER } from '../../../features/todos/todos.util';
-import { TODAY, board, detail, tile } from '../../../../testing/todo-fixtures';
+import { TODAY, assignedBoard, board, detail, tile, type TeamAssignedBoard } from '../../../../testing/todo-fixtures';
 import { type FakeTodoLive, provideFakeTodoLive } from '../../../../testing/todo-live';
 import { TodoLiveService } from '@core/ws/todo-live.service';
 import { DONE_PREVIEW } from '@stupa-makers/ui-kit/views/board';
@@ -30,7 +30,7 @@ import { toastMock } from '../../../../testing/toast';
 
 const ME = { principalId: 'me', displayName: 'Mara Keller' };
 
-function row(over: Partial<TodoAssignedBoard> = {}): TodoAssignedBoard {
+function row(over: Partial<TeamAssignedBoard> = {}): TodoAssignedBoard {
   const b = board({
     cards: [
       tile({ id: 'k-1', columnId: 'c-1', title: 'Raum buchen', assignees: [ME] }),
@@ -38,16 +38,16 @@ function row(over: Partial<TodoAssignedBoard> = {}): TodoAssignedBoard {
       tile({ id: 'k-3', columnId: 'c-4', title: 'Bus anfragen', assignees: [ME] }),
     ],
   });
-  const { id, name, kind, gremiumId, canWrite, columns, labels, cards } = b;
-  return { id, name, kind, gremiumId, canWrite, columns, labels, cards, ...over };
+  const { id, name, kind, teamId, canWrite, columns, labels, cards } = b;
+  return assignedBoard({ id, name, kind, teamId, canWrite, columns, labels, cards, ...over });
 }
 
-function team(over: Partial<TodoAssignedBoard> = {}): TodoAssignedBoard {
-  return {
+function team(over: Partial<TeamAssignedBoard> = {}): TodoAssignedBoard {
+  return assignedBoard({
     id: 'b-9',
     name: 'Plattform',
     kind: 'free',
-    gremiumId: null,
+    teamId: null,
     canWrite: false,
     columns: [
       { id: 't-1', name: 'Neu', position: 0, isDone: false, cardCount: 1 },
@@ -56,7 +56,7 @@ function team(over: Partial<TodoAssignedBoard> = {}): TodoAssignedBoard {
     labels: [],
     cards: [tile({ id: 'k-9', boardId: 'b-9', columnId: 't-1', title: 'Fehler prüfen', assignees: [ME] })],
     ...over,
-  };
+  });
 }
 
 interface Opts {
@@ -809,8 +809,8 @@ describe('TodoBoardRowsComponent', () => {
   });
 
   describe('on a phone', () => {
-    function lead(over: Partial<TodoAssignedBoard> = {}): RowLead {
-      const b = row({ id: 'p-1', name: 'Meine To-Dos', kind: 'personal', gremiumId: null, ...over });
+    function lead(over: Partial<TeamAssignedBoard> = {}): RowLead {
+      const b = row({ id: 'p-1', name: 'Meine To-Dos', kind: 'personal', teamId: null, ...over });
       const cards = new Map(b.columns.map((c) => [c.id, b.cards.filter((k) => k.columnId === c.id)] as const));
       return { board: b, cards };
     }

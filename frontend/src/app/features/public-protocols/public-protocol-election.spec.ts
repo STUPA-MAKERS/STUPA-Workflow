@@ -26,7 +26,7 @@ async function setup(decision: PublicDecision) {
         useValue: {
           snapshot: { paramMap: convertToParamMap({ id: 'p-1' }) },
           paramMap: of(convertToParamMap({ id: 'p-1' })),
-          parent: { snapshot: { paramMap: convertToParamMap({ committee: 'stupa' }) } },
+          parent: { snapshot: { queryParamMap: convertToParamMap({ team: 'g-1' }) } },
         },
       },
     ],

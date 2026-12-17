@@ -2,7 +2,7 @@
 
 The meeting payload advertises `canManageVotes`. The client renders the open, close and
 delete buttons from it. `MeetingRules.can_manage_votes` computes it for the session
-manager, the protokollant, and a gremium role with `vote.manage`. A lifecycle gate that
+manager, the protokollant, and a team role with `vote.manage`. A lifecycle gate that
 admits only `vote.manage` lets the protokollant create, open and delete a vote of the
 meeting, but never close it, so the open vote strands until a `vote.manage` holder steps
 in.
@@ -20,12 +20,13 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.modules.auth.principal import Principal
-from app.modules.gremien import gremium_roles as gremium_roles_mod
 from app.modules.meetings import rules as permissions_mod
 from app.modules.meetings.rules import MeetingRules
+from app.modules.teams import held_roles as team_roles_mod
 from app.modules.voting.service import VotingService
 from app.shared.errors import ForbiddenError
 from tests._support.flow_fakes import fake_session, result
+from tests._support.principals import ROOT_TEAM_PERMISSIONS, patch_held
 
 GID = uuid4()
 PID = uuid4()
@@ -34,7 +35,7 @@ PID = uuid4()
 def _meeting(**over: Any) -> Any:
     base: dict[str, Any] = {
         "id": uuid4(),
-        "gremium_id": GID,
+        "team_id": GID,
         "protokollant_id": PID,
         "status": "live",
     }
@@ -42,18 +43,16 @@ def _meeting(**over: Any) -> Any:
     return SimpleNamespace(**base)
 
 
-def _patch_gremium_perms(
-    monkeypatch: pytest.MonkeyPatch, mapping: dict[str, set[UUID]]
-) -> None:
-    """Give both call sites the same per-permission gremium answer."""
+def _patch_team_perms(monkeypatch: pytest.MonkeyPatch, mapping: dict[str, set[UUID]]) -> None:
+    """Give both call sites the same per-permission team answer."""
 
-    async def _fake(
-        _session: object, _sub: str, perm: str, _now: object = None
-    ) -> set[UUID]:
+    async def _fake(_session: object, _sub: str, perm: str, _now: object = None) -> set[UUID]:
         return mapping.get(perm, set())
 
-    monkeypatch.setattr(permissions_mod, "gremium_ids_with_permission", _fake)
-    monkeypatch.setattr(gremium_roles_mod, "gremium_ids_with_permission", _fake)
+    monkeypatch.setattr(permissions_mod, "team_ids_with_permission", _fake)
+
+    patch_held(monkeypatch, _fake)
+    monkeypatch.setattr(team_roles_mod, "team_ids_with_permission", _fake)
 
 
 async def _advertised(meeting: Any, principal: Principal) -> bool:
@@ -67,9 +66,7 @@ async def _advertised(meeting: Any, principal: Principal) -> bool:
 
 async def _admitted(meeting: Any, principal: Principal) -> bool:
     """Run the gate that guards close, cancel and open."""
-    vote = SimpleNamespace(
-        id=uuid4(), eligible_group=str(GID), meeting_id=meeting.id
-    )
+    vote = SimpleNamespace(id=uuid4(), eligible_group=str(GID), meeting_id=meeting.id)
     db = fake_session(result(vote), result(PID))
     db.get_results = [meeting]
     try:
@@ -89,15 +86,15 @@ async def test_protokollant_may_close_the_vote_it_opened(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The person who runs the session finishes the vote they started."""
-    _patch_gremium_perms(monkeypatch, {})
+    _patch_team_perms(monkeypatch, {})
     assert await _parity(_meeting(), Principal(sub="protokoll")) is True
 
 
 async def test_session_manager_may_close_the_vote(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A gremium `session.manage` role manages the votes of its meetings."""
-    _patch_gremium_perms(monkeypatch, {"session.manage": {GID}})
+    """A team `session.manage` role manages the votes of its meetings."""
+    _patch_team_perms(monkeypatch, {"session.manage": {GID}})
     meeting = _meeting(protokollant_id=uuid4())
     assert await _parity(meeting, Principal(sub="manager")) is True
 
@@ -106,16 +103,21 @@ async def test_admin_may_close_the_vote(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The admin sees the flag through the bypass, so the gate must admit it too."""
-    _patch_gremium_perms(monkeypatch, {})
+    _patch_team_perms(monkeypatch, {})
     meeting = _meeting(protokollant_id=uuid4())
-    assert await _parity(meeting, Principal(sub="ops", roles=["admin"])) is True
+    assert (
+        await _parity(
+            meeting, Principal(sub="ops", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+        )
+        is True
+    )
 
 
 async def test_former_global_meeting_manage_no_longer_manages(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The global `meeting.manage` key is gone; a stale grant opens nothing."""
-    _patch_gremium_perms(monkeypatch, {})
+    _patch_team_perms(monkeypatch, {})
     meeting = _meeting(protokollant_id=uuid4())
     principal = Principal(sub="ops", permissions={"meeting.manage"})
     assert await _parity(meeting, principal) is False
@@ -124,18 +126,16 @@ async def test_former_global_meeting_manage_no_longer_manages(
 async def test_read_token_of_protokollant_may_not_close_the_vote(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The scope cap also stops the protokollant path and the gremium roles."""
-    _patch_gremium_perms(monkeypatch, {"vote.manage": {GID}, "session.manage": {GID}})
-    principal = Principal(
-        sub="protokoll", scope_permissions=frozenset({"application.read"})
-    )
+    """The scope cap also stops the protokollant path and the team roles."""
+    _patch_team_perms(monkeypatch, {"vote.manage": {GID}, "session.manage": {GID}})
+    principal = Principal(sub="protokoll", scope_permissions=frozenset({"application.read"}))
     assert await _parity(_meeting(), principal) is False
 
 
-async def test_gremium_vote_manage_may_close_the_vote(
+async def test_team_vote_manage_may_close_the_vote(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _patch_gremium_perms(monkeypatch, {"vote.manage": {GID}})
+    _patch_team_perms(monkeypatch, {"vote.manage": {GID}})
     meeting = _meeting(protokollant_id=uuid4())
     assert await _parity(meeting, Principal(sub="chair")) is True
 
@@ -144,19 +144,19 @@ async def test_plain_member_may_not_close_the_vote(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Fail-closed stays fail-closed: an ordinary member gets no lifecycle right."""
-    _patch_gremium_perms(monkeypatch, {})
+    _patch_team_perms(monkeypatch, {})
     meeting = _meeting(protokollant_id=uuid4())
     assert await _parity(meeting, Principal(sub="member")) is False
 
 
-async def test_vanished_meeting_falls_back_to_the_gremium_rule(
+async def test_vanished_meeting_falls_back_to_the_team_rule(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A vote whose meeting no longer exists keeps the gremium-scoped `vote.manage`.
+    """A vote whose meeting no longer exists keeps the team-scoped `vote.manage`.
 
     ``get`` finds no meeting.
     """
-    _patch_gremium_perms(monkeypatch, {})
+    _patch_team_perms(monkeypatch, {})
     vote = SimpleNamespace(id=uuid4(), eligible_group=str(GID), meeting_id=uuid4())
     db = fake_session(result(vote))
     with pytest.raises(ForbiddenError, match="manage"):
@@ -204,10 +204,13 @@ async def test_run_vote_needs_the_protokollant_for_a_meeting_vote(
 async def test_admin_votes_token_may_close_the_vote(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An admin token with `vote.manage` but no `session.manage` passes the gremium rule."""
-    _patch_gremium_perms(monkeypatch, {})
+    """An admin token with `vote.manage` but no `session.manage` passes the team rule."""
+    _patch_team_perms(monkeypatch, {})
     meeting = _meeting(protokollant_id=uuid4())
     principal = Principal(
-        sub="ops", roles=["admin"], scope_permissions=frozenset({"vote.manage"})
+        sub="ops",
+        roles=["admin"],
+        scope_permissions=frozenset({"vote.manage"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert await _parity(meeting, principal) is True

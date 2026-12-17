@@ -31,13 +31,13 @@
       <ul class="home__latestList">
         @for (p of latest(); track p.id) {
           <li>
-            <a class="home__latestItem" [routerLink]="['/protocols', p.id]">
+            <a class="home__latestItem" [routerLink]="['/protocols', p.id]" [queryParams]="{ team: p.team.id }">
               <app-date-block [date]="dateOf(p)" />
               <span class="home__latestText">
                 <span class="home__latestName">{{ p.title }}</span>
                 <span class="home__latestMeta">{{
                   (publicTops(p) === 1 ? 'home.latest.metaOne' : 'home.latest.meta')
-                    | t: { gremium: p.gremium.name, n: publicTops(p) }
+                    | t: { team: p.team.name, n: publicTops(p) }
                 }}</span>
               </span>
             </a>

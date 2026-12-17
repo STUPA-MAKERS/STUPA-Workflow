@@ -104,17 +104,13 @@ class _Recorder:
         self.calls: list[tuple[list[str], str, bool]] = []
         self.error = error
 
-    async def __call__(
-        self, argv: list[str], *, what: str, tolerate_nonzero: bool = False
-    ) -> None:
+    async def __call__(self, argv: list[str], *, what: str, tolerate_nonzero: bool = False) -> None:
         self.calls.append((argv, what, tolerate_nonzero))
         if self.error is not None:
             raise self.error
 
 
-def _service_with_run(
-    monkeypatch: pytest.MonkeyPatch, run: _Recorder, **kw: Any
-) -> BackupService:
+def _service_with_run(monkeypatch: pytest.MonkeyPatch, run: _Recorder, **kw: Any) -> BackupService:
     service = BackupService(
         object(),  # type: ignore[arg-type]  # these paths never touch the session
         _settings(database_url="postgresql+asyncpg://u:p@db/antrag"),

@@ -124,7 +124,7 @@ describe('HandoverDialogComponent', () => {
   /** After the refusal only "now" is left. */
   it('shows the refusals of the server in the body (409, 422)', async () => {
     const { fixture } = await setup({ refusal: 'protokollant_needs_protocol_write' });
-    expect(within(dialog()).getByRole('alert')).toHaveTextContent('Diese Person hat im Gremium kein Protokollrecht.');
+    expect(within(dialog()).getByRole('alert')).toHaveTextContent('Diese Person hat im Team kein Protokollrecht.');
     fixture.componentRef.setInput('refusal', 'already_protokollant');
     fixture.detectChanges();
     expect(within(dialog()).getByRole('alert')).toHaveTextContent('Diese Person führt das Protokoll schon.');

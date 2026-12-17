@@ -17,15 +17,15 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.admin.site_config_service import SiteConfigService
 from app.modules.calendar import service as feed
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting
 from app.modules.site_config.features import FeatureSwitches
 from app.modules.site_config.models import SiteConfigVersion
+from app.modules.teams.models import TeamMeetingSettings
 from tests.integration.modules.calendar.conftest import CalendarApi
 from tests.integration.modules.todos.conftest import (
-    add_gremium,
     add_member,
     add_person,
+    add_team,
     team_of,
 )
 
@@ -59,16 +59,18 @@ async def test_the_calendar_omits_the_entries_of_a_feature_that_is_off(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     anna, anna_id = await add_person(maker, "Anna")
-    stupa, board = await add_gremium(maker, "StuPa")
+    stupa, board = await add_team(maker, "StuPa")
     await add_member(maker, stupa, anna_id, "todo.write")
     team = await team_of(maker, stupa)
     async with maker() as session:
         await session.execute(
-            update(Gremium).where(Gremium.id == stupa).values(protocols_public=True)
+            update(TeamMeetingSettings)
+            .where(TeamMeetingSettings.team_id == stupa)
+            .values(protocols_public=True)
         )
         session.add(
             Meeting(
-                gremium_id=stupa,
+                team_id=stupa,
                 title="Sitzung Mai",
                 date=date(2031, 5, 6),
                 start_time=time(18, 0),

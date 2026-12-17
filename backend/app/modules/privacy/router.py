@@ -1,4 +1,4 @@
-"""Admin privacy router (`/admin/privacy`, gated by `privacy.manage`).
+"""Admin privacy router (`/admin/privacy`, three rights, spec 003584).
 
 The router serves the erasure-request queue (list, execute, reject), the direct
 principal erasure, the direct erasure of an address without an account, the GDPR
@@ -14,7 +14,13 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
-from app.deps import DbSession, Principal, SettingsDep, require_principal
+from app.deps import (
+    DbSession,
+    Principal,
+    SettingsDep,
+    require_any_permission,
+    require_principal,
+)
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.files.service import FilesService
@@ -66,8 +72,13 @@ def _canonical_email(raw: str) -> str:
 
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
-_CONFIG = Depends(require_principal("privacy.manage"))
-ConfigPrincipal = Annotated[Principal, Depends(require_principal("privacy.manage"))]
+#: The privacy rights are split (spec 003584): ``privacy.erase`` runs the erasures,
+#: ``privacy.export`` reads the export, ``admin.privacy`` changes the settings.
+_ERASE = Depends(require_principal("privacy.erase"))
+ErasePrincipal = Annotated[Principal, Depends(require_principal("privacy.erase"))]
+_ANY_PRIVACY = Depends(require_any_permission("privacy.erase", "privacy.export", "admin.privacy"))
+_SETTINGS = Depends(require_principal("admin.privacy"))
+ExportPrincipal = Annotated[Principal, Depends(require_principal("privacy.export"))]
 
 
 def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
@@ -104,7 +115,7 @@ def _out(request_row: ErasureRequest) -> ErasureRequestOut:
 @router.get(
     "/erasures",
     response_model=list[ErasureRequestOut],
-    dependencies=[_CONFIG],
+    dependencies=[_ERASE],
     responses=_errors(401, 403),
 )
 async def list_erasures(
@@ -119,13 +130,13 @@ async def list_erasures(
 @router.post(
     "/erasures/{request_id}/execute",
     response_model=ErasureRequestOut,
-    dependencies=[_CONFIG],
+    dependencies=[_ERASE],
     responses=_errors(401, 403, 404, 409),
 )
 async def execute_erasure(
     request_id: UUID,
     service: ErasureServiceDep,
-    principal: ConfigPrincipal,
+    principal: ErasePrincipal,
     session: DbSession,
     request: Request,
     background: BackgroundTasks,
@@ -149,14 +160,14 @@ async def execute_erasure(
 @router.post(
     "/erasures/{request_id}/reject",
     response_model=ErasureRequestOut,
-    dependencies=[_CONFIG],
+    dependencies=[_ERASE],
     responses=_errors(401, 403, 404, 409),
 )
 async def reject_erasure(
     request_id: UUID,
     body: ErasureRejectBody,
     service: ErasureServiceDep,
-    principal: ConfigPrincipal,
+    principal: ErasePrincipal,
     request: Request,
     background: BackgroundTasks,
     settings: SettingsDep,
@@ -178,12 +189,12 @@ async def reject_erasure(
 @router.post(
     "/principals/{principal_id}/erase",
     response_model=PrincipalErasureOut,
-    dependencies=[_CONFIG],
+    dependencies=[_ERASE],
     responses=_errors(401, 403, 404, 409),
 )
 async def erase_principal(
     principal_id: UUID,
-    principal: ConfigPrincipal,
+    principal: ErasePrincipal,
     session: DbSession,
     request: Request,
 ) -> PrincipalErasureOut:
@@ -199,12 +210,12 @@ async def erase_principal(
 @router.post(
     "/erase-email",
     response_model=EmailErasureOut,
-    dependencies=[_CONFIG],
+    dependencies=[_ERASE],
     responses=_errors(401, 403, 422),
 )
 async def erase_by_email(
     body: EmailErasureBody,
-    principal: ConfigPrincipal,
+    principal: ErasePrincipal,
     session: DbSession,
     request: Request,
 ) -> EmailErasureOut:
@@ -227,7 +238,7 @@ async def erase_by_email(
 @router.get(
     "/settings",
     response_model=PrivacySettingsOut,
-    dependencies=[_CONFIG],
+    dependencies=[_ANY_PRIVACY],
     responses=_errors(401, 403),
 )
 async def get_settings(service: SettingsServiceDep) -> PrivacySettingsOut:
@@ -239,7 +250,7 @@ async def get_settings(service: SettingsServiceDep) -> PrivacySettingsOut:
 @router.put(
     "/settings",
     response_model=PrivacySettingsOut,
-    dependencies=[_CONFIG],
+    dependencies=[_SETTINGS],
     responses=_errors(401, 403, 422),
 )
 async def put_settings(
@@ -250,10 +261,10 @@ async def put_settings(
     return PrivacySettingsOut.model_validate(settings, from_attributes=True)
 
 
-@router.get("/export", dependencies=[_CONFIG], responses=_errors(401, 403, 422))
+@router.get("/export", responses=_errors(401, 403, 422))
 async def auskunft(
     session: DbSession,
-    principal: ConfigPrincipal,
+    principal: ExportPrincipal,
     email: Annotated[str, Query(min_length=1)],
 ) -> Response:
     """Export all personal data stored for `email` as XLSX (GDPR Art. 15).

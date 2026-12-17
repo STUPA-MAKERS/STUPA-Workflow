@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import type { PublicAppointment, PublicMeeting } from '@core/api/calendar.service';
+import { kitPublicMeeting } from '@core/kit/kit-names';
 import { runAxe } from '../../../../testing/a11y';
 import { PublicEntryViewComponent as PublicEntryComponent } from '@stupa-makers/ui-kit/views/calendar';
 import type { PublicEntry } from '@stupa-makers/ui-kit/views/calendar';
@@ -21,7 +22,7 @@ const MEETING: PublicMeeting = {
   day: '2026-11-12',
   startTime: '18:00:00',
   endTime: '20:00:00',
-  gremium: 'Studierendenparlament',
+  team: 'Studierendenparlament',
   tops: ['Begrüßung', 'Haushalt 2027'],
   protocolId: 'p-35',
 };
@@ -58,9 +59,9 @@ describe('PublicEntryComponent', () => {
     expect(dialog.querySelector('.apv__desc')).toBeNull();
   });
 
-  /** (spec 000731): a public meeting shows its Gremium, its public TOPs and the link to its protocol. */
-  it('shows the Gremium and the TOPs of a meeting and opens its public protocol', async () => {
-    const view = await setup({ kind: 'meeting', data: MEETING });
+  /** (spec 000731): a public meeting shows its Team, its public TOPs and the link to its protocol. */
+  it('shows the Team and the TOPs of a meeting and opens its public protocol', async () => {
+    const view = await setup({ kind: 'meeting', data: kitPublicMeeting(MEETING) });
     const dialog = screen.getByRole('dialog', { name: '35. Sitzung' });
     expect(within(dialog).getByText('Do, 12.11.2026 · 18:00 – 20:00')).toBeInTheDocument();
     expect(within(dialog).getByText('Studierendenparlament')).toBeInTheDocument();
@@ -72,7 +73,8 @@ describe('PublicEntryComponent', () => {
   });
 
   it('shows no agenda and no link for a meeting without TOPs and without a protocol', async () => {
-    await setup({ kind: 'meeting', data: { ...MEETING, tops: [], protocolId: null } });
+    const bare: PublicMeeting = { ...MEETING, tops: [], protocolId: null };
+    await setup({ kind: 'meeting', data: kitPublicMeeting(bare) });
     const dialog = screen.getByRole('dialog', { name: '35. Sitzung' });
     expect(within(dialog).queryByText('Tagesordnung')).toBeNull();
     expect(within(dialog).queryByRole('button', { name: 'Protokoll ansehen' })).toBeNull();

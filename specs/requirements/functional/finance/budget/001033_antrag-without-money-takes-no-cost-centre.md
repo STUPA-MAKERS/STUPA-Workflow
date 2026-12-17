@@ -4,7 +4,7 @@ title: An Antrag of a type without money takes no Kostenstelle
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-16
 tests:
   - "backend/tests/integration/modules/budget/test_budget_plan.py:test_an_antrag_without_money_takes_no_cost_centre"
   - "backend/tests/unit/modules/budget/test_budget_tree_service_unit.py:test_assign_budget_refuses_an_antrag_without_money"
@@ -30,7 +30,7 @@ An Antragsart without the flag "Mit Budget" (`has_budget` false) asks for no mon
 
 - The Antrag detail must not show the row "Kostenstelle" and must not offer "Zuordnen" for such an Antrag.
 - The server must refuse the assignment of a Kostenstelle to such an Antrag with 422 `application_without_budget`. This holds for the route and for the MCP tool, which uses the route.
-- The flow actions that assign a Kostenstelle (`assignBudget`, `assignBudgetFromField`, `assignBudgetFromApplicantGremium`, `assignBudgetFromMap`) must do nothing for such an Antrag.
+- The flow actions that assign a Kostenstelle (`assignBudget`, `assignBudgetFromField`, `assignBudgetFromApplicantTeam`, `assignBudgetFromMap`) must do nothing for such an Antrag.
 
 An Antrag that already has a Kostenstelle keeps it and shows it. Its row offers only "Entfernen", and the server accepts the removal. This case occurs when an admin removes the flag from a type that already has Anträge with a Kostenstelle.
 

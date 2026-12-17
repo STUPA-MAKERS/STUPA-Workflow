@@ -132,7 +132,7 @@ describe('transitionLooks', () => {
     label: id,
     color,
     addsToAgenda: false,
-    agendaGremiumId: null,
+    agendaTeamId: null,
   });
 
   it('makes the first non-red transition the main action and the red ones danger', () => {

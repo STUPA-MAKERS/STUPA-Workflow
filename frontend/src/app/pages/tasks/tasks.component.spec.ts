@@ -31,7 +31,7 @@ function task(id: string, extra: Partial<ApplicationListItem> = {}): Application
     typeName: 'Förderantrag',
     title: 'Mein Antrag',
     state: { id: 's1', key: 's', label: 'In Prüfung', color: '#e8a33d', editAllowed: false, kind: 'vote' },
-    gremiumId: null,
+    teamId: null,
     amount: '1250.00',
     currency: 'EUR',
     createdAt: '2026-09-01T10:00:00Z',

@@ -37,10 +37,10 @@ import {
  * "Vertretung einrichten": the member picks who represents
  * them in one meeting.
  *
- * - "Deine Stellvertretung": the substitutes of the member (the pool of the gremium,
+ * - "Deine Stellvertretung": the substitutes of the member (the pool of the team,
  *   `viaPool`). They can take over without a lead time until the meeting starts.
- * - "Andere Mitglieder": the other members of the gremium, with a search. They need the
- *   lead time of the gremium: after the deadline the rows are off. When the gremium
+ * - "Andere Mitglieder": the other members of the team, with a search. They need the
+ *   lead time of the team: after the deadline the rows are off. When the team
  *   allows external substitutes, the search also asks the server for other persons.
  * Every delegation carries the voting right (spec 002900), so the dialog has no switch for it.
  *
@@ -118,7 +118,7 @@ export class DelegationDialogComponent {
     );
   });
 
-  /** Other members only until the deadline of the gremium. */
+  /** Other members only until the deadline of the team. */
   protected readonly othersOpen = computed(() => !this.context().deadlinePassed);
 
   protected readonly canSubmit = computed(() => this.selected() !== '' && !this.busy());

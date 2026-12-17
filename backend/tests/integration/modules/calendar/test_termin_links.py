@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from tests.integration.modules.calendar.conftest import CalendarApi
-from tests.integration.modules.todos.conftest import add_gremium, add_member, add_person
+from tests.integration.modules.todos.conftest import add_member, add_person, add_team
 
 pytestmark = pytest.mark.integration
 
@@ -43,7 +43,7 @@ async def test_card_links_a_termin(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     """The picker, the link check, the granted read, the back-reference and the delete."""
-    gid, board = await add_gremium(maker, "Kultur")
+    gid, board = await add_team(maker, "Kultur")
     anna, anna_id = await add_person(maker, "Anna")
     bert, bert_id = await add_person(maker, "Bert")
     await add_member(maker, gid, anna_id, "todo.write")

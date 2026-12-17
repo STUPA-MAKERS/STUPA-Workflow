@@ -24,7 +24,7 @@ from app.db import Base, CreatedAtMixin, UUIDPkMixin
 class FlowVersion(UUIDPkMixin, CreatedAtMixin, Base):
     """The global flow: one graph for all application types.
 
-    Vote states decide which path and which Gremium apply. There is no per-type
+    Vote states decide which path and which Team apply. There is no per-type
     binding. Exactly one row is active (partial unique index).
     """
 
@@ -56,7 +56,7 @@ class State(UUIDPkMixin, Base):
         is_denied: An application in this state is denied. It counts with 0 €. A state
             has at most one of the two flags, a vote state neither.
         kind: `normal` has guarded manual or automatic transitions. `vote` means that a
-            Gremium votes, with `config={gremiumId,...}` and two branch exits, pass and
+            Team votes, with `config={teamId,...}` and two branch exits, pass and
             fail.
     """
 

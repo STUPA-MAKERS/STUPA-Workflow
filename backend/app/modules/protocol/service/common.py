@@ -17,7 +17,7 @@ logger = logging.getLogger("app.protocol")
 
 
 #: Permanent failures of the public build after which the hourly heal job skips a
-#: protocol. A switch of the gremium flag tries it again.
+#: protocol. A switch of the team flag tries it again.
 PUBLIC_RENDER_MAX_FAILURES = 3
 
 

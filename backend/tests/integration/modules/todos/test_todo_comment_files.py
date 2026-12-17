@@ -25,7 +25,7 @@ from app.modules.todos.privacy import erase_todos
 from app.settings import Settings
 from tests._support.draft_tokens import add_draft_token
 from tests._support.memory_storage import MemoryStorage, wire_storage
-from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
+from tests.integration.modules.todos.conftest import Api, add_member, add_person, add_team
 
 pytestmark = pytest.mark.integration
 
@@ -69,13 +69,13 @@ async def test_a_comment_binds_its_files_and_the_board_gates_the_download(
     """Bind the files to a comment and let the board gate the download.
 
     The lifespan sets the storage of the services, and the test replaces it. For someone who
-    is not a member of the gremium, the file does not exist. Signed out, the download gives
+    is not a member of the team, the file does not exist. Signed out, the download gives
     401. A comment marked deleted hides its remaining files.
     """
     member, member_id = await add_person(maker, "Max")
     stranger, _ = await add_person(maker, "Sam")
-    gremium_id, board_id = await add_gremium(maker)
-    await add_member(maker, gremium_id, member_id, "todo.write")
+    team_id, board_id = await add_team(maker)
+    await add_member(maker, team_id, member_id, "todo.write")
     storage = MemoryStorage()
     wire_storage(api.app, storage)
     first = await _draft(maker, settings, storage, "tok", "a.pdf")

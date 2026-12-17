@@ -36,7 +36,7 @@ function appWire(canEdit: boolean): ApplicationOutWire {
     id: 'app-1',
     typeId: 't1',
     state: SUBMITTED,
-    gremiumId: null,
+    teamId: null,
     budgetId: null,
     amount: '250.00',
     currency: 'EUR',

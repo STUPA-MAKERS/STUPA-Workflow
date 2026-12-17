@@ -7,13 +7,13 @@ The tests cover six areas.
 2. `check_square_logo`: raster only, square within 1 %, at least 256 px, 2 MB.
 3. `CdVariantService.upload_logo` in the square slot: the first upload, the
    replacement of the old row and object, and the refusals.
-4. The inline lookups: `admin_square_logo`, `gremium_square_logo`,
+4. The inline lookups: `admin_square_logo`, `team_square_logo`,
    `square_logo_bytes`, and the resolver that never hands the square slot to
    the render service.
-5. `can_view_gremium`: member, `gremium.view_all`, admin, a scoped token.
-6. The routes `GET /api/committees/{id}/logo` and
+5. `can_view_team`: member, `team.view`, admin, a scoped token.
+6. The routes `GET /api/teams/{id}/logo` and
    `GET /api/admin/cd-variant-logos/{id}/square`: headers, ETag and 304, and the
-   404 for a caller who may not see the Gremium.
+   404 for a caller who may not see the Team.
 """
 
 from __future__ import annotations
@@ -31,10 +31,8 @@ from app.deps import Principal, get_current_principal
 from app.main import create_app
 from app.modules.admin.router import get_cd_variant_service
 from app.modules.admin.service.cd_variants import SquareLogoRef
-from app.modules.auth import policy
-from app.modules.auth.policy import GREMIUM_VIEW_ALL, can_view_gremium
+from app.modules.auth.policy import can_view_team
 from app.modules.files.cd_resolver import resolve_cd_variant_by_key
-from app.modules.gremien import gremium_roles
 from app.modules.site_config.cd_logos import (
     MAX_CD_LOGO_BYTES,
     SQUARE_LOGO_MAX_PX,
@@ -43,6 +41,7 @@ from app.modules.site_config.cd_logos import (
 )
 from app.modules.site_config.image_size import raster_dimensions
 from app.modules.site_config.models import CdVariantLogo
+from app.modules.teams import held_roles
 from app.shared.errors import (
     NotFoundError,
     PayloadTooLargeError,
@@ -51,6 +50,7 @@ from app.shared.errors import (
     ValidationProblem,
 )
 from tests._support.files_fakes import FailingStorage, FakeStorage
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests.unit.modules.admin.test_cd_variants import (
     FakeSession,
     audit_results,
@@ -344,23 +344,23 @@ async def test_admin_square_logo_404_for_anything_else(row: CdVariantLogo | None
         await s.admin_square_logo(uuid.uuid4())
 
 
-async def test_gremium_square_logo_follows_the_variant() -> None:
+async def test_team_square_logo_follows_the_variant() -> None:
     row = _square()
     s, _ = svc(scalars=[uuid.uuid4(), row])
-    ref = await s.gremium_square_logo(uuid.uuid4())
+    ref = await s.team_square_logo(uuid.uuid4())
     assert ref.logo_id == row.id
 
 
-async def test_gremium_square_logo_404_without_variant() -> None:
+async def test_team_square_logo_404_without_variant() -> None:
     s, _ = svc(scalars=[None])
     with pytest.raises(NotFoundError):
-        await s.gremium_square_logo(uuid.uuid4())
+        await s.team_square_logo(uuid.uuid4())
 
 
-async def test_gremium_square_logo_404_without_square_row() -> None:
+async def test_team_square_logo_404_without_square_row() -> None:
     s, _ = svc(scalars=[uuid.uuid4(), None])
     with pytest.raises(NotFoundError):
-        await s.gremium_square_logo(uuid.uuid4())
+        await s.team_square_logo(uuid.uuid4())
 
 
 async def test_square_logo_bytes_reads_the_object() -> None:
@@ -399,67 +399,28 @@ async def test_resolver_never_hands_the_square_slot_to_the_renderer() -> None:
     assert resolved.assets == {}
 
 
-async def test_can_view_gremium_with_view_all_skips_the_membership(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+async def test_can_view_team_for_admin() -> None:
+    principal = Principal(sub="u", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
+    assert await can_view_team(None, principal, uuid.uuid4())  # type: ignore[arg-type]
+
+
+async def test_can_view_team_refuses_a_capped_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Refuse a scoped admin token without the key, even for its own team."""
+
     async def boom(*_a: Any, **_k: Any) -> set[uuid.UUID]:
         raise AssertionError("membership must not be read")
 
-    monkeypatch.setattr(gremium_roles, "gremium_member_ids", boom)
-    principal = Principal(sub="u", permissions={GREMIUM_VIEW_ALL})
-    assert await can_view_gremium(None, principal, uuid.uuid4())  # type: ignore[arg-type]
+    monkeypatch.setattr(held_roles, "team_member_ids", boom)
+    principal = Principal(
+        sub="u",
+        roles=["admin"],
+        scope_permissions=frozenset({"budget.write"}),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
+    )
+    assert not await can_view_team(None, principal, uuid.uuid4())  # type: ignore[arg-type]
 
 
-async def test_can_view_gremium_for_admin() -> None:
-    principal = Principal(sub="u", roles=["admin"])
-    assert await can_view_gremium(None, principal, uuid.uuid4())  # type: ignore[arg-type]
-
-
-@pytest.mark.parametrize("member", [True, False])
-async def test_can_view_gremium_by_membership(
-    monkeypatch: pytest.MonkeyPatch, member: bool
-) -> None:
-    """Grant the view by membership.
-
-    A token whose scope holds the key, but without the permission, falls back to the
-    membership.
-    """
-    gid = uuid.uuid4()
-
-    async def ids(*_a: Any, **_k: Any) -> set[uuid.UUID]:
-        return {gid} if member else {uuid.uuid4()}
-
-    monkeypatch.setattr(gremium_roles, "gremium_member_ids", ids)
-    principal = Principal(sub="u", scope_permissions=frozenset({GREMIUM_VIEW_ALL}))
-    assert await can_view_gremium(None, principal, gid) is member  # type: ignore[arg-type]
-
-
-async def test_can_view_gremium_refuses_a_capped_token(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Refuse a scoped admin token without the key, even for its own gremium."""
-    async def boom(*_a: Any, **_k: Any) -> set[uuid.UUID]:
-        raise AssertionError("membership must not be read")
-
-    monkeypatch.setattr(gremium_roles, "gremium_member_ids", boom)
-    principal = Principal(sub="u", roles=["admin"], scope_permissions=frozenset({"budget.write"}))
-    assert not await can_view_gremium(None, principal, uuid.uuid4())  # type: ignore[arg-type]
-
-
-async def test_gremium_view_scope_is_the_set_form(monkeypatch: pytest.MonkeyPatch) -> None:
-    gid = uuid.uuid4()
-
-    async def ids(*_a: Any, **_k: Any) -> set[uuid.UUID]:
-        return {gid}
-
-    monkeypatch.setattr(gremium_roles, "gremium_member_ids", ids)
-    view_all = Principal(sub="u", permissions={GREMIUM_VIEW_ALL})
-    member = Principal(sub="u")
-    capped = Principal(sub="u", scope_permissions=frozenset({"budget.write"}))
-    assert await policy.gremium_view_scope(None, view_all) is None  # type: ignore[arg-type]
-    assert await policy.gremium_view_scope(None, member) == {gid}  # type: ignore[arg-type]
-    assert await policy.gremium_view_scope(None, capped) == set()  # type: ignore[arg-type]
-
-
-GREMIUM_ID = uuid.uuid4()
+TEAM_ID = uuid.uuid4()
 LOGO_ID = uuid.uuid4()
 REF = SquareLogoRef(logo_id=LOGO_ID, object_key="cd-logos/a/q.png", mime="image/webp")
 IMG = webp_vp8l(512, 512)
@@ -469,8 +430,8 @@ class _FakeSquare:
     def __init__(self) -> None:
         self.reads = 0
 
-    async def gremium_square_logo(self, gremium_id: uuid.UUID) -> SquareLogoRef:
-        if gremium_id != GREMIUM_ID:
+    async def team_square_logo(self, team_id: uuid.UUID) -> SquareLogoRef:
+        if team_id != TEAM_ID:
             raise NotFoundError("no logo")
         return REF
 
@@ -499,10 +460,10 @@ def app(fake: _FakeSquare, monkeypatch: pytest.MonkeyPatch) -> FastAPI:
 
     application.dependency_overrides[get_session] = _db
 
-    async def visible(_db: Any, principal: Principal, gremium_id: uuid.UUID) -> bool:
+    async def visible(_db: Any, principal: Principal, team_id: uuid.UUID) -> bool:
         return principal.sub == "member"
 
-    monkeypatch.setattr("app.modules.admin.router.cd_variants_router.can_view_gremium", visible)
+    monkeypatch.setattr("app.modules.admin.router.cd_variants_router.can_view_team", visible)
     return application
 
 
@@ -523,9 +484,9 @@ def _assert_inline_headers(headers: Any) -> None:
     assert headers["x-content-type-options"] == "nosniff"
 
 
-def test_gremium_logo_streams_the_bytes_inline(app: FastAPI, client: TestClient) -> None:
+def test_team_logo_streams_the_bytes_inline(app: FastAPI, client: TestClient) -> None:
     _as(app, "member")
-    response = client.get(f"/api/committees/{GREMIUM_ID}/logo")
+    response = client.get(f"/api/teams/{TEAM_ID}/logo")
     assert response.status_code == 200
     assert response.content == IMG
     assert response.headers["content-type"] == "image/webp"
@@ -534,46 +495,44 @@ def test_gremium_logo_streams_the_bytes_inline(app: FastAPI, client: TestClient)
 
 
 @pytest.mark.parametrize("header", [REF.etag, f"W/{REF.etag}", f'"other", {REF.etag}', "*"])
-def test_gremium_logo_answers_304_for_a_matching_etag(
+def test_team_logo_answers_304_for_a_matching_etag(
     app: FastAPI, client: TestClient, fake: _FakeSquare, header: str
 ) -> None:
     _as(app, "member")
-    response = client.get(f"/api/committees/{GREMIUM_ID}/logo", headers={"If-None-Match": header})
+    response = client.get(f"/api/teams/{TEAM_ID}/logo", headers={"If-None-Match": header})
     assert response.status_code == 304 and response.content == b""
     _assert_inline_headers(response.headers)
     assert fake.reads == 0
 
 
-def test_gremium_logo_sends_the_bytes_for_a_stale_etag(
+def test_team_logo_sends_the_bytes_for_a_stale_etag(
     app: FastAPI, client: TestClient, fake: _FakeSquare
 ) -> None:
     _as(app, "member")
-    response = client.get(
-        f"/api/committees/{GREMIUM_ID}/logo", headers={"If-None-Match": '"stale"'}
-    )
+    response = client.get(f"/api/teams/{TEAM_ID}/logo", headers={"If-None-Match": '"stale"'})
     assert response.status_code == 200 and fake.reads == 1
 
 
-def test_gremium_logo_404_for_a_caller_who_may_not_see_it(
+def test_team_logo_404_for_a_caller_who_may_not_see_it(
     app: FastAPI, client: TestClient, fake: _FakeSquare
 ) -> None:
-    """Not 403: the answer must not tell that the Gremium exists."""
+    """Not 403: the answer must not tell that the Team exists."""
     _as(app, "stranger")
-    response = client.get(f"/api/committees/{GREMIUM_ID}/logo")
+    response = client.get(f"/api/teams/{TEAM_ID}/logo")
     assert response.status_code == 404
     assert response.headers["content-type"].startswith("application/problem+json")
     assert fake.reads == 0
 
 
-def test_gremium_logo_404_without_a_logo(app: FastAPI, client: TestClient) -> None:
+def test_team_logo_404_without_a_logo(app: FastAPI, client: TestClient) -> None:
     _as(app, "member")
-    response = client.get(f"/api/committees/{uuid.uuid4()}/logo")
+    response = client.get(f"/api/teams/{uuid.uuid4()}/logo")
     assert response.status_code == 404
     assert response.json()["code"] == "not_found"
 
 
-def test_gremium_logo_requires_a_login(client: TestClient) -> None:
-    assert client.get(f"/api/committees/{GREMIUM_ID}/logo").status_code == 401
+def test_team_logo_requires_a_login(client: TestClient) -> None:
+    assert client.get(f"/api/teams/{TEAM_ID}/logo").status_code == 401
 
 
 def test_admin_square_logo_streams_inline(app: FastAPI, client: TestClient) -> None:
@@ -591,7 +550,7 @@ def test_admin_square_logo_404_for_another_logo(app: FastAPI, client: TestClient
 
 
 def test_admin_square_logo_needs_the_permission(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin", "admin.gremien")
+    _as(app, "admin", "admin.teams")
     response = client.get(f"/api/admin/cd-variant-logos/{LOGO_ID}/square")
     assert response.status_code == 403
 

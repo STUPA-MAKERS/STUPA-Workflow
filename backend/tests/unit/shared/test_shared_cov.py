@@ -65,7 +65,7 @@ def _node(
         {
             "id": uuid4(),
             "parentId": None,
-            "gremiumId": None,
+            "teamId": None,
             "key": name,
             "pathKey": path_key or f"VS-{name}",
             "name": name,
@@ -95,7 +95,7 @@ def _list_item(**kw: Any) -> ApplicationListItem:
         typeId=uuid4(),
         title="Antrag",
         state=None,
-        gremiumId=None,
+        teamId=None,
         amount=Decimal("12.50"),
         currency="EUR",
         createdAt=datetime(2026, 6, 1, 9, 30),
@@ -141,9 +141,7 @@ def test_budget_workbook_filter_single_fiscal_year() -> None:
     fy1, fy2 = uuid4(), uuid4()
     root = _node("root", allocs=[_alloc(fy1), _alloc(fy2)])
     labels = {fy1: "2025", fy2: "2026"}
-    data = xlsx.build_budget_workbook(
-        [root], fiscal_year_labels=labels, fiscal_year_id=fy2
-    )
+    data = xlsx.build_budget_workbook([root], fiscal_year_labels=labels, fiscal_year_id=fy2)
     wb = _load(data)
     assert wb.sheetnames == ["2026"]
 
@@ -221,13 +219,11 @@ def test_budget_workbook_duplicate_labels_get_unique_sheets() -> None:
 def test_applications_workbook_full_row() -> None:
     item = _list_item(
         state=_state({"de": "Prüfung", "en": "Review"}),
-        gremiumId=uuid4(),
+        teamId=uuid4(),
     )
     type_names = {item.type_id: "Finanzantrag"}
-    gremium_names = {item.gremium_id: "StuPa"}
-    data = xlsx.build_applications_workbook(
-        [item], type_names=type_names, gremium_names=gremium_names
-    )
+    team_names = {item.team_id: "StuPa"}
+    data = xlsx.build_applications_workbook([item], type_names=type_names, team_names=team_names)
     wb = _load(data)
     assert wb.sheetnames == ["Anträge"]
     ws = wb["Anträge"]
@@ -249,16 +245,14 @@ def test_applications_workbook_approved_amount_only_when_approved() -> None:
         _list_item(state=_state({"de": "Bewilligt"}, approved=True)),
         _list_item(state=_state({"de": "Prüfung"}), approvedAmount="10.00"),
     ]
-    ws = _load(xlsx.build_applications_workbook(items, type_names={}, gremium_names={}))["Anträge"]
+    ws = _load(xlsx.build_applications_workbook(items, type_names={}, team_names={}))["Anträge"]
     assert [ws.cell(row=r, column=6).value for r in (2, 3, 4)] == [10.0, 12.5, None]
 
 
 def test_applications_workbook_locale_label_fallbacks() -> None:
     """Fall back from the missing locale to de and then to en."""
     only_en = _list_item(state=_state({"en": "Approved"}))
-    data = xlsx.build_applications_workbook(
-        [only_en], type_names={}, gremium_names={}, locale="fr"
-    )
+    data = xlsx.build_applications_workbook([only_en], type_names={}, team_names={}, locale="fr")
     ws = _load(data)["Anträge"]
     assert ws.cell(row=2, column=3).value == "Approved"
 
@@ -266,19 +260,15 @@ def test_applications_workbook_locale_label_fallbacks() -> None:
 def test_applications_workbook_empty_label_dict() -> None:
     """Write an empty label when no locale matches."""
     blank = _list_item(state=_state({}))
-    data = xlsx.build_applications_workbook(
-        [blank], type_names={}, gremium_names={}
-    )
+    data = xlsx.build_applications_workbook([blank], type_names={}, team_names={})
     ws = _load(data)["Anträge"]
     assert ws.cell(row=2, column=3).value is None or ws.cell(row=2, column=3).value == ""
 
 
-def test_applications_workbook_no_state_no_gremium_no_title() -> None:
-    """Write empty cells for a None title, an empty gremium and a None state."""
-    item = _list_item(state=None, gremiumId=None, title=None, amount=None, currency=None)
-    data = xlsx.build_applications_workbook(
-        [item], type_names={}, gremium_names={}
-    )
+def test_applications_workbook_no_state_no_team_no_title() -> None:
+    """Write empty cells for a None title, an empty team and a None state."""
+    item = _list_item(state=None, teamId=None, title=None, amount=None, currency=None)
+    data = xlsx.build_applications_workbook([item], type_names={}, team_names={})
     ws = _load(data)["Anträge"]
     assert ws.cell(row=2, column=1).value is None or ws.cell(row=2, column=1).value == ""
     assert ws.cell(row=2, column=4).value is None or ws.cell(row=2, column=4).value == ""
@@ -395,9 +385,7 @@ def test_auskunft_workbook_inactive_principal() -> None:
 
 def test_auskunft_workbook_no_principal() -> None:
     """Write only the header and the e-mail row without a principal."""
-    data = xlsx.build_auskunft_workbook(
-        email="x@y.z", applications=[], versions=[], principal=None
-    )
+    data = xlsx.build_auskunft_workbook(email="x@y.z", applications=[], versions=[], principal=None)
     wb = _load(data)
     konto = wb["Konto"]
     assert konto.max_row == 2
@@ -504,16 +492,12 @@ def test_compare_empty_left_value_is_false() -> None:
 def test_compare_numeric_uncoercible_operand_is_false() -> None:
     """Fail closed when the operand does not coerce to Decimal."""
     ctx = GuardContext(field_values={"amount": "5"}, field_types={"amount": "number"})
-    assert eval_guard(
-        {"compare": {"field": "amount", "op": ">", "value": "x"}}, ctx
-    ) is False
+    assert eval_guard({"compare": {"field": "amount", "op": ">", "value": "x"}}, ctx) is False
 
 
 def test_compare_date_uncoercible_is_false() -> None:
     ctx = GuardContext(field_values={"due": "2026-06-01"}, field_types={"due": "date"})
-    assert eval_guard(
-        {"compare": {"field": "due", "op": ">", "value": "not-a-date"}}, ctx
-    ) is False
+    assert eval_guard({"compare": {"field": "due", "op": ">", "value": "not-a-date"}}, ctx) is False
 
 
 def test_compare_text_in_non_list_is_false() -> None:
@@ -582,9 +566,7 @@ def test_validate_action_notify_recipient_not_dict() -> None:
 
 def test_validate_action_notify_applicant_must_not_have_ref() -> None:
     with pytest.raises(GuardError, match="must not have 'ref'"):
-        validate_action(
-            {"type": "notify", "recipients": [{"kind": "applicant", "ref": "x"}]}
-        )
+        validate_action({"type": "notify", "recipients": [{"kind": "applicant", "ref": "x"}]})
 
 
 def test_validate_action_notify_role_and_email_require_ref() -> None:

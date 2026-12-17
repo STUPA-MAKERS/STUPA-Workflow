@@ -124,11 +124,10 @@ export interface ProblemDetail {
  * The field names mirror the backend `MeOut` 1:1. `MeOut` is a plain `BaseModel`
  * and not a `_CamelModel`, so `display_name` keeps its snake_case name.
  */
-/** Small gremium reference. It names one membership of a principal. */
-export interface GremiumRef {
+/** Small team reference. It names one membership of a principal. */
+export interface TeamRef {
   readonly id: Uuid;
   readonly name: string;
-  readonly slug: string;
 }
 
 /** One SSO claim about the person: the claim name and its JSON value. */
@@ -153,19 +152,19 @@ export interface Principal {
   readonly roles: readonly string[];
   readonly permissions: readonly string[];
   readonly groups: readonly string[];
-  /** Gremien the principal belongs to. This drives the "My gremien" view. */
-  readonly gremien?: GremiumRef[];
-  /** Gremien the principal manages through a gremium role with `session.manage`. */
-  readonly session_manage_gremien?: readonly Uuid[];
-  /** Gremium id to the gremium permissions of the active role in that gremium
+  /** Teams the principal belongs to. This drives the "My teams" view. */
+  readonly teams?: TeamRef[];
+  /** Teams the principal manages through a team role with `session.manage`. */
+  readonly session_manage_teams?: readonly Uuid[];
+  /** Team id to the team permissions of the active role in that team
    *  (`session.manage`, `protocol.write`, `protocol.finalize`, `vote.manage`,
    *  `vote.cast`). */
-  readonly gremium_permissions?: Readonly<Record<Uuid, readonly string[]>>;
-  /** At least one cost center belongs to a gremium of this principal. */
+  readonly team_permissions?: Readonly<Record<Uuid, readonly string[]>>;
+  /** At least one cost center belongs to a team of this principal. */
   readonly has_scoped_budget_view?: boolean;
   /** The principal is in at least one substitute pool. The meeting timeline shows. */
   readonly in_substitute_pool?: boolean;
-  /** The principal is a member of at least one team: the tab "Teams" shows (spec 003076). */
+  /** The principal is a member of at least one team: the tab "Teams" shows (spec 003571). */
   readonly in_any_team?: boolean;
 }
 
@@ -188,7 +187,7 @@ export interface ApplicationListQuery {
    * the applications in any of these states.
    */
   readonly state?: readonly string[];
-  readonly gremium?: Uuid;
+  readonly team?: Uuid;
   readonly type?: Uuid;
   /** Cost center in the budget tree. The filter includes the subtree. */
   readonly budget?: Uuid;
@@ -245,7 +244,7 @@ export interface ApplicationOutWire {
   /** The name of the Antragsart in every language (spec 003456). */
   readonly typeName?: I18nMap;
   readonly state?: StateOutWire | null;
-  readonly gremiumId?: Uuid | null;
+  readonly teamId?: Uuid | null;
   readonly budgetId?: Uuid | null;
   readonly fiscalYearId?: Uuid | null;
   readonly amount?: string | null;
@@ -292,7 +291,7 @@ export interface DecisionProposal {
 
 /**
  * `DecisionOut`. The valid decision of an application, or `null` before one. The
- * applicant view names the Gremium only: `voteId`, `meetingTitle` and `agendaPosition`
+ * applicant view names the Team only: `voteId`, `meetingTitle` and `agendaPosition`
  * are `null` there.
  */
 export interface ApplicationDecision {
@@ -303,7 +302,7 @@ export interface ApplicationDecision {
   readonly conditions: readonly string[];
   readonly decidedAt: IsoDateTime;
   readonly voteId: Uuid | null;
-  readonly gremiumName: string | null;
+  readonly teamName: string | null;
   readonly meetingTitle: string | null;
   readonly agendaPosition: number | null;
 }
@@ -319,7 +318,7 @@ export interface TimelineDecision {
 /**
  * `CaptureOut`. How an application captured on behalf of the applicant came in.
  * `capturedBy` follows the actor rules of the timeline: the applicant view names the
- * Gremium instead of the member.
+ * Team instead of the member.
  */
 export interface ApplicationCapture {
   readonly capturedBy: ActorInfo | null;
@@ -381,7 +380,7 @@ export interface ApplicationListItemWire {
   readonly typeName?: I18nMap;
   readonly title?: string | null;
   readonly state?: StateOutWire | null;
-  readonly gremiumId?: Uuid | null;
+  readonly teamId?: Uuid | null;
   readonly amount?: string | null;
   /** The approved amount. `null` means as requested. */
   readonly approvedAmount?: string | null;
@@ -406,16 +405,16 @@ export type AttendanceStatus = 'present' | 'excused' | 'absent';
 /** The statuses a member reports for the own record. Only the lead records `absent`. */
 export type SelfAttendanceStatus = 'present' | 'excused';
 
-/** A current gremium member. This is a protokollant candidate for a new meeting. */
+/** A current team member. This is a protokollant candidate for a new meeting. */
 export interface MeetingMember {
   readonly principalId: Uuid;
   readonly displayName: string | null;
   readonly email: string | null;
-  /** The member holds `protocol.write` in the gremium and can keep the minutes. */
+  /** The member holds `protocol.write` in the team and can keep the minutes. */
   readonly canKeepProtocol?: boolean;
 }
 
-/** `AttendanceOut`. Attendance of a gremium member. GET/PUT/DELETE …/attendance. */
+/** `AttendanceOut`. Attendance of a team member. GET/PUT/DELETE …/attendance. */
 export interface Attendance {
   readonly principalId: Uuid;
   readonly displayName: string | null;
@@ -431,10 +430,10 @@ export interface Attendance {
   readonly note: string | null;
   /** True if this row is the requesting user. It enables self-marking. */
   readonly isSelf: boolean;
-  /** The member holds `protocol.write` in the gremium and can keep the minutes. */
+  /** The member holds `protocol.write` in the team and can keep the minutes. */
   readonly canKeepProtocol?: boolean;
   /**
-   * The member has an own vote now (gremium permission `vote.cast`). Only such a member
+   * The member has an own vote now (team permission `vote.cast`). Only such a member
    * can be substituted. An older server leaves the flag out.
    */
   readonly canVote?: boolean;
@@ -445,7 +444,7 @@ export interface Attendance {
   readonly lateExcuseUntil?: string | null;
   /** The members whose voting right this person holds in the meeting (spec 003150). */
   readonly represents?: readonly AttendancePerson[];
-  /** False for a person who is no member of the Gremium now: a delegate or a former member. */
+  /** False for a person who is no member of the Team now: a delegate or a former member. */
   readonly isMember?: boolean;
 }
 
@@ -493,7 +492,7 @@ export interface AssignableApplication {
   readonly stateLabel?: I18nMap | null;
 }
 
-/** `WaitingPlanOut`. A version of a Haushaltsplan that an agenda can take: one that waits for the decision of the Gremium, or a draft for a reading. */
+/** `WaitingPlanOut`. A version of a Haushaltsplan that an agenda can take: one that waits for the decision of the Team, or a draft for a reading. */
 export interface WaitingPlan {
   readonly planVersionId: Uuid;
   readonly budgetName: string;
@@ -508,7 +507,7 @@ export interface WaitingPlan {
 
 /** `AssignablePlansOut`. The plan versions that the agenda of a meeting can take. */
 export interface AssignablePlans {
-  /** The Gremium of the meeting decides the plan of a Haushalt in a step. */
+  /** The Team of the meeting decides the plan of a Haushalt in a step. */
   readonly decides: boolean;
   readonly plans: readonly WaitingPlan[];
 }
@@ -527,10 +526,10 @@ export interface AltchaChallenge {
  * - `principal`: a member; `displayName` is the name (or the email).
  * - `applicant`: the applicant through the magic link; no name (PII).
  * - `system`: an automatic action; `key` names the source (`deadlines`, `flow`, `auto`, …).
- * - `gremium`: the applicant view names the Gremium for a member.
+ * - `team`: the applicant view names the Team for a member.
  * - `deleted`: an unknown or anonymized account; no name, no id.
  */
-export type ActorKind = 'principal' | 'applicant' | 'system' | 'gremium' | 'deleted';
+export type ActorKind = 'principal' | 'applicant' | 'system' | 'team' | 'deleted';
 
 export interface ActorInfo {
   readonly kind: ActorKind;
@@ -547,7 +546,7 @@ export interface TimelineEventOutWire {
   readonly toState?: StateOutWire | null;
   /** Label of the fired transition. Null for the creation and for a revert. */
   readonly transitionLabel?: I18nMap | null;
-  /** In the applicant view, the Gremium for every action of a member. */
+  /** In the applicant view, the Team for every action of a member. */
   readonly actor?: string | null;
   /** The resolved actor. The UI renders this and never the raw `actor`. */
   readonly actorInfo?: ActorInfo | null;
@@ -601,12 +600,12 @@ export interface TimelineOrderEvent {
   readonly toStatus?: string | null;
 }
 
-/** A decision of a Gremium made in a meeting without a vote on the platform. */
+/** A decision of a Team made in a meeting without a vote on the platform. */
 export interface OutsideDecision {
   readonly result: 'passed' | 'failed';
   readonly meetingDate: string;
-  readonly gremiumId?: Uuid | null;
-  readonly gremiumName?: string | null;
+  readonly teamId?: Uuid | null;
+  readonly teamName?: string | null;
   readonly yes?: number | null;
   readonly no?: number | null;
   readonly abstain?: number | null;
@@ -625,7 +624,7 @@ export interface AmountChange {
   /** The reason; null in the applicant view. */
   readonly reason?: string | null;
   readonly decisionDate?: string | null;
-  readonly gremiumName?: string | null;
+  readonly teamName?: string | null;
 }
 
 export type CommentVisibility = 'internal' | 'public';
@@ -660,7 +659,7 @@ export interface ApplicationTypeListItemWire {
   readonly activeFormVersionId?: Uuid | null;
   /** Extra admin fields. The backend fills them only for an authorized reader. */
   readonly key?: string | null;
-  readonly gremiumId?: Uuid | null;
+  readonly teamId?: Uuid | null;
   /** The group in step 1 of the apply wizard (spec 001181). `null`: no group. */
   readonly groupId?: Uuid | null;
   /** The audience of the type holds the caller (spec 003451). */
@@ -687,8 +686,8 @@ export interface TransitionOutWire {
   /** The transition carries an `addToNextSession` action into a vote state, so a
    *  fire takes a `meetingId`. */
   readonly addsToAgenda?: boolean;
-  /** The gremium whose planned meetings the agenda dialog offers. */
-  readonly agendaGremiumId?: Uuid | null;
+  /** The team whose planned meetings the agenda dialog offers. */
+  readonly agendaTeamId?: Uuid | null;
   /** The target is an accepted state of the cost center, so a fire takes a decision. */
   readonly allowsDecision?: boolean;
   /** The target is a terminal state. */
@@ -846,7 +845,7 @@ export interface TransitionRequestBody {
   readonly note?: string | null;
   /**
    * The meeting whose agenda gets the application. Only for a transition with
-   * `addsToAgenda`; the meeting must be planned and belong to `agendaGremiumId`, else
+   * `addsToAgenda`; the meeting must be planned and belong to `agendaTeamId`, else
    * the server answers 422 `agenda_meeting_invalid`.
    */
   readonly meetingId?: Uuid | null;
@@ -880,7 +879,7 @@ export interface ForceStatusBody {
 export interface OutsideDecisionBody {
   readonly result: 'passed' | 'failed';
   readonly meetingDate: string;
-  readonly gremiumId: Uuid;
+  readonly teamId: Uuid;
   readonly yes?: number | null;
   readonly no?: number | null;
   readonly abstain?: number | null;
@@ -895,7 +894,7 @@ export interface AmendAmountBody {
   readonly conditions?: readonly string[];
   readonly reason: string;
   readonly decisionDate: string;
-  readonly gremiumId: Uuid;
+  readonly teamId: Uuid;
 }
 
 /** The answer of a change of the approval. */
@@ -974,9 +973,9 @@ export interface Application {
   /** The name of the Antragsart in the UI language (spec 003456). */
   readonly typeName?: string;
   readonly state: ApplicationState | null;
-  readonly gremiumId: Uuid | null;
-  /** The gremium that decides the current vote (snapshot on entry of a vote state). */
-  readonly voteGremiumId?: Uuid | null;
+  readonly teamId: Uuid | null;
+  /** The team that decides the current vote (snapshot on entry of a vote state). */
+  readonly voteTeamId?: Uuid | null;
   readonly budgetId: Uuid | null;
   readonly fiscalYearId: Uuid | null;
   readonly amount: string | null;
@@ -1031,7 +1030,7 @@ export interface ApplicationListItem {
   readonly typeName?: string;
   readonly title: string | null;
   readonly state: ApplicationState | null;
-  readonly gremiumId: Uuid | null;
+  readonly teamId: Uuid | null;
   readonly amount: string | null;
   /** The approved amount. `null` means as requested. */
   readonly approvedAmount?: string | null;
@@ -1165,7 +1164,7 @@ export interface ApplicationType {
   readonly hasBudget: boolean;
   readonly activeFormVersionId: Uuid | null;
   readonly key: string | null;
-  readonly gremiumId: Uuid | null;
+  readonly teamId: Uuid | null;
   /**
    * The group in step 1 of the apply wizard (spec 001181). `null` or absent: no group.
    * Optional, because the admin lists build types without it.
@@ -1194,8 +1193,8 @@ export interface Transition {
    * the server action then picks the next planned meeting.
    */
   readonly addsToAgenda: boolean;
-  /** The gremium whose planned meetings the agenda dialog offers, or null. */
-  readonly agendaGremiumId: Uuid | null;
+  /** The team whose planned meetings the agenda dialog offers, or null. */
+  readonly agendaTeamId: Uuid | null;
   /**
    * The target is an accepted state of the cost center. The detail and the row
    * menu then open the decision dialog, which can approve with deviations.
@@ -1325,8 +1324,8 @@ export interface DraftUpload {
 /**
  * The type of a form field, a mirror of the backend `FormFieldDef`.
  *
- * - `gremium_select` and `budget_select` are dynamic pickers. The server injects the
- *   options: Gremien or the budget tree.
+ * - `team_select` and `budget_select` are dynamic pickers. The server injects the
+ *   options: Teams or the budget tree.
  * - `email` and `iban` are typed inputs with built-in validation.
  * - `daterange` is a date range `{from, to}`.
  * - `funding` is the requested funding, separate from the cost total of the positions.
@@ -1339,7 +1338,7 @@ export type FieldType =
   | 'date'
   | 'select'
   | 'multiselect'
-  | 'gremium_select'
+  | 'team_select'
   | 'budget_select'
   | 'email'
   | 'iban'
@@ -1542,7 +1541,7 @@ export type VoteStatus = 'draft' | 'open' | 'closed' | 'cancelled';
 export type VoteResult = 'passed' | 'rejected' | 'tie' | 'elected' | 'runoff' | 'no_majority';
 /** `motion`: a decision (Ja/Nein/Enthaltung). `election`: a personnel election.
  *  `poll`: a poll ("Umfrage") that only counts the answers. `circular`: an
- *  Umlaufverfahren, a decision of a Gremium outside a meeting. */
+ *  Umlaufverfahren, a decision of a Team outside a meeting. */
 export type VoteKind = 'motion' | 'election' | 'poll' | 'circular';
 
 /** `single`: one option or an abstention. `multi`: 0 to `maxChoices` options.
@@ -1595,7 +1594,7 @@ export interface PollIn {
   readonly maxChoices?: number | null;
 }
 
-/** `POST /votes`: a poll of a Gremium, without a meeting. */
+/** `POST /votes`: a poll of a Team, without a meeting. */
 export interface PollCreateBody extends PollIn {
   readonly kind: 'poll';
   readonly eligibleGroup: Uuid;
@@ -1607,7 +1606,7 @@ export interface PollCreateBody extends PollIn {
   readonly draft: boolean;
 }
 
-/** `POST /votes`: an Umlaufverfahren of a Gremium. The server fixes the rules:
+/** `POST /votes`: an Umlaufverfahren of a Team. The server fixes the rules:
  *  Ja/Nein/Enthaltung, secret, the majority of the members. */
 export interface CircularCreateBody {
   readonly kind: 'circular';
@@ -1715,7 +1714,7 @@ export interface VoteConfig {
   readonly quorum?: Quorum | null;
   /** `present`: the quorum of a meeting vote counts the present persons, not the ballots. */
   readonly quorumBasis?: 'ballots' | 'present';
-  /** The least number of present persons of the Gremium, copied to the vote. */
+  /** The least number of present persons of the Team, copied to the vote. */
   readonly quorumMinPresent?: number | null;
   readonly abstainCountsQuorum?: boolean;
   readonly secret?: boolean;
@@ -1814,11 +1813,11 @@ export interface Vote extends ElectionFields {
    *  sets it. */
   readonly representedCast?: boolean;
   /** The caller may open, close, cancel and delete the vote: the admin role, or the
-   *  gremium permission `vote.manage` or `session.manage` in the gremium of the vote.
+   *  team permission `vote.manage` or `session.manage` in the team of the vote.
    *  Only `GET /votes/{id}` sets it. */
   readonly canManage?: boolean;
-  /** The caller may cast an own ballot: the gremium permission `vote.cast` in the
-   *  gremium of the vote, in a browser session. A delegated ballot has its own check.
+  /** The caller may cast an own ballot: the team permission `vote.cast` in the
+   *  team of the vote, in a browser session. A delegated ballot has its own check.
    *  Only `GET /votes/{id}` sets it. */
   readonly canCast?: boolean;
 }
@@ -1828,7 +1827,7 @@ export interface Vote extends ElectionFields {
  * `GET /votes/{id}` reads it. `myBallot` and `canCast` are the own ballot state of the
  * caller: a secret vote gives only `cast`, never the choice. `meetingTitle` and
  * `agendaPosition` (the number of the agenda item, "TOP 3") are `null` for a vote
- * without a meeting. `gremiumName` is `null` when the vote names no gremium.
+ * without a meeting. `teamName` is `null` when the vote names no team.
  */
 export interface VoteListItem {
   readonly id: Uuid;
@@ -1842,8 +1841,8 @@ export interface VoteListItem {
   readonly meetingTitle: string | null;
   readonly agendaItemId: Uuid | null;
   readonly agendaPosition: number | null;
-  readonly gremiumId: Uuid | null;
-  readonly gremiumName: string | null;
+  readonly teamId: Uuid | null;
+  readonly teamName: string | null;
   readonly createdAt: IsoDateTime;
   readonly openedAt: IsoDateTime | null;
   readonly closedAt: IsoDateTime | null;
@@ -1861,7 +1860,7 @@ export interface VoteListItem {
  */
 export interface VoteListQuery {
   readonly status?: readonly VoteStatus[];
-  readonly gremiumId?: Uuid;
+  readonly teamId?: Uuid;
   readonly q?: string;
   /** Only the motions, the elections or the polls. */
   readonly kind?: VoteKind;
@@ -1996,8 +1995,8 @@ export interface MeetingOutWire {
   readonly startedAt?: IsoDateTime | null;
   /** The close sets it. */
   readonly closedAt?: IsoDateTime | null;
-  readonly gremiumId?: Uuid | null;
-  readonly gremiumName?: string | null;
+  readonly teamId?: Uuid | null;
+  readonly teamName?: string | null;
   readonly votes: readonly MeetingVoteOutWire[];
   /** The linked protocol, if it already exists. */
   readonly protocolId?: Uuid | null;
@@ -2013,13 +2012,13 @@ export interface MeetingOutWire {
   /** Write the protocol and the agenda. The assigned protokollant or a manager may. */
   readonly canWrite?: boolean;
   /** Change the settings and the agenda items: `canManage` or the global
-   *  `meeting.edit_all` (spec 003318). */
+   *  `agenda.write` (spec 003576). */
   readonly canEdit?: boolean;
   /** Open and close motions. */
   readonly canManageVotes?: boolean;
   /** Eligible to vote in this meeting. The user needs a role with `vote.cast`. */
   readonly canVote?: boolean;
-  /** Finalize and send the protocol: write access plus the gremium permission
+  /** Finalize and send the protocol: write access plus the team permission
    *  `protocol.finalize`. */
   readonly canFinalize?: boolean;
   /** Delete the meeting: `canManage`, and `meeting.delete_finalized` for a final protocol. */
@@ -2046,7 +2045,7 @@ export interface MeetingOutWire {
   readonly eligibleCount?: number | null;
   /** The pool substitutes on a seat who are no present member with a voting right. */
   readonly presentSeats?: number;
-  /** Guests can get a ballot: the Gremium has the switch on and no quorum. */
+  /** Guests can get a ballot: the Team has the switch on and no quorum. */
   readonly guestsVoteAllowed?: boolean;
   /** The kind of the meeting. */
   readonly kind?: MeetingKind;
@@ -2081,8 +2080,8 @@ export interface ProtocolOutWire {
   readonly isSent?: boolean;
   /** The protocol is held back from the public protocol page. */
   readonly publicWithheld?: boolean;
-  /** The gremium publishes its final protocols on the public protocol page. */
-  readonly gremiumProtocolsPublic?: boolean;
+  /** The team publishes its final protocols on the public protocol page. */
+  readonly teamProtocolsPublic?: boolean;
   /** The mark "genehmigt" and the meeting that approved the protocol (spec 000924). */
   readonly approvedAt?: IsoDateTime | null;
   readonly approvedMeetingId?: Uuid | null;
@@ -2095,14 +2094,14 @@ export interface ProtocolOutWire {
 /** Body for `POST /meetings` (`MeetingCreate`). */
 export interface MeetingCreateBody {
   readonly title: string;
-  readonly gremiumId?: Uuid | null;
+  readonly teamId?: Uuid | null;
   /** Planned meeting date (`YYYY-MM-DD`), optional. */
   readonly date?: string | null;
   /** Planned time (`HH:mm`), optional. */
   readonly startTime?: string | null;
   /** Planned end time (`HH:mm`), optional. It must be after `startTime`. */
   readonly endTime?: string | null;
-  /** Assigned protokollant, optional. The person must be a member of the gremium. */
+  /** Assigned protokollant, optional. The person must be a member of the team. */
   readonly protokollantId?: Uuid | null;
   /** Public participation over a QR code. */
   readonly publicJoin?: boolean;
@@ -2235,9 +2234,9 @@ export interface Meeting {
   readonly startedAt?: IsoDateTime | null;
   /** The close sets it. */
   readonly closedAt?: IsoDateTime | null;
-  readonly gremiumId: Uuid | null;
-  /** Name of the gremium. The timeline shows it. */
-  readonly gremiumName: string | null;
+  readonly teamId: Uuid | null;
+  /** Name of the team. The timeline shows it. */
+  readonly teamName: string | null;
   readonly votes: readonly MeetingVote[];
   readonly protocolId: Uuid | null;
   readonly createdAt: IsoDateTime;
@@ -2252,13 +2251,13 @@ export interface Meeting {
   /** Write the protocol and the agenda. The assigned protokollant or a manager may. */
   readonly canWrite: boolean;
   /** Change the settings and the agenda items: `canManage` or the global
-   *  `meeting.edit_all` (spec 003318). The mapper fills it; a mock may leave it out. */
+   *  `agenda.write` (spec 003576). The mapper fills it; a mock may leave it out. */
   readonly canEdit?: boolean;
   /** Open and close motions. */
   readonly canManageVotes: boolean;
   /** Eligible to vote in this meeting. */
   readonly canVote: boolean;
-  /** Finalize and send the protocol: write access plus the gremium permission
+  /** Finalize and send the protocol: write access plus the team permission
    *  `protocol.finalize`. */
   readonly canFinalize: boolean;
   /** Delete the meeting: `canManage`, and `meeting.delete_finalized` for a final protocol.
@@ -2287,7 +2286,7 @@ export interface Meeting {
   readonly eligibleCount?: number | null;
   /** The pool substitutes on a seat who are no present member with a voting right. */
   readonly presentSeats?: number;
-  /** Guests can get a ballot: the Gremium has the switch on and no quorum. */
+  /** Guests can get a ballot: the Team has the switch on and no quorum. */
   readonly guestsVoteAllowed: boolean;
   /** The kind of the meeting. Only a planned meeting changes it. */
   readonly kind: MeetingKind;
@@ -2331,10 +2330,10 @@ export interface Protocol {
   readonly sentAt: IsoDateTime | null;
   /** The final protocol went out after its last finalization (spec 003019). */
   readonly isSent?: boolean;
-  /** Held back from the public protocol page (only matters for a public gremium). */
+  /** Held back from the public protocol page (only matters for a public team). */
   readonly publicWithheld?: boolean;
-  /** The gremium publishes its final protocols on the public protocol page. */
-  readonly gremiumProtocolsPublic?: boolean;
+  /** The team publishes its final protocols on the public protocol page. */
+  readonly teamProtocolsPublic?: boolean;
   /** The time of the mark "genehmigt", `null` without a mark (spec 000924). */
   readonly approvedAt?: IsoDateTime | null;
   /** The meeting that approved the protocol. */
@@ -2429,7 +2428,7 @@ export type SearchKind =
   | 'expense'
   | 'order'
   | 'budget'
-  | 'gremium'
+  | 'team'
   | 'principal'
   | 'todo'
   | 'event';
@@ -2504,7 +2503,7 @@ export interface JoinLink {
 export interface PublicMeetingHead {
   readonly code: string;
   readonly title: string;
-  readonly gremiumName: string | null;
+  readonly teamName: string | null;
   readonly date: string | null;
   readonly startTime: string | null;
   readonly status: MeetingStatus;
@@ -2573,7 +2572,7 @@ export interface GuestMe {
   readonly view: GuestView | null;
 }
 
-/** `GET /committees/{id}/meeting-defaults`: what a new meeting of the gremium allows. */
+/** `GET /teams/{id}/meeting-defaults`: what a new meeting of the team allows. */
 export interface MeetingDefaults {
   readonly guestsVoteAllowed: boolean;
   readonly quorumPercent: number | null;

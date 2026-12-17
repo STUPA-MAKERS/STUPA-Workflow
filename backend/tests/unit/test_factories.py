@@ -24,7 +24,7 @@ def test_factory_overrides() -> None:
 
 
 def test_seed_core_stub_passthrough() -> None:
-    assert seed_core(gremium="x", rollen=["admin"]) == {"gremium": "x", "rollen": ["admin"]}
+    assert seed_core(team="x", rollen=["admin"]) == {"team": "x", "rollen": ["admin"]}
 
 
 @freeze_time("2026-06-05T12:00:00Z")

@@ -11,10 +11,10 @@ A close always ends the vote: when the pass or fail transition of the
 application cannot fire, the close still commits, writes ``vote_branch_blocked`` and
 returns ``branchFired=false``.
 
-RBAC is fail-closed and gremium-scoped. ``vote.eligible_group`` holds the UUID of the
-gremium that votes. A ``cast`` needs the gremium permission ``vote.cast`` there: only an
-active gremium role with ``vote.cast`` writes the namespaced group key
-``vote:<gremium_id>``. No global permission grants a vote right. The quorum denominator
+RBAC is fail-closed and team-scoped. ``vote.eligible_group`` holds the UUID of the
+team that votes. A ``cast`` needs the team permission ``vote.cast`` there: only an
+active team role with ``vote.cast`` writes the namespaced group key
+``vote:<team_id>``. No global permission grants a vote right. The quorum denominator
 (``MeetingRules.vote_eligible_count``) reads the same roster, and ``create`` stores it
 as ``eligible_count``, so the counted set and the admitted set stay equal. A vote with a
 free group key (an old row) admits nobody: the call gets 403.
@@ -41,13 +41,13 @@ replaces a name which a part imports must replace it in the module of that part.
 from app.modules.voting.service.base import (
     ALREADY_VOTED,
     GUEST_VOTER_PREFIX,
-    VOTE_GREMIUM_MISMATCH,
+    VOTE_TEAM_MISMATCH,
     Choice,
     guest_voter_sub,
-    holds_gremium_vote_role,
-    manages_votes_in_gremium,
+    holds_team_vote_role,
+    manages_votes_in_team,
     secret_only,
-    vote_gremium_mismatch_error,
+    vote_team_mismatch_error,
 )
 from app.modules.voting.service.service import VotingService
 
@@ -55,11 +55,11 @@ __all__ = [
     "ALREADY_VOTED",
     "Choice",
     "GUEST_VOTER_PREFIX",
-    "VOTE_GREMIUM_MISMATCH",
+    "VOTE_TEAM_MISMATCH",
     "VotingService",
     "guest_voter_sub",
-    "holds_gremium_vote_role",
-    "manages_votes_in_gremium",
+    "holds_team_vote_role",
+    "manages_votes_in_team",
     "secret_only",
-    "vote_gremium_mismatch_error",
+    "vote_team_mismatch_error",
 ]

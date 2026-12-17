@@ -574,8 +574,8 @@ def _value_errors(field: FormFieldDef, value: object) -> tuple[FieldError, ...]:
             return _validate_select(field, value)
         case "multiselect":
             return _validate_multiselect(field, value)
-        case "gremium_select":
-            return _validate_uuid_ref(field, value, "gremium id")
+        case "team_select":
+            return _validate_uuid_ref(field, value, "team id")
         case "budget_select":
             return _validate_uuid_ref(field, value, "budget id")
         case "email":
@@ -756,8 +756,8 @@ def _validate_multiselect(field: FormFieldDef, value: object) -> tuple[FieldErro
 def _validate_uuid_ref(field: FormFieldDef, value: object, label: str) -> tuple[FieldError, ...]:
     """Check the value of a dynamic picker field as a well-formed UUID.
 
-    The picker fields are `gremium_select` and `budget_select`. The server injects their
-    options only at render time in ``effective_form``, from the current Gremien or from
+    The picker fields are `team_select` and `budget_select`. The server injects their
+    options only at render time in ``effective_form``, from the current Teams or from
     the budget tree. This answer validation is pure and has no DB access, so it checks the
     UUID form only. The consumers of the value check it against the DB and fail closed.
     For example, the flow action `assignBudgetFromField` skips a budget id that names no

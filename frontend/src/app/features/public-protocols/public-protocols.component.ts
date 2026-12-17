@@ -26,14 +26,14 @@ import { useNoindex } from './public-protocols.util';
 import { parseDay, weekdayDate } from '@shared/date-format';
 
 /**
- * The public protocols of one Gremium (`/protocols/<slug>`, no login, spec 002400): its final
+ * The public protocols of one team (`/protocols?team=<id>`, no login, spec 002400): its final
  * protocols in their public version, newest first and grouped by semester. The list stands
- * beside the open protocol, the child route `/protocols/<slug>/<id>` (spec 003502); side by
+ * beside the open protocol, the child route `/protocols/<id>?team=<id>` (spec 003502); side by
  * side the newest protocol opens at first.
  *
  * The search (meeting title and the text of the public agenda items) and the Semester chip
  * filter on the server. "Weitere Protokolle laden" appends the next page. The head has no link
- * to the decisions (spec 002402). A slug of no public Gremium shows the empty
+ * to the decisions (spec 002402). An id of no public team shows the empty
  * state (spec 002403). The kit public screen (ui-kit 002245) draws the crumbs, the head and the
  * first load; the body keeps the list on the page while a search reads again, so the search
  * field keeps its focus. The page is `noindex`.
@@ -72,7 +72,7 @@ export class PublicProtocolsComponent {
     semesterQuery: (filters) => filters,
   });
   protected readonly appliedQuery = this.list.appliedQuery;
-  protected readonly gremium = this.list.gremium;
+  protected readonly team = this.list.team;
   protected readonly unknown = this.list.unknown;
   protected readonly items = this.list.items;
   protected readonly total = this.list.total;
@@ -108,13 +108,13 @@ export class PublicProtocolsComponent {
   }
 
   protected readonly head = computed<ScreenHead>(() => ({
-    title: this.gremium()?.name ?? this.i18n.translate('publicProtocols.title'),
+    title: this.team()?.name ?? this.i18n.translate('publicProtocols.title'),
     back: null,
   }));
 
   /** "Start › Öffentliche Protokolle › Studierendenparlament" (spec 002402). */
   protected readonly crumbs = computed<readonly PublicCrumb[]>(() => {
-    const g = this.gremium();
+    const g = this.team();
     return [
       { label: this.i18n.translate('publicProtocols.crumbHome'), link: { commands: ['/'] } },
       { label: this.i18n.translate('publicProtocols.title'), link: { commands: ['/protocols'] } },
@@ -123,12 +123,12 @@ export class PublicProtocolsComponent {
   });
 
   /**
-   * The state of the screen: the first load, an unknown slug (spec 002403), a Gremium without
+   * The state of the screen: the first load, an unknown team id (spec 002403), a team without
    * protocols, a failed first read. After the first page the screen stays `ready`.
    */
   protected readonly state = computed<LoadState<unknown>>(() => {
     if (this.unknown()) {
-      return { state: 'empty', heading: this.i18n.translate('publicProtocols.gremium.unknown'), icon: 'file' };
+      return { state: 'empty', heading: this.i18n.translate('publicProtocols.team.unknown'), icon: 'file' };
     }
     if (!this.loaded()) {
       return this.error()
@@ -141,12 +141,12 @@ export class PublicProtocolsComponent {
     return { state: 'ready', data: null };
   });
 
-  /** The button of the empty state: the list of Gremien, or the start page. */
+  /** The button of the empty state: the list of teams, or the start page. */
   protected readonly emptyAction = computed<Action>(() =>
     this.unknown()
       ? {
           key: 'all',
-          label: this.i18n.translate('publicProtocols.gremium.all'),
+          label: this.i18n.translate('publicProtocols.team.all'),
           icon: 'back',
           route: { commands: ['/protocols'] },
         }

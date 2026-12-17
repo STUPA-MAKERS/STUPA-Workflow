@@ -2,10 +2,10 @@
 
 The tests finalize protocols through `ProtocolService` with fake storage and a fake
 document service, then read them through the public API without login. They check the fail-closed
-visibility (non-public gremium, draft, held back: 404), that a non-public TOP keeps
+visibility (non-public team, draft, held back: 404), that a non-public TOP keeps
 its number only, that no name of any person reaches a public answer, the
 `X-Robots-Tag: noindex` header, the search, the semester filter, the PDF stream,
-the backfill after the gremium switch, and the audit entries of both switches.
+the backfill after the team switch, and the audit entries of both switches.
 """
 
 from __future__ import annotations
@@ -28,7 +28,6 @@ from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.flow.models import FlowVersion
 from app.modules.forms.models import FormVersion
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import (
     Meeting,
     MeetingAgendaItem,
@@ -39,6 +38,7 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
 from app.modules.voting.models import Vote
 from tests._support.document_service import echo_printer
+from tests._support.teams_db import add_meeting_team
 from tests.integration.modules.livevote.conftest import CONFIG
 
 pytestmark = pytest.mark.integration
@@ -74,11 +74,10 @@ async def _seed(
     day: _date = _date(2026, 9, 29),
     non_public_item: bool = True,
 ) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
-    """Write a closed meeting with a draft protocol. Return gremium, meeting, protocol."""
+    """Write a closed meeting with a draft protocol. Return team, meeting, protocol."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = Gremium(name=f"Gremium {tag}", slug=f"g-{tag}", protocols_public=public)
-        session.add(gremium)
+        team = await add_meeting_team(session, name=f"Team {tag}", protocols_public=public)
         await session.flush()
         people = {
             name: PrincipalRow(sub=f"{name[:4]}-{tag}", display_name=name)
@@ -87,7 +86,7 @@ async def _seed(
         session.add_all(people.values())
         await session.flush()
         meeting = Meeting(
-            gremium_id=gremium.id,
+            team_id=team.id,
             title=title,
             date=day,
             status="closed",
@@ -133,17 +132,17 @@ async def _seed(
                 application_id=None,
                 meeting_id=meeting.id,
                 agenda_item_id=public_item.id,
-                eligible_group=str(gremium.id),
+                eligible_group=str(team.id),
                 question=QUESTION,
                 config=CONFIG,
                 status="closed",
                 result="passed",
             )
         )
-        protocol = Protocol(meeting_id=meeting.id, gremium_id=gremium.id, status="draft")
+        protocol = Protocol(meeting_id=meeting.id, team_id=team.id, status="draft")
         session.add(protocol)
         await session.commit()
-        return gremium.id, meeting.id, protocol.id
+        return team.id, meeting.id, protocol.id
 
 
 async def _finalize(
@@ -188,12 +187,12 @@ async def test_public_list_and_detail_hide_names_and_non_public_tops(
     The public PDF is served, never the internal one with the names.
     """
     storage = _Storage()
-    gremium_id, _, protocol_id = await _seed(maker)
+    team_id, _, protocol_id = await _seed(maker)
     await _finalize(maker, protocol_id, storage)
 
     with TestClient(api) as client:
         _enter(client, api, storage)
-        listing = client.get("/api/public/protocols", params={"gremium": str(gremium_id)})
+        listing = client.get("/api/public/protocols", params={"teamId": str(team_id)})
         assert listing.status_code == 200
         assert listing.headers["X-Robots-Tag"] == "noindex"
         body = listing.json()
@@ -241,10 +240,10 @@ async def test_public_list_and_detail_hide_names_and_non_public_tops(
             assert name not in text
         assert SECRET_BODY not in text
 
-        gremien = client.get("/api/public/committees").json()
-        ours = [g for g in gremien if g["id"] == str(gremium_id)]
+        teams = client.get("/api/public/teams").json()
+        ours = [g for g in teams if g["id"] == str(team_id)]
         assert ours and ours[0]["protocolCount"] == 1
-        assert set(ours[0]) == {"id", "name", "slug", "protocolCount", "latestDate"}
+        assert set(ours[0]) == {"id", "name", "protocolCount", "latestDate"}
 
 
 async def test_application_items_carry_the_application_title(
@@ -255,12 +254,10 @@ async def test_application_items_carry_the_application_title(
     Without a title it shows the neutral heading.
     """
     storage = _Storage()
-    gremium_id, meeting_id, protocol_id = await _seed(maker, non_public_item=False)
+    team_id, meeting_id, protocol_id = await _seed(maker, non_public_item=False)
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        app_type = ApplicationType(
-            gremium_id=gremium_id, key=f"t-{tag}", name_i18n={}, has_budget=False
-        )
+        app_type = ApplicationType(team_id=team_id, key=f"t-{tag}", name_i18n={}, has_budget=False)
         session.add(app_type)
         await session.flush()
         form_version = FormVersion(application_type_id=app_type.id, version=1)
@@ -301,8 +298,8 @@ async def test_hidden_protocols_answer_404_with_noindex(
 ) -> None:
     """A hidden protocol answers 404 with noindex.
 
-    Hidden are the protocols of a gremium that does not publish, a draft of a public
-    gremium, and a held-back protocol of a public gremium.
+    Hidden are the protocols of a team that does not publish, a draft of a public
+    team, and a held-back protocol of a public team.
     """
     storage = _Storage()
     private_gid, _, private_pid = await _seed(maker, public=False)
@@ -321,10 +318,10 @@ async def test_hidden_protocols_answer_404_with_noindex(
                 assert res.headers["content-type"].startswith("application/problem+json")
         listed = client.get(
             "/api/public/protocols",
-            params={"gremium": [str(private_gid), str(withheld_gid)]},
+            params={"teamId": [str(private_gid), str(withheld_gid)]},
         ).json()
         assert listed["total"] == 0
-        ids = {g["id"] for g in client.get("/api/public/committees").json()}
+        ids = {g["id"] for g in client.get("/api/public/teams").json()}
         assert str(private_gid) not in ids
         assert str(withheld_gid) not in ids
 
@@ -342,7 +339,7 @@ async def test_search_semester_and_paging(
     gid_b, _, pid_b = await _seed(maker, title="Sitzung Frühjahr", day=_date(2026, 2, 3))
     for pid in (pid_a, pid_b):
         await _finalize(maker, pid, storage)
-    scope = {"gremium": [str(gid_a), str(gid_b)]}
+    scope = {"teamId": [str(gid_a), str(gid_b)]}
 
     with TestClient(api) as client:
         _enter(client, api, storage)
@@ -392,11 +389,11 @@ async def test_switch_on_backfills_and_audits(
 ) -> None:
     """The switch to public shows the public versions at once and audits the change.
 
-    The finalize made the public document also while the gremium was private
+    The finalize made the public document also while the team was private
     (spec 003352), so nothing is missing. The switch off hides it at once.
     """
     storage = _Storage()
-    gremium_id, _, protocol_id = await _seed(maker, public=False, non_public_item=False)
+    team_id, _, protocol_id = await _seed(maker, public=False, non_public_item=False)
     await _finalize(maker, protocol_id, storage)
     async with maker() as session:
         row = await session.get(Protocol, protocol_id)
@@ -406,25 +403,29 @@ async def test_switch_on_backfills_and_audits(
 
     with TestClient(api) as client:
         _enter(client, api, storage)
-        preview = client.get(f"/api/admin/committees/{gremium_id}/public-preview").json()
+        preview = client.get(f"/api/teams/{team_id}/public-preview").json()
         assert preview == {"finalCount": 1, "missingCount": 0}
-        assert client.get(f"/api/admin/committees/{uuid.uuid4()}/public-preview").status_code == 404
+        assert client.get(f"/api/teams/{uuid.uuid4()}/public-preview").status_code == 404
 
-        res = client.patch(f"/api/admin/committees/{gremium_id}", json={"protocolsPublic": True})
+        res = client.patch(f"/api/teams/{team_id}/meeting-settings", json={"protocolsPublic": True})
         assert res.status_code == 200
         assert res.json()["protocolsPublic"] is True
         detail = client.get(f"/api/public/protocols/{protocol_id}")
         assert detail.status_code == 200
         assert detail.json()["tops"][0]["markdown"] == PUBLIC_BODY
         _assert_no_names(detail.json())
-        preview = client.get(f"/api/admin/committees/{gremium_id}/public-preview").json()
+        preview = client.get(f"/api/teams/{team_id}/public-preview").json()
         assert preview == {"finalCount": 1, "missingCount": 0}
 
-        client.patch(f"/api/admin/committees/{gremium_id}", json={"protocolsPublic": False})
+        client.patch(f"/api/teams/{team_id}/meeting-settings", json={"protocolsPublic": False})
         assert client.get(f"/api/public/protocols/{protocol_id}").status_code == 404
 
-    entries = [e for e in await _audit(maker, gremium_id) if e.action == "config_change"]
-    flags = [e.data for e in entries if e.data.get("field") == "protocolsPublic"]
+    entries = [e for e in await _audit(maker, team_id) if e.action == "config_change"]
+    flags = [
+        {k: e.data[k] for k in ("field", "old", "new")}
+        for e in entries
+        if e.data.get("field") == "protocolsPublic"
+    ]
     assert flags == [
         {"field": "protocolsPublic", "old": False, "new": True},
         {"field": "protocolsPublic", "old": True, "new": False},
@@ -445,7 +446,7 @@ async def test_withhold_toggle_and_finalize_option(
     with TestClient(api) as client:
         _enter(client, api, storage)
         out = client.get(f"/api/meetings/{meeting_id}/protocol").json()
-        assert out["gremiumProtocolsPublic"] is True
+        assert out["teamProtocolsPublic"] is True
         assert out["publicWithheld"] is False
         fin = client.post(f"/api/protocols/{protocol_id}/finalize", json={"publicWithheld": True})
         assert fin.status_code == 200, fin.text
@@ -510,14 +511,13 @@ async def test_free_text_protocol_without_storage(
     """A meeting without agenda items publishes its free text; without storage no PDF."""
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = Gremium(name=f"F {tag}", slug=f"f-{tag}", protocols_public=True)
-        session.add(gremium)
+        team = await add_meeting_team(session, name=f"F {tag}", protocols_public=True)
         await session.flush()
-        meeting = Meeting(gremium_id=gremium.id, title="Klausur", status="closed")
+        meeting = Meeting(team_id=team.id, title="Klausur", status="closed")
         session.add(meeting)
         await session.flush()
         protocol = Protocol(
-            meeting_id=meeting.id, gremium_id=gremium.id, status="draft", markdown="Notizen"
+            meeting_id=meeting.id, team_id=team.id, status="draft", markdown="Notizen"
         )
         session.add(protocol)
         await session.commit()
@@ -565,13 +565,13 @@ async def test_public_decisions_list(api: FastAPI, maker: async_sessionmaker[Asy
     or a part of the non-public TOP.
     """
     storage = _Storage()
-    gremium_id, _, protocol_id = await _seed(maker)
+    team_id, _, protocol_id = await _seed(maker)
     draft_gid, _, _ = await _seed(maker)
     await _finalize(maker, protocol_id, storage)
 
     with TestClient(api) as client:
         _enter(client, api, storage)
-        res = client.get("/api/public/decisions", params={"gremium": str(gremium_id)})
+        res = client.get("/api/public/decisions", params={"teamId": str(team_id)})
         assert res.status_code == 200
         assert res.headers["X-Robots-Tag"] == "noindex"
         body = res.json()
@@ -585,9 +585,9 @@ async def test_public_decisions_list(api: FastAPI, maker: async_sessionmaker[Asy
         assert item["kind"] == "motion"
         assert isinstance(item["counts"], dict)
         _assert_no_names(body)
-        hidden = client.get("/api/public/decisions", params={"gremium": str(draft_gid)}).json()
+        hidden = client.get("/api/public/decisions", params={"teamId": str(draft_gid)}).json()
         assert hidden["total"] == 0
         none = client.get(
-            "/api/public/decisions", params={"gremium": str(gremium_id), "q": "Sitzung"}
+            "/api/public/decisions", params={"teamId": str(team_id), "q": "Sitzung"}
         ).json()
         assert none["total"] == 0

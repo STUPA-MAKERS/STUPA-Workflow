@@ -81,9 +81,7 @@ async def test_close_of_a_closed_year_changes_nothing() -> None:
     top = _budget(id=uuid.uuid4())
     fy = _closed_fy(budget_id=top.id)
     sess = fake_session(result(top), result(fy))
-    out = await BudgetTreeService(sess).set_fiscal_year_closed(
-        top.id, fy.id, closed=True
-    )
+    out = await BudgetTreeService(sess).set_fiscal_year_closed(top.id, fy.id, closed=True)
     assert fy.closed_at == _CLOSED_AT
     assert out.closed_at == _CLOSED_AT
     assert sess.committed == 0 and sess.added == []
@@ -107,9 +105,7 @@ async def test_close_below_top_level_422() -> None:
 async def test_list_reports_closed_at() -> None:
     top = _budget(id=uuid.uuid4())
     fy = _closed_fy(budget_id=top.id)
-    out = await BudgetTreeService(fake_session(result(top), result(fy))).list_fiscal_years(
-        top.id
-    )
+    out = await BudgetTreeService(fake_session(result(top), result(fy))).list_fiscal_years(top.id)
     assert out[0].closed_at == _CLOSED_AT
 
 

@@ -185,7 +185,7 @@ const COMMENTS_FRAGMENT = /^comment(?:s|-(.+))$/;
  * Application detail: the sheet beside the list, or alone with tabs on a
  * narrow screen.
  *
- * Header: "<Typ> · Version n", the title, "status · gremium · amount", the firable
+ * Header: "<Typ> · Version n", the title, "status · team · amount", the firable
  * transitions as buttons, and the actions (edit, archive, and a menu with
  * Status setzen, Versionen vergleichen, Löschen, Anonymisierung beantragen). Body: the
  * details, the answers by section (`app-answer-view`), the attachments, the history
@@ -1646,12 +1646,12 @@ export class ApplicationsDetailComponent {
       (comment.authorKind === 'applicant' ? { kind: 'applicant' as const } : null);
     return (
       this.actor(info, comment.author) ??
-      this.i18n.translate('applications.comments.author.committee')
+      this.i18n.translate('applications.comments.author.team')
     );
   }
 
   /** A comment as a chat message. The author keeps its avatar where the server sends
-   *  the account id; the applicant and the Gremium show initials. */
+   *  the account id; the applicant and the Team show initials. */
   private toChatMessage(comment: ApplicationComment): ChatMessage {
     return {
       id: comment.id,

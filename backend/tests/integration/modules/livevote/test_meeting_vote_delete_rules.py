@@ -114,7 +114,7 @@ async def test_delete_keeps_the_callout_of_another_vote_with_the_same_question(
         second = Vote(
             meeting_id=s.meeting_id,
             agenda_item_id=s.item_ids[0],
-            eligible_group=str(s.gremium_id),
+            eligible_group=str(s.team_id),
             config=CONFIG,
             status="closed",
             attempt=1,
@@ -160,7 +160,7 @@ async def test_a_repeat_keeps_the_vote_it_repeats(
             Vote(
                 meeting_id=s.meeting_id,
                 agenda_item_id=s.item_ids[0],
-                eligible_group=str(s.gremium_id),
+                eligible_group=str(s.team_id),
                 config=CONFIG,
                 status=successor,
                 repeat_of_id=vote_id,

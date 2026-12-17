@@ -112,7 +112,7 @@ export function isPaperlessUrl(text: string): boolean {
 }
 
 /**
- * "Paperless" (permission `admin.paperless`): the connection to one Paperless-ngx instance
+ * "Paperless" (permission `admin.integrations`): the connection to one Paperless-ngx instance
  * and the switch of the insert ((spec 002511), 002512). The links with a Paperless end have
  * no switch of their own (spec 002762).
  *
@@ -152,7 +152,7 @@ export class PaperlessComponent {
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
 
-  private readonly allowed = (): boolean => this.auth.can('admin.paperless');
+  private readonly allowed = (): boolean => this.auth.can('admin.integrations');
 
   /** The server refused the host of this address at the last save. */
   private readonly refusedUrl = signal<string | null>(null);

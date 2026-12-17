@@ -13,7 +13,7 @@ export function summaryFixture(over: Partial<PublicProtocolSummary> = {}): Publi
     date: '2026-09-29',
     semester: 'ss-2026',
     finalizedAt: '2026-10-02T10:00:00Z',
-    gremium: { id: 'g-1', name: 'Studierendenparlament', slug: 'stupa' },
+    team: { id: 'g-1', name: 'Studierendenparlament' },
     tops: [
       { number: 1, title: 'Begrüßung', nonPublic: false, results: [] },
       { number: 2, title: 'Haushalt 2027', nonPublic: false, results: ['passed'] },
@@ -92,7 +92,7 @@ export function decisionRowFixture(over: Partial<PublicDecisionRow> = {}): Publi
   return {
     id: 'p-1-1',
     protocolId: 'p-1',
-    gremium: { id: 'g-1', name: 'Studierendenparlament', slug: 'stupa' },
+    team: { id: 'g-1', name: 'Studierendenparlament' },
     date: '2026-09-29',
     semester: 'ss-2026',
     kind: 'motion',

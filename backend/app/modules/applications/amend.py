@@ -2,7 +2,7 @@
 
 A person with `application.amend_decision` changes the approved amount and the
 conditions of an application in an approved state. The change names a reason of at
-least 10 characters and the decision that allows it: the date and the Gremium, also
+least 10 characters and the decision that allows it: the date and the Team, also
 when only the conditions change. It writes a new decision with the new amount and the
 new conditions that supersedes the valid one and keeps the old conditions for the
 timeline. The state stays, so the change writes no status event: the timeline reads
@@ -34,7 +34,7 @@ from app.modules.applications.decision import (
 )
 from app.modules.applications.models import Application
 from app.modules.flow.models import State
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
@@ -48,7 +48,7 @@ BERLIN = ZoneInfo("Europe/Berlin")
 CODE_NOT_APPROVED = "application_not_approved"
 CODE_UNCHANGED = "approval_unchanged"
 CODE_DATE = "decision_date_invalid"
-CODE_GREMIUM = "gremium_unknown"
+CODE_TEAM = "team_unknown"
 
 
 class AmendIn(FrozenStrictCamelModel, frozen=True):
@@ -61,14 +61,14 @@ class AmendIn(FrozenStrictCamelModel, frozen=True):
         reason: Why the amount changes, 10 to 2000 characters after the trim.
         decision_date: The date of the decision that allows the change, not later
             than today.
-        gremium_id: The Gremium of that decision.
+        team_id: The Team of that decision.
     """
 
     approved_amount: Decimal = Field(alias="approvedAmount", allow_inf_nan=False)
     conditions: list[str] | None = None
     reason: str
     decision_date: date = Field(alias="decisionDate")
-    gremium_id: UUID = Field(alias="gremiumId")
+    team_id: UUID = Field(alias="teamId")
 
     @field_validator("reason")
     @classmethod
@@ -144,8 +144,8 @@ async def amend_approved_amount(
         NotFoundError: The application does not exist (404).
         ConflictError: The application is not in an approved state (409
             `application_not_approved`).
-        ValidationProblem: see `check_amendment`, or an unknown Gremium
-            (`gremium_unknown`), 422.
+        ValidationProblem: see `check_amendment`, or an unknown Team
+            (`team_unknown`), 422.
     """
     app = await session.get(Application, application_id)
     if app is None:
@@ -165,9 +165,13 @@ async def amend_approved_amount(
         old_conditions=old_conditions,
         today=berlin_today(now),
     )
-    known = await session.scalar(select(Gremium.id).where(Gremium.id == payload.gremium_id))
+    known = await session.scalar(
+        select(Team.id)
+        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+        .where(Team.id == payload.team_id)
+    )
     if known is None:
-        raise _problem(CODE_GREMIUM, "gremiumId", "The Gremium is unknown.")
+        raise _problem(CODE_TEAM, "teamId", "The Team is unknown.")
     conditions = old_conditions if payload.conditions is None else list(payload.conditions)
     row = await record_decision(
         session,
@@ -180,7 +184,7 @@ async def amend_approved_amount(
         amendment=Amendment(
             reason=payload.reason,
             basis_date=payload.decision_date,
-            basis_gremium_id=payload.gremium_id,
+            basis_team_id=payload.team_id,
             previous_conditions=tuple(old_conditions),
         ),
     )

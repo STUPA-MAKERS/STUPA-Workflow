@@ -22,7 +22,7 @@ SearchKind = Literal[
     "expense",
     "order",
     "budget",
-    "gremium",
+    "team",
     "principal",
     "todo",
     "event",
@@ -37,7 +37,7 @@ class SearchHit(FrozenModel, frozen=True):
     #: The line the reader scans. Never empty: a record without a title falls back to
     #: something identifying, so a hit is never a blank row.
     title: str
-    #: Context under the title — a state, a committee, an amount. Optional.
+    #: Context under the title — a state, a team, an amount. Optional.
     subtitle: str | None = None
     #: Where the palette navigates. App-relative, and always a route the client has.
     url: str

@@ -18,7 +18,7 @@ def _ev(**kw: object) -> MeetingEvent:
         "start_time": time(18, 0),
         "end_time": None,
         "stamp": STAMP,
-        "gremium_name": "StuPa",
+        "team_name": "StuPa",
     }
     base.update(kw)
     return MeetingEvent(**base)  # type: ignore[arg-type]
@@ -96,16 +96,16 @@ def test_dtstamp_from_created_at() -> None:
 
 
 def test_summary_and_description() -> None:
-    out = _ics([_ev(title="Haushalt", gremium_name="AStA")])
+    out = _ics([_ev(title="Haushalt", team_name="AStA")])
     assert "SUMMARY:Haushalt" in out
-    assert "DESCRIPTION:Gremium: AStA" in out
+    assert "DESCRIPTION:Team: AStA" in out
 
 
-def test_no_description_without_gremium() -> None:
-    """Leave out DESCRIPTION without a gremium; the VALARM keeps its own description."""
-    out = _ics([_ev(title="Solo", gremium_name=None)])
+def test_no_description_without_team() -> None:
+    """Leave out DESCRIPTION without a team; the VALARM keeps its own description."""
+    out = _ics([_ev(title="Solo", team_name=None)])
     assert "SUMMARY:Solo" in out
-    assert "DESCRIPTION:Gremium" not in out
+    assert "DESCRIPTION:Team" not in out
 
 
 def test_text_escaping() -> None:

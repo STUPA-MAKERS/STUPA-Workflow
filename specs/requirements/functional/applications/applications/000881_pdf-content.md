@@ -4,7 +4,7 @@ title: The Antrag PDF shows the Antrag like the detail page
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-03
+updated: 2026-12-16
 implementation:
   - backend/app/modules/documents
   - frontend/src/app/pages/applications
@@ -27,14 +27,14 @@ The names of the attached files must print in the monospace font, one name per l
 
 The PDF must hold, in this order:
 
-1. The head data in one table: Antragsart, status, date of receipt, applicant, the version number and the names of the attached files (item 4). The head must not name a Gremium.
+1. The head data in one table: Antragsart, status, date of receipt, applicant, the version number and the names of the attached files (item 4). The head must not name a team.
 2. The answers of the form, one table per section of the form with the section name as its heading, one row per field, in the order of the form. A text answer (for example the description) is Markdown and renders in its cell. A field that is not visible (`visibleIf`) must not show.
 3. The Kostenaufstellung as a table with the total, in the row of its field, if the form has one.
 4. The names of the attached files, without the files.
-5. The decision, if the Antrag has one. It is the valid decision with the approved amount and the conditions. If the Antrag has no valid decision, it is the newest closed vote on the Antrag that has a result: a vote that passed "as requested" and a vote that was rejected write no decision, and the PDF must still show them. The section must name the day and, for a decision by a vote, the Gremium that ran the vote and the result ("Angenommen" or "Abgelehnt": (spec 000026)). A decision without a vote must name no Gremium. A vote that did not pass must show no approved amount. The conditions must stand in one cell, one below the other, with a dashed rule between two, and not as a list.
+5. The decision, if the Antrag has one. It is the valid decision with the approved amount and the conditions. If the Antrag has no valid decision, it is the newest closed vote on the Antrag that has a result: a vote that passed "as requested" and a vote that was rejected write no decision, and the PDF must still show them. The section must name the day and, for a decision by a vote, the team that ran the vote and the result ("Angenommen" or "Abgelehnt": (spec 000026)). A decision without a vote must name no team. A vote that did not pass must show no approved amount. The conditions must stand in one cell, one below the other, with a dashed rule between two, and not as a list.
 
 The PDF must not show comments and must not show the status history.
 
-Reason: The PDF must show the Antrag as the Gremium reads it. A cut value hides the part of the Antrag that the Gremium decides on, often the program or the costs. Attached files often hold personal data that the platform cannot black out, so only their names go into the PDF.
+Reason: The PDF must show the Antrag as the team reads it. A cut value hides the part of the Antrag that the team decides on, often the program or the costs. Attached files often hold personal data that the platform cannot black out, so only their names go into the PDF.
 
-Test: Unit test of the Markdown builder: a fixture Antrag gives the five parts in order, as field rows, and a hidden field does not show. Unit test of the typst converter: a field row keeps the block Markdown of its value. Integration tests of the render: no title page, and a long value and a long Kostenaufstellung that go on to the next page with no "…", and the cut of a long cell. Integration test of the route: a passed vote without a decision row gives the section with Gremium and result, and a rejected vote gives no amount.
+Test: Unit test of the Markdown builder: a fixture Antrag gives the five parts in order, as field rows, and a hidden field does not show. Unit test of the typst converter: a field row keeps the block Markdown of its value. Integration tests of the render: no title page, and a long value and a long Kostenaufstellung that go on to the next page with no "…", and the cut of a long cell. Integration test of the route: a passed vote without a decision row gives the section with team and result, and a rejected vote gives no amount.

@@ -6,12 +6,10 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Query, Request
+from fastapi import APIRouter, Query
 
-from app.deps import SettingsDep
 from app.modules.admin.router.deps import (
     _PRINCIPAL_READERS,
-    DelegationMailerDep,
     MergeAdmin,
     MergeServiceDep,
     RevokeAdmin,
@@ -121,13 +119,7 @@ async def merge_principal(
 async def preview_principal_revoke(
     principal_id: UUID, service: RevokeServiceDep, admin: RevokeAdmin
 ) -> RevokePreviewOut:
-    """Show per Gremium and per global role what the person has. Writes nothing.
-
-    Per Gremium: the membership and the gremium role with the SSO groups that cause
-    them, the manual role assignments, the pool entries, the delegations in planned
-    meetings (revoked) and in live meetings (kept), and the open votes. Each SSO group
-    lists every Gremium and global role it leads to.
-    """
+    """Show the stored OIDC groups and the memberships that a revoke ends (spec 000158)."""
     return await service.preview(principal_id, actor=admin.sub)
 
 
@@ -141,20 +133,10 @@ async def revoke_principal(
     payload: PrincipalRevokeIn,
     service: RevokeServiceDep,
     admin: RevokeAdmin,
-    settings: SettingsDep,
-    background: BackgroundTasks,
-    request: Request,
-    mailer: DelegationMailerDep,
 ) -> RevokeResultOut:
-    """Clear the selected Gremien completely and remove the selected global roles.
+    """Clear the stored OIDC groups; the sync ends the memberships from the IdP (spec 000158).
 
-    One transaction. A removed SSO group that also leads to an entry that is not
-    selected gives 422 `revoke_incomplete`. The own account gives 409
-    `revoke_own_account`. The other side of each revoked delegation gets the usual
-    mail: the delegate, or the delegator when the person was the delegate.
+    A membership with the source ``manual`` or ``bootstrap`` stays. The own account
+    gives 409 `revoke_own_account`.
     """
-    out, mails = await service.revoke(principal_id, payload, actor=admin.sub)
-    pool = getattr(request.app.state, "arq_pool", None)
-    for info in mails:
-        background.add_task(mailer.delegation_changed, settings, info, granted=False, pool=pool)
-    return out
+    return await service.revoke(principal_id, payload, actor=admin.sub)

@@ -104,7 +104,7 @@ async function setup(
     delegationError?: boolean;
     routeId?: string | null;
     deleteError?: unknown;
-    /** Gremium rights of the caller (`session.manage` gives the beamer). */
+    /** Team rights of the caller (`session.manage` gives the beamer). */
     sessionManage?: boolean;
     meetingError?: boolean;
     serverAway?: boolean;
@@ -133,7 +133,7 @@ async function setup(
   const getMeeting = jest.fn(() =>
     opts.meetingError
       ? throwError(() => ({ status: 403 }))
-      : of({ id: 'm1', title: '34. Sitzung', gremiumId: 'g1', gremiumName: 'StuPa' }),
+      : of({ id: 'm1', title: '34. Sitzung', teamId: 'g1', teamName: 'StuPa' }),
   );
   const listAgenda = jest.fn(() =>
     of([
@@ -149,8 +149,8 @@ async function setup(
     : jest.fn(() => of(opts.delegation ?? NO_DELEGATION));
   const auth = {
     can: () => false,
-    canInGremium: jest.fn(() => opts.sessionManage ?? false),
-    canInAnyGremium: jest.fn(() => opts.sessionManage ?? false),
+    canInTeam: jest.fn(() => opts.sessionManage ?? false),
+    canInAnyTeam: jest.fn(() => opts.sessionManage ?? false),
   };
   const toast = kindSpies({ show: jest.fn(() => 7), dismiss: jest.fn() });
   const waiting = signal(opts.serverAway ?? false);
@@ -511,16 +511,16 @@ describe('VoteCastComponent', () => {
       const { auth, fixture } = await setup({ sessionManage: true });
       const router = fixture.debugElement.injector.get(Router);
       const navigate = jest.spyOn(router, 'navigate');
-      expect(auth.canInGremium).toHaveBeenCalledWith('g1', 'session.manage');
+      expect(auth.canInTeam).toHaveBeenCalledWith('g1', 'session.manage');
       await userEvent.click(screen.getByRole('button', { name: 'Beamer-Ansicht' }));
       expect(navigate).toHaveBeenCalledWith(['/voting/projector', 'm1'], {
         queryParams: { from: '/' },
       });
     });
 
-    it('falls back to any gremium when the meeting is not readable', async () => {
+    it('falls back to any team when the meeting is not readable', async () => {
       const { auth } = await setup({ sessionManage: true, meetingError: true });
-      expect(auth.canInAnyGremium).toHaveBeenCalledWith('session.manage');
+      expect(auth.canInAnyTeam).toHaveBeenCalledWith('session.manage');
       expect(screen.getByRole('button', { name: 'Beamer-Ansicht' })).toBeInTheDocument();
     });
 
@@ -844,7 +844,7 @@ describe('VoteCastComponent', () => {
     });
 
     it('drops the late context of the vote it left', async () => {
-      const meeting = new Subject<{ id: string; title: string; gremiumId: string }>();
+      const meeting = new Subject<{ id: string; title: string; teamId: string }>();
       const { params, getVote, getMeeting, fixture } = await setup();
       getMeeting.mockReturnValueOnce(meeting as never);
       getVote.mockReturnValueOnce(of(vote({ id: 'v2' })) as never);
@@ -853,7 +853,7 @@ describe('VoteCastComponent', () => {
       getVote.mockReturnValue(of(vote({ id: 'v3', meetingId: null })) as never);
       params.next(convertToParamMap({ id: 'v3' }));
       fixture.detectChanges();
-      meeting.next({ id: 'm1', title: 'Späte Sitzung', gremiumId: 'g1' });
+      meeting.next({ id: 'm1', title: 'Späte Sitzung', teamId: 'g1' });
       meeting.complete();
       fixture.detectChanges();
       expect(screen.queryByText(/Späte Sitzung/)).not.toBeInTheDocument();
@@ -1066,7 +1066,7 @@ describe('VoteCastComponent', () => {
     });
   });
 
-  describe('poll of a Gremium', () => {
+  describe('poll of a Team', () => {
     const POLL = {
       mode: 'single' as const,
       options: [

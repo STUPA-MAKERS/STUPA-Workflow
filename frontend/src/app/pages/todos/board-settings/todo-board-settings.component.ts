@@ -46,7 +46,7 @@ import {
   DialogBodyDirective,
 } from '@stupa-makers/ui-kit';
 import { LABEL_COLORS, LABEL_COLOR_NAME, sortedColumns } from '../../../features/todos/todos.util';
-import type { PickerHit } from '../../../features/gremien/gremium-person-picker/gremium-person-picker.component';
+import type { PickerHit } from '../../../features/teams/team-person-picker/team-person-picker.component';
 import { TodoBoardEntriesComponent } from '../board-entries/todo-board-entries.component';
 
 /** The default archive age when the switch turns on. */
@@ -59,16 +59,16 @@ const ERROR_TEXT: Record<string, TranslationKey> = {
   label_exists: 'todos.settings.error.labelExists',
   last_manager: 'todos.entries.error.lastManager',
   entry_exists: 'todos.entries.error.exists',
-  own_gremium_entry: 'todos.entries.error.ownGremium',
+  own_team_entry: 'todos.entries.error.ownTeam',
   board_archived: 'todos.error.archived',
 };
 
 /**
  * "Board-Einstellungen" (`todo.configure`): the name, the columns (rename,
  * order by drag or by the menu, the done column, add, delete), the labels (name and
- * colour from the fixed palette), the archive of done cards, and on a Gremium board or a
- * free board the section "Mitglieder" (spec 001064, 001077). A free board also has
- * "Board archivieren" (spec 001068). Every change saves at once; `changed` gives the board
+ * colour from the fixed palette), the archive of done cards, and on a Team board or a
+ * free board the section "Mitglieder" (spec 003587). A free board also has
+ * "Board archivieren" (spec 003585). Every change saves at once; `changed` gives the board
  * to the page, `archived` tells it that the board went to the archive.
  */
 @Component({
@@ -167,7 +167,7 @@ export class TodoBoardSettingsComponent {
 
   /**
    * Save a change of the entries, then read the board again: the change can move the own
-   * role, the assignees and the agenda Gremien.
+   * role, the assignees and the agenda Teams.
    */
   private runEntries(req: Observable<TodoBoardEntry[]>): void {
     this.busy.set(true);
@@ -201,7 +201,7 @@ export class TodoBoardSettingsComponent {
     if (entry.id) this.runEntries(this.api.removeEntry(this.board().id, entry.id));
   }
 
-  /** "Archivieren" in "Board archivieren?": the board leaves the picker (spec 001068). */
+  /** "Archivieren" in "Board archivieren?": the board leaves the picker (spec 003585). */
   archiveBoard(): void {
     this.busy.set(true);
     this.api.archiveBoard(this.board().id).subscribe({

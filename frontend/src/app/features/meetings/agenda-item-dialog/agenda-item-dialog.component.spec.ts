@@ -9,7 +9,7 @@ import { BOARDS, board, tile } from '../../../../testing/todo-fixtures';
 import { runAxe } from '../../../../testing/a11y';
 import { AgendaItemDialogComponent } from './agenda-item-dialog.component';
 
-const MEETING = { id: 'm-1', title: '34. Sitzung', status: 'live', votes: [], gremiumId: 'g-1' } as unknown as Meeting;
+const MEETING = { id: 'm-1', title: '34. Sitzung', status: 'live', votes: [], teamId: 'g-1' } as unknown as Meeting;
 const APPS: AssignableApplication[] = [
   { applicationId: 'a-1', title: 'Sommerkino auf der Campuswiese', stateLabel: { de: 'Auf Tagesordnung', en: 'On the agenda' } },
   { applicationId: 'a-2', title: 'Erste-Hilfe-Kurs', stateLabel: null },
@@ -24,14 +24,14 @@ async function setup(
 ) {
   const closed = jest.fn();
   const added = jest.fn();
-  const canInGremium = jest.fn(() => extra.canTodo ?? false);
+  const canInTeam = jest.fn(() => extra.canTodo ?? false);
   const view = await render(AgendaItemDialogComponent, {
     inputs: { open, meeting: extra.meeting ?? MEETING, ...(extra.agenda ? { agenda: extra.agenda } : {}) },
     on: { closed, added },
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
-      { provide: AuthService, useValue: { canInGremium } },
+      { provide: AuthService, useValue: { canInTeam } },
     ],
   });
   const http = view.fixture.debugElement.injector.get(HttpTestingController);
@@ -44,7 +44,7 @@ async function setup(
       .get(ToastService)
       .toasts()
       .map((t) => t.message);
-  return { ...view, http, cmp: view.fixture.componentInstance, closed, added, toasts, canInGremium };
+  return { ...view, http, cmp: view.fixture.componentInstance, closed, added, toasts, canInTeam };
 }
 
 function flushApps(http: HttpTestingController, fixture: { detectChanges(): void }, rows = APPS) {
@@ -59,7 +59,7 @@ function submitButton(): HTMLElement {
 }
 
 describe('AgendaItemDialogComponent', () => {
-  it('lists the assignable applications of the Gremium with their state', async () => {
+  it('lists the assignable applications of the Team with their state', async () => {
     const { http, fixture } = await setup();
     const dialog = screen.getByRole('dialog', { name: 'TOP hinzufügen' });
     expect(dialog).not.toHaveTextContent('34. Sitzung');
@@ -131,7 +131,7 @@ describe('AgendaItemDialogComponent', () => {
     expect(screen.getByLabelText(/Titel/)).toBeInTheDocument();
   });
 
-  /** (spec 000876): the plans have their own kind, in a Gremium that decides a plan. */
+  /** (spec 000876): the plans have their own kind, in a Team that decides a plan. */
   it('lists a waiting Haushaltsplan under its own kind and puts it on the agenda', async () => {
     const { http, fixture, added } = await setup();
     http.expectOne('/api/meetings/m-1/agenda/assignable-plans').flush({
@@ -218,8 +218,8 @@ describe('AgendaItemDialogComponent', () => {
     expect(screen.getByText('Kein Haushaltsplan passt zu „xyz“')).toBeInTheDocument();
   });
 
-  /** (spec 000876): a Gremium that decides no plan has no kind "Haushalt". */
-  it('hides the kind Haushalt in a Gremium that decides no plan', async () => {
+  /** (spec 000876): a Team that decides no plan has no kind "Haushalt". */
+  it('hides the kind Haushalt in a Team that decides no plan', async () => {
     const { http, fixture, cmp } = await setup();
     http.expectOne('/api/meetings/m-1/agenda/assignable-plans').flush({ decides: false, plans: [] });
     flushApps(http, fixture);
@@ -297,7 +297,7 @@ describe('AgendaItemDialogComponent', () => {
     expect(submitButton()).toBeDisabled();
   });
 
-  /** The to-do kind is offered only with todo.write in the gremium. */
+  /** The to-do kind is offered only with todo.write in the team. */
   it('accepts only the known kinds', async () => {
     const { http, fixture, cmp } = await setup();
     flushApps(http, fixture);
@@ -470,35 +470,35 @@ describe('AgendaItemDialogComponent', () => {
     }
 
     function flushBoard(http: HttpTestingController, fixture: { detectChanges(): void }) {
-      http.expectOne((r) => r.url === '/api/todos/boards' && r.params.get('gremiumId') === 'g-1').flush(BOARDS);
+      http.expectOne((r) => r.url === '/api/todos/boards' && r.params.get('teamId') === 'g-1').flush(BOARDS);
       http.expectOne('/api/todos/boards/b-1').flush(BOARD);
       fixture.detectChanges();
     }
 
     /** Before the load there are no cards. */
-    it('is offered only with todo.write in the gremium of the meeting', async () => {
-      const { http, fixture, cmp, canInGremium } = await setup(true, 'freetext');
+    it('is offered only with todo.write in the team of the meeting', async () => {
+      const { http, fixture, cmp, canInTeam } = await setup(true, 'freetext');
       flushApps(http, fixture);
       expect(screen.queryByRole('radio', { name: 'To-Do' })).toBeNull();
-      expect(canInGremium).toHaveBeenCalledWith('g-1', 'todo.write');
+      expect(canInTeam).toHaveBeenCalledWith('g-1', 'todo.write');
       expect(screen.getAllByRole('radio')).toHaveLength(2);
       expect(cmp.shownTodos()).toEqual([]);
     });
 
-    it('is not offered for a meeting without a gremium, and the kind stays', async () => {
-      const { http, fixture, cmp, canInGremium } = await setup(true, 'freetext', {
+    it('is not offered for a meeting without a team, and the kind stays', async () => {
+      const { http, fixture, cmp, canInTeam } = await setup(true, 'freetext', {
         canTodo: true,
-        meeting: { ...MEETING, gremiumId: null } as unknown as Meeting,
+        meeting: { ...MEETING, teamId: null } as unknown as Meeting,
       });
       flushApps(http, fixture);
       expect(screen.queryByRole('radio', { name: 'To-Do' })).toBeNull();
-      expect(canInGremium).not.toHaveBeenCalled();
+      expect(canInTeam).not.toHaveBeenCalled();
       cmp.setKind('todo');
       expect(cmp.kind()).toBe('freetext');
       http.expectNone('/api/todos/boards');
     });
 
-    it('lists the open cards of the gremium board by column, without done cards and cards on the agenda', async () => {
+    it('lists the open cards of the team board by column, without done cards and cards on the agenda', async () => {
       const { http, fixture } = await todoSetup();
       expect(screen.getByRole('status')).toHaveTextContent('Wird geladen');
       flushBoard(http, fixture);
@@ -564,7 +564,7 @@ describe('AgendaItemDialogComponent', () => {
       expect(screen.getByText('Kein To-Do passt zu „zzz“')).toBeInTheDocument();
     });
 
-    it('says there are no open to-dos without a gremium board', async () => {
+    it('says there are no open to-dos without a team board', async () => {
       const { http, fixture, cmp } = await todoSetup();
       http.expectOne((r) => r.url === '/api/todos/boards').flush([BOARDS[0], BOARDS[2]]);
       fixture.detectChanges();

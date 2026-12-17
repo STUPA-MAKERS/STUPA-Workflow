@@ -42,7 +42,7 @@ const REFUSALS: Record<string, TranslationKey> = {
   approval_unchanged: 'amendAmount.error.unchanged',
   approved_amount_invalid: 'decision.error.amountInvalid',
   decision_date_invalid: 'outsideDecision.error.date',
-  gremium_unknown: 'outsideDecision.error.gremium',
+  team_unknown: 'outsideDecision.error.team',
 };
 
 function toNumber(value: string | null | undefined): number | null {
@@ -53,12 +53,12 @@ function toNumber(value: string | null | undefined): number | null {
 
 /**
  * "Bewilligung bearbeiten" (spec 001620): change the approved amount and the conditions
- * of an approved application after a new decision of a Gremium. Needs
+ * of an approved application after a new decision of a Team. Needs
  * `application.amend_decision`.
  *
  * The dialog shows the amount and the conditions of the valid decision and asks for a
  * reason of at least 10 characters, the date of the decision (not after today) and the
- * Gremium, also when only the conditions change. A new amount above the requested one
+ * Team, also when only the conditions change. A new amount above the requested one
  * is allowed and shows a warning (spec 001622). The applicant gets a mail with the old
  * and the new amount and conditions (spec 001621).
  */
@@ -96,8 +96,8 @@ export class AmendAmountDialogComponent {
   /** The conditions of the valid decision. */
   readonly conditions = input<readonly string[]>([]);
   readonly currency = input<string | null>('EUR');
-  /** The preset of the Gremium picker. */
-  readonly gremiumId = input<Uuid | null>(null);
+  /** The preset of the Team picker. */
+  readonly teamId = input<Uuid | null>(null);
   readonly open = model(false);
   /** The amount was changed: the caller loads again. */
   readonly done = output<void>();
@@ -107,20 +107,20 @@ export class AmendAmountDialogComponent {
   readonly amount = computed(() => this.draft().amount);
   readonly reason = signal('');
   readonly date = signal('');
-  readonly gremium = signal('');
+  readonly team = signal('');
   readonly saving = signal(false);
   readonly refusal = signal('');
   /** Today, read again on each opening. */
   readonly today = signal(localToday());
-  private readonly gremien = signal<{ id: Uuid; name: string }[]>([]);
+  private readonly teams = signal<{ id: Uuid; name: string }[]>([]);
 
   readonly maxReason = MAX_REASON;
 
   /** The amount that holds now: the approved one, else the requested one. */
   readonly current = computed(() => this.approved() ?? this.requested());
 
-  readonly gremiumOptions = computed<SelectOption[]>(() =>
-    this.gremien().map((g) => ({ value: g.id, label: g.name })),
+  readonly teamOptions = computed<SelectOption[]>(() =>
+    this.teams().map((g) => ({ value: g.id, label: g.name })),
   );
 
   /** The first problem of the draft, as the decision editor shows it. */
@@ -163,7 +163,7 @@ export class AmendAmountDialogComponent {
       this.reason().trim().length <= MAX_REASON &&
       !!this.date() &&
       !this.dateError() &&
-      !!this.gremium(),
+      !!this.team(),
   );
 
   constructor() {
@@ -185,12 +185,12 @@ export class AmendAmountDialogComponent {
     this.draft.set({ enabled: true, amount: this.current() ?? '', conditions: [...this.conditions()] });
     this.reason.set('');
     this.date.set('');
-    this.gremium.set(this.gremiumId() ?? '');
+    this.team.set(this.teamId() ?? '');
     this.refusal.set('');
     this.saving.set(false);
-    this.api.committeeNames().subscribe({
-      next: (rows) => this.gremien.set(rows),
-      error: () => this.gremien.set([]),
+    this.api.teamNames().subscribe({
+      next: (rows) => this.teams.set(rows),
+      error: () => this.teams.set([]),
     });
   }
 
@@ -205,7 +205,7 @@ export class AmendAmountDialogComponent {
         conditions: cleanConditions(this.draft().conditions),
         reason: this.reason().trim(),
         decisionDate: this.date(),
-        gremiumId: this.gremium(),
+        teamId: this.team(),
       })
       .subscribe({
         next: () => {

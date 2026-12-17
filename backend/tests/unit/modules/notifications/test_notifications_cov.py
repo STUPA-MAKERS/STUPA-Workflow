@@ -46,6 +46,7 @@ from app.modules.notifications.service import (
     filter_recipients_by_preference,
 )
 from app.modules.privacy import mails as privacy
+from app.modules.teams import holders
 from app.settings import load_settings
 from app.shared.errors import NotFoundError, ValidationProblem
 
@@ -99,6 +100,10 @@ class FakeSession:
             obj.id = uuid.uuid4()
         self.added.append(obj)
         self.store[obj.id] = obj
+
+    def add_all(self, objs: Any) -> None:
+        for obj in objs:
+            self.add(obj)
 
     async def commit(self) -> None:
         self.committed += 1
@@ -213,9 +218,7 @@ async def test_create_template_conflict() -> None:
     session = FakeSession(scalars=[[_tpl("welcome")]])
     with pytest.raises(ConflictError):
         await _svc(session).create_template(
-            MailTemplateCreate(
-                key="welcome", subjectI18n={"de": "x"}, bodyI18n={"de": "y"}
-            )
+            MailTemplateCreate(key="welcome", subjectI18n={"de": "x"}, bodyI18n={"de": "y"})
         )
 
 
@@ -459,6 +462,7 @@ async def test_update_notification_settings_no_changes_keeps_values(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Keep every value when the call passes no field (each else branch)."""
+
     async def fake_record(session: Any, **kw: Any) -> None:
         return None
 
@@ -521,12 +525,8 @@ async def test_set_preferences_all_branches() -> None:
     deviation.
     """
     pid = uuid.uuid4()
-    existing_comment = NotificationPreference(
-        principal_id=pid, kind="comment", enabled=False
-    )
-    existing_task = NotificationPreference(
-        principal_id=pid, kind="task", enabled=False
-    )
+    existing_comment = NotificationPreference(principal_id=pid, kind="comment", enabled=False)
+    existing_task = NotificationPreference(principal_id=pid, kind="task", enabled=False)
     session = FakeSession(
         scalar=[pid, pid],
         executes=[[]],
@@ -735,18 +735,18 @@ async def test_resolve_applicant_none_email_not_added() -> None:
     assert out == []
 
 
-async def test_resolve_gremium_invalid_uuid_returns_empty() -> None:
+async def test_resolve_team_invalid_uuid_returns_empty() -> None:
     out = await RecipientResolver(cast(AsyncSession, FakeSession())).resolve(
-        [{"kind": "gremium", "ref": "not-a-uuid"}]
+        [{"kind": "team", "ref": "not-a-uuid"}]
     )
     assert out == []
 
 
-async def test_resolve_gremium_valid() -> None:
+async def test_resolve_team_valid() -> None:
     gid = str(uuid.uuid4())
     session = FakeSession(scalars=[["m@x.de", None]])
     out = await RecipientResolver(cast(AsyncSession, session)).resolve(
-        [{"kind": "gremium", "ref": gid}]
+        [{"kind": "team", "ref": gid}]
     )
     assert out == ["m@x.de"]
 
@@ -761,7 +761,7 @@ async def test_resolve_email_strips_and_adds() -> None:
 async def test_resolve_permission() -> None:
     session = FakeSession(scalars=[["perm@x.de"]])
     out = await RecipientResolver(cast(AsyncSession, session)).resolve(
-        [{"kind": "permission", "ref": "privacy.manage"}]
+        [{"kind": "permission", "ref": "privacy.erase"}]
     )
     assert out == ["perm@x.de"]
 
@@ -771,7 +771,7 @@ async def test_resolve_permission_then_loop_continues() -> None:
     session = FakeSession(scalars=[["perm@x.de"]])
     out = await RecipientResolver(cast(AsyncSession, session)).resolve(
         [
-            {"kind": "permission", "ref": "privacy.manage"},
+            {"kind": "permission", "ref": "privacy.erase"},
             {"kind": "email", "ref": "fix@x.de"},
         ]
     )
@@ -796,8 +796,13 @@ async def test_resolve_all_unknown_specs_empty() -> None:
     assert out == []
 
 
-async def test_resolve_explicit_now_passed() -> None:
+async def test_resolve_explicit_now_passed(monkeypatch: pytest.MonkeyPatch) -> None:
     """Resolve a role with an explicit ``now``."""
+
+    async def holder_ids(_s: object, _ref: str) -> set[uuid.UUID]:
+        return {uuid.uuid4()}
+
+    monkeypatch.setattr(holders, "role_ref_holder_ids", holder_ids)
     session = FakeSession(scalars=[["r@x.de"]])
     out = await RecipientResolver(cast(AsyncSession, session)).resolve(
         [{"kind": "role", "ref": "manager"}], now=datetime.now(UTC)
@@ -805,7 +810,7 @@ async def test_resolve_explicit_now_passed() -> None:
     assert out == ["r@x.de"]
 
 
-async def test_actionable_vote_state_without_gremium_returns_empty() -> None:
+async def test_actionable_vote_state_without_team_returns_empty() -> None:
     from app.modules.flow.models import State
 
     state = State(kind="vote", config={})
@@ -834,9 +839,7 @@ async def test_state_actionable_none_false() -> None:
 async def test_state_actionable_vote_true() -> None:
     from app.modules.flow.models import State
 
-    out = await state_actionable(
-        cast(AsyncSession, FakeSession()), State(kind="vote", config={})
-    )
+    out = await state_actionable(cast(AsyncSession, FakeSession()), State(kind="vote", config={}))
     assert out is True
 
 
@@ -919,7 +922,7 @@ async def test_auto_mailer_meeting_created_sends(
 ) -> None:
     """Send the meeting mail with the builtin template.
 
-    The scalars feed the gremium name, the gremium members, the preference filter (no
+    The scalars feed the team name, the team members, the preference filter (no
     opt-out) and the template lookup (no database template).
     """
     from app.modules.meetings.models import Meeting
@@ -928,7 +931,7 @@ async def test_auto_mailer_meeting_created_sends(
     mid = uuid.uuid4()
     meeting = Meeting(
         id=mid,
-        gremium_id=gid,
+        team_id=gid,
         title="Plenum",
         date=datetime(2026, 6, 16, tzinfo=UTC).date(),
         start_time=datetime(2026, 6, 16, 18, 0, tzinfo=UTC).time(),
@@ -968,7 +971,7 @@ async def test_auto_mailer_meeting_created_no_date_no_time(
 
     gid = uuid.uuid4()
     mid = uuid.uuid4()
-    meeting = Meeting(id=mid, gremium_id=gid, title="Plenum", date=None, start_time=None)
+    meeting = Meeting(id=mid, team_id=gid, title="Plenum", date=None, start_time=None)
     session = FakeSession(
         scalar=[None],
         scalars=[["m@x.de"], [], []],
@@ -986,6 +989,7 @@ async def test_auto_mailer_meeting_created_swallows_exception(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Log and swallow an exception instead of re-raising it."""
+
     def boom() -> Any:
         raise RuntimeError("sessionmaker boom")
 
@@ -1006,7 +1010,7 @@ async def test_auto_mailer_delegation_granted(
         email="d@x.de",
         meeting_title="Sitzung 1",
         meeting_date="16.06.2026",
-        gremium_name="AStA",
+        team_name="AStA",
         delegator_name="Max",
         voting=True,
     )
@@ -1027,7 +1031,7 @@ async def test_auto_mailer_delegation_revoked(
         email="d@x.de",
         meeting_title="Sitzung 2",
         meeting_date=None,
-        gremium_name=None,
+        team_name=None,
         delegator_name=None,
         voting=False,
     )
@@ -1051,7 +1055,7 @@ async def test_auto_mailer_delegation_no_email_skips(
         email=None,
         meeting_title="X",
         meeting_date=None,
-        gremium_name=None,
+        team_name=None,
         delegator_name=None,
         voting=False,
     )
@@ -1071,7 +1075,7 @@ async def test_auto_mailer_delegation_swallows_exception(
         email="d@x.de",
         meeting_title="X",
         meeting_date=None,
-        gremium_name=None,
+        team_name=None,
         delegator_name=None,
         voting=False,
     )
@@ -1144,9 +1148,7 @@ async def test_notify_erasure_executed_no_email_skips(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     called: list[bool] = []
-    monkeypatch.setattr(
-        privacy, "get_sessionmaker", lambda: called.append(True)
-    )
+    monkeypatch.setattr(privacy, "get_sessionmaker", lambda: called.append(True))
     await privacy.notify_erasure_executed(
         queue=None,
         settings=SETTINGS,
@@ -1213,9 +1215,7 @@ async def test_notify_erasure_rejected_no_email_skips(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     called: list[bool] = []
-    monkeypatch.setattr(
-        privacy, "get_sessionmaker", lambda: called.append(True)
-    )
+    monkeypatch.setattr(privacy, "get_sessionmaker", lambda: called.append(True))
     await privacy.notify_erasure_rejected(
         queue=None,
         settings=SETTINGS,

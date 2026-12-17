@@ -1,8 +1,8 @@
 """Agenda service that binds applications to a meeting.
 
-An application is assignable when the Gremium of the meeting decides its current
-vote state: `application.vote_gremium_id`, the snapshot that the flow engine sets on
-entry into a vote state, is the Gremium of the meeting.
+An application is assignable when the Team of the meeting decides its current
+vote state: `application.vote_team_id`, the snapshot that the flow engine sets on
+entry into a vote state, is the Team of the meeting.
 The agenda keeps an explicit order (`position`). It is the source of the agenda
 items in the protocol.
 
@@ -494,7 +494,7 @@ class AgendaService:
         return await self.list(meeting_id)
 
     async def assignable(self, meeting_id: UUID) -> list[AssignableApplicationOut]:
-        """List the applications of the Gremium in a vote state that are not on the agenda."""
+        """List the applications of the Team in a vote state that are not on the agenda."""
         meeting = await self._meeting(meeting_id)
         existing = set(
             (
@@ -508,7 +508,7 @@ class AgendaService:
         apps = (
             await self.session.scalars(
                 select(Application)
-                .where(Application.vote_gremium_id == meeting.gremium_id)
+                .where(Application.vote_team_id == meeting.team_id)
                 .order_by(Application.created_at.desc())
             )
         ).all()
@@ -556,7 +556,7 @@ class AgendaService:
         Raises:
             NotFoundError: The application does not exist.
             ConflictError: The meeting is closed, or the application is not in a
-                vote state of the Gremium.
+                vote state of the Team.
         """
         if await self.add_in_tx(
             meeting_id,
@@ -587,7 +587,7 @@ class AgendaService:
         `application_id`. A `description` of a free-text item becomes the start of its
         text as a Markdown block quote (spec 000861); the method ignores it for an
         application item. Without a title the application must be in a vote
-        state of the Gremium of the meeting. A second add for the same
+        state of the Team of the meeting. A second add for the same
         application changes nothing. The flow engine calls this method before its
         own commit, so the state change and the new item stay atomic. A new item
         writes `agenda_item_add`. A missing `actor` marks a system add.
@@ -603,7 +603,7 @@ class AgendaService:
         Raises:
             NotFoundError: The meeting or the application does not exist.
             ConflictError: The meeting is closed, or the application is not in
-                a vote state of the Gremium.
+                a vote state of the Team.
         """
         meeting = await self._meeting(meeting_id, for_update=True)
         self._assert_agenda_open(meeting)
@@ -616,9 +616,9 @@ class AgendaService:
         app = await self.session.get(Application, application_id, populate_existing=True)
         if app is None:
             raise NotFoundError(f"application {application_id} not found")
-        if app.vote_gremium_id is None or app.vote_gremium_id != meeting.gremium_id:
+        if app.vote_team_id is None or app.vote_team_id != meeting.team_id:
             raise ConflictError(
-                "application is not in a voting state for this committee",
+                "application is not in a voting state for this team",
                 code="application_not_voting",
             )
         existing = (
@@ -737,7 +737,7 @@ class AgendaService:
 
         The item has no application; its ``title`` names the plan and its
         ``plan_version_id`` the version. The caller checks that the version waits for
-        the Gremium of the meeting. A new item writes ``agenda_item_add``.
+        the Team of the meeting. A new item writes ``agenda_item_add``.
 
         Raises:
             NotFoundError: The meeting does not exist.

@@ -3,11 +3,11 @@
 <section class="td__block" aria-labelledby="td-guard">
   <h3 class="cap ins__cap" id="td-guard">{{ 'admin.flow.guard' | t }}</h3>
   <app-guard-editor-view
-    [guard]="transition().guard ?? null"
+    [guard]="kitGuardValue()"
     [roleOptions]="roleOptions()"
-    [gremiumOptions]="gremiumOptions()"
+    [gremiumOptions]="teamOptions()"
     [automatic]="!!transition().automatic"
-    (guardChange)="guardChange.emit($event)"
+    (guardChange)="guardChange.emit(appGuardOf($event))"
   />
   @for (g of guardHints(); track g.id) {
     @if (g.error) {
@@ -36,14 +36,14 @@
           @switch (act.type) {
             @case ('addToNextSession') {
               <app-select
-                [label]="'admin.flow.cfgGremium' | t"
-                [placeholder]="'admin.flow.actSessionGremiumPh' | t"
-                [options]="gremiumOptions()"
-                [ngModel]="actionParam(act, 'gremiumId')"
-                (ngModelChange)="actionParamChange.emit({ ai, key: 'gremiumId', value: $event })"
+                [label]="'admin.flow.cfgTeam' | t"
+                [placeholder]="'admin.flow.actSessionTeamPh' | t"
+                [options]="teamOptions()"
+                [ngModel]="actionParam(act, 'teamId')"
+                (ngModelChange)="actionParamChange.emit({ ai, key: 'teamId', value: $event })"
               />
             }
-            @case ('assignBudgetFromApplicantGremium') {
+            @case ('assignBudgetFromApplicantTeam') {
               <app-cost-centre-select
                 [label]="'admin.flow.actSubtree' | t"
                 [allLabel]="'admin.flow.actSubtreeAll' | t"
@@ -144,8 +144,8 @@
                     (ngModelChange)="recipientKindChange.emit({ ai, ri, kind: $event })"
                   />
                   @if (recipientNeedsRef(r.kind)) {
-                    @if (r.kind === 'gremium') {
-                      <app-select [ariaLabel]="'admin.flow.recipientKind.gremium' | t" [options]="gremiumOptions()" [placeholder]="'admin.flow.cfgGremiumPh' | t" [ngModel]="r.ref ?? ''" (ngModelChange)="recipientRefChange.emit({ ai, ri, ref: $event })" />
+                    @if (r.kind === 'team') {
+                      <app-select [ariaLabel]="'admin.flow.recipientKind.team' | t" [options]="teamOptions()" [placeholder]="'admin.flow.cfgTeamPh' | t" [ngModel]="r.ref ?? ''" (ngModelChange)="recipientRefChange.emit({ ai, ri, ref: $event })" />
                     } @else if (r.kind === 'role') {
                       <app-select [ariaLabel]="'admin.flow.recipientKind.role' | t" [options]="roleOptions()" [placeholder]="'admin.flow.cfgRolePh' | t" [ngModel]="r.ref ?? ''" (ngModelChange)="recipientRefChange.emit({ ai, ri, ref: $event })" />
                     } @else {

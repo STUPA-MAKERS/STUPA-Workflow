@@ -387,7 +387,7 @@
       }
     </app-field-group>
   </app-section>
-  <app-todo-linked-list kind="application" headingId="ad-todos" [targetId]="application.id" [rows]="linkedRows()" [actions]="true" [gremiumId]="application.gremiumId ?? null" [linkLabel]="title()" />
+  <app-todo-linked-list kind="application" headingId="ad-todos" [targetId]="application.id" [rows]="linkedRows()" [actions]="true" [teamId]="application.teamId ?? null" [linkLabel]="title()" />
 </ng-template>
 
 <ng-template #answers let-application>
@@ -522,7 +522,7 @@
   [applicationTitle]="title()"
   [requested]="app()?.amount ?? null"
   [currency]="app()?.currency ?? 'EUR'"
-  [gremiumId]="app()?.voteGremiumId ?? app()?.gremiumId ?? null"
+  [teamId]="app()?.voteTeamId ?? app()?.teamId ?? null"
   [(open)]="outsideOpen"
   (done)="onForced()"
 />
@@ -534,7 +534,7 @@
   [approved]="app()?.approvedAmount ?? null"
   [conditions]="app()?.decision?.conditions ?? []"
   [currency]="app()?.currency ?? 'EUR'"
-  [gremiumId]="app()?.gremiumId ?? null"
+  [teamId]="app()?.teamId ?? null"
   [(open)]="amendOpen"
   (done)="onForced()"
 />

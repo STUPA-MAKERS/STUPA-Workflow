@@ -24,7 +24,7 @@ import { PublicProtocolsService } from './public-protocols.service';
 import { decisionQuestion } from './public-protocols.util';
 
 /**
- * One public decision in the pane of the decisions of a Gremium (`/decisions/<slug>/<id>`,
+ * One public decision in the pane of the decisions of a team (`/decisions/<id>?team=<id>`,
  * no login, spec 003503): the question as the title, the meeting and the day, and the box
  * with the result, the counts and the majority rule, or the elected persons of an election
  * (spec 000926). A decision of a meeting links its protocol. It follows the `id` of its route.
@@ -103,7 +103,7 @@ export class PublicDecisionDetailComponent {
   /** "StuPa · 6. Sitzung · Di, 29.09.2026", or "Umlaufverfahren" for a circular decision. */
   protected meta(d: PublicDecisionRow): readonly string[] {
     const where = d.kind === 'circular' ? this.i18n.translate('publicDecisions.circular') : d.meetingTitle;
-    return [d.gremium.name, ...(where ? [where] : []), weekdayDate(d.date, this.i18n.formatLocale())];
+    return [d.team.name, ...(where ? [where] : []), weekdayDate(d.date, this.i18n.formatLocale())];
   }
 
   private reset(): void {

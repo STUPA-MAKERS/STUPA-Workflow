@@ -19,11 +19,6 @@ from pydantic import ValidationError
 
 from app.main import create_app
 from app.modules.admin.schemas import MeetingPeriods
-from app.modules.gremien_overview.attendance_export import (
-    AttendanceExport,
-    ExportRow,
-    export_workbook,
-)
 from app.modules.livevote.mails import get_meeting_mailer
 from app.modules.livevote.router import (
     get_agenda_service,
@@ -38,6 +33,11 @@ from app.modules.meetings.attendance_service import (
     late_excuse_until,
 )
 from app.modules.meetings.periods import kept_late_excuse_days, term_end, term_start
+from app.modules.team_pages.attendance_export import (
+    AttendanceExport,
+    ExportRow,
+    export_workbook,
+)
 from app.shared.errors import ConflictError, ForbiddenError
 from tests._support.auth_fakes import fake_session as auth_session
 from tests._support.auth_fakes import result as auth_result
@@ -92,18 +92,16 @@ def test_term_runs_one_year_from_the_start_month(today: date, month: int, start:
     ("month", "first", "end"),
     [(4, date(2026, 4, 1), date(2027, 4, 1)), (10, date(2025, 10, 1), date(2026, 10, 1))],
 )
-async def test_absences_count_in_the_term_of_the_gremium(
-    month: int, first: date, end: date
-) -> None:
-    """(spec 000948): two Gremien, two start months, two terms.
+async def test_absences_count_in_the_term_of_the_team(month: int, first: date, end: date) -> None:
+    """(spec 000948): two Teams, two start months, two terms.
 
-    The meeting is on 2026-05-10. The Gremium with the start month April counts from
-    April 2026, the Gremium with October from October 2025. The start month of the
+    The meeting is on 2026-05-10. The Team with the start month April counts from
+    April 2026, the Team with October from October 2025. The start month of the
     settings has no part in it.
     """
     pid = uuid4()
     meeting: Any = SimpleNamespace(
-        id=uuid4(), gremium_id=uuid4(), status="closed", kind="ordinary", date=date(2026, 5, 10)
+        id=uuid4(), team_id=uuid4(), status="closed", kind="ordinary", date=date(2026, 5, 10)
     )
     session = auth_session(
         auth_result(month),
@@ -137,7 +135,7 @@ async def test_absences_count_in_the_term_of_the_gremium(
 async def test_a_meeting_of_a_kind_that_is_not_counted_gives_no_notice() -> None:
     """Rule: (spec 003285). Only the kinds of ``attendanceKinds`` count."""
     meeting: Any = SimpleNamespace(
-        id=uuid4(), gremium_id=uuid4(), status="closed", kind="ordinary", date=date(2026, 5, 10)
+        id=uuid4(), team_id=uuid4(), status="closed", kind="ordinary", date=date(2026, 5, 10)
     )
     settings: Any = SimpleNamespace(
         term_start_month=1, absence_limit=3, attendance_kinds=["extraordinary"]
@@ -153,7 +151,7 @@ def test_absence_notice_tells_the_limit_from_the_warning() -> None:
 
 def test_export_workbook_puts_members_and_substitutes_in_own_columns() -> None:
     export = AttendanceExport(
-        gremium_name="STUPA",
+        team_name="STUPA",
         first=date(2026, 4, 1),
         last=date(2026, 9, 30),
         meetings=4,
@@ -174,7 +172,7 @@ def test_export_workbook_puts_members_and_substitutes_in_own_columns() -> None:
 def _meeting(status: str = "closed", closed_at: datetime | None = NOW) -> Any:
     return SimpleNamespace(
         id=uuid4(),
-        gremium_id=uuid4(),
+        team_id=uuid4(),
         status=status,
         date=None,
         start_time=None,

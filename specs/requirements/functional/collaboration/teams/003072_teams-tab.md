@@ -2,16 +2,13 @@
 id: "003072"
 title: The tab Gremien is the tab Teams
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-26
-implementation:
-  - frontend/src/app/features/gremien/gremien-page/gremien.component.ts
-  - frontend/src/app/features/gremien/gremium-detail/gremium-detail.component.ts
-  - frontend/src/app/features/gremien/team-sub-teams/team-sub-teams.component.ts
-  - frontend/src/app/app.routes.ts
+updated: 2026-12-15
+replaced_by:
+  - "003527"
 scope:
-  - frontend/src/app/features/gremien
+  - frontend/src/app/features/teams
   - frontend/src/app/app.routes.ts
 ---
 

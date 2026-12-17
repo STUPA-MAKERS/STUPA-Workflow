@@ -16,11 +16,10 @@ from app.modules.todos.links import Resolved
 from app.modules.todos.models import (
     LINK_KINDS,
     TodoBoard,
-    TodoBoardEntry,
     TodoCard,
     TodoColumn,
 )
-from app.shared.errors import ConflictError, ValidationProblem
+from app.shared.errors import ValidationProblem
 
 #: The local calendar of the due dates ("due within 7 days", "due tomorrow").
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -37,7 +36,7 @@ EXCERPT_LENGTH = 200
 MailKind = Literal["assigned", "mentioned", "board_added"]
 
 
-_KIND_ORDER = {"personal": 0, "team": 1, "free": 2}
+_KIND_ORDER = {"personal": 0, "team": 1}
 
 
 #: The most persons that the shared picker answers for one query.
@@ -76,9 +75,9 @@ class TodoMail:
     actor_id: uuid.UUID
     excerpt: str | None = None
     event_id: uuid.UUID = field(default_factory=uuid.uuid4, compare=False)
-    #: ``board_added``: the board and the role of the new entry (spec 001071).
+    #: ``board_added``: the board and the new role of the team (spec 001071).
     board_id: uuid.UUID | None = None
-    role: str | None = None
+    role_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,14 +146,8 @@ def _person(persons: Mapping[uuid.UUID, PersonRef], principal_id: uuid.UUID | No
     return persons.get(principal_id, DELETED_PERSON)
 
 
-def _not_archived(board: TodoBoard) -> None:
-    """Raise 409 ``board_archived`` for an archived board (read-only, spec 001068)."""
-    if board.archived_at is not None:
-        raise ConflictError("The board is archived.", code="board_archived")
-
-
 def _board_order(board: TodoBoard) -> tuple[int, str, str]:
-    """Sort key of the boards: personal, gremium, free, then team, each by name."""
+    """Sort key of the boards: personal, then team, each by name."""
     return (_KIND_ORDER.get(board.kind, 4), board.name.casefold(), str(board.id))
 
 
@@ -165,14 +158,3 @@ def _in_column_order(cards: Iterable[TodoCard], columns: Sequence[TodoColumn]) -
     """
     position = {c.id: index for index, c in enumerate(columns)}
     return sorted(cards, key=lambda c: (position.get(c.column_id, len(columns)), c.rank, str(c.id)))
-
-
-def _new_entry(board_id: uuid.UUID, kind: str, target_id: uuid.UUID, role: str) -> TodoBoardEntry:
-    """A new entry row of a team (``kind`` team) or of a person."""
-    return TodoBoardEntry(
-        id=uuid.uuid4(),
-        board_id=board_id,
-        team_id=target_id if kind == "team" else None,
-        principal_id=target_id if kind == "person" else None,
-        role=role,
-    )

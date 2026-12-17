@@ -35,7 +35,7 @@ export interface ChatMessage {
   readonly id: string;
   /** null: the applicant or the system, shown without an avatar. */
   readonly author: PersonRef | null;
-  /** Overrides the name, for example the Gremium in the applicant view. */
+  /** Overrides the name, for example the Team in the applicant view. */
   readonly authorLabel?: string | null;
   /** Markdown. */
   readonly body: string;

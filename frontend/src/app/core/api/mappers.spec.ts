@@ -77,7 +77,7 @@ describe('mapApplication', () => {
     id: 'a1',
     typeId: 't1',
     state: STATE,
-    gremiumId: 'g1',
+    teamId: 'g1',
     budgetId: 'c1',
     fiscalYearId: 'fy1',
     amount: '250.00',
@@ -98,7 +98,7 @@ describe('mapApplication', () => {
       typeId: 't1',
       typeName: '',
       state: { id: 's1', key: 'submitted', label: 'Eingereicht', color: '#4a90d9', editAllowed: true, kind: 'normal', isApproved: false },
-      gremiumId: 'g1',
+      teamId: 'g1',
       budgetId: 'c1',
       fiscalYearId: 'fy1',
       amount: '250.00',
@@ -137,7 +137,7 @@ describe('mapApplication', () => {
       conditions: ['Belege'],
       decidedAt: '2026-09-29T19:41:00Z',
       voteId: null,
-      gremiumName: 'StuPa',
+      teamName: 'StuPa',
       meetingTitle: null,
       agendaPosition: null,
     };
@@ -148,7 +148,7 @@ describe('mapApplication', () => {
 
   it('passes the capture block through', () => {
     const capture = {
-      capturedBy: { kind: 'gremium' as const, displayName: 'StuPa' },
+      capturedBy: { kind: 'team' as const, displayName: 'StuPa' },
       capturedAt: '2026-10-05T10:00:00Z',
       receivedOn: '2026-10-01',
       intake: 'per PDF',
@@ -177,7 +177,7 @@ describe('mapApplication', () => {
     };
     const view = mapApplication(minimal, 'de');
     expect(view.state).toBeNull();
-    expect(view.gremiumId).toBeNull();
+    expect(view.teamId).toBeNull();
     expect(view.amount).toBeNull();
     expect(view.currency).toBeNull();
     expect(view.lang).toBeNull();
@@ -199,7 +199,7 @@ describe('mapApplicationListItem', () => {
     };
     const view = mapApplicationListItem(wire, 'en');
     expect(view.state?.label).toBe('Submitted');
-    expect(view.gremiumId).toBeNull();
+    expect(view.teamId).toBeNull();
     expect(view.amount).toBe('10.00');
     expect(view.stateSince).toBeNull();
   });
@@ -396,7 +396,7 @@ describe('mapApplicationType', () => {
       hasBudget: true,
       activeFormVersionId: 'v1',
       key: null,
-      gremiumId: null,
+      teamId: null,
       groupId: null,
       usable: true,
     });
@@ -409,11 +409,11 @@ describe('mapApplicationType', () => {
       hasBudget: false,
       active: false,
       key: 'fin',
-      gremiumId: 'g1',
+      teamId: 'g1',
     };
     const view = mapApplicationType(wire);
     expect(view.key).toBe('fin');
-    expect(view.gremiumId).toBe('g1');
+    expect(view.teamId).toBe('g1');
     expect(view.activeFormVersionId).toBeNull();
   });
 });
@@ -433,7 +433,7 @@ describe('mapTransition', () => {
       label: 'Accept',
       color: null,
       addsToAgenda: false,
-      agendaGremiumId: null,
+      agendaTeamId: null,
       allowsDecision: false,
       requiresAmount: false,
     });
@@ -457,11 +457,11 @@ describe('mapTransition', () => {
       toStateId: 's2',
       label: { de: 'Auf Tagesordnung' },
       addsToAgenda: true,
-      agendaGremiumId: 'g1',
+      agendaTeamId: 'g1',
     };
     const view = mapTransition(wire, 'de');
     expect(view.addsToAgenda).toBe(true);
-    expect(view.agendaGremiumId).toBe('g1');
+    expect(view.agendaTeamId).toBe('g1');
   });
 
   it('passes the transition color through (and defaults to null)', () => {
@@ -647,7 +647,7 @@ describe('mapMeeting', () => {
     const m = mapMeeting(wire);
     expect(m.activeApplicationId).toBe('app-1');
     expect(m.currentAgendaItemId).toBeNull();
-    expect(m.gremiumId).toBeNull();
+    expect(m.teamId).toBeNull();
     expect(m.protocolId).toBeNull();
     expect(m.votes).toHaveLength(1);
     expect(m.votes[0].result).toBeNull();
@@ -715,7 +715,7 @@ describe('mapProtocol', () => {
     expect(p.pdfUrl).toBeNull();
     expect(p.sentAt).toBeNull();
     expect(p.publicWithheld).toBe(false);
-    expect(p.gremiumProtocolsPublic).toBe(false);
+    expect(p.teamProtocolsPublic).toBe(false);
   });
 
   it('marks a rendering protocol as locked but not final, and keeps publicPdfUrl', () => {
@@ -899,8 +899,8 @@ describe('mapMeeting permission flags', () => {
       date: '2026-06-20',
       startTime: '18:00',
       endTime: '20:00',
-      gremiumId: 'g-1',
-      gremiumName: 'STUPA',
+      teamId: 'g-1',
+      teamName: 'STUPA',
       protocolId: 'p-1',
       protokollantId: 'p-9',
       protokollantName: 'Mia',
@@ -914,7 +914,7 @@ describe('mapMeeting permission flags', () => {
     expect(m.date).toBe('2026-06-20');
     expect(m.startTime).toBe('18:00');
     expect(m.endTime).toBe('20:00');
-    expect(m.gremiumName).toBe('STUPA');
+    expect(m.teamName).toBe('STUPA');
     expect(m.protokollantName).toBe('Mia');
     expect(m.isProtokollant).toBe(true);
     expect(m.canManage).toBe(true);

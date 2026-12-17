@@ -41,9 +41,9 @@ export interface FlowValidationResult {
 }
 
 /**
- * A vote state with `gremiumSource: 'budget'` takes its gremium on entry, before the action runs,
- * so a cost-center action on the way in comes too late, and a fixed agenda gremium could name
- * another one. State-kind rules mirror `_validate_state_kinds` and `_validate_vote_gremium` in the
+ * A vote state with `teamSource: 'budget'` takes its team on entry, before the action runs,
+ * so a cost-center action on the way in comes too late, and a fixed agenda team could name
+ * another one. State-kind rules mirror `_validate_state_kinds` and `_validate_vote_team` in the
  * backend, so the user sees the error at once and not only as a 422 on save. Only the vote or a
  * manual abort decides a vote state, because an automatic exit would fire at once, before a vote
  * happened. This mirrors the backend validator.
@@ -167,19 +167,19 @@ function actionErrors(
   target: StateDef | undefined,
 ): readonly FlowValidationError[] {
   const intoVote = (target?.kind ?? 'normal') === 'vote';
-  const budgetVote = target?.kind === 'vote' && target.config?.gremiumSource === 'budget';
+  const budgetVote = target?.kind === 'vote' && target.config?.teamSource === 'budget';
   const recipients = Array.isArray(a['recipients'])
     ? (a['recipients'] as readonly { readonly kind?: unknown }[])
     : [];
   const checks: readonly (readonly [boolean, TranslationKey])[] = [
     [a.type === 'addToNextSession' && !intoVote, 'admin.flow.err.sessionNeedsVote'],
     [
-      a.type === 'addToNextSession' && budgetVote && 'gremiumId' in a,
-      'admin.flow.err.sessionGremiumIntoBudgetVote',
+      a.type === 'addToNextSession' && budgetVote && 'teamId' in a,
+      'admin.flow.err.sessionTeamIntoBudgetVote',
     ],
     [
-      a.type === 'notify' && !intoVote && recipients.some((r) => r?.kind === 'voteGremium'),
-      'admin.flow.err.voteGremiumRecipientNeedsVote',
+      a.type === 'notify' && !intoVote && recipients.some((r) => r?.kind === 'voteTeam'),
+      'admin.flow.err.voteTeamRecipientNeedsVote',
     ],
     [ASSIGN_BUDGET_ACTIONS.includes(a.type) && budgetVote, 'admin.flow.err.assignIntoBudgetVote'],
   ];
@@ -188,7 +188,7 @@ function actionErrors(
     .map(([, key]) => ({ key, params: { from: String(t.from), to: String(t.to) } }));
 }
 
-/** The errors of a vote state: its gremium, its pass/fail branches, no automatic exit. */
+/** The errors of a vote state: its team, its pass/fail branches, no automatic exit. */
 function voteStateErrors(
   s: StateDef,
   transitions: readonly TransitionDef[],
@@ -197,7 +197,7 @@ function voteStateErrors(
   const outBranches = transitions
     .filter((t) => t.from === s.key && t.branch)
     .map((t) => t.branch as string);
-  const gremiumError = voteGremiumError(s, s.config ?? {});
+  const teamError = voteTeamError(s, s.config ?? {});
   const checks: readonly (readonly [boolean, TranslationKey])[] = [
     [[...outBranches].sort().join(',') !== 'fail,pass', 'admin.flow.err.voteBranches'],
     [
@@ -206,25 +206,25 @@ function voteStateErrors(
     ],
   ];
   return [
-    ...(gremiumError ? [gremiumError] : []),
+    ...(teamError ? [teamError] : []),
     ...checks.filter(([hit]) => hit).map(([, key]) => key),
   ].map((key) => ({ key, params: { key: s.key } }));
 }
 
-/** The error of the gremium source of a vote state, or null when it is sound. */
-function voteGremiumError(s: StateDef, config: StateConfig): TranslationKey | null {
-  const hasId = 'gremiumId' in config;
-  const hasSource = 'gremiumSource' in config;
-  if (hasId && hasSource) return 'admin.flow.err.voteGremiumBoth';
+/** The error of the team source of a vote state, or null when it is sound. */
+function voteTeamError(s: StateDef, config: StateConfig): TranslationKey | null {
+  const hasId = 'teamId' in config;
+  const hasSource = 'teamSource' in config;
+  if (hasId && hasSource) return 'admin.flow.err.voteTeamBoth';
   if (hasSource) {
-    return config['gremiumSource'] !== 'budget'
-      ? 'admin.flow.err.voteGremiumSource'
+    return config['teamSource'] !== 'budget'
+      ? 'admin.flow.err.voteTeamSource'
       : s.isInitial
-        ? 'admin.flow.err.voteGremiumInitial'
+        ? 'admin.flow.err.voteTeamInitial'
         : null;
   }
-  return typeof config['gremiumId'] !== 'string' || config['gremiumId'] === ''
-    ? 'admin.flow.err.voteNeedsGremium'
+  return typeof config['teamId'] !== 'string' || config['teamId'] === ''
+    ? 'admin.flow.err.voteNeedsTeam'
     : null;
 }
 

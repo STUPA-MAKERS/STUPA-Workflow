@@ -1,7 +1,7 @@
 """Applications captured on behalf of an applicant.
 
 A person with ``application.create_on_behalf`` enters an application that reached the
-Gremium another way, for example as a PDF or a mail. The applicant is an existing
+Team another way, for example as a PDF or a mail. The applicant is an existing
 account or a guest with a name and an e-mail. The application belongs to the
 applicant exactly as if the applicant had submitted it. The capture runs the normal
 create (`CreateOps.create`): the same validation, the same version 1, the same flow

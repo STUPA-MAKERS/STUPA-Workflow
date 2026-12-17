@@ -108,8 +108,7 @@ _UPGRADE: tuple[str, ...] = (
 )
 
 _DOWNGRADE: tuple[str, ...] = (
-    "DELETE FROM role_permission "
-    "WHERE permission IN ('admin.order_phases', 'admin.event_phases')",
+    "DELETE FROM role_permission WHERE permission IN ('admin.order_phases', 'admin.event_phases')",
     "UPDATE purchase_order SET status = 'planned' "
     "WHERE status NOT IN ('planned', 'ordered', 'delivered', 'cancelled')",
     "ALTER TABLE purchase_order ALTER COLUMN status SET DEFAULT 'planned'",

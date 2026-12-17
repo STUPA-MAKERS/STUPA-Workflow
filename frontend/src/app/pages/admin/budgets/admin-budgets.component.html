@@ -168,23 +168,23 @@
         <ng-container
           *ngTemplateOutlet="cutoff; context: { day: f.day, month: f.month, top: false }"
         />
-        <app-section [heading]="'admin.budgets.gremien' | t">
+        <app-section [heading]="'admin.budgets.teams' | t">
           <div class="ab__fields">
             <app-select
-              name="editViewGremium"
-              [label]="'budget.tree.viewGremium' | t"
-              [placeholder]="'admin.budgets.noGremium' | t"
-              [options]="gremiumOptions()"
-              [ngModel]="f.viewGremium"
-              (ngModelChange)="patch({ viewGremium: $event ?? '' })"
+              name="editViewTeam"
+              [label]="'budget.tree.viewTeam' | t"
+              [placeholder]="'admin.budgets.noTeam' | t"
+              [options]="teamOptions()"
+              [ngModel]="f.viewTeam"
+              (ngModelChange)="patch({ viewTeam: $event ?? '' })"
             />
             <app-select
-              name="editDecisionGremium"
-              [label]="'budget.tree.decisionGremium' | t"
-              [placeholder]="'admin.budgets.noGremium' | t"
-              [options]="gremiumOptions()"
-              [ngModel]="f.decisionGremium"
-              (ngModelChange)="patch({ decisionGremium: $event ?? '' })"
+              name="editDecisionTeam"
+              [label]="'budget.tree.decisionTeam' | t"
+              [placeholder]="'admin.budgets.noTeam' | t"
+              [options]="teamOptions()"
+              [ngModel]="f.decisionTeam"
+              (ngModelChange)="patch({ decisionTeam: $event ?? '' })"
             />
           </div>
         </app-section>
@@ -248,13 +248,13 @@
                           </app-button-group>
                         </span>
                         <app-select
-                          class="ab__stepGremium"
-                          [label]="'admin.budgets.stepGremium' | t: { number: i + 1 }"
-                          [placeholder]="'admin.budgets.noGremium' | t"
-                          [options]="gremiumOptions()"
-                          [ngModel]="step.gremiumId"
-                          (ngModelChange)="patchStep(i, { gremiumId: $event ?? '' })"
-                          [name]="'stepGremium' + i"
+                          class="ab__stepTeam"
+                          [label]="'admin.budgets.stepTeam' | t: { number: i + 1 }"
+                          [placeholder]="'admin.budgets.noTeam' | t"
+                          [options]="teamOptions()"
+                          [ngModel]="step.teamId"
+                          (ngModelChange)="patchStep(i, { teamId: $event ?? '' })"
+                          [name]="'stepTeam' + i"
                         />
                       </li>
                     }

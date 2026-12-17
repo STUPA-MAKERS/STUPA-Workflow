@@ -30,7 +30,7 @@ import { BudgetTreeApi, type BudgetTreeNode } from '../budget-tree.api';
 import { ColourFieldComponent } from './colour-field.component';
 import { costCentreError, keyProblem, NAME_MAX } from './cost-centre.util';
 
-type Field = 'key' | 'name' | 'color' | 'viewGremiumId' | 'decisionGremiumId' | 'active' | 'internal';
+type Field = 'key' | 'name' | 'color' | 'viewTeamId' | 'decisionTeamId' | 'active' | 'internal';
 type Value = string | boolean | null;
 
 /** A change of one field of a Kostenstelle that the person made. */
@@ -51,10 +51,10 @@ function savedValue(node: BudgetTreeNode, field: Field): Value {
       return node.name;
     case 'color':
       return node.color?.trim() ?? '';
-    case 'viewGremiumId':
-      return node.viewGremiumId ?? null;
-    case 'decisionGremiumId':
-      return node.decisionGremiumId ?? null;
+    case 'viewTeamId':
+      return node.viewTeamId ?? null;
+    case 'decisionTeamId':
+      return node.decisionTeamId ?? null;
     case 'active':
       return node.active;
     case 'internal':
@@ -70,7 +70,7 @@ interface Saved<T> {
 
 /**
  * The settings of one Kostenstelle in the Budget tab: key, name, colour, the switches
- * "Aktiv" and "Intern" and its two Gremien. Each field saves when the person leaves it; `saved` then
+ * "Aktiv" and "Intern" and its two Teams. Each field saves when the person leaves it; `saved` then
  * tells the page to read the tree again and a toast says that the change is saved. A failed
  * save shows its reason and the field takes the saved value again.
  */
@@ -98,7 +98,7 @@ export class CostCentreSettingsComponent {
   private readonly toast = inject(ToastService);
 
   readonly node = input.required<BudgetTreeNode>();
-  readonly gremiumOptions = input<readonly SelectOption[]>([]);
+  readonly teamOptions = input<readonly SelectOption[]>([]);
   /**
    * The save of a new key or name, where the page has its own: the draft of a Haushaltsplan
    * takes them for a Kostenstelle of a Haushalt with a plan (spec 000877).
@@ -185,7 +185,7 @@ export class CostCentreSettingsComponent {
     if (last && last.source.id === saved.id) return busy || ahead ? last.value : saved.value;
     const waits = untracked(this.waiting).find((c) => c.id === saved.id && c.field === name);
     const value = waits ? waits.value : this.sent[`${saved.id}:${name}`]?.value;
-    return waits || ahead ? ((name === 'viewGremiumId' || name === 'decisionGremiumId' ? (value ?? '') : value) as T) : saved.value;
+    return waits || ahead ? ((name === 'viewTeamId' || name === 'decisionTeamId' ? (value ?? '') : value) as T) : saved.value;
   }
   /**
    * The last request of a field holds a value that no tree held yet. A tree that comes then
@@ -213,15 +213,15 @@ export class CostCentreSettingsComponent {
   readonly key = this.field('key', (node) => node.key);
   readonly name = this.field('name', (node) => node.name);
   readonly colour = this.field('color', (node) => node.color?.trim() ?? '');
-  readonly viewGremium = this.choice('viewGremiumId', (node) => node.viewGremiumId ?? '');
-  readonly decisionGremium = this.choice('decisionGremiumId', (node) => node.decisionGremiumId ?? '');
+  readonly viewTeam = this.choice('viewTeamId', (node) => node.viewTeamId ?? '');
+  readonly decisionTeam = this.choice('decisionTeamId', (node) => node.decisionTeamId ?? '');
   /** The state that the switch shows: the last press, else the saved state. */
   readonly active = this.choice('active', (node) => node.active);
   /** The state of the switch "Intern": the last press, else the saved state (spec 003011). */
   readonly internal = this.choice('internal', (node) => node.internal ?? false);
   /** A node above is Intern: the switch shows on and cannot change here (spec 003011). */
   readonly internalInherited = computed(() => !!this.node().internalInherited);
-  readonly gremien = computed<SelectOption[]>(() => [...this.gremiumOptions()]);
+  readonly teams = computed<SelectOption[]>(() => [...this.teamOptions()]);
   /** The error under the key: only letters and digits, at most 64 characters. */
   readonly keyError = computed(() =>
     keyProblem(this.key().trim()) ? this.i18n.translate('budget.cc.error.keyInvalid') : '',
@@ -249,8 +249,8 @@ export class CostCentreSettingsComponent {
     this.change('color', colour);
   }
 
-  saveGremium(field: 'viewGremiumId' | 'decisionGremiumId', value: string | null): void {
-    (field === 'viewGremiumId' ? this.viewGremium : this.decisionGremium).set(value ?? '');
+  saveTeam(field: 'viewTeamId' | 'decisionTeamId', value: string | null): void {
+    (field === 'viewTeamId' ? this.viewTeam : this.decisionTeam).set(value ?? '');
     this.change(field, value || null);
   }
 
@@ -348,10 +348,10 @@ export class CostCentreSettingsComponent {
         return this.name.set(value as string);
       case 'color':
         return this.colour.set(value as string);
-      case 'viewGremiumId':
-        return this.viewGremium.set((value as string | null) ?? '');
-      case 'decisionGremiumId':
-        return this.decisionGremium.set((value as string | null) ?? '');
+      case 'viewTeamId':
+        return this.viewTeam.set((value as string | null) ?? '');
+      case 'decisionTeamId':
+        return this.decisionTeam.set((value as string | null) ?? '');
       case 'active':
         return this.active.set(value as boolean);
       case 'internal':
@@ -381,7 +381,7 @@ export class CostCentreSettingsComponent {
     request
       .pipe(
         finalize(() => {
-          void [this.viewGremium(), this.decisionGremium(), this.active(), this.internal()];
+          void [this.viewTeam(), this.decisionTeam(), this.active(), this.internal()];
           this.running.set(false);
           this.current = null;
           this.next();

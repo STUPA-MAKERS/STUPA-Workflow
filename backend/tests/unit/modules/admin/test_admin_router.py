@@ -19,22 +19,10 @@ from fastapi.testclient import TestClient
 
 from app.deps import Principal, get_current_principal
 from app.main import create_app
-from app.modules.admin.router import (
-    get_config_service,
-    get_gremium_role_service,
-    get_oidc_mapping_service,
-    get_site_config_service,
-)
+from app.modules.admin.router import get_config_service, get_site_config_service
 from app.modules.admin.schemas import (
     ApplicationTypeOut,
     FlowVersionOut,
-    GremiumAdminOut,
-    GremiumMailRecipients,
-    GremiumMembershipMappingOut,
-    GremiumOut,
-    GremiumPublicPreview,
-    GremiumRoleMappingOut,
-    GroupMappingOut,
     PrincipalOut,
     PublicSiteConfigOut,
     RoleAssignmentOut,
@@ -42,98 +30,28 @@ from app.modules.admin.schemas import (
     SiteConfigOut,
     WebhookOut,
 )
-from app.modules.gremien.role_schemas import GremiumMembershipOut, GremiumRoleOut
 from app.modules.site_config.branding import Branding, PublicBranding
 from app.shared.errors import ConflictError, NotFoundError
 
 _ALL_PERMS = {
     "admin.site",
-    "admin.gremien",
+    "admin.teams",
     "admin.types",
     "admin.types_delete",
     "admin.roles",
     "admin.users",
-    "admin.group_mappings",
-    "gremien.gremium_roles",
-    "admin.delegations",
+    "admin.offices",
     "admin.deadlines",
     "webhook.manage",
 }
 
 
 class _FakeConfig:
-    async def list_gremien_admin(self):
-        return [
-            GremiumAdminOut(
-                id=uuid4(),
-                name="StuPa",
-                slug="stupa",
-                cd_variant_id=None,
-                default_lang="de",
-                allow_vote_delegation=False,
-                member_count=23,
-                role_count=4,
-            )
-        ]
-
-    async def list_gremien(self):
-        return [
-            GremiumOut(
-                id=uuid4(),
-                name="StuPa",
-                slug="stupa",
-                cd_variant_id=None,
-                default_lang="de",
-                allow_vote_delegation=False,
-            )
-        ]
-
-    async def create_gremium(self, payload, actor):
-        return GremiumOut(
-            id=uuid4(),
-            name=payload.name,
-            slug=payload.slug,
-            cd_variant_id=payload.cd_variant_id,
-            default_lang=payload.default_lang,
-            allow_vote_delegation=payload.allow_vote_delegation,
-        )
-
-    session = None
-    was_public = False
-
-    async def gremium_protocols_public(self, gremium_id):
-        return self.was_public
-
-    async def gremium_public_preview(self, gremium_id):
-        if str(gremium_id).startswith("00000000"):
-            raise NotFoundError("nope")
-        return GremiumPublicPreview(final_count=6, missing_count=5)
-
-    async def update_gremium(self, gremium_id, payload, actor):
-        if str(gremium_id).startswith("00000000"):
-            raise NotFoundError("nope")
-        return GremiumOut(
-            id=gremium_id,
-            name=payload.name or "X",
-            slug="stupa",
-            cd_variant_id=None,
-            default_lang="de",
-            allow_vote_delegation=False,
-            protocols_public=bool(payload.protocols_public),
-        )
-
-    async def get_gremium_mail_recipients(self, gremium_id):
-        return GremiumMailRecipients(recipients=["list@x.de"])
-
-    async def set_gremium_mail_recipients(self, gremium_id, payload, actor):
-        self.mail_recipients = list(payload.recipients)
-        return payload
-
     async def list_application_types(self):
         return [
             ApplicationTypeOut(
                 id=uuid4(),
-                gremium_id=None,
+                team_id=None,
                 key="grant",
                 name_i18n={"de": "Antrag"},
                 has_budget=False,
@@ -145,7 +63,7 @@ class _FakeConfig:
     async def create_application_type(self, payload, actor):
         return ApplicationTypeOut(
             id=uuid4(),
-            gremium_id=payload.gremium_id,
+            team_id=payload.team_id,
             key=payload.key,
             name_i18n=payload.name_i18n,
             has_budget=payload.has_budget,
@@ -156,7 +74,7 @@ class _FakeConfig:
     async def update_application_type(self, type_id, payload, actor):
         return ApplicationTypeOut(
             id=type_id,
-            gremium_id=None,
+            team_id=None,
             key="grant",
             name_i18n={"de": "x"},
             has_budget=True,
@@ -173,7 +91,7 @@ class _FakeConfig:
                 id=uuid4(),
                 key="admin",
                 label={"de": "Admin"},
-                permissions=["admin.gremien"],
+                permissions=["admin.teams"],
             )
         ]
 
@@ -227,22 +145,6 @@ class _FakeConfig:
 
     def list_permissions(self):
         return ["flow.configure", "admin.roles"]
-
-    async def list_group_mappings(self):
-        return []
-
-    async def create_group_mapping(self, payload, actor):
-        return GroupMappingOut(
-            id=uuid4(),
-            oidc_group=payload.oidc_group,
-            role_id=payload.role_id,
-        )
-
-    async def update_group_mapping(self, mapping_id, payload, actor):
-        return GroupMappingOut(id=mapping_id, oidc_group="g", role_id=uuid4())
-
-    async def delete_group_mapping(self, mapping_id, actor):
-        self.deleted_mapping = mapping_id
 
     async def list_webhooks(self):
         return [
@@ -314,82 +216,6 @@ class _FakeSite:
         )
 
 
-class _FakeGremiumRoles:
-    """Minimal fake for the Gremium roles and memberships (gate tests)."""
-
-    async def list_roles(self, gremium_id):
-        return [
-            GremiumRoleOut(
-                id=uuid4(),
-                gremium_id=gremium_id,
-                key="member",
-                name={"de": "Mitglied"},
-                forced=True,
-                permissions=[],
-            )
-        ]
-
-    async def list_memberships(self, gremium_id):
-        return [
-            GremiumMembershipOut(
-                id=uuid4(),
-                principal_id=uuid4(),
-                gremium_id=gremium_id,
-                gremium_role_id=uuid4(),
-            )
-        ]
-
-
-class _FakeOidcMappings:
-    """Fake for the gremium membership and gremium role mappings."""
-
-    async def list_membership_mappings(self):
-        return []
-
-    async def create_membership_mapping(self, payload, actor):
-        return GremiumMembershipMappingOut(
-            id=uuid4(), gremium_id=payload.gremium_id, oidc_group=payload.oidc_group
-        )
-
-    async def update_membership_mapping(self, mapping_id, payload, actor):
-        if str(mapping_id).startswith("00000000"):
-            raise NotFoundError("nope")
-        return GremiumMembershipMappingOut(
-            id=mapping_id,
-            gremium_id=payload.gremium_id or uuid4(),
-            oidc_group=payload.oidc_group or "stupa",
-        )
-
-    async def delete_membership_mapping(self, mapping_id, actor):
-        if str(mapping_id).startswith("00000000"):
-            raise NotFoundError("nope")
-
-    async def list_role_mappings(self):
-        return []
-
-    async def create_role_mapping(self, payload, actor):
-        return GremiumRoleMappingOut(
-            id=uuid4(),
-            gremium_id=uuid4(),
-            gremium_role_id=payload.gremium_role_id,
-            oidc_group=payload.oidc_group,
-        )
-
-    async def update_role_mapping(self, mapping_id, payload, actor):
-        if str(mapping_id).startswith("00000000"):
-            raise NotFoundError("nope")
-        return GremiumRoleMappingOut(
-            id=mapping_id,
-            gremium_id=uuid4(),
-            gremium_role_id=payload.gremium_role_id or uuid4(),
-            oidc_group=payload.oidc_group or "stupa-board",
-        )
-
-    async def delete_role_mapping(self, mapping_id, actor):
-        if str(mapping_id).startswith("00000000"):
-            raise NotFoundError("nope")
-
-
 @pytest.fixture
 def app() -> FastAPI:
     """Build the app with one fake instance per app, so the state survives between calls."""
@@ -416,26 +242,18 @@ def _as_admin(app: FastAPI) -> None:
 
 
 def test_requires_auth_401(client: TestClient) -> None:
-    assert client.get("/api/admin/committees").status_code == 401
+    assert client.get("/api/admin/webhooks").status_code == 401
 
 
 def test_forbidden_without_permission(app: FastAPI, client: TestClient) -> None:
     _as(app, set())
-    r = client.get("/api/admin/committees")
+    r = client.get("/api/admin/webhooks")
     assert r.status_code == 403
     assert r.json()["code"] == "forbidden"
 
 
-def test_roles_write_needs_admin_roles_not_just_config(app: FastAPI, client: TestClient) -> None:
-    """Refuse a role write to a principal that may only read config areas."""
-    _as(app, {"admin.types"})
-    assert client.get("/api/admin/roles").status_code == 200
-    r = client.post("/api/admin/roles", json={"key": "x", "label": {}, "permissions": []})
-    assert r.status_code == 403
-
-
 def test_webhooks_need_webhook_manage(app: FastAPI, client: TestClient) -> None:
-    _as(app, {"admin.site", "admin.gremien", "admin.types", "admin.roles"})
+    _as(app, {"admin.site", "admin.teams", "admin.types", "admin.roles"})
     assert client.get("/api/admin/webhooks").status_code == 403
 
 
@@ -445,78 +263,6 @@ def test_config_schemas_includes_branding(app: FastAPI, client: TestClient) -> N
     assert r.status_code == 200
     body = r.json()
     assert "Branding" in body and "FlowGraph" in body
-
-
-def test_list_create_update_gremium(app: FastAPI, client: TestClient) -> None:
-    _as_admin(app)
-    assert client.get("/api/admin/committees").json()[0]["cdVariantId"] is None
-    r = client.post("/api/admin/committees", json={"name": "AStA", "slug": "asta"})
-    assert r.status_code == 201 and r.json()["defaultLang"] == "de"
-    patched = client.patch(f"/api/admin/committees/{uuid4()}", json={"name": "Neu"})
-    assert patched.status_code == 200
-
-
-def test_admin_gremien_list_has_counts(app: FastAPI, client: TestClient) -> None:
-    """The admin list names the member and role counts; the public list does not."""
-    _as_admin(app)
-    row = client.get("/api/admin/committees").json()[0]
-    assert row["memberCount"] == 23
-    assert row["roleCount"] == 4
-    public = client.get("/api/committees").json()[0]
-    assert "memberCount" not in public and "roleCount" not in public
-
-
-def test_update_gremium_404(app: FastAPI, client: TestClient) -> None:
-    _as_admin(app)
-    r = client.patch(
-        "/api/admin/committees/00000000-0000-0000-0000-000000000000", json={"name": "x"}
-    )
-    assert r.status_code == 404
-
-
-def test_gremium_mail_recipients_roundtrip(app: FastAPI, client: TestClient) -> None:
-    """Round-trip the protocol recipients: GET lists them, PUT replaces them validated.
-
-    The server drops case-insensitive duplicates and keeps the order.
-    """
-    _as_admin(app)
-    gid = uuid4()
-    r = client.get(f"/api/admin/committees/{gid}/mail-recipients")
-    assert r.status_code == 200 and r.json() == {"recipients": ["list@x.de"]}
-    r = client.put(
-        f"/api/admin/committees/{gid}/mail-recipients",
-        json={"recipients": ["a@x.de", " a@X.de ", "b@y.org"]},
-    )
-    assert r.status_code == 200
-    assert r.json() == {"recipients": ["a@x.de", "b@y.org"]}
-
-
-def test_gremium_mail_recipients_rejects_implausible_address(
-    app: FastAPI, client: TestClient
-) -> None:
-    _as_admin(app)
-    r = client.put(
-        f"/api/admin/committees/{uuid4()}/mail-recipients",
-        json={"recipients": ["not-an-email"]},
-    )
-    assert r.status_code == 422
-
-
-def test_gremien_authed_list_without_admin_perm(app: FastAPI, client: TestClient) -> None:
-    """Every logged-in principal may read `GET /api/committees`.
-
-    The endpoint feeds a dropdown, so it also works without ``admin.config``.
-
-    The test principal is logged in, but has no permission.
-    """
-    _as(app, set())
-    r = client.get("/api/committees")
-    assert r.status_code == 200
-    assert r.json()[0]["cdVariantId"] is None
-
-
-def test_gremien_authed_requires_auth_401(client: TestClient) -> None:
-    assert client.get("/api/committees").status_code == 401
 
 
 def test_application_types_crud(app: FastAPI, client: TestClient) -> None:
@@ -531,9 +277,7 @@ def test_application_types_crud(app: FastAPI, client: TestClient) -> None:
     assert patched.status_code == 200
 
 
-def test_application_type_delete_requires_own_permission(
-    app: FastAPI, client: TestClient
-) -> None:
+def test_application_type_delete_requires_own_permission(app: FastAPI, client: TestClient) -> None:
     """The delete needs the separate permission admin.types_delete, not admin.types.
 
     admin.types alone covers create and update, but not the delete. With the separate
@@ -544,32 +288,6 @@ def test_application_type_delete_requires_own_permission(
     assert client.delete(f"/api/admin/application-types/{type_id}").status_code == 403
     _as(app, {"admin.types_delete"})
     assert client.delete(f"/api/admin/application-types/{type_id}").status_code == 204
-
-
-def test_roles_and_assignments_and_mappings(app: FastAPI, client: TestClient) -> None:
-    """Read the roles, the assignments and the mappings.
-
-    Role assignments are read-only, because the roles come from the OIDC group mappings.
-    """
-    _as_admin(app)
-    assert client.get("/api/admin/roles").json()[0]["permissions"] == ["admin.gremien"]
-    created = client.post(
-        "/api/admin/roles",
-        json={"key": "r", "label": {"de": "R"}, "permissions": ["audit.read"]},
-    )
-    assert created.status_code == 201
-    patched = client.patch(f"/api/admin/roles/{uuid4()}", json={"permissions": ["audit.read"]})
-    assert patched.status_code == 200
-    pid, rid = str(uuid4()), str(uuid4())
-    assert client.get("/api/admin/role-assignments").status_code == 200
-    r = client.post("/api/admin/role-assignments", json={"principalId": pid, "roleId": rid})
-    assert r.status_code == 405
-    assert client.patch(f"/api/admin/role-assignments/{uuid4()}", json={}).status_code == 404
-    gm = client.post("/api/admin/group-mappings", json={"oidcGroup": "fsr", "roleId": rid})
-    assert gm.status_code == 201 and gm.json()["oidcGroup"] == "fsr"
-    gmu = client.patch(f"/api/admin/group-mappings/{uuid4()}", json={"oidcGroup": "x"})
-    assert gmu.status_code == 200
-    assert client.get("/api/admin/group-mappings").status_code == 200
 
 
 def test_list_principals_camelcase(app: FastAPI, client: TestClient) -> None:
@@ -584,49 +302,9 @@ def test_list_principals_camelcase(app: FastAPI, client: TestClient) -> None:
 
 
 def test_list_principals_needs_admin_roles(app: FastAPI, client: TestClient) -> None:
-    """Refuse the principal list to an area admin without gremien or roles."""
+    """Refuse the principal list to an area admin without teams or roles."""
     _as(app, {"admin.types"})
     assert client.get("/api/admin/principals").status_code == 403
-
-
-def test_gremien_admin_can_manage_members_without_admin_roles(
-    app: FastAPI, client: TestClient
-) -> None:
-    """The members subpage runs under admin.gremien.
-
-    A principal without admin.roles must still read the memberships, the Gremium roles for
-    the role dropdown and the principals for the name typeahead. Without these reads the
-    table stays empty. The test principal deliberately has no admin.roles.
-    """
-    app.dependency_overrides[get_gremium_role_service] = lambda: _FakeGremiumRoles()
-    _as(app, {"admin.gremien"})
-    gid = uuid4()
-    assert client.get(f"/api/admin/committees/{gid}/memberships").status_code == 200
-    assert client.get(f"/api/admin/committees/{gid}/roles").status_code == 200
-    assert client.get("/api/admin/principals").status_code == 200
-
-
-def test_delegations_admin_reads_members_and_principals(app: FastAPI, client: TestClient) -> None:
-    """The substitute pool on the delegations page runs under admin.delegations.
-
-    It needs the members of a gremium for the "represents" choice and the principal
-    search for the person picker. The gremium roles stay closed to it.
-    """
-    app.dependency_overrides[get_gremium_role_service] = lambda: _FakeGremiumRoles()
-    _as(app, {"admin.delegations"})
-    gid = uuid4()
-    assert client.get(f"/api/admin/committees/{gid}/memberships").status_code == 200
-    assert client.get("/api/admin/principals?q=max").status_code == 200
-    assert client.get(f"/api/admin/committees/{gid}/roles").status_code == 403
-
-
-def test_members_endpoints_forbidden_for_unrelated_area(app: FastAPI, client: TestClient) -> None:
-    """admin.types is neither gremien nor roles, so the member reads stay forbidden."""
-    app.dependency_overrides[get_gremium_role_service] = lambda: _FakeGremiumRoles()
-    _as(app, {"admin.types"})
-    gid = uuid4()
-    assert client.get(f"/api/admin/committees/{gid}/memberships").status_code == 403
-    assert client.get(f"/api/admin/committees/{gid}/roles").status_code == 403
 
 
 def test_flow_editor_can_read_its_sources_without_admin_types(
@@ -634,13 +312,12 @@ def test_flow_editor_can_read_its_sources_without_admin_types(
 ) -> None:
     """The flow editor runs under flow.configure.
 
-    The editor reads the global flow, the roles and the webhooks as option sources. These
-    reads must work without admin.types, admin.roles and webhook.manage. Otherwise the
-    editor starts empty.
+    The editor reads the global flow and the webhooks as option sources. These reads
+    must work without admin.types and webhook.manage. Otherwise the editor starts empty.
+    The roles come from ``GET /api/roles``, which every account reads.
     """
     _as(app, {"flow.configure"})
     assert client.get("/api/admin/flow-versions/global").status_code == 200
-    assert client.get("/api/admin/roles").status_code == 200
     assert client.get("/api/admin/webhooks").status_code == 200
 
 
@@ -697,7 +374,6 @@ def test_editor_source_reads_still_gated_for_unrelated_area(
     assert client.get("/api/admin/flow-versions/global").status_code == 403
     assert client.get("/api/admin/webhooks").status_code == 403
     assert client.get("/api/admin/application-types").status_code == 403
-    assert client.get("/api/admin/roles").status_code == 403
 
 
 def test_list_permissions_catalogue(app: FastAPI, client: TestClient) -> None:
@@ -716,14 +392,6 @@ def test_role_assignment_delete_is_gone(app: FastAPI, client: TestClient) -> Non
     """Nobody can revoke a role by hand. The roles come from the OIDC groups."""
     _as_admin(app)
     assert client.delete(f"/api/admin/role-assignments/{uuid4()}").status_code == 404
-
-
-def test_group_mapping_delete_204_and_gate(app: FastAPI, client: TestClient) -> None:
-    """Let admin.roles delete a group mapping; a wrong area permission gives 403."""
-    _as_admin(app)
-    assert client.delete(f"/api/admin/group-mappings/{uuid4()}").status_code == 204
-    _as(app, {"admin.types"})
-    assert client.delete(f"/api/admin/group-mappings/{uuid4()}").status_code == 403
 
 
 def test_webhooks_crud_and_validation(app: FastAPI, client: TestClient) -> None:
@@ -768,92 +436,15 @@ def test_webhook_delete_204_404_and_gate(app: FastAPI, client: TestClient) -> No
     assert client.delete(f"/api/admin/webhooks/{uuid4()}").status_code == 204
     missing = "00000000-0000-0000-0000-000000000000"
     assert client.delete(f"/api/admin/webhooks/{missing}").status_code == 404
-    _as(app, {"admin.gremien"})
+    _as(app, {"admin.teams"})
     assert client.delete(f"/api/admin/webhooks/{uuid4()}").status_code == 403
 
 
-def test_gremium_membership_writes_are_gone(app: FastAPI, client: TestClient) -> None:
-    """The memberships come from the OIDC groups. The API has no write route for them."""
-    app.dependency_overrides[get_gremium_role_service] = lambda: _FakeGremiumRoles()
-    _as_admin(app)
-    gid, mid = uuid4(), uuid4()
-    body = {"principalId": str(uuid4()), "gremiumRoleId": str(uuid4())}
-    assert client.post(f"/api/admin/committees/{gid}/memberships", json=body).status_code == 405
-    assert client.patch(f"/api/admin/gremium-memberships/{mid}", json={}).status_code == 404
-    assert client.delete(f"/api/admin/gremium-memberships/{mid}").status_code == 404
-    listed = client.get(f"/api/admin/committees/{gid}/memberships").json()
-    assert "validFrom" not in listed[0] and listed[0]["gremiumId"] == str(gid)
-
-
-def test_global_group_mapping_has_no_gremium(app: FastAPI, client: TestClient) -> None:
-    """A global role mapping carries no gremium scope in the answer."""
-    _as(app, {"admin.group_mappings"})
-    body = {"oidcGroup": "fsr", "roleId": str(uuid4())}
-    created = client.post("/api/admin/group-mappings", json=body)
-    assert created.status_code == 201
-    assert set(created.json()) == {"id", "oidcGroup", "roleId"}
-
-
-@pytest.mark.parametrize(
-    ("base", "body", "patch_body"),
-    [
-        (
-            "/api/admin/committee-membership-mappings",
-            {"oidcGroup": "stupa", "gremiumId": str(uuid4())},
-            {"oidcGroup": "asta"},
-        ),
-        (
-            "/api/admin/committee-role-mappings",
-            {"oidcGroup": "stupa-board", "gremiumRoleId": str(uuid4())},
-            {"oidcGroup": "stupa-chair"},
-        ),
-    ],
-)
-def test_gremium_mappings_crud_and_gate(
-    app: FastAPI,
-    client: TestClient,
-    base: str,
-    body: dict[str, str],
-    patch_body: dict[str, str],
-) -> None:
-    """Both gremium mappings: CRUD under admin.group_mappings, 401, 403, 404, 422.
-
-    The permission of the gremien page is not enough.
-    """
-    app.dependency_overrides[get_oidc_mapping_service] = lambda: _FakeOidcMappings()
-    mid, missing = uuid4(), "00000000-0000-0000-0000-000000000000"
-    assert client.post(base, json=body).status_code == 401
-    _as(app, {"admin.group_mappings"})
-    assert client.get(base).json() == []
-    created = client.post(base, json=body)
-    assert created.status_code == 201
-    assert {k: created.json()[k] for k in body} == body
-    reserved = {**body, "oidcGroup": "vote:x"}
-    assert client.post(base, json=reserved).status_code == 422
-    patched = client.patch(f"{base}/{mid}", json=patch_body)
-    assert patched.status_code == 200
-    assert patched.json()["oidcGroup"] == patch_body["oidcGroup"]
-    assert client.patch(f"{base}/{mid}", json={}).status_code == 422
-    assert client.patch(f"{base}/{missing}", json=patch_body).status_code == 404
-    assert client.delete(f"{base}/{mid}").status_code == 204
-    assert client.delete(f"{base}/{missing}").status_code == 404
-    _as(app, {"admin.gremien"})
-    assert client.get(base).status_code == 403
-    assert client.delete(f"{base}/{mid}").status_code == 403
-
-
-def test_gremium_group_mapping_routes_are_gone(app: FastAPI, client: TestClient) -> None:
+def test_team_group_mapping_routes_are_gone(app: FastAPI, client: TestClient) -> None:
     _as_admin(app)
     gid = uuid4()
-    assert client.get(f"/api/admin/committees/{gid}/group-mappings").status_code == 404
-    assert client.delete(f"/api/admin/gremium-group-mappings/{gid}").status_code == 404
-
-
-def test_group_mappings_page_reads_gremium_roles(app: FastAPI, client: TestClient) -> None:
-    """The gremium role dropdown of the mappings page needs the roles of a gremium."""
-    app.dependency_overrides[get_gremium_role_service] = lambda: _FakeGremiumRoles()
-    _as(app, {"admin.group_mappings"})
-    assert client.get(f"/api/admin/committees/{uuid4()}/roles").status_code == 200
+    assert client.get(f"/api/admin/teams/{gid}/group-mappings").status_code == 404
+    assert client.delete(f"/api/admin/team-group-mappings/{gid}").status_code == 404
 
 
 def test_site_config_save_cycle(app: FastAPI, client: TestClient) -> None:
@@ -905,18 +496,10 @@ def test_public_site_config_no_auth_and_cache_header(client: TestClient) -> None
 def test_mutating_endpoints_declare_400(app: FastAPI) -> None:
     spec = app.openapi()
     cases = [
-        ("/api/admin/committees", "post"),
-        ("/api/admin/committees/{gremium_id}", "patch"),
+        ("/api/teams/{team_id}/meeting-settings", "patch"),
+        ("/api/teams/{team_id}/mail-recipients", "put"),
         ("/api/admin/application-types", "post"),
         ("/api/admin/application-types/{type_id}", "patch"),
-        ("/api/admin/roles", "post"),
-        ("/api/admin/roles/{role_id}", "patch"),
-        ("/api/admin/committee-membership-mappings", "post"),
-        ("/api/admin/committee-membership-mappings/{mapping_id}", "patch"),
-        ("/api/admin/committee-role-mappings", "post"),
-        ("/api/admin/committee-role-mappings/{mapping_id}", "patch"),
-        ("/api/admin/group-mappings", "post"),
-        ("/api/admin/group-mappings/{mapping_id}", "patch"),
         ("/api/admin/webhooks", "post"),
         ("/api/admin/webhooks/{webhook_id}", "patch"),
         ("/api/admin/site-config", "put"),
@@ -932,47 +515,18 @@ def test_privacy_admin_reads_principals_for_the_erasure_picker(
 ) -> None:
     """The account erasure on the privacy page picks a person by name or e-mail.
 
-    `privacy.manage` alone must read the principal search, and nothing else of the
+    `privacy.erase` alone must read the principal search, and nothing else of the
     user administration.
     """
-    _as(app, {"privacy.manage"})
+    _as(app, {"privacy.erase"})
     assert client.get("/api/admin/principals?q=max").status_code == 200
     patched = client.patch(f"/api/admin/principals/{uuid4()}", json={"active": False})
     assert patched.status_code == 403
 
 
-def test_gremium_switch_on_schedules_the_backfill(
-    app: FastAPI, client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Off to on schedules the public backfill once; on to on and off do not."""
-    from app.modules.protocol import router as protocol_router
-
-    seen: list[object] = []
-
-    async def _schedule(request, session, settings, gremium_id):
-        seen.append(gremium_id)
-
-    monkeypatch.setattr(protocol_router, "schedule_public_backfill", _schedule)
-    _as_admin(app)
-    gid = uuid4()
-    r = client.patch(f"/api/admin/committees/{gid}", json={"protocolsPublic": True})
-    assert r.status_code == 200 and r.json()["protocolsPublic"] is True
-    assert seen == [gid]
-    client.patch(f"/api/admin/committees/{gid}", json={"protocolsPublic": False})
-    assert seen == [gid]
-
-
-def test_gremium_public_preview(app: FastAPI, client: TestClient) -> None:
-    _as_admin(app)
-    r = client.get(f"/api/admin/committees/{uuid4()}/public-preview")
-    assert r.json() == {"finalCount": 6, "missingCount": 5}
-    r = client.get("/api/admin/committees/00000000-0000-0000-0000-000000000000/public-preview")
-    assert r.status_code == 404
-
-
 def test_help_page_read_and_save_need_admin_site(app: FastAPI, client: TestClient) -> None:
     assert client.get("/api/admin/help").status_code == 401
-    _as(app, {"admin.gremien"})
+    _as(app, {"admin.teams"})
     assert client.get("/api/admin/help").status_code == 403
     assert client.put("/api/admin/help", json={}).status_code == 403
     _as(app, {"admin.site"})

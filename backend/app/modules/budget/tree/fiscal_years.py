@@ -65,12 +65,12 @@ class FiscalYearOps(BudgetTreeServiceBase):
         ]
 
     async def choosable_pairs(
-        self, member_gremium_ids: set[UUID] | None, *, late: bool = False
+        self, member_team_ids: set[UUID] | None, *, late: bool = False
     ) -> list[BudgetYearOut]:
         """List each top-level budget with each fiscal year that a booking can take.
 
-        `member_gremium_ids` is `None` for the full view. Otherwise the list holds
-        only the budgets with a cost center that one of the Gremien reads. The order
+        `member_team_ids` is `None` for the full view. Otherwise the list holds
+        only the budgets with a cost center that one of the Teams reads. The order
         is the budget, then the year (spec 000879). `late` adds the past years that
         are not closed, for the form of a booking and of a transfer (spec 000990).
         """
@@ -81,13 +81,13 @@ class FiscalYearOps(BudgetTreeServiceBase):
         ).all()
         seen = (
             None
-            if member_gremium_ids is None
+            if member_team_ids is None
             else {
                 path.split(_SEP, 1)[0]
                 for path in (
                     await self.session.scalars(
                         select(Budget.tree_path).where(
-                            Budget.id.in_(await self.visible_budget_ids(member_gremium_ids))
+                            Budget.id.in_(await self.visible_budget_ids(member_team_ids))
                         )
                     )
                 ).all()

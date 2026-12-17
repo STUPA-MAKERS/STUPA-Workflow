@@ -54,7 +54,7 @@ async def _deliver(
             approved=out.approved_amount,
             previous_conditions=out.previous_conditions,
             conditions=out.conditions,
-            gremium_id=payload.gremium_id,
+            team_id=payload.team_id,
             decision_date=payload.decision_date,
         )
 
@@ -77,7 +77,7 @@ async def amend_amount(
 
     The state stays. The route gives 409 `application_not_approved` outside an approved
     state and 422 for a bad amount, the same amount and the same conditions, a decision
-    date after today or an unknown Gremium. The amount may be above the requested
+    date after today or an unknown Team. The amount may be above the requested
     amount.
     """
     out = await amend_approved_amount(

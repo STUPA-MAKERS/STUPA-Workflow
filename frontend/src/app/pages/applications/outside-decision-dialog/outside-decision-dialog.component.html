@@ -36,12 +36,12 @@
           (ngModelChange)="date.set($event ?? '')"
         />
         <app-select
-          name="oddGremium"
-          [label]="'outsideDecision.gremium' | t"
-          [placeholder]="'outsideDecision.gremiumPick' | t"
-          [options]="gremiumOptions()"
-          [ngModel]="gremium()"
-          (ngModelChange)="pickGremium($event ?? '')"
+          name="oddTeam"
+          [label]="'outsideDecision.team' | t"
+          [placeholder]="'outsideDecision.teamPick' | t"
+          [options]="teamOptions()"
+          [ngModel]="team()"
+          (ngModelChange)="pickTeam($event ?? '')"
         />
       </div>
       @if (asksAmount()) {
@@ -87,7 +87,7 @@
         [label]="'outsideDecision.meeting' | t"
         [placeholder]="'outsideDecision.noMeeting' | t"
         [options]="meetingOptions()"
-        [disabled]="!gremium()"
+        [disabled]="!team()"
         [ngModel]="meeting()"
         (ngModelChange)="meeting.set($event ?? '')"
       />

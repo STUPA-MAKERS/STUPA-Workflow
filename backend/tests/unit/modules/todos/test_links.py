@@ -59,23 +59,23 @@ def vote_scope(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
 
 @pytest.fixture
-def gremium_scope(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    """The gremien of the tab "Gremien": ``scope`` (None = all), the calls counted."""
+def team_scope(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    """The teams of the tab "Teams": ``scope`` (None = all), the calls counted."""
     box: dict[str, Any] = {"scope": {G1}, "calls": 0}
 
     async def _scope(_session: Any, _principal: Principal) -> Any:
         box["calls"] += 1
         return box["scope"]
 
-    monkeypatch.setattr(links_mod, "gremium_view_scope", _scope)
+    monkeypatch.setattr(links_mod, "team_view_scope", _scope)
     return box
 
 
 @pytest.fixture
 def empty_new_kinds(
-    monkeypatch: pytest.MonkeyPatch, vote_scope: dict[str, Any], gremium_scope: dict[str, Any]
+    monkeypatch: pytest.MonkeyPatch, vote_scope: dict[str, Any], team_scope: dict[str, Any]
 ) -> None:
-    """No vote, Termin, gremium, invoice or booking matches: their candidates make no query."""
+    """No vote, Termin, team, invoice or booking matches: their candidates make no query."""
 
     async def _none(*_a: Any, **_kw: Any) -> Any:
         return SimpleNamespace(items=[])
@@ -92,18 +92,22 @@ def empty_new_kinds(
     monkeypatch.setattr(vote_listing, "list_votes", _none)
     monkeypatch.setattr(BudgetTreeService, "list_invoices_paged", _none)
     monkeypatch.setattr(BudgetTreeService, "list_expenses_paged", _none)
-    gremium_scope["scope"] = set()
+    team_scope["scope"] = set()
 
 
 @pytest.fixture
 def meeting_scope(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    box: dict[str, Any] = {"scope": ({G1}, set()), "calls": 0}
+    box: dict[str, Any] = {"scope": ({G1}, set()), "calls": 0, "off": frozenset()}
 
     async def _scope(_self: Any, _principal: Principal) -> Any:
         box["calls"] += 1
         return box["scope"]
 
+    async def _off(_self: Any) -> frozenset[uuid.UUID]:
+        return box["off"]
+
     monkeypatch.setattr(MeetingService, "meeting_read_scope", _scope)
+    monkeypatch.setattr(LinkResolver, "_teams_without_meetings", _off)
     return box
 
 
@@ -116,10 +120,8 @@ def _app(app_id: uuid.UUID, **kw: Any) -> Any:
     )
 
 
-def _meeting(meeting_id: uuid.UUID = MEETING, gremium: uuid.UUID = G1) -> Any:
-    return SimpleNamespace(
-        id=meeting_id, gremium_id=gremium, title="Sitzung", date=date(2026, 5, 1)
-    )
+def _meeting(meeting_id: uuid.UUID = MEETING, team: uuid.UUID = G1) -> Any:
+    return SimpleNamespace(id=meeting_id, team_id=team, title="Sitzung", date=date(2026, 5, 1))
 
 
 def test_card_url() -> None:
@@ -163,8 +165,8 @@ async def test_applications_by_permission_and_by_access(monkeypatch: pytest.Monk
 
 
 async def test_meetings_follow_the_meeting_scope(meeting_scope: dict[str, Any]) -> None:
-    other = _meeting(uuid.uuid4(), gremium=uuid.uuid4())
-    delegated = _meeting(uuid.uuid4(), gremium=uuid.uuid4())
+    other = _meeting(uuid.uuid4(), team=uuid.uuid4())
+    delegated = _meeting(uuid.uuid4(), team=uuid.uuid4())
     meeting_scope["scope"] = ({G1}, {delegated.id})
     session = ScriptedSession(scalars=[[_meeting(), other, delegated]])
     resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
@@ -181,6 +183,26 @@ async def test_meetings_follow_the_meeting_scope(meeting_scope: dict[str, Any]) 
     assert (await resolver.resolve([("meeting", other.id)], USER))[("meeting", other.id)].accessible
 
 
+async def test_a_meeting_of_a_team_without_meetings_is_hidden(
+    meeting_scope: dict[str, Any],
+) -> None:
+    """A meeting of a team with ``meetings`` off shows nowhere (spec 003536)."""
+    meeting_scope["scope"] = (None, set())
+    meeting_scope["off"] = frozenset({G1})
+    resolver = LinkResolver(ScriptedSession(scalars=[[_meeting()]]), FakeAccess())  # type: ignore[arg-type]
+    assert not (await resolver.resolve([("meeting", MEETING)], USER))[
+        ("meeting", MEETING)
+    ].accessible
+
+
+async def test_the_teams_without_meetings_are_read_once() -> None:
+    session = ScriptedSession(scalars=[[G2]])
+    resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
+    assert await resolver._teams_without_meetings() == {G2}
+    assert await resolver._teams_without_meetings() == {G2}
+    assert len(session.statements) == 1
+
+
 async def test_agenda_items_carry_the_top_number_and_the_application_title(
     meeting_scope: dict[str, Any],
 ) -> None:
@@ -189,7 +211,7 @@ async def test_agenda_items_carry_the_top_number_and_the_application_title(
     hidden = SimpleNamespace(id=uuid.uuid4(), application_id=None, title="x")
     session = ScriptedSession(
         execute=[
-            [(free, _meeting()), (with_app, _meeting()), (hidden, _meeting(gremium=uuid.uuid4()))],
+            [(free, _meeting()), (with_app, _meeting()), (hidden, _meeting(team=uuid.uuid4()))],
             [(ITEM, 1), (with_app.id, 2)],
             [(APP, {"title": "Antrag"})],
         ]
@@ -286,7 +308,7 @@ async def test_search_without_rights(
     assert await resolver.search("xy", "application", USER) == []
     assert seen["owner_sub"] == "u" and seen["hide_pii_in_search"] is True
     assert await resolver.search("xy", "meeting", USER) == []
-    assert "gremium_id IN" not in str(session.statements[-1])
+    assert "team_id IN" not in str(session.statements[-1])
     assert await resolver.search("xy", "agenda_item", USER) == []
     assert await resolver.search("xy", "todo", USER) == []
     assert "!=" not in str(session.statements[-1])
@@ -356,8 +378,8 @@ async def test_votes_with_a_question_need_no_title_lookup(vote_scope: dict[str, 
     assert len(session.statements) == 1
 
 
-async def test_gremien_follow_the_gremien_tab(gremium_scope: dict[str, Any]) -> None:
-    """Resolve the gremien by the rules of the gremien tab.
+async def test_teams_follow_the_teams_tab(team_scope: dict[str, Any]) -> None:
+    """Resolve the teams by the rules of the teams tab.
 
     The scope is read once per resolver.
     """
@@ -365,24 +387,24 @@ async def test_gremien_follow_the_gremien_tab(gremium_scope: dict[str, Any]) -> 
         execute=[[(G1, "StuPa")], [(G1, "StuPa")], [(G1, "StuPa"), (G2, "AStA")]]
     )
     resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
-    out = await resolver.resolve([("gremium", G1), ("gremium", G2)], USER)
-    seen = out[("gremium", G1)]
-    assert (seen.title, seen.url) == ("StuPa", f"/committees/{G1}")
-    assert out[("gremium", G2)] == HIDDEN
-    await resolver.resolve([("gremium", G1)], USER)
-    assert gremium_scope["calls"] == 1
+    out = await resolver.resolve([("team", G1), ("team", G2)], USER)
+    seen = out[("team", G1)]
+    assert (seen.title, seen.url) == ("StuPa", f"/teams/{G1}")
+    assert out[("team", G2)] == HIDDEN
+    await resolver.resolve([("team", G1)], USER)
+    assert team_scope["calls"] == 1
 
-    gremium_scope["scope"] = None
+    team_scope["scope"] = None
     resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
-    out = await resolver.resolve([("gremium", G1), ("gremium", G2)], USER)
-    assert out[("gremium", G2)].title == "AStA"
+    out = await resolver.resolve([("team", G1), ("team", G2)], USER)
+    assert out[("team", G2)].title == "AStA"
 
 
-async def test_gremien_outside_the_scope_make_no_query(gremium_scope: dict[str, Any]) -> None:
-    gremium_scope["scope"] = set()
+async def test_teams_outside_the_scope_make_no_query(team_scope: dict[str, Any]) -> None:
+    team_scope["scope"] = set()
     session = ScriptedSession()
     resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
-    assert not await resolver.readable("gremium", G1, USER)
+    assert not await resolver.readable("team", G1, USER)
     assert session.statements == []
 
 
@@ -481,16 +503,16 @@ async def test_a_card_reader_reads_a_linked_booking_without_budget_read(
     assert session.statements == []
 
 
-async def test_a_gremium_gets_no_grant() -> None:
-    """Spec 000487: a gremium link gives no access."""
+async def test_a_team_gets_no_grant() -> None:
+    """Spec 000487: a team link gives no access."""
     session = ScriptedSession()
     resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
-    assert await REAL_GRANTED(resolver, "gremium", {G1}, USER) == set()
+    assert await REAL_GRANTED(resolver, "team", {G1}, USER) == set()
     assert session.statements == []
 
 
-async def test_search_votes_gremien_invoices_and_bookings(
-    monkeypatch: pytest.MonkeyPatch, vote_scope: dict[str, Any], gremium_scope: dict[str, Any]
+async def test_search_votes_teams_invoices_and_bookings(
+    monkeypatch: pytest.MonkeyPatch, vote_scope: dict[str, Any], team_scope: dict[str, Any]
 ) -> None:
     seen: dict[str, Any] = {}
 
@@ -515,32 +537,32 @@ async def test_search_votes_gremien_invoices_and_bookings(
     )
     resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
     hits = []
-    for kind in ("vote", "gremium", "invoice", "expense"):
+    for kind in ("vote", "team", "invoice", "expense"):
         hits.extend(await resolver.search(" stu ", kind, BOOKER))
     assert [(h.kind, h.target_id) for h in hits] == [
         ("vote", VOTE),
-        ("gremium", G1),
+        ("team", G1),
         ("invoice", INVOICE),
         ("expense", EXPENSE),
     ]
     assert seen["votes"] == {"statuses": VOTE_STATUSES, "q": "stu", "limit": PER_KIND, "offset": 0}
     assert seen["invoices"] == {"q": "stu", "limit": PER_KIND, "offset": 0}
     assert seen["expenses"] == {"q": "stu", "limit": PER_KIND, "offset": 0}
-    gremium_sql = str(session.statements[1])
-    assert "gremium.id IN" in gremium_sql and "LIMIT" in gremium_sql
+    team_sql = str(session.statements[1])
+    assert "team.id IN" in team_sql and "LIMIT" in team_sql
 
-    gremium_scope["scope"] = None
+    team_scope["scope"] = None
     session = ScriptedSession(scalars=[[]])
     resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
-    assert await resolver.search("stu", "gremium", USER) == []
-    assert "gremium.id IN" not in str(session.statements[0])
+    assert await resolver.search("stu", "team", USER) == []
+    assert "team.id IN" not in str(session.statements[0])
 
 
-async def test_search_new_kinds_without_rights(gremium_scope: dict[str, Any]) -> None:
-    gremium_scope["scope"] = set()
+async def test_search_new_kinds_without_rights(team_scope: dict[str, Any]) -> None:
+    team_scope["scope"] = set()
     session = ScriptedSession()
     resolver = LinkResolver(session, FakeAccess())  # type: ignore[arg-type]
-    for kind in ("gremium", "invoice", "expense"):
+    for kind in ("team", "invoice", "expense"):
         assert await resolver.search("stu", kind, USER) == []
     assert session.statements == []
 

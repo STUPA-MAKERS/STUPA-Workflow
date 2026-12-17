@@ -4,7 +4,7 @@ title: Each row of the Bestellungen has the menu of its detail
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-10
+updated: 2026-12-15
 implementation:
   - frontend/src/app/pages/orders
 scope:
@@ -19,7 +19,7 @@ Each row of a Bestellung on the page Bestellungen must have a ⋮ menu (spec git
 | --- | --- | --- |
 | Rechnung verknüpfen | The person has `order.manage` and a right of the budget | Opens the same picker of an invoice as the detail. |
 | Verknüpfung mit der Rechnung lösen | The person has `order.manage` and the Bestellung has an invoice | Ends the link to the invoice, as in the detail. |
-| Rechnung anlegen | The person has `order.manage` and `budget.book` | Opens the form of a new invoice for the Bestellung. |
+| Rechnung anlegen | The person has `order.manage` and `invoice.manage` (spec 003582) | Opens the form of a new invoice for the Bestellung. |
 | Buchung anlegen | The person has `order.manage` and `budget.book` | Opens the form of a new booking for the Bestellung. |
 | Löschen | The person has `order.manage` | Asks with the dialog of the detail, then deletes the Bestellung. |
 
@@ -27,4 +27,4 @@ Each row of a Bestellung on the page Bestellungen must have a ⋮ menu (spec git
 
 Reason: The rule of the ui-kit puts the actions of the detail that act on the whole Bestellung on its row.
 
-Test: A unit test of the page compares the entries of a row with the actions of the detail. It does so with and without `budget.book` and with and without an invoice. Löschen asks first and then deletes.
+Test: A unit test of the page compares the entries of a row with the actions of the detail. It does so with and without `budget.book`, with and without `invoice.manage` and with and without an invoice. Löschen asks first and then deletes.

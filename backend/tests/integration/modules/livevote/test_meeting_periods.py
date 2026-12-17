@@ -2,7 +2,7 @@
 
 * ``GET/PUT /admin/meeting-periods`` hold the six periods with their start values,
   check the bounds and write a ``config_change`` (spec 000917).
-* ``GET /committees/{id}/meeting-defaults`` gives the invitation periods to the meeting
+* ``GET /teams/{id}/meeting-defaults`` gives the invitation periods to the meeting
   form (spec 000918).
 * A member changes the own ``absent`` of a closed meeting to ``excused`` with a reason,
   until ``lateExcuseDays`` days after the close (spec 000922).
@@ -25,13 +25,13 @@ from app.deps import get_current_principal
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.livevote import mails as meeting_mails
 from app.modules.livevote.mails import MeetingMailer, get_meeting_mailer
 from app.modules.livevote.open_window import load_meeting_settings
 from app.modules.meetings.absence import absence_notices, unexcused_counts
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.settings import Settings, load_settings
+from tests._support.teams_db import add_membership, meeting_team_role, resolved
 from tests.integration.modules.livevote.conftest import admin, audit_actions, seed
 
 pytestmark = pytest.mark.integration
@@ -53,42 +53,40 @@ URL = "/api/admin/meeting-periods"
 
 async def _member(
     maker: async_sessionmaker[AsyncSession],
-    gremium_id: uuid.UUID,
+    team_id: uuid.UUID,
     name: str,
     permissions: tuple[str, ...] = ("vote.cast",),
 ) -> tuple[str, uuid.UUID]:
-    """Write a member of the gremium with the permissions and return sub and id."""
+    """Write a member of the team with the permissions and return sub and id."""
     sub = f"{name}-{uuid.uuid4().hex[:8]}"
     async with maker() as session:
         row = PrincipalRow(sub=sub, display_name=name, email=f"{sub}@x.de")
-        role = GremiumRole(
-            gremium_id=gremium_id,
-            key=f"r-{sub}",
-            name_i18n={"de": "Rolle"},
-            permissions=list(permissions),
+        role = await meeting_team_role(
+            session,
+            team_id,
+            f"r-{sub}",
+            list(permissions),
         )
-        session.add_all([row, role])
+        session.add_all([row])
         await session.flush()
-        session.add(
-            GremiumMembership(principal_id=row.id, gremium_id=gremium_id, gremium_role_id=role.id)
-        )
+        await add_membership(session, row.id, role)
         await session.commit()
     return sub, row.id
 
 
 async def _closed_meeting(
     maker: async_sessionmaker[AsyncSession],
-    gremium_id: uuid.UUID,
+    team_id: uuid.UUID,
     day: date,
     absent: tuple[uuid.UUID, ...],
     *,
     kind: str = "ordinary",
     closed_at: datetime | None = None,
 ) -> uuid.UUID:
-    """Write a closed meeting of the gremium with ``absent`` records."""
+    """Write a closed meeting of the team with ``absent`` records."""
     async with maker() as session:
         meeting = Meeting(
-            gremium_id=gremium_id,
+            team_id=team_id,
             title=f"Sitzung {day.isoformat()}",
             date=day,
             status="closed",
@@ -119,9 +117,7 @@ def _settings(url: str) -> Settings:
 
 
 def _as(api: FastAPI, sub: str | None) -> None:
-    api.dependency_overrides[get_current_principal] = (
-        admin if sub is None else (lambda: Principal(sub=sub))
-    )
+    api.dependency_overrides[get_current_principal] = admin if sub is None else (resolved(sub))
 
 
 def test_periods_start_values_update_bounds_and_audit(
@@ -191,18 +187,18 @@ async def test_the_attendance_counts_the_kinds_of_the_settings(
 ) -> None:
     """Rule: (spec 000920), (spec 003285). ``attendanceKinds`` picks the counted meetings."""
     s = await seed(maker, status="planned", items=0)
-    _, anna = await _member(maker, s.gremium_id, "Anna")
-    await _closed_meeting(maker, s.gremium_id, date(2026, 5, 5), (anna,))
-    await _closed_meeting(maker, s.gremium_id, date(2026, 5, 12), (anna,), kind="extraordinary")
+    _, anna = await _member(maker, s.team_id, "Anna")
+    await _closed_meeting(maker, s.team_id, date(2026, 5, 5), (anna,))
+    await _closed_meeting(maker, s.team_id, date(2026, 5, 12), (anna,), kind="extraordinary")
     first, end = date(2025, 10, 1), date(2026, 10, 1)
     async with maker() as session:
-        before = await unexcused_counts(session, s.gremium_id, first, end)
+        before = await unexcused_counts(session, s.team_id, first, end)
     with TestClient(api) as client:
         try:
             wide = {**DEFAULTS, "attendanceKinds": ["ordinary", "extraordinary"]}
             assert client.put(URL, json=wide).status_code == 200
             async with maker() as session:
-                both = await unexcused_counts(session, s.gremium_id, first, end)
+                both = await unexcused_counts(session, s.team_id, first, end)
         finally:
             assert client.put(URL, json=DEFAULTS).status_code == 200
     assert before == {anna: 1}
@@ -214,7 +210,7 @@ async def test_meeting_defaults_carry_the_invitation_periods(
 ) -> None:
     s = await seed(maker, status="planned", items=0)
     with TestClient(api) as client:
-        resp = client.get(f"/api/committees/{s.gremium_id}/meeting-defaults")
+        resp = client.get(f"/api/teams/{s.team_id}/meeting-defaults")
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert (body["inviteDaysOrdinary"], body["inviteDaysExtraordinary"]) == (7, 3)
@@ -224,8 +220,8 @@ async def test_late_excuse_needs_a_reason_and_the_open_window(
     api: FastAPI, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     s = await seed(maker, status="live", items=0)
-    sub, pid = await _member(maker, s.gremium_id, "Anna")
-    other_sub, _ = await _member(maker, s.gremium_id, "Ben")
+    sub, pid = await _member(maker, s.team_id, "Anna")
+    other_sub, _ = await _member(maker, s.team_id, "Ben")
     url = f"/api/meetings/{s.meeting_id}/attendance/me/late-excuse"
     with TestClient(api) as client:
         lead = client.put(
@@ -277,10 +273,10 @@ async def test_late_excuse_after_the_period_gives_409(
     api: FastAPI, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     s = await seed(maker, status="planned", items=0)
-    sub, pid = await _member(maker, s.gremium_id, "Anna")
+    sub, pid = await _member(maker, s.team_id, "Anna")
     old = await _closed_meeting(
         maker,
-        s.gremium_id,
+        s.team_id,
         date(2026, 5, 5),
         (pid,),
         closed_at=datetime.now(UTC) - timedelta(days=8),
@@ -341,18 +337,18 @@ async def test_close_mails_the_managers_when_a_member_nears_the_limit(
     the vote, so the absence does not count.
     """
     s = await seed(maker, status="live", items=0)
-    _, anna = await _member(maker, s.gremium_id, "Anna")
-    _, ben = await _member(maker, s.gremium_id, "Ben")
-    _, cem = await _member(maker, s.gremium_id, "Cem")
-    lead_sub, lead = await _member(maker, s.gremium_id, "Lea", ("session.manage",))
-    await _closed_meeting(maker, s.gremium_id, date(2026, 5, 5), (anna, cem))
-    await _closed_meeting(maker, s.gremium_id, date(2025, 9, 30), (anna, ben))
-    await _closed_meeting(maker, s.gremium_id, date(2026, 5, 12), (ben,), kind="extraordinary")
+    _, anna = await _member(maker, s.team_id, "Anna")
+    _, ben = await _member(maker, s.team_id, "Ben")
+    _, cem = await _member(maker, s.team_id, "Cem")
+    lead_sub, lead = await _member(maker, s.team_id, "Lea", ("session.manage",))
+    await _closed_meeting(maker, s.team_id, date(2026, 5, 5), (anna, cem))
+    await _closed_meeting(maker, s.team_id, date(2025, 9, 30), (anna, ben))
+    await _closed_meeting(maker, s.team_id, date(2026, 5, 12), (ben,), kind="extraordinary")
     async with maker() as session:
         session.add(
             MeetingDelegation(
                 meeting_id=s.meeting_id,
-                gremium_id=s.gremium_id,
+                team_id=s.team_id,
                 delegator_principal_id=cem,
                 delegate_principal_id=lead,
                 delegate_voting=True,
@@ -379,9 +375,7 @@ async def test_close_mails_the_managers_when_a_member_nears_the_limit(
         settings_row = await load_meeting_settings(session)
         assert meeting is not None
         notices = await absence_notices(session, meeting, settings_row)
-    assert [(n.principal_id, n.count, n.limit, n.reached) for n in notices] == [
-        (anna, 2, 3, False)
-    ]
+    assert [(n.principal_id, n.count, n.limit, n.reached) for n in notices] == [(anna, 2, 3, False)]
 
     queue = _Queue()
     monkeypatch.setattr(meeting_mails, "get_sessionmaker", lambda: maker)
@@ -402,14 +396,14 @@ async def test_third_absence_reaches_the_limit_and_no_manager_means_no_mail(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     s = await seed(maker, status="planned", items=0)
-    _, anna = await _member(maker, s.gremium_id, "Anna")
-    await _closed_meeting(maker, s.gremium_id, date(2026, 4, 7), (anna,))
-    await _closed_meeting(maker, s.gremium_id, date(2026, 4, 21), (anna,))
-    third = await _closed_meeting(maker, s.gremium_id, date(2026, 5, 5), (anna,))
+    _, anna = await _member(maker, s.team_id, "Anna")
+    await _closed_meeting(maker, s.team_id, date(2026, 4, 7), (anna,))
+    await _closed_meeting(maker, s.team_id, date(2026, 4, 21), (anna,))
+    third = await _closed_meeting(maker, s.team_id, date(2026, 5, 5), (anna,))
     special = await _closed_meeting(
-        maker, s.gremium_id, date(2026, 5, 6), (anna,), kind="extraordinary"
+        maker, s.team_id, date(2026, 5, 6), (anna,), kind="extraordinary"
     )
-    quiet = await _closed_meeting(maker, s.gremium_id, date(2026, 5, 7), ())
+    quiet = await _closed_meeting(maker, s.team_id, date(2026, 5, 7), ())
     async with maker() as session:
         settings_row = await load_meeting_settings(session)
         reached = await absence_notices(
@@ -444,9 +438,9 @@ async def test_late_excuse_mails_the_managers_with_the_reason(
 ) -> None:
     """(spec 000943): the persons with ``session.manage`` get the mail."""
     s = await seed(maker, status="live", items=0)
-    sub, pid = await _member(maker, s.gremium_id, "Anna")
-    ben_sub, _ = await _member(maker, s.gremium_id, "Ben")
-    lead_sub, _ = await _member(maker, s.gremium_id, "Lea", ("session.manage",))
+    sub, pid = await _member(maker, s.team_id, "Anna")
+    ben_sub, _ = await _member(maker, s.team_id, "Ben")
+    lead_sub, _ = await _member(maker, s.team_id, "Lea", ("session.manage",))
     url = f"/api/meetings/{s.meeting_id}/attendance/me/late-excuse"
     mailer = _Mailer()
     api.dependency_overrides[get_meeting_mailer] = lambda: mailer

@@ -2,7 +2,7 @@
 
 ``maker`` gives a session factory on the migrated test database. ``api`` gives the real
 app wiring with an admin principal and a request session without a pool, so no
-connection crosses the event loops of the TestClient. ``seed`` writes a gremium, a
+connection crosses the event loops of the TestClient. ``seed`` writes a team, a
 meeting, agenda items, votes and a protocol with the ORM.
 """
 
@@ -27,7 +27,6 @@ from app.main import create_app
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.livevote.broker import InMemoryBroker
 from app.modules.livevote.router import get_broker_rest
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
@@ -35,6 +34,8 @@ from app.modules.meetings.protocol_models import Protocol
 from app.modules.voting.models import Vote
 from app.settings import get_settings, load_settings
 from app.shared.config_schemas import VoteConfig
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_meeting_team
 
 ADMIN_SUB = "admin-p5a"
 
@@ -79,7 +80,9 @@ def api(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Iterator[
     broker = InMemoryBroker()
     application.dependency_overrides[get_broker_rest] = lambda: broker
     application.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub=ADMIN_SUB, roles=["admin"], permissions={"meeting.delete_finalized"}
+        sub=ADMIN_SUB,
+        roles=["admin"],
+        permissions=set(ROOT_TEAM_PERMISSIONS) | {"meeting.delete_finalized"},
     )
     try:
         yield application
@@ -88,14 +91,18 @@ def api(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Iterator[
 
 
 def admin() -> Principal:
-    return Principal(sub=ADMIN_SUB, roles=["admin"], permissions={"meeting.delete_finalized"})
+    return Principal(
+        sub=ADMIN_SUB,
+        roles=["admin"],
+        permissions=set(ROOT_TEAM_PERMISSIONS) | {"meeting.delete_finalized"},
+    )
 
 
 @dataclass
 class Seed:
     """Ids of one seeded meeting."""
 
-    gremium_id: uuid.UUID
+    team_id: uuid.UUID
     meeting_id: uuid.UUID
     item_ids: list[uuid.UUID] = field(default_factory=list)
     vote_ids: dict[str, uuid.UUID] = field(default_factory=dict)
@@ -117,14 +124,13 @@ async def seed(
     """
     tag = uuid.uuid4().hex[:8]
     async with maker() as session:
-        gremium = Gremium(name="G", slug=f"g-{tag}")
-        session.add(gremium)
+        team = await add_meeting_team(session, name="G")
         await session.flush()
         writer = PrincipalRow(sub=f"w-{tag}", display_name="W", email=f"w-{tag}@x.de")
         session.add(writer)
         await session.flush()
         meeting = Meeting(
-            gremium_id=gremium.id,
+            team_id=team.id,
             title="GV",
             date=_date(2026, 6, 20),
             start_time=_time(18, 0),
@@ -133,7 +139,7 @@ async def seed(
         )
         session.add(meeting)
         await session.flush()
-        out = Seed(gremium_id=gremium.id, meeting_id=meeting.id)
+        out = Seed(team_id=team.id, meeting_id=meeting.id)
         for n in range(items):
             item = MeetingAgendaItem(meeting_id=meeting.id, title=f"TOP {n + 1}", position=n)
             session.add(item)
@@ -144,7 +150,7 @@ async def seed(
                 application_id=None,
                 meeting_id=meeting.id,
                 agenda_item_id=out.item_ids[0] if out.item_ids else None,
-                eligible_group=str(gremium.id),
+                eligible_group=str(team.id),
                 config=CONFIG,
                 status=vote_status,
                 result="passed" if vote_status == "closed" else None,
@@ -153,7 +159,7 @@ async def seed(
             await session.flush()
             out.vote_ids[vote_status] = vote.id
         if protocol is not None:
-            row = Protocol(meeting_id=meeting.id, gremium_id=gremium.id, status=protocol)
+            row = Protocol(meeting_id=meeting.id, team_id=team.id, status=protocol)
             session.add(row)
             await session.flush()
             out.protocol_id = row.id

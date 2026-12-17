@@ -31,7 +31,7 @@ const DELETE = { method: 'DELETE', url: '/api/meetings/m-1' };
 
 /** Answer the count request of the dialog with `votes` votes. */
 function flushCount(http: HttpTestingController, votes: number) {
-  http.expectOne(GET).flush({ ...PLANNED, gremiumId: 'g-1', votes: Array.from({ length: votes }, (_, i) => ({ id: `v-${i}` })) });
+  http.expectOne(GET).flush({ ...PLANNED, teamId: 'g-1', votes: Array.from({ length: votes }, (_, i) => ({ id: `v-${i}` })) });
 }
 
 describe('DeleteMeetingDialogComponent', () => {

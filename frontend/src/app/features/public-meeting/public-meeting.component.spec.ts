@@ -265,10 +265,10 @@ describe('PublicMeetingComponent', () => {
     expect(cmp['dateText']('kaputt', null)).toBe('kaputt');
   });
 
-  it('shows a planned meeting without a Gremium by its date only', async () => {
+  it('shows a planned meeting without a Team by its date only', async () => {
     const { fixture } = await setup(err(401), {
       ...guestMe().meeting,
-      gremiumName: null,
+      teamName: null,
       status: 'planned',
       startedAt: null,
       startTime: null,

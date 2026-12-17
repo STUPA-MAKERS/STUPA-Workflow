@@ -151,7 +151,7 @@ async def test_start_confirmed_commits_advances_and_announces(
 
     assert out is None
     assert db.committed >= 1
-    (advanced_id, actor), = steps["advanced"]
+    ((advanced_id, actor),) = steps["advanced"]
     assert advanced_id == app.id
     assert actor.sub == "system:confirmation"
     (batch,) = recorder.batches
@@ -184,9 +184,7 @@ async def test_start_confirmed_fired_transition_sends_no_extra_mail(
     )
     steps["outcome"] = fired
     recorder = _Recorder()
-    out = await FlowService(
-        fake_session(result(app)), recorder
-    ).start_confirmed(app.id)
+    out = await FlowService(fake_session(result(app)), recorder).start_confirmed(app.id)
     assert out is fired
     assert recorder.batches == []
 
@@ -198,9 +196,7 @@ async def test_start_confirmed_swallows_a_failed_advance(
     app = _app(confirmed=True, state_id=uuid4())
     steps["outcome"] = error
     recorder = _Recorder()
-    out = await FlowService(
-        fake_session(result(app)), recorder
-    ).start_confirmed(app.id)
+    out = await FlowService(fake_session(result(app)), recorder).start_confirmed(app.id)
     assert out is None
     assert len(steps["advanced"]) == 1
     assert recorder.batches == []

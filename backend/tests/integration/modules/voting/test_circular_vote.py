@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import GremiumMembership, GremiumRole
 from app.modules.voting.circular import CircularService
 from app.modules.voting.models import Vote
 from app.modules.voting.poll_mails import notify_poll_started
@@ -26,7 +25,9 @@ from app.modules.voting.schemas import CircularCreate
 from app.modules.voting.service import VotingService
 from app.settings import load_settings
 from app.shared.errors import ConflictError, ForbiddenError, ValidationProblem
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.statute import set_statute_rules
+from tests._support.teams_db import add_membership, meeting_team_role
 from tests.integration.modules.voting.vote_support import (
     VoteFlow,
     add_vote,
@@ -39,13 +40,11 @@ pytestmark = pytest.mark.integration
 
 NOW = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
 END = NOW + timedelta(days=30)
-ADMIN = Principal(sub="adm", roles=["admin"])
+ADMIN = Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -53,15 +52,11 @@ async def session(
     await eng.dispose()
 
 
-async def _members(session: AsyncSession, gremium_id: uuid.UUID, count: int) -> list[str]:
+async def _members(session: AsyncSession, team_id: uuid.UUID, count: int) -> list[str]:
     """Add ``count`` members with ``vote.cast`` and return their subs."""
-    role = GremiumRole(
-        gremium_id=gremium_id,
-        key=f"r-{uuid.uuid4()}",
-        name_i18n={"de": "Mitglied"},
-        permissions=["vote.cast", "vote.read"],
+    role = await meeting_team_role(
+        session, team_id, f"r-{uuid.uuid4()}", ["vote.cast", "vote.read"]
     )
-    session.add(role)
     await session.flush()
     rows = [
         PrincipalRow(sub=f"c-{uuid.uuid4()}", display_name=f"M{i}", email=f"m{i}@x.de")
@@ -69,10 +64,8 @@ async def _members(session: AsyncSession, gremium_id: uuid.UUID, count: int) -> 
     ]
     session.add_all(rows)
     await session.flush()
-    session.add_all(
-        GremiumMembership(principal_id=row.id, gremium_id=gremium_id, gremium_role_id=role.id)
-        for row in rows
-    )
+    for row in rows:
+        await add_membership(session, row.id, role)
     await session.commit()
     return [row.sub for row in rows]
 
@@ -80,7 +73,7 @@ async def _members(session: AsyncSession, gremium_id: uuid.UUID, count: int) -> 
 def _body(flow: VoteFlow, **over: object) -> CircularCreate:
     data: dict[str, object] = {
         "kind": "circular",
-        "eligibleGroup": str(flow.gremium_id),
+        "eligibleGroup": str(flow.team_id),
         "question": "  Soll der AStA einen Lastenanhänger beschaffen?  ",
         "closesAt": END.isoformat(),
     }
@@ -94,7 +87,7 @@ def _service(session: AsyncSession) -> CircularService:
 
 async def test_create_opens_a_circular_vote_with_the_fixed_rules(session: AsyncSession) -> None:
     flow = await seed_vote_flow(session)
-    await _members(session, flow.gremium_id, 3)
+    await _members(session, flow.team_id, 3)
     out = await _service(session).create(_body(flow), ADMIN, now=NOW)
     assert out.kind == "circular"
     assert out.status == "open"
@@ -117,7 +110,7 @@ async def test_create_opens_a_circular_vote_with_the_fixed_rules(session: AsyncS
 async def test_a_circular_vote_takes_the_rule_of_the_settings(session: AsyncSession) -> None:
     """Rule: (spec 000914), (spec 003285). The rule is ``circularVoteRule``."""
     flow = await seed_vote_flow(session)
-    await _members(session, flow.gremium_id, 3)
+    await _members(session, flow.team_id, 3)
     await set_statute_rules(session, circular_vote_rule="members_two_thirds")
     try:
         out = await _service(session).create(_body(flow), ADMIN, now=NOW)
@@ -152,13 +145,13 @@ async def test_create_with_a_short_or_naive_window_422(
 async def test_a_draft_counts_the_members_at_its_open(session: AsyncSession) -> None:
     """(spec 000939): the open reads the roster, not the draft."""
     flow = await seed_vote_flow(session)
-    await _members(session, flow.gremium_id, 2)
+    await _members(session, flow.team_id, 2)
     voting = VotingService(session)
     draft = await CircularService(voting).create(_body(flow, draft=True), ADMIN, now=NOW)
     before = await session.get(Vote, draft.id)
     assert before is not None
     counted = before.eligible_count
-    await _members(session, flow.gremium_id, 3)
+    await _members(session, flow.team_id, 3)
     await voting.open(draft.id, now=NOW, actor="adm")
     after = await session.get(Vote, draft.id)
     assert after is not None
@@ -180,12 +173,10 @@ async def test_open_a_draft_without_an_end_422(session: AsyncSession) -> None:
     assert err.value.code == "circular_window_too_short"
 
 
-async def test_create_in_an_unknown_gremium_422(session: AsyncSession) -> None:
+async def test_create_in_an_unknown_team_422(session: AsyncSession) -> None:
     flow = await seed_vote_flow(session)
     with pytest.raises(ValidationProblem) as err:
-        await _service(session).create(
-            _body(flow, eligibleGroup=str(uuid.uuid4())), ADMIN, now=NOW
-        )
+        await _service(session).create(_body(flow, eligibleGroup=str(uuid.uuid4())), ADMIN, now=NOW)
     assert err.value.code == "eligible_group_invalid"
 
 
@@ -197,7 +188,7 @@ async def test_create_without_the_manage_right_403(session: AsyncSession) -> Non
 
 async def test_close_only_at_the_end_of_the_window(session: AsyncSession) -> None:
     flow = await seed_vote_flow(session)
-    subs = await _members(session, flow.gremium_id, 3)
+    subs = await _members(session, flow.team_id, 3)
     voting = VotingService(session)
     end = datetime.now(UTC) + timedelta(days=30)
     out = await CircularService(voting).create(
@@ -221,7 +212,7 @@ async def test_close_only_at_the_end_of_the_window(session: AsyncSession) -> Non
 
 async def test_a_minority_of_the_members_does_not_pass(session: AsyncSession) -> None:
     flow = await seed_vote_flow(session)
-    subs = await _members(session, flow.gremium_id, 4)
+    subs = await _members(session, flow.team_id, 4)
     voting = VotingService(session)
     out = await CircularService(voting).create(_body(flow), ADMIN, now=NOW)
     for sub in subs[:2]:
@@ -250,7 +241,7 @@ async def test_manual_close_after_the_end_and_without_an_end(session: AsyncSessi
 
 async def test_an_objection_cancels_the_vote(session: AsyncSession) -> None:
     flow = await seed_vote_flow(session)
-    [sub] = await _members(session, flow.gremium_id, 1)
+    [sub] = await _members(session, flow.team_id, 1)
     service = _service(session)
     out = await service.create(_body(flow), ADMIN, now=NOW)
 
@@ -273,7 +264,7 @@ async def test_an_objection_cancels_the_vote(session: AsyncSession) -> None:
 
 async def test_an_objection_after_the_end_is_refused(session: AsyncSession) -> None:
     flow = await seed_vote_flow(session)
-    [sub] = await _members(session, flow.gremium_id, 1)
+    [sub] = await _members(session, flow.team_id, 1)
     service = _service(session)
     out = await service.create(_body(flow), ADMIN, now=NOW)
     row = await session.get(Vote, out.id)
@@ -294,9 +285,9 @@ async def test_an_objection_needs_a_circular_vote(session: AsyncSession) -> None
     assert err.value.code == "not_circular"
 
 
-async def test_only_the_gremium_reads_and_manages_a_circular_vote(session: AsyncSession) -> None:
+async def test_only_the_team_reads_and_manages_a_circular_vote(session: AsyncSession) -> None:
     flow = await seed_vote_flow(session)
-    [sub] = await _members(session, flow.gremium_id, 1)
+    [sub] = await _members(session, flow.team_id, 1)
     voting = VotingService(session)
     out = await CircularService(voting).create(_body(flow), ADMIN, now=NOW)
 
@@ -342,7 +333,7 @@ async def test_a_circular_vote_mails_at_its_open_and_reminds_once(
     from app.modules.voting import poll_mails
 
     flow = await seed_vote_flow(session)
-    subs = await _members(session, flow.gremium_id, 3)
+    subs = await _members(session, flow.team_id, 3)
     voting = VotingService(session)
     out = await CircularService(voting).create(_body(flow), ADMIN, now=NOW)
     await session.commit()

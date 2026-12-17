@@ -2,10 +2,10 @@ import type { TranslationKey } from '@core/i18n/translations';
 import type { Uuid } from '@core/api/models';
 import type { BudgetTreeNode } from '../../budget/budget-tree.api';
 
-/** One step of the edit form: its name and its Gremium, '' for none. */
+/** One step of the edit form: its name and its Team, '' for none. */
 export interface StepDraft {
   readonly name: string;
-  readonly gremiumId: string;
+  readonly teamId: string;
 }
 
 /** The start day must exist in every month (the server takes 1 to 28). */
@@ -34,9 +34,9 @@ export function movedStep(steps: readonly StepDraft[], index: number, by: -1 | 1
   return steps.map((s, i) => (i === index ? steps[to] : i === to ? steps[index] : s));
 }
 
-/** The steps as the server takes them: trimmed names, and `null` for no Gremium. */
-export function stepsToSave(steps: readonly StepDraft[]): readonly { readonly name: string; readonly gremiumId: Uuid | null }[] {
-  return steps.map((s) => ({ name: s.name.trim(), gremiumId: (s.gremiumId || null) as Uuid | null }));
+/** The steps as the server takes them: trimmed names, and `null` for no Team. */
+export function stepsToSave(steps: readonly StepDraft[]): readonly { readonly name: string; readonly teamId: Uuid | null }[] {
+  return steps.map((s) => ({ name: s.name.trim(), teamId: (s.teamId || null) as Uuid | null }));
 }
 
 /** The messages of the problem codes of a refused fiscal-year write. */

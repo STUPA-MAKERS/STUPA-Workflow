@@ -184,7 +184,7 @@ export class InvoicesComponent implements InvoiceFormHost {
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
 
-  /** `invoice.manage` or `budget.book`: create, edit, delete, mark paid (spec 003015). */
+  /** `invoice.manage` or `budget.book`: create, edit, delete, mark paid (spec 003582). */
   readonly canManage = computed(() => this.auth.canAny('invoice.manage', 'budget.book'));
   /** `budget.book`: "Buchung anlegen" of an invoice. */
   readonly canBook = computed(() => this.auth.can('budget.book'));

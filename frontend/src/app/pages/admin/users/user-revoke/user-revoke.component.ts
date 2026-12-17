@@ -37,7 +37,7 @@ import type {
   AdminPrincipal,
   RevokeAssignment,
   RevokeDelegation,
-  RevokeGremium,
+  RevokeTeam,
   RevokeGlobalRole,
   RevokePoolEntry,
   RevokePreview,
@@ -45,7 +45,7 @@ import type {
 } from '../../admin.models';
 import {
   allEntries,
-  gremiumEntry,
+  teamEntry,
   keptSelection,
   roleEntry,
   selectionIds,
@@ -86,11 +86,11 @@ const RELOAD_CODES: ReadonlySet<string> = new Set(['revoke_incomplete', 'revoke_
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * "Rechte entziehen" (Verwaltung → Benutzer): take the Gremien and the global roles
+ * "Rechte entziehen" (Verwaltung → Benutzer): take the Teams and the global roles
  * away from a person whom the SSO removed from groups and who no longer logs in.
  *
- * The person header with the last login; "Gremien (n)" with one checkbox per Gremium and
- * everything the person has there below it (membership and gremium role with their SSO
+ * The person header with the last login; "Teams (n)" with one checkbox per Team and
+ * everything the person has there below it (membership and team role with their SSO
  * groups, manual roles, pool entries, delegations, open votes); "Globale Rollen (n)"; a
  * note on the effects; the switch "Konto zusätzlich deaktivieren"; the danger button that
  * names the count. An SSO group that leads to several entries ties them together: checking
@@ -146,7 +146,7 @@ export class UserRevokeComponent {
   protected readonly deactivate = signal(false);
   protected readonly submitting = signal(false);
 
-  protected readonly gremiumCount = computed(
+  protected readonly teamCount = computed(
     () => [...this.selected()].filter((e) => e.startsWith('g:')).length,
   );
   protected readonly roleCount = computed(
@@ -158,7 +158,7 @@ export class UserRevokeComponent {
   });
   protected readonly empty = computed(() => {
     const p = this.preview();
-    return !!p && !p.gremien.length && !p.globalRoles.length;
+    return !!p && !p.teams.length && !p.globalRoles.length;
   });
   protected readonly canSubmit = computed(() => {
     const p = this.preview();
@@ -166,17 +166,17 @@ export class UserRevokeComponent {
     return this.selected().size > 0 || this.deactivate();
   });
 
-  /** The danger button names what it takes away: "2 Gremien und 1 Rolle entziehen". */
+  /** The danger button names what it takes away: "2 Teams und 1 Rolle entziehen". */
   protected readonly confirmLabel = computed(() => {
-    const g = this.gremiumCount();
+    const g = this.teamCount();
     const r = this.roleCount();
     const t = (key: TranslationKey, params?: Record<string, string | number>) =>
       this.i18n.translate(key, params);
-    const gremien =
-      g === 1 ? t('admin.users.revoke.count.gremium') : t('admin.users.revoke.count.gremien', { n: g });
+    const teams =
+      g === 1 ? t('admin.users.revoke.count.team') : t('admin.users.revoke.count.teams', { n: g });
     const roles = r === 1 ? t('admin.users.revoke.count.role') : t('admin.users.revoke.count.roles', { n: r });
-    if (g && r) return t('admin.users.revoke.confirm.both', { gremien, roles });
-    if (g || r) return t('admin.users.revoke.confirm.one', { what: g ? gremien : roles });
+    if (g && r) return t('admin.users.revoke.confirm.both', { teams, roles });
+    if (g || r) return t('admin.users.revoke.confirm.one', { what: g ? teams : roles });
     if (this.deactivate()) return t('admin.users.revoke.confirm.deactivate');
     return t('admin.users.revoke.confirm.none');
   });
@@ -247,8 +247,8 @@ export class UserRevokeComponent {
     return i18nLabel(map, this.i18n.uiLocale(), key);
   }
 
-  protected gEntry(g: RevokeGremium): RevokeEntry {
-    return gremiumEntry(g.gremiumId);
+  protected gEntry(g: RevokeTeam): RevokeEntry {
+    return teamEntry(g.teamId);
   }
 
   protected rEntry(r: RevokeGlobalRole): RevokeEntry {
@@ -285,7 +285,7 @@ export class UserRevokeComponent {
 
   private entryName(p: RevokePreview, entry: RevokeEntry): string {
     const id = entry.slice(2);
-    if (entry.startsWith('g:')) return p.gremien.find((g) => g.gremiumId === id)?.name ?? id;
+    if (entry.startsWith('g:')) return p.teams.find((g) => g.teamId === id)?.name ?? id;
     const role = p.globalRoles.find((r) => r.roleId === id);
     return role ? this.label(role.roleLabel, role.roleKey) : id;
   }
@@ -317,7 +317,7 @@ export class UserRevokeComponent {
     const unnamed = this.i18n.translate('admin.users.merge.unnamed');
     const text = !e.asSubstitute
       ? this.i18n.translate('admin.users.revoke.poolMember', { name: e.substituteName ?? unnamed })
-      : e.gremiumWide
+      : e.teamWide
         ? this.i18n.translate('admin.users.revoke.poolWide')
         : this.i18n.translate('admin.users.revoke.poolFor', { name: e.memberName ?? unnamed });
     return { text, detail: this.i18n.translate('admin.users.revoke.poolDeleted') };
@@ -340,8 +340,8 @@ export class UserRevokeComponent {
     };
   }
 
-  /** Everything the person has in one Gremium, as lines under its checkbox. */
-  protected gremiumLines(g: RevokeGremium): RevokeLine[] {
+  /** Everything the person has in one Team, as lines under its checkbox. */
+  protected teamLines(g: RevokeTeam): RevokeLine[] {
     const membership = g.membership;
     const extra = g.groups.filter((x) => !membership?.groups.includes(x));
     return [
@@ -372,7 +372,7 @@ export class UserRevokeComponent {
     ];
   }
 
-  /** The line of the open tasks in one Gremium. */
+  /** The line of the open tasks in one Team. */
   private openTasksLine(n: number): RevokeLine {
     return {
       text:

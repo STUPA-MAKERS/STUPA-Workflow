@@ -38,7 +38,7 @@ from app.db import Base, CreatedAtMixin, UUIDPkMixin
 class Budget(UUIDPkMixin, CreatedAtMixin, Base):
     """Cost-center node. A NULL ``parent_id`` marks the top level.
 
-    Only the top level carries ``gremium_id``. The children inherit it
+    Only the top level carries ``team_id``. The children inherit it
     logically. ``key`` is the path segment. ``tree_path`` joins the keys from the
     top level down with ``-`` (``VS-800-04``); every search for the nodes below a
     node reads it, because its prefix is the ancestor. ``path_key`` is the key that
@@ -54,8 +54,8 @@ class Budget(UUIDPkMixin, CreatedAtMixin, Base):
     parent_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("budget.id", ondelete="RESTRICT"), nullable=True
     )
-    gremium_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gremium.id", ondelete="CASCADE"), nullable=True
+    team_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("team.id", ondelete="CASCADE"), nullable=True
     )
     key: Mapped[str] = mapped_column(Text)
     path_key: Mapped[str] = mapped_column(Text)
@@ -65,20 +65,20 @@ class Budget(UUIDPkMixin, CreatedAtMixin, Base):
     active: Mapped[bool] = mapped_column(Boolean, server_default="true")
     #: Display color for the pie charts and the tree. NULL selects an auto color.
     color: Mapped[str | None] = mapped_column(Text, nullable=True)
-    #: Visibility Gremium: its members see this cost center and its subtree as a
+    #: Visibility Team: its members see this cost center and its subtree as a
     #: root in the budget tab without a global budget.* permission. This is
-    #: independent of the top-level ``gremium_id`` classification.
-    view_gremium_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gremium.id", ondelete="SET NULL"), nullable=True
+    #: independent of the top-level ``team_id`` classification.
+    view_team_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("team.id", ondelete="SET NULL"), nullable=True
     )
-    #: Deciding Gremium: this Gremium decides on spending from this cost center and its
+    #: Deciding Team: this Team decides on spending from this cost center and its
     #: subtree. A node without an own value inherits the value of the nearest ancestor
-    #: (``tree_rules.effective_decision_gremium``). A vote state with
-    #: ``gremiumSource: "budget"`` takes the effective value of the assigned cost center.
-    #: It is independent of ``gremium_id`` (classification) and ``view_gremium_id``
+    #: (``tree_rules.effective_decision_team``). A vote state with
+    #: ``teamsource: "budget"`` takes the effective value of the assigned cost center.
+    #: It is independent of ``team_id`` (classification) and ``view_team_id``
     #: (visibility).
-    decision_gremium_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gremium.id", ondelete="SET NULL"), nullable=True
+    decision_team_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("team.id", ondelete="SET NULL"), nullable=True
     )
     #: Fiscal-year cutoff, the day and the month of the period start. Top level
     #: only. The default is Jan 1. A different cutoff renders a fiscal year as
@@ -112,8 +112,8 @@ class Budget(UUIDPkMixin, CreatedAtMixin, Base):
         CheckConstraint("fiscal_start_month BETWEEN 1 AND 12", name="budget_fiscal_start_month"),
         CheckConstraint("fiscal_start_day BETWEEN 1 AND 31", name="budget_fiscal_start_day"),
         Index("ix_budget_parent_id", "parent_id"),
-        Index("ix_budget_gremium_id", "gremium_id"),
-        Index("ix_budget_decision_gremium_id", "decision_gremium_id"),
+        Index("ix_budget_team_id", "team_id"),
+        Index("ix_budget_decision_team_id", "decision_team_id"),
     )
 
 
@@ -263,7 +263,7 @@ class Invoice(UUIDPkMixin, CreatedAtMixin, Base):
     """Invoice: a standalone receipt, optionally imported from ZUGFeRD/Factur-X.
 
     A booking references at most one invoice. One invoice can carry N bookings.
-    An invoice is not bound to a cost center or to a Gremium.
+    An invoice is not bound to a cost center or to a Team.
     """
 
     __tablename__ = "invoice"

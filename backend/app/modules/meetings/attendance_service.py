@@ -1,6 +1,6 @@
 """Attendance service for a meeting.
 
-The roster of a meeting holds the members of the Gremium, plus each principal
+The roster of a meeting holds the members of the Team, plus each principal
 with an attendance record for the meeting, plus each delegate with the voting right
 in the meeting (see `app.modules.meetings.roster`). A closed meeting thus keeps its
 attendance, also when the OIDC sync removed a membership later. A change of the
@@ -55,7 +55,6 @@ from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.delegations.pool_seat import release_pool_seat
-from app.modules.gremien.models import GremiumMembership
 from app.modules.meetings.keepers import (
     KEEPER_PERMISSION,
     VOTE_PERMISSION,
@@ -83,6 +82,7 @@ from app.modules.meetings.schemas import (
     RepresentedOut,
     SelfAttendanceStatus,
 )
+from app.modules.teams import holders
 from app.settings import get_settings
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError
 
@@ -199,19 +199,16 @@ class AttendanceService:
             raise NotFoundError(f"meeting {meeting_id} not found")
         return meeting
 
-    async def _current_members(self, gremium_id: UUID) -> list[PrincipalRow]:
-        """Return each member of the Gremium once."""
+    async def _current_members(self, team_id: UUID) -> list[PrincipalRow]:
+        """Return each member of the Team once."""
         rows = (
             (
                 await self.session.execute(
                     select(PrincipalRow)
-                    .join(
-                        GremiumMembership,
-                        GremiumMembership.principal_id == PrincipalRow.id,
+                    .where(
+                        PrincipalRow.id.in_(holders.member_ids_stmt([team_id], substitutes=False))
                     )
-                    .where(GremiumMembership.gremium_id == gremium_id)
                     .order_by(PrincipalRow.display_name)
-                    .distinct()
                 )
             )
             .scalars()
@@ -219,14 +216,14 @@ class AttendanceService:
         )
         return list(rows)
 
-    async def members(self, gremium_id: UUID) -> list[MeetingMemberOut]:
-        """Return the current Gremium members as Protokollant candidates.
+    async def members(self, team_id: UUID) -> list[MeetingMemberOut]:
+        """Return the current Team members as Protokollant candidates.
 
         `canKeepProtocol` marks the members with `protocol.write`. Only they
         can keep the minutes.
         """
-        members = await self._current_members(gremium_id)
-        keepers = await keeper_principal_ids(self.session, gremium_id)
+        members = await self._current_members(team_id)
+        keepers = await keeper_principal_ids(self.session, team_id)
         return [
             MeetingMemberOut(
                 principalId=m.id,
@@ -242,7 +239,7 @@ class AttendanceService:
     ) -> list[AttendanceOut]:
         """Return the members with the attendance they have for this meeting.
 
-        The list holds the members of the Gremium, plus each principal with a
+        The list holds the members of the Team, plus each principal with a
         record for the meeting, so a former member who attended stays in the
         list, plus each delegate with the voting right in the meeting. A delegate
         names the members it represents (`represents`), and a pool substitute on
@@ -250,7 +247,7 @@ class AttendanceService:
         a record gets `status` and `source` as `None`. The `note` goes only to
         the member and to the meeting lead (`can_write`). `canKeepProtocol` marks
         the members who can keep the minutes now, for the keeper picker and
-        the handover. `canVote` marks the members with an own vote now (gremium
+        the handover. `canVote` marks the members with an own vote now (team
         permission `vote.cast`): only they can be substituted. A former member
         with a record has neither flag.
         """
@@ -277,8 +274,8 @@ class AttendanceService:
         )
         by_principal = {r.principal_id: r for r in records}
         statuses = {r.principal_id: r.status for r in records}
-        perms = await member_permissions(self.session, meeting.gremium_id)
-        member_ids = await self._member_ids(meeting.gremium_id)
+        perms = await member_permissions(self.session, meeting.team_id)
+        member_ids = await self._member_ids(meeting.team_id)
         delegates = (await meeting_delegates(self.session, [meeting_id])).get(
             meeting_id, _NO_DELEGATES
         )
@@ -308,16 +305,10 @@ class AttendanceService:
             for m in members
         ]
 
-    async def _member_ids(self, gremium_id: UUID) -> set[UUID]:
-        """Return the ids of the current members of the Gremium."""
+    async def _member_ids(self, team_id: UUID) -> set[UUID]:
+        """Return the ids of the current members of the Team."""
         return set(
-            (
-                await self.session.execute(
-                    select(GremiumMembership.principal_id).where(
-                        GremiumMembership.gremium_id == gremium_id
-                    )
-                )
-            )
+            (await self.session.execute(holders.member_ids_stmt([team_id], substitutes=False)))
             .scalars()
             .all()
         )
@@ -355,7 +346,7 @@ class AttendanceService:
     async def _attendee(self, meeting: Meeting, sub: str) -> PrincipalRow | None:
         """Return the principal of ``sub`` when it is a member or a delegate of the meeting."""
         member = next(
-            (m for m in await self._current_members(meeting.gremium_id) if m.sub == sub), None
+            (m for m in await self._current_members(meeting.team_id) if m.sub == sub), None
         )
         if member is not None:
             return member
@@ -572,7 +563,7 @@ class AttendanceService:
         blocked from the vote.
 
         Raises:
-            ForbiddenError: The requester is neither a current member of the Gremium
+            ForbiddenError: The requester is neither a current member of the Team
                 nor a delegate with the voting right in the meeting.
             ConflictError: The meeting is closed, the meeting lead set the record
                 (code `attendance_set_by_lead`), the status is `present` while
@@ -583,7 +574,7 @@ class AttendanceService:
         self._ensure_not_closed(meeting)
         member = await self._attendee(meeting, requester_sub)
         if member is None:
-            raise ForbiddenError("only committee members and delegates can mark their attendance")
+            raise ForbiddenError("only team members and delegates can mark their attendance")
         existing = await self._record(meeting_id, member.id)
         if existing is not None and existing.source == "lead":
             raise ConflictError(
@@ -691,7 +682,7 @@ class AttendanceService:
         votes of the meeting are over and the substitutions belong to its record.
 
         Raises:
-            NotFoundError: The principal is neither a current member of the Gremium
+            NotFoundError: The principal is neither a current member of the Team
                 nor a delegate with the voting right in the meeting, and the meeting is
                 not closed or holds no record of the principal.
             ConflictError: The protocol of the closed meeting is final (code
@@ -702,7 +693,7 @@ class AttendanceService:
         meeting = await self._meeting(meeting_id, for_write=True)
         await self._ensure_lead_open(meeting)
         closed = meeting.status == "closed"
-        members = await self._current_members(meeting.gremium_id)
+        members = await self._current_members(meeting.team_id)
         is_member = any(m.id == principal_id for m in members) or await self._is_delegate(
             meeting_id, principal_id
         )

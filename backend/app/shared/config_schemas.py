@@ -30,7 +30,7 @@ from pydantic import (
 
 from app.shared.guards import (
     ASSIGN_BUDGET_ACTION_TYPES,
-    GREMIUM_SOURCE_BUDGET,
+    TEAM_SOURCE_BUDGET,
     GuardError,
     validate_action,
     validate_guard,
@@ -101,7 +101,7 @@ def _redos_prone(pattern: str) -> bool:
         return False
 
 
-#: Field types of a form. ``gremium_select`` and ``budget_select`` are selects whose
+#: Field types of a form. ``team_select`` and ``budget_select`` are selects whose
 #: options the server injects at render time (``effective_form``); the stored value is
 #: a UUID. ``email`` and ``iban`` validate themselves, ``daterange`` holds ISO dates
 #: ``{from, to}`` with from <= to. ``positions`` is a list of cost positions: each needs
@@ -117,7 +117,7 @@ FieldType = Literal[
     "date",
     "select",
     "multiselect",
-    "gremium_select",
+    "team_select",
     "budget_select",
     "email",
     "iban",
@@ -436,12 +436,12 @@ def validate_flow_graph(graph: FlowGraph) -> None:
     A self-loop is refused, because the optimistic locking of the engine
     (``WHERE current_state_id = from_state``) cannot detect a concurrent double firing
     of a from==to transition, which duplicates events and actions. The actor gates
-    (roleIs, isInCommittee) are allowed only on a manual transition.
+    (roleIs, isInTeam) are allowed only on a manual transition.
     ``addToNextSession`` may only lead into a ``vote`` state. A vote state with
-    ``gremiumSource: "budget"`` takes its Gremium from the cost center on entry, before
+    ``teamsource: "budget"`` takes its Team from the cost center on entry, before
     the post-commit actions run. So an action of the same transition that sets the cost
-    center comes too late, and an agenda action with a fixed ``gremiumId`` could name
-    another Gremium; both are refused. A ``voteGremium`` recipient is valid only into a
+    center comes too late, and an agenda action with a fixed ``teamId`` could name
+    another Team; both are refused. A ``voteTeam`` recipient is valid only into a
     vote state, because the engine clears that snapshot on every other target before
     the mail goes out.
 
@@ -468,7 +468,7 @@ def validate_flow_graph(graph: FlowGraph) -> None:
     budget_vote_keys = {
         s.key
         for s in states
-        if s.kind == "vote" and s.config.get("gremiumSource") == GREMIUM_SOURCE_BUDGET
+        if s.kind == "vote" and s.config.get("teamsource") == TEAM_SOURCE_BUDGET
     }
     for t in graph.transitions:
         if t.from_ not in key_set:
@@ -490,28 +490,28 @@ def validate_flow_graph(graph: FlowGraph) -> None:
                 if action.get("type") in ASSIGN_BUDGET_ACTION_TYPES and t.to in budget_vote_keys:
                     raise GuardError(
                         f"{action.get('type')} action is not valid on a transition into "
-                        "a vote state whose Gremium comes from the cost center; assign "
+                        "a vote state whose Team comes from the cost center; assign "
                         "the cost center on an earlier transition"
                     )
                 if (
                     action.get("type") == "addToNextSession"
-                    and "gremiumId" in action
+                    and "teamId" in action
                     and t.to in budget_vote_keys
                 ):
                     raise GuardError(
-                        "addToNextSession must not name a gremiumId on a transition into "
-                        "a vote state whose Gremium comes from the cost center"
+                        "addToNextSession must not name a teamId on a transition into "
+                        "a vote state whose Team comes from the cost center"
                     )
                 if (
                     action.get("type") == "notify"
                     and kind_by_key.get(t.to) != "vote"
                     and any(
-                        isinstance(r, dict) and r.get("kind") == "voteGremium"
+                        isinstance(r, dict) and r.get("kind") == "voteTeam"
                         for r in action.get("recipients") or []
                     )
                 ):
                     raise GuardError(
-                        "notify recipient kind 'voteGremium' is only valid on a "
+                        "notify recipient kind 'voteTeam' is only valid on a "
                         "transition into a vote state"
                     )
         except GuardError as exc:
@@ -526,8 +526,8 @@ def _validate_state_kinds(graph: FlowGraph, key_set: set[str]) -> None:
     """Check the structure of the ``vote`` states.
 
     Only the kinds ``normal`` and ``vote`` exist. A ``vote`` state needs exactly one
-    of ``config.gremiumId`` (a fixed Gremium) or ``config.gremiumSource: "budget"``
-    (the deciding Gremium of the cost center). It also needs exactly two outgoing
+    of ``config.teamId`` (a fixed Team) or ``config.teamsource: "budget"``
+    (the deciding Team of the cost center). It also needs exactly two outgoing
     transitions, one with branch ``pass`` and one with branch ``fail``.
 
     A vote state has no automatic non-branch exit, because the worker fires it as soon
@@ -540,7 +540,7 @@ def _validate_state_kinds(graph: FlowGraph, key_set: set[str]) -> None:
     for s in graph.states:
         branches = sorted(t.branch for t in outgoing[s.key] if t.branch)
         if s.kind == "vote":
-            _validate_vote_gremium(s)
+            _validate_vote_team(s)
             if branches != ["fail", "pass"]:
                 raise FlowValidationError(
                     f"vote state {s.key!r} needs exactly two outgoing transitions "
@@ -559,37 +559,36 @@ def _validate_state_kinds(graph: FlowGraph, key_set: set[str]) -> None:
             )
 
 
-def _validate_vote_gremium(state: StateDef) -> None:
-    """Check that a vote state names its Gremium in exactly one way.
+def _validate_vote_team(state: StateDef) -> None:
+    """Check that a vote state names its Team in exactly one way.
 
     Raises:
-        FlowValidationError: The state sets both ``gremiumId`` and ``gremiumSource``,
-            neither of them, an empty ``gremiumId``, or an unknown ``gremiumSource``.
-            The initial state cannot use ``gremiumSource``, because a new
+        FlowValidationError: The state sets both ``teamId`` and ``teamsource``,
+            neither of them, an empty ``teamId``, or an unknown ``teamsource``.
+            The initial state cannot use ``teamsource``, because a new
             application has no cost center yet.
     """
-    has_id = "gremiumId" in state.config
-    has_source = "gremiumSource" in state.config
+    has_id = "teamId" in state.config
+    has_source = "teamsource" in state.config
     if has_id and has_source:
         raise FlowValidationError(
-            f"vote state {state.key!r} must set either config.gremiumId or "
-            "config.gremiumSource, not both"
+            f"vote state {state.key!r} must set either config.teamId or config.teamsource, not both"
         )
     if has_source:
-        if state.config["gremiumSource"] != GREMIUM_SOURCE_BUDGET:
+        if state.config["teamsource"] != TEAM_SOURCE_BUDGET:
             raise FlowValidationError(
-                f"vote state {state.key!r}: config.gremiumSource must be {GREMIUM_SOURCE_BUDGET!r}"
+                f"vote state {state.key!r}: config.teamsource must be {TEAM_SOURCE_BUDGET!r}"
             )
         if state.is_initial:
             raise FlowValidationError(
-                f"vote state {state.key!r}: the initial state cannot take its Gremium "
+                f"vote state {state.key!r}: the initial state cannot take its Team "
                 "from the cost center"
             )
         return
-    gremium_id = state.config.get("gremiumId")
-    if not isinstance(gremium_id, str) or not gremium_id:
+    team_id = state.config.get("teamId")
+    if not isinstance(team_id, str) or not team_id:
         raise FlowValidationError(
-            f"vote state {state.key!r} requires config.gremiumId or config.gremiumSource 'budget'"
+            f"vote state {state.key!r} requires config.teamId or config.teamsource 'budget'"
         )
 
 
@@ -714,7 +713,7 @@ class VoteConfig(FrozenStrictCamelModel, frozen=True):
         quorum_basis: ``present`` for a meeting vote: the quorum then counts the present
             persons of the roster and no ballot of a delegation. ``ballots`` for a vote
             without a meeting and for each vote that was created before this field.
-        quorum_min_present: The least number of present roster persons of the Gremium,
+        quorum_min_present: The least number of present roster persons of the Team,
             copied to the vote. It applies to a meeting vote only.
     """
 

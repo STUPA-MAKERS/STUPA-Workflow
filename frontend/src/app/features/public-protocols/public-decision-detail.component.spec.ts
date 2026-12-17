@@ -41,7 +41,7 @@ describe('PublicDecisionDetailComponent', () => {
     // Spec 003522: the box of the pane has no head "Beschluss"; the action sits in the page header.
     expect(within(box).queryByText('Beschluss')).toBeNull();
     const link = screen.getByRole('link', { name: /Protokoll/ });
-    expect(link).toHaveAttribute('href', '/protocols/stupa/p-1');
+    expect(link).toHaveAttribute('href', '/protocols/p-1?team=g-1');
     expect(link.closest('app-page-header')).not.toBeNull();
   });
 

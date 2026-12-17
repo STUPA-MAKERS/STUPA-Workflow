@@ -1,27 +1,27 @@
 ---
 id: "001011"
-title: Only info.write edits the Info of a Gremium
+title: Only info.write edits the Info of a team
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-15
+updated: 2026-12-16
 tests:
-  - "backend/tests/integration/modules/gremien/test_gremium_info.py:test_only_info_write_saves"
+  - "backend/tests/integration/modules/team_pages/test_team_info.py:test_only_info_write_saves"
 implementation:
-  - backend/app/modules/gremien/gremium_roles.py
-  - backend/app/modules/gremien_overview/info.py
+  - backend/app/modules/teams/holders.py
+  - backend/app/modules/team_pages/info.py
   - backend/app/modules/auth/oauth.py
   - backend/migrations/versions/9a69ebacd008_gremium_info.py
 scope:
-  - backend/app/modules/gremien
-  - backend/app/modules/gremien_overview
-  - frontend/src/app/features/gremien
+  - backend/app/modules/teams
+  - backend/app/modules/team_pages
+  - frontend/src/app/features/teams
 ---
 
-# Only info.write edits the Info of a Gremium
+# Only info.write edits the Info of a team
 
-Only a holder of the Gremium permission `info.write` in that Gremium must be able to change the text and the links of the Info tab. The forced roles `vorstand` and `manager` must have `info.write` by default. The role `member` must not have it by default. A global role must not grant it (spec 000267). The OAuth scope `committees:write` must cap it.
+Only a holder of `info.write` in a team must be able to change the text and the links of the Info tab of that team. The permission must come from the holder query (spec 003706), so the scope rule applies (spec 003538). The OAuth scope `teams:write` must cap it (spec 003590).
 
-Reason: The managers of a Gremium own its standing information. A separate permission lets a Gremium give the right to other roles, for example a Schriftführung.
+Reason: A separate permission lets a team give the right to the role that owns its standing information, for example a Schriftführung. No other permission of a team gives this right: `team.roles` changes the roles of a team and not its content (spec 003583).
 
-Test: A backend test that a `manager` saves, a `member` gets 403 and an admin without a membership gets 403.
+Test: A backend test that a holder of `info.write` saves, a member with only `team.roles` gets 403 and a person with only the role `admin` gets 403.

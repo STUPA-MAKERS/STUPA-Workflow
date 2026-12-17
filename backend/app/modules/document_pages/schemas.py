@@ -234,7 +234,7 @@ class ProtocolRow(FrozenStrictCamelModel, frozen=True):
 
     label: Annotated[str, StringConstraints(min_length=1, max_length=200)]
     fact: Literal[
-        "gremium",
+        "team",
         "date",
         "time",
         "duration",

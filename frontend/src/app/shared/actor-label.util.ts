@@ -8,7 +8,7 @@
  * - a member: the name;
  * - the applicant: "Antragsteller:in" (or "Du" on the own status page);
  * - an automatic action: "System · Fristen", "System · Automatisch", …;
- * - the Gremium (applicant view): the Gremium name;
+ * - the Team (applicant view): the Team name;
  * - an unknown or anonymized account: "Ehemaliges Konto".
  *
  * Without `ActorInfo` (an older server) the function reads the legacy string with the
@@ -80,8 +80,8 @@ export function actorLabel(
       return options.applicantName || t(options.applicantKey ?? 'applications.comments.author.applicant');
     case 'system':
       return systemActorLabel(actor.key, t);
-    case 'gremium':
-      return actor.displayName || t('applications.comments.author.committee');
+    case 'team':
+      return actor.displayName || t('applications.comments.author.team');
     case 'deleted':
       return t('actor.deleted');
   }

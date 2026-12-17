@@ -37,7 +37,7 @@ import type {
  * The detail gets a form with three sections (Vorhaben, Kosten, Kontakt), cost
  * positions with offers (one without comparison offers), a history of status changes
  * and versions, and an edit that makes a new version. A position without any offer
- * gives the 422 of the server. Three planned meetings of the Gremium serve the agenda
+ * gives the 422 of the server. Three planned meetings of the Team serve the agenda
  * dialog; a fire with `meetingId` checks that the meeting is one of them.
  *
  * "Antrag erfassen": the row "Flyer für die Hochschulgruppen-Messe" was captured
@@ -50,7 +50,7 @@ export const DEMO_APP_PREFIX = 'a1000000-';
 
 const TYPE_FUND = '11111111-1111-1111-1111-111111111111';
 const TYPE_OTHER = '22222222-2222-2222-2222-222222222222';
-const GREMIUM = 'g0000000-0000-0000-0000-000000000001';
+const TEAM = 'g0000000-0000-0000-0000-000000000001';
 const BUDGET = 'b1000000-0000-0000-0000-000000000012';
 const FISCAL_YEAR = 'f1000000-0000-0000-0000-000000000001';
 
@@ -142,7 +142,7 @@ const DEMO: readonly DemoApp[] = [
   { n: 11, title: 'Quizabend im Studierendencafé', type: TYPE_OTHER, state: 'review', amount: 175, created: '2026-08-13T18:10:00Z', archived: '2026-09-03T09:00:00Z' },
   { n: 12, title: 'Anreise zur Bundeskonferenz der Studierendenschaften', type: TYPE_OTHER, state: 'rejected', amount: 428.6, created: '2026-08-06T12:40:00Z' },
   { n: 13, title: 'Drucker für den Fachschaftsraum', type: TYPE_FUND, state: 'approved', amount: 349, created: '2026-07-30T09:20:00Z' },
-  { n: 14, title: 'Bahnfahrt zur Gremienschulung', type: TYPE_OTHER, state: 'review', amount: 187.5, created: '2026-07-22T15:30:00Z' },
+  { n: 14, title: 'Bahnfahrt zur Teamschulung', type: TYPE_OTHER, state: 'review', amount: 187.5, created: '2026-07-22T15:30:00Z' },
   { n: 15, title: 'Infoabend zum Auslandssemester', type: TYPE_OTHER, state: 'submitted', amount: null, created: '2026-07-15T10:45:00Z' },
   {
     n: 16,
@@ -195,7 +195,7 @@ function listItem(d: DemoApp): ApplicationListItemWire {
     typeId: d.type,
     title: d.title,
     state: STATES[d.state],
-    gremiumId: GREMIUM,
+    teamId: TEAM,
     amount: d.amount === null ? null : d.amount.toFixed(2),
     approvedAmount: d.decision?.approved != null ? d.decision.approved.toFixed(2) : null,
     currency: 'EUR',
@@ -240,7 +240,7 @@ function decisionOf(d: DemoApp): ApplicationDecision | null {
     conditions: dec.conditions,
     decidedAt: dec.at,
     voteId: dec.viaVote ? 'b1000000-0000-0000-0000-000000000016' : null,
-    gremiumName: 'Studierendenparlament',
+    teamName: 'Studierendenparlament',
     meetingTitle: dec.viaVote ? '34. Sitzung' : null,
     agendaPosition: dec.viaVote ? 6 : null,
   };
@@ -307,7 +307,7 @@ function transitions(d: DemoApp): readonly TransitionOutWire[] {
     label: { de: t.de, en: t.en },
     color: t.color ?? null,
     addsToAgenda: t.agenda === true,
-    agendaGremiumId: t.agenda ? GREMIUM : null,
+    agendaTeamId: t.agenda ? TEAM : null,
     allowsDecision: t.decision === true,
     requiresAmount: t.decision === true && d.amount !== null,
   }));
@@ -585,8 +585,8 @@ function outsideDecision(d: DemoApp, req: OutsideDecisionBody): unknown {
     outsideDecision: {
       result: req.result,
       meetingDate: req.meetingDate,
-      gremiumId: req.gremiumId,
-      gremiumName: 'Studierendenparlament',
+      teamId: req.teamId,
+      teamName: 'Studierendenparlament',
       yes: req.yes ?? null,
       no: req.no ?? null,
       abstain: req.abstain ?? null,
@@ -629,7 +629,7 @@ function amendAmount(d: DemoApp, req: AmendAmountBody): unknown {
       conditions,
       reason: req.reason,
       decisionDate: req.decisionDate,
-      gremiumName: 'Studierendenparlament',
+      teamName: 'Studierendenparlament',
     },
   };
   replaceRow(d, {
@@ -774,10 +774,10 @@ const DEMO_FORM: EffectiveForm = {
           visibleIf: { '==': [{ var: 'needs_room' }, true] },
         },
         {
-          key: 'gremium',
-          type: 'gremium_select',
-          label: { de: 'Zuständiges Gremium', en: 'Responsible committee' },
-          options: [{ value: GREMIUM, label: { de: 'Studierendenparlament', en: 'Studierendenparlament' } }],
+          key: 'team',
+          type: 'team_select',
+          label: { de: 'Zuständiges Team', en: 'Responsible team' },
+          options: [{ value: TEAM, label: { de: 'Studierendenparlament', en: 'Studierendenparlament' } }],
         },
         { key: 'category', type: 'multiselect', label: { de: 'Kategorie', en: 'Category' }, options: OPTIONS_CATEGORY },
       ],
@@ -856,7 +856,7 @@ function answers(d: DemoApp): Record<string, unknown> {
       'Ein Abend zum Kennenlernen mit **Workshops**, Musik und Verpflegung.\n\nDer Antrag deckt Raum, Verpflegung und Technik.',
     event_date: '2026-10-16',
     participants: 120,
-    gremium: GREMIUM,
+    team: TEAM,
     category: ['event', 'firstyear'],
     needs_room: false,
     ...(d.amount === null ? {} : { costs: positionsFor(d.amount) }),
@@ -971,7 +971,7 @@ function dayFromToday(days: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** The planned meetings of the demo Gremium, for the agenda dialog. */
+/** The planned meetings of the demo Team, for the agenda dialog. */
 export function agendaMeetings(): readonly MeetingOutWire[] {
   const meeting = (n: number, title: string, days: number, items: number): MeetingOutWire => ({
     id: `d1000000-0000-0000-0000-00000000000${n}`,
@@ -980,8 +980,8 @@ export function agendaMeetings(): readonly MeetingOutWire[] {
     startTime: '18:00:00',
     endTime: '21:00:00',
     status: 'planned',
-    gremiumId: GREMIUM,
-    gremiumName: 'Studierendenparlament',
+    teamId: TEAM,
+    teamName: 'Studierendenparlament',
     agendaItemCount: items,
     votes: [],
     createdAt: '2026-09-01T10:00:00Z',

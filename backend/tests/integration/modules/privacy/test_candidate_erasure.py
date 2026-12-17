@@ -21,7 +21,6 @@ from sqlalchemy import Engine, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.modules.auth.models import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.privacy.service import PrincipalService
@@ -32,6 +31,7 @@ from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.modules.voting.schemas import ElectionResultOut
 from app.modules.voting.tally import encode_election_choice
 from app.shared.config_schemas import ElectionConfig
+from tests._support.teams_db import add_meeting_team
 from tests.integration.conftest import clear_privacy_tables
 
 pytestmark = pytest.mark.integration
@@ -122,11 +122,11 @@ async def test_erase_replaces_only_the_names_of_lost_candidacies(
             merged_into=person.id,
             merged_at=datetime.now(UTC),
         )
-        gremium = Gremium(name="StuPa", slug=f"stupa-{tag}")
-        session.add_all([old_account, gremium])
+        team = await add_meeting_team(session, name="StuPa")
+        session.add(old_account)
         await session.flush()
         meeting = Meeting(
-            gremium_id=gremium.id,
+            team_id=team.id,
             title="Sitzung",
             date=date(2026, 6, 20),
             start_time=time(18, 0),
@@ -154,7 +154,7 @@ async def test_erase_replaces_only_the_names_of_lost_candidacies(
                 application_id=None,
                 meeting_id=meeting.id,
                 agenda_item_id=item.id,
-                eligible_group=str(gremium.id),
+                eligible_group=str(team.id),
                 kind="election",
                 question=None,
                 round=1,
@@ -184,7 +184,7 @@ async def test_erase_replaces_only_the_names_of_lost_candidacies(
         merged_callout = _callout(merged_config, merged_result)
         assert lost_callout.split("\n")[0] == won_callout.split("\n")[0]
         markdown = f"# Sitzung\n\n{lost_callout}\n{won_callout}\n\nEnde\n"
-        protocol = Protocol(meeting_id=meeting.id, gremium_id=gremium.id, markdown=markdown)
+        protocol = Protocol(meeting_id=meeting.id, team_id=team.id, markdown=markdown)
         item.body = f"Wahl:\n\n{merged_callout}\n"
         session.add(protocol)
         await session.commit()

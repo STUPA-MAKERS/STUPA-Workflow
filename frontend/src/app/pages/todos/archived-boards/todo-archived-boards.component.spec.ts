@@ -9,8 +9,8 @@ import { TodoArchivedBoardsComponent } from './todo-archived-boards.component';
 import { toastMock } from '../../../../testing/toast';
 
 const ARCHIVED = [
-  summary({ id: 'b-7', name: 'Ersti-Woche', kind: 'free', gremiumId: null, canConfigure: true, archived: true }),
-  summary({ id: 'b-8', name: 'Sommerfest', kind: 'free', gremiumId: null, canConfigure: false, archived: true }),
+  summary({ id: 'b-7', name: 'Ersti-Woche', kind: 'free', teamId: null, canConfigure: true, archived: true }),
+  summary({ id: 'b-8', name: 'Sommerfest', kind: 'free', teamId: null, canConfigure: false, archived: true }),
 ];
 
 async function setup(admin: boolean) {
@@ -37,7 +37,7 @@ async function setup(admin: boolean) {
 describe('TodoArchivedBoardsComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  /** (spec 001068): a manager restores, only an admin deletes. */
+  /** (spec 003585): a manager restores, only an admin deletes. */
   it('restores a board that the person manages and offers no delete to a non-admin', async () => {
     const view = await setup(false);
     const list = screen.getByRole('list', { name: 'Archivierte Boards' });

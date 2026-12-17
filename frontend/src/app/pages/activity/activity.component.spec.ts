@@ -205,7 +205,7 @@ describe('ActivityComponent', () => {
     const { cmp } = await setup([]);
     expect(cmp.actor(entry({ own: true }))).toBe('Du');
     expect(cmp.actor(entry({ actor: { kind: 'applicant' } }))).toBe('Antragsteller:in');
-    expect(cmp.actor(entry({ actor: { kind: 'committee' } }))).toBe('Gremium');
+    expect(cmp.actor(entry({ actor: { kind: 'team' } }))).toBe('Team');
     expect(
       cmp.change(entry({ itemKind: 'meeting', change: 'meeting.status', status: 'live' })),
     ).toBe('Status: Live');

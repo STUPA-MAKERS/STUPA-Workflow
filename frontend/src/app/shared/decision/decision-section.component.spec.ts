@@ -11,7 +11,7 @@ const DECISION: ApplicationDecision = {
   conditions: ['Belege bis 31.12.2026', 'STUPA als Förderer nennen'],
   decidedAt: '2026-09-29T19:41:00Z',
   voteId: 'v-1',
-  gremiumName: 'Studierendenparlament',
+  teamName: 'Studierendenparlament',
   meetingTitle: '34. Sitzung',
   agendaPosition: 6,
 };
@@ -41,7 +41,7 @@ describe('DecisionSectionComponent', () => {
     expect(await runAxe(container)).toHaveNoViolations();
   });
 
-  it('shows the Gremium only and a note for the applicant', async () => {
+  it('shows the Team only and a note for the applicant', async () => {
     const { container } = await setup({ ...DECISION, voteId: null, meetingTitle: null, agendaPosition: null }, true);
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.getByText(/· Studierendenparlament$/)).toBeInTheDocument();
@@ -61,7 +61,7 @@ describe('DecisionSectionComponent', () => {
       amountDeviates: false,
       conditions: [],
       voteId: null,
-      gremiumName: null,
+      teamName: null,
       meetingTitle: null,
       agendaPosition: null,
     });

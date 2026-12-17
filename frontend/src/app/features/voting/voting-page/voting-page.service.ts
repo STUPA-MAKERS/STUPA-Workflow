@@ -6,7 +6,7 @@ import { withEntry } from '@shared/util/immutable';
 
 /**
  * How often the page reads the votes again while the tab is visible. The socket of a
- * running meeting is faster; the poll catches what has no socket: a poll of a Gremium,
+ * running meeting is faster; the poll catches what has no socket: a poll of a Team,
  * a meeting that started after the page loaded, a draft that someone else made.
  */
 export const VOTE_POLL_MS = 30_000;

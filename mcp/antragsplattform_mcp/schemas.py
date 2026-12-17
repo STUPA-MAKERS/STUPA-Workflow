@@ -33,31 +33,29 @@ class WireModel(FrozenModel, frozen=True):
 
 I18nMap = dict[str, str]
 
-# Allowed values of `config.gremiumSource` on a vote state. `budget` takes the deciding
-# Gremium from the cost center of the application when it enters the state.
-VOTE_GREMIUM_SOURCES: frozenset[str] = frozenset({"budget"})
+# Allowed values of `config.teamsource` on a vote state. `budget` takes the deciding
+# Team from the cost center of the application when it enters the state.
+VOTE_TEAM_SOURCES: frozenset[str] = frozenset({"budget"})
 
 
 def check_vote_config(config: dict[str, Any]) -> None:
-    """Check the Gremium keys of a vote-state config, as the backend save gate does.
+    """Check the Team keys of a vote-state config, as the backend save gate does.
 
-    A vote state takes EXACTLY ONE of `gremiumId` (a fixed Gremium) or
-    `gremiumSource: "budget"` (the deciding Gremium of the cost center).
+    A vote state takes EXACTLY ONE of `teamId` (a fixed Team) or
+    `teamsource: "budget"` (the deciding Team of the cost center).
 
     Raises:
-        ValueError: Both keys, neither key, or an unknown `gremiumSource` value.
+        ValueError: Both keys, neither key, or an unknown `teamsource` value.
     """
-    gremium_id = config.get("gremiumId")
-    source = config.get("gremiumSource")
-    if source is not None and source not in VOTE_GREMIUM_SOURCES:
-        raise ValueError(f"unknown gremiumSource {source!r}; allowed: 'budget'")
-    has_id = isinstance(gremium_id, str) and bool(gremium_id)
+    team_id = config.get("teamId")
+    source = config.get("teamsource")
+    if source is not None and source not in VOTE_TEAM_SOURCES:
+        raise ValueError(f"unknown teamsource {source!r}; allowed: 'budget'")
+    has_id = isinstance(team_id, str) and bool(team_id)
     if has_id == (source is not None):
         raise ValueError(
-            "a vote state needs exactly one of config.gremiumId or "
-            "config.gremiumSource='budget'"
+            "a vote state needs exactly one of config.teamId or config.teamsource='budget'"
         )
-
 
 
 # Flow graph, shared by the flow tools.
@@ -73,14 +71,14 @@ class StateDef(WireModel, frozen=True):
     config: dict[str, Any] = Field(
         default_factory=dict,
         description="Kind-specific config. A vote state needs EXACTLY ONE of "
-        "{gremiumId: '<uuid>'} (fixed Gremium) or {gremiumSource: 'budget'} (the "
-        "deciding Gremium of the cost center, taken when the application enters the "
-        "state; the transition is refused with 409 no_vote_gremium when the cost center "
+        "{teamId: '<uuid>'} (fixed Team) or {teamsource: 'budget'} (the "
+        "deciding Team of the cost center, taken when the application enters the "
+        "state; the transition is refused with 409 no_vote_team when the cost center "
         "has none).",
     )
 
     @model_validator(mode="after")
-    def _vote_gremium(self) -> StateDef:
+    def _vote_team(self) -> StateDef:
         if self.kind == "vote":
             check_vote_config(self.config)
         return self
@@ -100,14 +98,14 @@ class StateDefPatch(WireModel, frozen=True):
     config: dict[str, Any] | None = Field(
         default=None,
         description="Replaces the whole config. For a vote state: exactly one of "
-        "{gremiumId} or {gremiumSource: 'budget'}.",
+        "{teamId} or {teamsource: 'budget'}.",
     )
 
     @model_validator(mode="after")
-    def _gremium_source(self) -> StateDefPatch:
-        source = (self.config or {}).get("gremiumSource")
-        if source is not None and source not in VOTE_GREMIUM_SOURCES:
-            raise ValueError(f"unknown gremiumSource {source!r}; allowed: 'budget'")
+    def _team_source(self) -> StateDefPatch:
+        source = (self.config or {}).get("teamsource")
+        if source is not None and source not in VOTE_TEAM_SOURCES:
+            raise ValueError(f"unknown teamsource {source!r}; allowed: 'budget'")
         return self
 
 
@@ -119,29 +117,29 @@ class TransitionDef(WireModel, frozen=True):
     guard: dict[str, Any] | None = Field(
         default=None,
         description="Guard tree. Leaf operators: applicantRoleIs, "
-        "applicantCommitteeIs, applicationTypeIs (application type key, e.g. 'qsm'/'vsm'), "
+        "applicantTeamIs, applicationTypeIs (application type key, e.g. 'qsm'/'vsm'), "
         "attachmentPresent (bool — >=1 attachment), budgetIs, budgetFitsApplication, "
-        "budgetHasDecisionGremium (bool — the cost center has an own or inherited "
-        "deciding Gremium), hasField, compare {field,op,value}; actor gates (manual "
-        "only): roleIs, isInCommittee, actorIsApplicant, isInVoteGremium (bool — the "
-        "actor is a member of the Gremium that decides the current vote); combinators: "
+        "budgetHasDecisionTeam (bool — the cost center has an own or inherited "
+        "deciding Team), hasField, compare {field,op,value}; actor gates (manual "
+        "only): roleIs, isInTeam, actorIsApplicant, isInVoteTeam (bool — the "
+        "actor is a member of the Team that decides the current vote); combinators: "
         "and/or (list), not (single child).",
     )
     actions: list[dict[str, Any]] = Field(
         default_factory=list,
-        description="Actions: notify {recipients: [{kind, ref?}]} with kinds gremium/role/"
-        "email (need ref), applicant, voteGremium (members of the Gremium that decides "
-        "the vote) and budgetGremium (members of the deciding Gremium of the cost "
+        description="Actions: notify {recipients: [{kind, ref?}]} with kinds team/role/"
+        "email (need ref), applicant, voteTeam (members of the Team that decides "
+        "the vote) and budgetTeam (members of the deciding Team of the cost "
         "center) — the last three without ref; "
-        "addToNextSession {gremiumId?} (target must be a vote state; without gremiumId "
-        "the Gremium of the vote is used); assignBudget {budgetId}; "
+        "addToNextSession {teamId?} (target must be a vote state; without teamId "
+        "the Team of the vote is used); assignBudget {budgetId}; "
         "assignBudgetFromField {field} (assigns the budget UUID stored in that form "
-        "field); assignBudgetFromApplicantGremium {parentId?} (assigns the single node, "
-        "in the subtree of parentId, whose OWN decisionGremiumId is a Gremium of the "
+        "field); assignBudgetFromApplicantTeam {parentId?} (assigns the single node, "
+        "in the subtree of parentId, whose OWN decisionTeamId is a Team of the "
         "applicant; 0 or several matches assign nothing); assignBudgetFromMap {field, "
         "map: {fieldValue: budgetId}} (assigns the node mapped to the field value). "
         "The assignBudget* actions are refused on a transition INTO a vote state with "
-        "gremiumSource 'budget'.",
+        "teamsource 'budget'.",
     )
     order: int | None = None
     automatic: bool = False
@@ -191,9 +189,9 @@ class FlowGroupDef(WireModel, frozen=True):
 class FormFieldDef(WireModel, frozen=True):
     key: str = Field(description="Field key, ^[a-z][a-z0-9_]*$")
     type: str = Field(
-        description="text|textarea|number|currency|date|select|multiselect|gremium_select|"
+        description="text|textarea|number|currency|date|select|multiselect|team_select|"
         "budget_select|email|iban|daterange|checkbox|file|table|markdown|computed|positions|"
-        "funding|section. gremium_select/budget_select options are injected by the server "
+        "funding|section. team_select/budget_select options are injected by the server "
         "(value=UUID); daterange value is {from,to} ISO dates. funding is the requested "
         "funding in euro: at most one per form, needs a positions field, value <= the cost "
         "total; when filled in it is the amount instead of the cost total."
@@ -235,76 +233,7 @@ class FormFieldPatch(WireModel, frozen=True):
     format: Literal["number", "money", "percent"] | None = None
 
 
-# Admin: Gremien and RBAC.
-class GremiumCreate(WireModel, frozen=True):
-    name: str
-    slug: str
-    # The corporate design is a row now, not a name. `list_cd_variants`
-    # returns the ids.
-    cdVariantId: str | None = None
-    defaultLang: str = "de"
-    allowVoteDelegation: bool = False
-    delegationLeadMinutes: int = 0
-    delegationAllowExternal: bool = False
-    delegationMaxPerDelegate: int = Field(default=2, ge=1, le=20)
-    delegationInElections: bool = False
-    quorumPercent: int | None = Field(default=None, ge=0, le=100)
-    termStartMonth: int | None = Field(
-        default=None,
-        ge=1,
-        le=12,
-        description="The month in which a term (Amtszeit) starts. Without it the setting counts.",
-    )
-    repeatQuorumPercent: int | None = Field(
-        default=None,
-        ge=0,
-        le=100,
-        description="The quorum of a Wiederholungssitzung. Without it the normal quorum counts.",
-    )
-    guestsMayVote: bool = Field(
-        default=False,
-        description="Guests of a public meeting can get a ballot. Counts only without a quorum.",
-    )
-    protocolsPublic: bool = Field(
-        default=False,
-        description=(
-            "Show the final protocols of this Gremium without login on the public "
-            "protocols page (public version only)."
-        ),
-    )
-
-
-class GremiumUpdate(WireModel, frozen=True):
-    name: str | None = None
-    slug: str | None = None
-    cdVariantId: str | None = None
-    defaultLang: str | None = None
-    allowVoteDelegation: bool | None = None
-    delegationLeadMinutes: int | None = None
-    delegationAllowExternal: bool | None = None
-    delegationMaxPerDelegate: int | None = Field(default=None, ge=1, le=20)
-    delegationInElections: bool | None = None
-    quorumPercent: int | None = None
-    termStartMonth: int | None = Field(default=None, ge=1, le=12)
-    repeatQuorumPercent: int | None = None
-    guestsMayVote: bool | None = None
-    protocolsPublic: bool | None = Field(
-        default=None,
-        description=(
-            "Switch the public protocols page for this Gremium. Switching it on "
-            "publishes ALL final protocols that are not held back; a job builds the "
-            "missing public versions first."
-        ),
-    )
-    chairRoleId: str | None = Field(
-        default=None,
-        description=(
-            "The id of a role of this Gremium whose one holder signs the protocol as the "
-            "Vorsitz (spec 003381)"
-        ),
-    )
-
-
+# Admin: Teams and RBAC.
 class CdVariantCreate(WireModel, frozen=True):
     key: str
     name: str
@@ -324,78 +253,18 @@ class CdVariantLogoVendoredCreate(WireModel, frozen=True):
 
     slot: Literal["title", "footer"] = Field(
         description=(
-            "title or footer. The slot square (the 1:1 logo of a Gremium in the app) "
+            "title or footer. The slot square (the 1:1 logo of a Team in the app) "
             "takes a PNG, JPEG or WebP upload only."
         )
     )
     vendoredName: str
 
 
-class GremiumRoleCreate(WireModel, frozen=True):
-    key: str
-    name: I18nMap = Field(default_factory=dict)
-    permissions: list[str] = Field(default_factory=list)
-
-
-class GremiumRoleUpdate(WireModel, frozen=True):
-    name: I18nMap | None = None
-    permissions: list[str] | None = None
-
-
-class GremiumMembershipMappingCreate(WireModel, frozen=True):
-    oidcGroup: str = Field(description="OIDC group name. The prefix 'vote:' is reserved.")
-    gremiumId: str = Field(description="The Gremium that the group gives membership in")
-
-
-class GremiumMembershipMappingUpdate(WireModel, frozen=True):
-    """Partial update. Send at least one key."""
-
-    oidcGroup: str | None = None
-    gremiumId: str | None = None
-
-
-class GremiumRoleMappingCreate(WireModel, frozen=True):
-    oidcGroup: str = Field(description="OIDC group name. The prefix 'vote:' is reserved.")
-    gremiumRoleId: str = Field(
-        description="A Gremium role. It applies only to members of its Gremium."
-    )
-
-
-class GremiumRoleMappingUpdate(WireModel, frozen=True):
-    """Partial update. Send at least one key."""
-
-    oidcGroup: str | None = None
-    gremiumRoleId: str | None = None
-
-
-class RoleCreate(WireModel, frozen=True):
-    key: str
-    label: I18nMap = Field(default_factory=dict)
-    permissions: list[str] = Field(default_factory=list)
-
-
-class RoleUpdate(WireModel, frozen=True):
-    label: I18nMap | None = None
-    permissions: list[str] | None = None
-
-
-class GroupMappingCreate(WireModel, frozen=True):
-    """OIDC group to a global role. A global role has no Gremium scope."""
-
-    oidcGroup: str
-    roleId: str
-
-
-class GroupMappingUpdate(WireModel, frozen=True):
-    oidcGroup: str | None = None
-    roleId: str | None = None
-
-
 # Admin: application types and webhooks.
 class ApplicationTypeCreate(WireModel, frozen=True):
     key: str
     nameI18n: I18nMap
-    gremiumId: str | None = None
+    teamId: str | None = None
     hasBudget: bool = False
     signatureRows: list[dict[str, str]] = Field(
         default_factory=list[dict[str, str]],
@@ -412,7 +281,7 @@ class ApplicationTypeCreate(WireModel, frozen=True):
 
 class ApplicationTypeUpdate(WireModel, frozen=True):
     nameI18n: I18nMap | None = None
-    gremiumId: str | None = None
+    teamId: str | None = None
     hasBudget: bool | None = None
     signatureRows: list[dict[str, str]] | None = Field(
         default=None,
@@ -437,7 +306,7 @@ class ApplicationTypeGroupUpdate(WireModel, frozen=True):
     textI18n: I18nMap | None = None
 
 
-class GremiumInfoLink(WireModel, frozen=True):
+class TeamInfoLink(WireModel, frozen=True):
     label: str = Field(description="1 to 80 characters")
     url: str = Field(description="An http(s) or mailto address")
 
@@ -455,7 +324,7 @@ class AppointmentIn(WireModel, frozen=True):
     forAll: bool = Field(default=False, description="Invite every account")
     public: bool = Field(default=False, description="Show the Termin on the public calendar")
     teamIds: list[str] = Field(
-        default_factory=list, description="Invited teams (the team of a Gremium: its members)"
+        default_factory=list, description="Invited teams (the team of a Team: its members)"
     )
     principalIds: list[str] = Field(default_factory=list, description="Invited persons")
 
@@ -467,31 +336,17 @@ class ExternalCalendarIn(WireModel, frozen=True):
     intervalMinutes: Literal[15, 60, 360, 1440] = 60
 
 
-class TeamCreate(WireModel, frozen=True):
-    name: str = Field(description="1 to 120 characters")
-    parentId: str | None = Field(
-        default=None, description="The parent team; none: a team at the top (team.create)"
-    )
-
-
-class TeamPatch(WireModel, frozen=True):
-    name: str | None = Field(default=None, description="A new name (not for a Gremium team)")
-    parentId: str | None = Field(
-        default=None, description="A new parent; send null to move the team to the top"
-    )
-
-
 class PollOptionIn(WireModel, frozen=True):
     label: str | None = Field(default=None, description="The text of a text option")
     start: str | None = Field(default=None, description="ISO date-time of a date option")
     end: str | None = Field(default=None, description="ISO date-time, optional end")
 
 
-class GremiumVoteCreate(WireModel, frozen=True):
-    """A poll (Umfrage) or an Umlaufverfahren of a Gremium, without a meeting."""
+class TeamVoteCreate(WireModel, frozen=True):
+    """A poll (Umfrage) or an Umlaufverfahren of a Team, without a meeting."""
 
     kind: Literal["poll", "circular"] = "poll"
-    eligibleGroup: str = Field(description="The Gremium")
+    eligibleGroup: str = Field(description="The Team")
     question: str = Field(description="1 to 2000 characters")
     closesAt: str = Field(
         description="ISO date-time of the end; a poll at least one hour ahead, an "
@@ -542,7 +397,7 @@ class WebhookCreate(WireModel, frozen=True):
     url: str
     active: bool = True
     subscriptions: list[WebhookSubscription] = Field(default_factory=list)
-    gremiumIds: list[str] = Field(default_factory=list, description="Empty = every Gremium")
+    teamIds: list[str] = Field(default_factory=list, description="Empty = every Team")
     typeIds: list[str] = Field(default_factory=list, description="Empty = every Antragsart")
     stateKeys: list[str] = Field(
         default_factory=list,
@@ -555,7 +410,7 @@ class WebhookUpdate(WireModel, frozen=True):
     url: str | None = None
     active: bool | None = None
     subscriptions: list[WebhookSubscription] | None = None
-    gremiumIds: list[str] | None = None
+    teamIds: list[str] | None = None
     typeIds: list[str] | None = None
     stateKeys: list[str] | None = None
 
@@ -565,15 +420,15 @@ class BudgetNodeCreate(WireModel, frozen=True):
     key: str
     name: str
     parentId: str | None = None
-    gremiumId: str | None = Field(default=None, description="Top-level nodes only")
+    teamId: str | None = Field(default=None, description="Top-level nodes only")
     currency: str = "EUR"
     active: bool = True
     color: str | None = None
     fiscalStartMonth: int = 1
     fiscalStartDay: int = 1
-    decisionGremiumId: str | None = Field(
+    decisionTeamId: str | None = Field(
         default=None,
-        description="Gremium that decides on spending from this node (and from its "
+        description="Team that decides on spending from this node (and from its "
         "subtree unless a descendant sets its own)",
     )
 
@@ -606,8 +461,8 @@ class PlanLineRename(WireModel, frozen=True):
 
 class PlanStep(WireModel, frozen=True):
     name: str
-    gremiumId: str | None = Field(
-        default=None, description="The Gremium that decides this step by a vote"
+    teamId: str | None = Field(
+        default=None, description="The Team that decides this step by a vote"
     )
 
 
@@ -626,19 +481,19 @@ class BudgetNodeUpdate(WireModel, frozen=True):
     name: str | None = None
     active: bool | None = None
     color: str | None = None
-    viewGremiumId: str | None = Field(
+    viewTeamId: str | None = Field(
         default=None,
-        description="Committee whose members see this node (incl. subtree) as a "
+        description="Team whose members see this node (incl. subtree) as a "
         "budget-tab root without global budget permissions; null clears",
     )
     fiscalStartMonth: int | None = None
     fiscalStartDay: int | None = None
     #: Top level only: a plan line starts deckungsfähig when it becomes an expense line.
     planCoverableDefault: bool | None = None
-    decisionGremiumId: str | None = Field(
+    decisionTeamId: str | None = Field(
         default=None,
-        description="Deciding Gremium of this node. A descendant without an own value "
-        "inherits it. A vote state with gremiumSource 'budget' takes it. null clears "
+        description="Deciding Team of this node. A descendant without an own value "
+        "inherits it. A vote state with teamsource 'budget' takes it. null clears "
         "(the node then inherits from its ancestors again)",
     )
 
@@ -710,7 +565,7 @@ class InvoiceUpdate(WireModel, frozen=True):
 
 # Meetings and votes.
 class MeetingCreate(WireModel, frozen=True):
-    gremiumId: str
+    teamId: str
     title: str
     date: str | None = Field(default=None, description="ISO date")
     startTime: str | None = Field(default=None, description="HH:MM")
@@ -728,7 +583,7 @@ class MeetingCreate(WireModel, frozen=True):
     guestsMode: Literal["vote", "watch"] | None = Field(
         default=None,
         description="Admitted guests vote (`vote`) or only follow (`watch`). `vote` needs a "
-        "Gremium that lets guests vote and has no quorum (422 `guests_vote_off`, "
+        "Team that lets guests vote and has no quorum (422 `guests_vote_off`, "
         "`guests_vote_needs_no_quorum`).",
     )
     kind: Literal["ordinary", "extraordinary", "repeat", "constituent"] | None = Field(
@@ -738,7 +593,7 @@ class MeetingCreate(WireModel, frozen=True):
     repeatOfId: str | None = Field(
         default=None,
         description="The first meeting of a `repeat` meeting: an earlier meeting of the same "
-        "Gremium. A `repeat` meeting needs it (422 `repeat_needs_first_meeting`, "
+        "Team. A `repeat` meeting needs it (422 `repeat_needs_first_meeting`, "
         "`repeat_first_meeting_invalid`).",
     )
     location: str | None = Field(default=None, description="The place, at most 200 characters.")
@@ -768,7 +623,7 @@ class MeetingPatch(WireModel, frozen=True):
     )
     completeAgendaItemId: str | None = Field(
         default=None,
-        description="The item that the room leaves (\"Nächster TOP\"): its done mark is set "
+        description='The item that the room leaves ("Nächster TOP"): its done mark is set '
         "in the same step; needs `currentAgendaItemId` in the same patch",
     )
     protokollantId: str | None = None
@@ -789,7 +644,7 @@ class MeetingPatch(WireModel, frozen=True):
     repeatOfId: str | None = Field(
         default=None,
         description="The first meeting of a `repeat` meeting: an earlier meeting of the same "
-        "Gremium. A meeting that becomes `repeat` needs it (422 "
+        "Team. A meeting that becomes `repeat` needs it (422 "
         "`repeat_needs_first_meeting`, `repeat_first_meeting_invalid`).",
     )
     location: str | None = Field(default=None, description="The place, at most 200 characters.")
@@ -807,7 +662,7 @@ class DecisionProposal(WireModel, frozen=True):
 
     approvedAmount: str | None = Field(
         default=None,
-        description="Approved amount as a decimal string, e.g. \"800.00\". Greater than 0 "
+        description='Approved amount as a decimal string, e.g. "800.00". Greater than 0 '
         "and not above the requested amount (422 `approved_amount_invalid` / "
         "`approved_amount_exceeds_requested`). null means as requested.",
     )
@@ -870,8 +725,8 @@ class MeetingVoteOpenBody(WireModel, frozen=True):
     candidates: list[ElectionCandidateIn] = Field(
         default_factory=list, description="Election only: 1 to 50 candidates."
     )
-    # The server counts the eligible voters from the roster of the gremium and takes the
-    # quorum from the settings of the gremium. A quorum on one vote gives 422.
+    # The server counts the eligible voters from the roster of the team and takes the
+    # quorum from the settings of the team. A quorum on one vote gives 422.
     guestsVote: bool | None = Field(
         default=None,
         description="Public meeting: the admitted guests vote too (no quorum, majority of "
@@ -893,7 +748,7 @@ class MeetingVoteOpenBody(WireModel, frozen=True):
 class VoteCreate(WireModel, frozen=True):
     """Application-bound vote (voting module).
 
-    The server counts the eligible voters from the roster of the gremium. The body has
+    The server counts the eligible voters from the roster of the team. The body has
     no `eligibleCount`.
     """
 
@@ -908,8 +763,8 @@ class VoteCreate(WireModel, frozen=True):
     )
     eligibleGroup: str = Field(
         description=(
-            "UUID of the gremium that votes. It must be the gremium of the application "
-            "(see `get_application` / `list_gremien`). A free group key gives 422."
+            "UUID of the team that votes. It must be the team of the application "
+            "(see `get_application` / `list_teams`). A free group key gives 422."
         )
     )
     question: str | None = None
@@ -961,16 +816,10 @@ class DelegationCreate(WireModel, frozen=True):
         description=(
             "Meeting lead only, while the meeting is live: the missing member to "
             "substitute. The delegate must be in the substitute pool for that member "
-            "(a personal entry for the member or a gremium-wide entry). "
+            "(a personal entry for the member or a team-wide entry). "
             "Leave unset to delegate for yourself while the meeting is planned."
         ),
     )
-
-
-class SubstituteCreate(WireModel, frozen=True):
-    gremiumId: str
-    memberId: str | None = Field(default=None, description="None = pool substitute for any member")
-    substituteId: str
 
 
 TodoLinkKind = Literal[
@@ -979,7 +828,7 @@ TodoLinkKind = Literal[
     "agenda_item",
     "vote",
     "appointment",
-    "gremium",
+    "team",
     "invoice",
     "expense",
     "budget",
@@ -1002,7 +851,7 @@ LinkKind = Literal[
     "agenda_item",
     "vote",
     "appointment",
-    "gremium",
+    "team",
     "invoice",
     "expense",
     "budget",
@@ -1038,19 +887,7 @@ class LinkEndIn(WireModel, frozen=True):
     )
 
 
-TodoEntryRole = Literal["read", "edit", "manage"]
-
-
 TodoLabelColor = Literal["green", "blue", "violet", "amber", "red", "gray"]
-
-
-class TodoBoardEntryIn(WireModel, frozen=True):
-    teamId: str | None = Field(default=None, description="A team; or set principalId")
-    principalId: str | None = Field(default=None, description="A person; or set teamId")
-    role: TodoEntryRole = Field(
-        default="edit",
-        description="read reads, edit works on the cards, manage also changes the board",
-    )
 
 
 class TodoCardCreate(WireModel, frozen=True):
@@ -1088,7 +925,7 @@ class OrderCreate(WireModel, frozen=True):
     title: str = Field(description="1 to 200 characters")
     kind: OrderKind = Field(
         default="order",
-        description="`order`: the Gremium buys. `outlay`: a person pays and gets the money back",
+        description="`order`: the Team buys. `outlay`: a person pays and gets the money back",
     )
     status: OrderStatus | None = Field(
         default=None, description="A key of the list `order`; empty for its start status"

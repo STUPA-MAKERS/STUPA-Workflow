@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import uuid
 from datetime import datetime
-from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -15,7 +14,6 @@ from sqlalchemy import (
     Index,
     Integer,
     LargeBinary,
-    PrimaryKeyConstraint,
     Text,
     func,
 )
@@ -64,7 +62,7 @@ class Principal(UUIDPkMixin, Base):
     #: Deactivated principals must not log in.
     active: Mapped[bool] = mapped_column(Boolean, server_default="true", default=True)
     #: Personal iCal feed token that the user can rotate. The subscription URL carries it
-    #: in plaintext. It exposes the titles and times of the meetings of the own Gremien,
+    #: in plaintext. It exposes the titles and times of the meetings of the own Teams,
     #: and a rotation revokes the old URL. The column rests sealed
     #: (spec 002810), so the feed finds the person by
     #: `calendar_token_hash`, the sha256 of the token, which `_hash_calendar_token` keeps
@@ -94,44 +92,6 @@ class Principal(UUIDPkMixin, Base):
         """Set `calendar_token_hash` with each write of the token."""
         self.calendar_token_hash = calendar_token_hash(token) if token else None
         return token
-
-
-class Role(UUIDPkMixin, Base):
-    """A global role. Its permissions live in ``role_permission``."""
-
-    __tablename__ = "role"
-
-    key: Mapped[str] = mapped_column(Text, unique=True)
-    name_i18n: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}")
-
-
-class RolePermission(Base):
-    """Permission strings per role, keyed by `PK(role_id, permission)`."""
-
-    __tablename__ = "role_permission"
-
-    role_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("role.id", ondelete="CASCADE"))
-    permission: Mapped[str] = mapped_column(Text)
-
-    __table_args__ = (PrimaryKeyConstraint("role_id", "permission"),)
-
-
-class RoleAssignment(UUIDPkMixin, Base):
-    """Global role of a principal, granted by the bootstrap.
-
-    Only ``bootstrap`` writes rows: the ``admin`` role from the settings and the implicit
-    ``member`` role. ``granted_by`` holds ``"bootstrap"`` for these grants. A row has no
-    gremium scope and no validity window. Gremium rights come from the gremium
-    memberships, and vote delegations live in ``meeting_delegation``.
-    """
-
-    __tablename__ = "role_assignment"
-
-    principal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("principal.id", ondelete="CASCADE"))
-    role_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("role.id", ondelete="CASCADE"))
-    granted_by: Mapped[str | None] = mapped_column(Text, nullable=True)
-
-    __table_args__ = (Index("ix_role_assignment_principal_id", "principal_id"),)
 
 
 class AuthSession(UUIDPkMixin, CreatedAtMixin, Base):
@@ -244,16 +204,3 @@ class EmailLoginLink(UUIDPkMixin, CreatedAtMixin, Base):
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (Index("ix_email_login_link_expires_at", "expires_at"),)
-
-
-class GroupMapping(UUIDPkMixin, Base):
-    """Map an OIDC group to a global role.
-
-    A global role has no gremium scope. The rights in a gremium come from the gremium
-    roles only (``GremiumMembershipMapping`` and ``GremiumRoleMapping``).
-    """
-
-    __tablename__ = "group_mapping"
-
-    oidc_group: Mapped[str] = mapped_column(Text)
-    role_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("role.id", ondelete="CASCADE"))

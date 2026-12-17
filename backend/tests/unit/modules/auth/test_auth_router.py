@@ -349,9 +349,9 @@ def test_me_returns_principal() -> None:
         "roles": ["member"],
         "permissions": ["application.read"],
         "groups": ["stupa"],
-        "gremien": [],
-        "session_manage_gremien": [],
-        "gremium_permissions": {},
+        "teams": [],
+        "session_manage_teams": [],
+        "team_permissions": {},
         "has_scoped_budget_view": False,
         "in_substitute_pool": False,
         "in_any_team": False,
@@ -485,7 +485,7 @@ async def test_deliver_magic_link_uses_the_application_language(
     application as the service does, so the applicant reads the mail in the language
     they applied in.
 
-    The first result is the application, the second is its (lang, gremium_id) row.
+    The first result is the application, the second is its (lang, team_id) row.
     """
     db = fake_session(result(SimpleNamespace(id=uuid.uuid4())), result(("en", None)))
     assert await _deliver_and_capture_lang(monkeypatch, db) == ["en"]

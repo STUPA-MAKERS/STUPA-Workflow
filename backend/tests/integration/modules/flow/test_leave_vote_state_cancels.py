@@ -33,9 +33,7 @@ NOW = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -53,7 +51,7 @@ async def _status(session: AsyncSession, vote_id) -> tuple[str, datetime | None]
 async def test_manual_exit_cancels_open_and_draft_votes(session: AsyncSession) -> None:
     """Cancel the open and draft votes; a draft for the entered state stays."""
     flow = await seed_vote_flow(session)
-    meeting_id = await add_meeting(session, flow.gremium_id)
+    meeting_id = await add_meeting(session, flow.team_id)
     running = await add_vote(session, flow, meeting_id=meeting_id, opens_at=NOW)
     draft = await add_vote(session, flow, status="draft", opens_state="voting")
     kept = await add_vote(session, flow, status="draft", opens_state="review")

@@ -169,7 +169,7 @@ def test_patch_poll_refuses_an_unknown_field(routes: tuple[FastAPI, _Service]) -
     assert r.status_code == 422
 
 
-def test_open_gremium_poll_mails_the_members(
+def test_open_team_poll_mails_the_members(
     routes: tuple[FastAPI, _Service], mails: list[UUID]
 ) -> None:
     app, service = routes

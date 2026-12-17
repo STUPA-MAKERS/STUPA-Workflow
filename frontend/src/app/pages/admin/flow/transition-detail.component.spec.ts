@@ -7,20 +7,20 @@ import { NOT_IN_YEAR, SUCCESSOR, storedApi } from '../../../../testing/stored-co
 import { TransitionDetailComponent, guardBudgetIds, storedBudgetIds } from './transition-detail.component';
 
 const ROLES: SelectOption[] = [{ value: 'finance', label: 'Finanzen (finance)' }];
-const GREMIEN: SelectOption[] = [{ value: 'g1', label: 'StuPa' }];
+const TEAMS: SelectOption[] = [{ value: 'g1', label: 'StuPa' }];
 
 const TREE: BudgetTreeNode[] = [
   {
     id: 'b1',
     parentId: null,
-    gremiumId: null,
+    teamId: null,
     key: 'VSM',
     pathKey: 'VSM',
     name: 'Studierendenschaft',
     currency: 'EUR',
     active: true,
     color: null,
-    viewGremiumId: null,
+    viewTeamId: null,
     fiscalStartMonth: 1,
     fiscalStartDay: 1,
     byFiscalYear: [],
@@ -35,7 +35,7 @@ async function setup(transition: TransitionDef, extra: Record<string, unknown> =
     inputs: {
       transition,
       roleOptions: ROLES,
-      gremiumOptions: GREMIEN,
+      teamOptions: TEAMS,
       ...extra,
     },
   });
@@ -56,13 +56,13 @@ describe('TransitionDetailComponent', () => {
       from: 'a',
       to: 'b',
       actions: [
-        { type: 'addToNextSession', gremiumId: 'g1' },
+        { type: 'addToNextSession', teamId: 'g1' },
         { type: 'assignBudget', budgetId: 'b1' },
         {
           type: 'notify',
           recipients: [
             { kind: 'applicant' },
-            { kind: 'gremium', ref: 'g1' },
+            { kind: 'team', ref: 'g1' },
             { kind: 'role', ref: 'finance' },
             { kind: 'email', ref: 'x@y.de' },
           ],
@@ -73,7 +73,7 @@ describe('TransitionDetailComponent', () => {
     expect(c.actionParam({ type: 'assignBudget', budgetId: 'b1' }, 'budgetId')).toBe('b1');
     expect(c.actionParam({ type: 'assignBudget' }, 'budgetId')).toBe('');
     expect(c.recipientsOf({ type: 'notify' })).toEqual([]);
-    expect(c.recipientNeedsRef('gremium')).toBe(true);
+    expect(c.recipientNeedsRef('team')).toBe(true);
     expect(c.recipientNeedsRef('applicant')).toBe(false);
     expect(c.actionOptions().length).toBeGreaterThan(0);
     expect(c.recipientKindOptions().length).toBeGreaterThan(0);
@@ -96,14 +96,14 @@ describe('TransitionDetailComponent', () => {
     c.guardChange.subscribe((e: unknown) => events.push(['guard', e]));
     c.actionAdd.emit('notify');
     c.actionRemove.emit(0);
-    c.actionParamChange.emit({ ai: 0, key: 'gremiumId', value: 'g1' });
+    c.actionParamChange.emit({ ai: 0, key: 'teamId', value: 'g1' });
     c.recipientAdd.emit(0);
     c.recipientRemove.emit({ ai: 0, ri: 0 });
     c.guardChange.emit(null);
     expect(events).toEqual([
       ['add', 'notify'],
       ['remove', 0],
-      ['param', { ai: 0, key: 'gremiumId', value: 'g1' }],
+      ['param', { ai: 0, key: 'teamId', value: 'g1' }],
       ['rcpt+', 0],
       ['rcpt-', { ai: 0, ri: 0 }],
       ['guard', null],
@@ -131,7 +131,7 @@ describe('TransitionDetailComponent', () => {
     const { container } = await setup({
       from: 'a',
       to: 'b',
-      actions: [{ type: 'notify', recipients: [{ kind: 'applicant' }, { kind: 'gremium', ref: 'g1' }] }],
+      actions: [{ type: 'notify', recipients: [{ kind: 'applicant' }, { kind: 'team', ref: 'g1' }] }],
     });
     const rows = container.querySelectorAll('.td__recipient');
     expect(rows).toHaveLength(2);
@@ -141,14 +141,14 @@ describe('TransitionDetailComponent', () => {
   });
 
   /** The fields show the name, and an unknown id shows no id. */
-  it('offers an optional gremium for addToNextSession and the cost-center pickers', async () => {
+  it('offers an optional team for addToNextSession and the cost-center pickers', async () => {
     await setup(
       {
         from: 'a',
         to: 'b',
         actions: [
           { type: 'addToNextSession' },
-          { type: 'assignBudgetFromApplicantGremium', parentId: 'b1' },
+          { type: 'assignBudgetFromApplicantTeam', parentId: 'b1' },
           { type: 'assignBudgetFromMap', field: 'fs', map: { technik: 'b1', alt: 'gone' } },
         ],
       },
@@ -192,7 +192,7 @@ describe('TransitionDetailComponent', () => {
     expect(values).not.toContain('assignBudgetFromMap');
   });
 
-  it('hides the cost-center actions when the target takes its gremium from the cost center', async () => {
+  it('hides the cost-center actions when the target takes its team from the cost center', async () => {
     const { c } = await setup({ from: 'a', to: 'b', actions: [] }, { targetBudgetVote: true });
     const values = c.actionOptions().map((o: { value: string }) => o.value);
     expect(values).toContain('addToNextSession');
@@ -254,7 +254,7 @@ describe('TransitionDetailComponent', () => {
         to: 'b',
         actions: [
           { type: 'assignBudget', budgetId: 'b1' },
-          { type: 'assignBudgetFromApplicantGremium', parentId: 'old' },
+          { type: 'assignBudgetFromApplicantTeam', parentId: 'old' },
         ],
       },
       { budgetTree: TREE },

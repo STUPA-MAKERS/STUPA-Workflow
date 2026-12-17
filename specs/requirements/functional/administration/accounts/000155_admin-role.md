@@ -2,11 +2,11 @@
 id: "000155"
 title: The admin role has every permission
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-06
-implementation:
-  - backend/app/modules/admin/service/rbac.py
+updated: 2026-12-15
+replaced_by:
+  - "003539"
 scope:
   - backend/app/modules/auth
   - backend/app/modules/admin

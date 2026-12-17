@@ -77,7 +77,7 @@ export interface TodoCardCopy {
 /**
  * "Neues To-Do": the dialog of the board ("+ To-Do") and of the ⋮ of a TOP.
  *
- * Board and column start as the given board (or the board of the given Gremium), else the
+ * Board and column start as the given board (or the board of the given Team), else the
  * first board that takes cards; the column as the
  * given or the first one. The person and the due date are optional. The given links go
  * along, each with a × to take it off, and the picker adds more. `withDescription`
@@ -116,8 +116,8 @@ export class TodoNewDialogComponent {
   readonly open = model(false);
   /** The board to start on. */
   readonly boardId = input<Uuid | null>(null);
-  /** Else the board of this Gremium. */
-  readonly gremiumId = input<Uuid | null>(null);
+  /** Else the board of this Team. */
+  readonly teamId = input<Uuid | null>(null);
   /** The column to start on. */
   readonly columnId = input<Uuid | null>(null);
   readonly initialTitle = input('');
@@ -209,10 +209,10 @@ export class TodoNewDialogComponent {
       next: (boards) => {
         this.boards.set(boards);
         const writable = boards.filter((b) => b.canWrite);
-        const gid = this.gremiumId();
+        const gid = this.teamId();
         const pick =
           writable.find((b) => b.id === this.boardId()) ??
-          (gid ? writable.find((b) => b.gremiumId === gid) : undefined) ??
+          (gid ? writable.find((b) => b.teamId === gid) : undefined) ??
           writable[0];
         if (!pick) {
           this.noBoard.set(true);

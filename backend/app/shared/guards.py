@@ -4,20 +4,20 @@ A guard decides if a transition can fire. The evaluator is declarative and works
 whitelist. It never calls `eval`.
 
 The catalog splits into conditions and actor gates. Conditions apply to automatic and
-manual transitions: `applicantRoleIs`, `applicantCommitteeIs`,
+manual transitions: `applicantRoleIs`, `applicantTeamIs`,
 `applicationTypeIs` (the application type key), `attachmentPresent` (one attachment or
-more), `budgetIs`, `budgetFitsApplication`, `budgetHasDecisionGremium` (the cost center
-has an effective deciding Gremium), `hasField`. `compare` adds a typed
+more), `budgetIs`, `budgetFitsApplication`, `budgetHasDecisionTeam` (the cost center
+has an effective deciding Team), `hasField`. `compare` adds a typed
 comparison over a promoted or form field. The combinators `and`, `or` and `not` join
 conditions.
 
 Actor gates apply to manual transitions only: `roleIs` (a global role),
-`isInCommittee` (Gremium membership), `actorIsApplicant` and `isInVoteGremium` (member
-of the Gremium that decides the current vote). `validate_guard(..., allow_actor_ops=False)`
+`isInTeam` (Team membership), `actorIsApplicant` and `isInVoteTeam` (member
+of the Team that decides the current vote). `validate_guard(..., allow_actor_ops=False)`
 forbids them on automatic transitions.
 
 An action has one whitelisted type: `notify`, `addToNextSession`, `assignBudget`,
-`assignBudgetFromField`, `assignBudgetFromApplicantGremium` or
+`assignBudgetFromField`, `assignBudgetFromApplicantTeam` or
 `assignBudgetFromMap`. The engine dispatches the action. This module
 only validates it. An unknown operator or action type raises `GuardError` when the flow
 version is SAVED, not at runtime. See `validate_guard` and `validate_action`.
@@ -35,21 +35,21 @@ from typing import Any
 GUARD_CONDITION_OPERATORS: frozenset[str] = frozenset(
     {
         "applicantRoleIs",
-        "applicantCommitteeIs",
+        "applicantTeamIs",
         "applicationTypeIs",
         "attachmentPresent",
         "budgetIs",
         "budgetFitsApplication",
         "hasField",
         "compare",
-        "budgetHasDecisionGremium",
+        "budgetHasDecisionTeam",
     }
 )
 #: Actor gates; they apply to manual transitions only. ``actorIsApplicant`` holds when
-#: the acting principal is the applicant, ``isInVoteGremium`` when the actor is a member
-#: of the Gremium that decides the current vote (``application.vote_gremium_id``).
+#: the acting principal is the applicant, ``isInVoteTeam`` when the actor is a member
+#: of the Team that decides the current vote (``application.vote_team_id``).
 GUARD_ACTOR_OPERATORS: frozenset[str] = frozenset(
-    {"roleIs", "isInCommittee", "actorIsApplicant", "isInVoteGremium"}
+    {"roleIs", "isInTeam", "actorIsApplicant", "isInVoteTeam"}
 )
 GUARD_LEAF_OPERATORS: frozenset[str] = GUARD_CONDITION_OPERATORS | GUARD_ACTOR_OPERATORS
 GUARD_COMBINATORS: frozenset[str] = frozenset({"and", "or", "not"})
@@ -61,15 +61,15 @@ _DATE_OPS: frozenset[str] = _NUMERIC_OPS
 _TEXT_OPS: frozenset[str] = frozenset({"==", "!=", "in"})
 _BOOL_OPS: frozenset[str] = frozenset({"=="})
 
-#: Leaf operators with a string value (role, Gremium, budget or field key). The save
+#: Leaf operators with a string value (role, Team, budget or field key). The save
 #: gate ``validate_guard`` checks the value type of these and of the bool operators,
 #: because a list crashes at runtime as unhashable in ``in frozenset``.
 _STRING_VALUE_OPERATORS: frozenset[str] = frozenset(
     {
         "roleIs",
-        "isInCommittee",
+        "isInTeam",
         "applicantRoleIs",
-        "applicantCommitteeIs",
+        "applicantTeamIs",
         "applicationTypeIs",
         "budgetIs",
         "hasField",
@@ -80,8 +80,8 @@ _BOOL_VALUE_OPERATORS: frozenset[str] = frozenset(
         "budgetFitsApplication",
         "actorIsApplicant",
         "attachmentPresent",
-        "isInVoteGremium",
-        "budgetHasDecisionGremium",
+        "isInVoteTeam",
+        "budgetHasDecisionTeam",
     }
 )
 
@@ -91,20 +91,20 @@ ACTION_TYPES: frozenset[str] = frozenset(
         "addToNextSession",
         "assignBudget",
         "assignBudgetFromField",
-        "assignBudgetFromApplicantGremium",
+        "assignBudgetFromApplicantTeam",
         "assignBudgetFromMap",
     }
 )
 
-#: ``config.gremiumSource`` of a vote state that takes its Gremium from the cost center.
-GREMIUM_SOURCE_BUDGET = "budget"
+#: ``config.teamsource`` of a vote state that takes its Team from the cost center.
+TEAM_SOURCE_BUDGET = "budget"
 
 #: Actions that set the cost center of the application.
 ASSIGN_BUDGET_ACTION_TYPES: frozenset[str] = frozenset(
     {
         "assignBudget",
         "assignBudgetFromField",
-        "assignBudgetFromApplicantGremium",
+        "assignBudgetFromApplicantTeam",
         "assignBudgetFromMap",
     }
 )
@@ -117,21 +117,21 @@ _ACTION_REQUIRED_FIELD: dict[str, str] = {
 }
 
 #: Optional string field per action type; when present it is a non-empty string.
-#: ``addToNextSession`` without ``gremiumId`` takes the Gremium of the vote, and
-#: ``assignBudgetFromApplicantGremium`` without ``parentId`` searches the whole tree.
+#: ``addToNextSession`` without ``teamId`` takes the Team of the vote, and
+#: ``assignBudgetFromApplicantTeam`` without ``parentId`` searches the whole tree.
 _ACTION_OPTIONAL_FIELD: dict[str, str] = {
-    "addToNextSession": "gremiumId",
-    "assignBudgetFromApplicantGremium": "parentId",
+    "addToNextSession": "teamId",
+    "assignBudgetFromApplicantTeam": "parentId",
 }
 
-#: Recipient kinds of ``notify``. ``voteGremium`` is the Gremium of the current vote
-#: (``application.vote_gremium_id``), ``budgetGremium`` the effective deciding Gremium
+#: Recipient kinds of ``notify``. ``voteTeam`` is the Team of the current vote
+#: (``application.vote_team_id``), ``budgetTeam`` the effective deciding Team
 #: of the cost center.
 NOTIFY_RECIPIENT_KINDS: frozenset[str] = frozenset(
-    {"gremium", "role", "applicant", "email", "voteGremium", "budgetGremium"}
+    {"team", "role", "applicant", "email", "voteTeam", "budgetTeam"}
 )
 #: Recipient kinds that take no ``ref``.
-_NOTIFY_KINDS_WITHOUT_REF: frozenset[str] = frozenset({"applicant", "voteGremium", "budgetGremium"})
+_NOTIFY_KINDS_WITHOUT_REF: frozenset[str] = frozenset({"applicant", "voteTeam", "budgetTeam"})
 
 
 class GuardError(Exception):
@@ -147,13 +147,13 @@ class GuardContext:
     Attributes:
         manual: True when an actor triggers the transition by hand. Actor gates apply
             only here. An automatic transition has empty `roles` and
-            `actor_committees`.
+            `actor_teams`.
         actor_is_applicant: True when the actor is the applicant. The applicant is the
             logged-in creator or the holder of the magic link.
         roles: The roles of the actor, which is the triggering principal.
-        actor_committees: The Gremien of the actor.
+        actor_teams: The Teams of the actor.
         applicant_roles: The roles of the applicant.
-        applicant_committees: The Gremien of the applicant.
+        applicant_teams: The Teams of the applicant.
         budget_id: The assigned cost center of the budget tree, as a string.
         budget_fits: True when the amount is at most the remaining sum of the cost
             center.
@@ -165,10 +165,10 @@ class GuardContext:
         field_values: The promoted and form field values for `compare` and `hasField`.
         field_types: The type of each field, including the built-in `amount` of type
             `currency`.
-        vote_gremium_id: The Gremium of the current vote (the snapshot
-            `application.vote_gremium_id`), as a string. It serves `isInVoteGremium`.
-        budget_has_decision_gremium: True when the assigned cost center has an
-            effective deciding Gremium. It serves `budgetHasDecisionGremium`.
+        vote_team_id: The Team of the current vote (the snapshot
+            `application.vote_team_id`), as a string. It serves `isInVoteTeam`.
+        budget_has_decision_team: True when the assigned cost center has an
+            effective deciding Team. It serves `budgetHasDecisionTeam`.
         budget_aliases: The stored cost centres that stand for the assigned cost center
             in the fiscal year of the application (spec 003287). It serves `budgetIs`.
             `None` compares the value with `budget_id` alone.
@@ -177,17 +177,17 @@ class GuardContext:
     manual: bool = True
     actor_is_applicant: bool = False
     roles: frozenset[str] = frozenset()
-    actor_committees: frozenset[str] = frozenset()
+    actor_teams: frozenset[str] = frozenset()
     applicant_roles: frozenset[str] = frozenset()
-    applicant_committees: frozenset[str] = frozenset()
+    applicant_teams: frozenset[str] = frozenset()
     budget_id: str | None = None
     budget_fits: bool = False
     application_type_key: str | None = None
     has_attachment: bool = False
     field_values: Mapping[str, Any] = field(default_factory=dict)
     field_types: Mapping[str, str] = field(default_factory=dict)
-    vote_gremium_id: str | None = None
-    budget_has_decision_gremium: bool = False
+    vote_team_id: str | None = None
+    budget_has_decision_team: bool = False
     budget_aliases: frozenset[str] | None = None
 
 
@@ -331,13 +331,13 @@ def _has_field(value: object, ctx: GuardContext) -> bool:
 
 
 #: Leaf operator to a pure predicate ``(value, ctx) -> bool``. An automatic transition
-#: has empty ``roles`` and ``actor_committees``, so the actor gates fail there.
+#: has empty ``roles`` and ``actor_teams``, so the actor gates fail there.
 _LEAF_EVALUATORS: dict[str, Callable[[object, GuardContext], bool]] = {
     "roleIs": lambda value, ctx: value in ctx.roles,
-    "isInCommittee": lambda value, ctx: str(value) in ctx.actor_committees,
+    "isInTeam": lambda value, ctx: str(value) in ctx.actor_teams,
     "actorIsApplicant": lambda value, ctx: ctx.actor_is_applicant == bool(value),
     "applicantRoleIs": lambda value, ctx: value in ctx.applicant_roles,
-    "applicantCommitteeIs": lambda value, ctx: str(value) in ctx.applicant_committees,
+    "applicantTeamIs": lambda value, ctx: str(value) in ctx.applicant_teams,
     "applicationTypeIs": lambda value, ctx: (
         ctx.application_type_key is not None and str(value) == ctx.application_type_key
     ),
@@ -351,11 +351,10 @@ _LEAF_EVALUATORS: dict[str, Callable[[object, GuardContext], bool]] = {
     ),
     "budgetFitsApplication": lambda value, ctx: ctx.budget_fits == bool(value),
     "attachmentPresent": lambda value, ctx: ctx.has_attachment == bool(value),
-    "isInVoteGremium": lambda value, ctx: (
-        (ctx.vote_gremium_id is not None and ctx.vote_gremium_id in ctx.actor_committees)
-        == bool(value)
+    "isInVoteTeam": lambda value, ctx: (
+        (ctx.vote_team_id is not None and ctx.vote_team_id in ctx.actor_teams) == bool(value)
     ),
-    "budgetHasDecisionGremium": lambda value, ctx: ctx.budget_has_decision_gremium == bool(value),
+    "budgetHasDecisionTeam": lambda value, ctx: ctx.budget_has_decision_team == bool(value),
     "hasField": _has_field,
     "compare": _eval_compare,
 }
@@ -439,7 +438,7 @@ def validate_guard(guard: dict[str, Any] | None, *, allow_actor_ops: bool = True
     This is the save gate for a flow version.
 
     Pass `allow_actor_ops=False` for an automatic transition. That forbids `roleIs` and
-    `isInCommittee`, because an actor gate without an actor makes no sense.
+    `isInTeam`, because an actor gate without an actor makes no sense.
 
     Raises:
         GuardError: The guard uses an unknown operator, a forbidden actor gate, a wrong
@@ -493,8 +492,8 @@ def validate_action(action: dict[str, Any]) -> None:
     """Check that `action.type` is whitelisted and that the required fields are present.
 
     `notify` needs a recipient list with valid kinds.
-    `addToNextSession` takes an optional `gremiumId` (without it, the Gremium of the
-    vote). `assignBudgetFromApplicantGremium` takes an optional `parentId`.
+    `addToNextSession` takes an optional `teamId` (without it, the Team of the
+    vote). `assignBudgetFromApplicantTeam` takes an optional `parentId`.
     `assignBudgetFromMap` needs `field` and a non-empty `map` of field value to budget
     id. The flow-graph validator checks the target-state constraints, because it knows
     the transition. The admin service checks that the budget ids exist.
@@ -544,13 +543,13 @@ def budget_ids_of_action(action: dict[str, Any]) -> list[str]:
     """Return the budget ids that an action references, for the save check.
 
     `assignBudgetFromMap` references the values of its `map`.
-    `assignBudgetFromApplicantGremium` references its optional `parentId`. Every other
+    `assignBudgetFromApplicantTeam` references its optional `parentId`. Every other
     action gives an empty list.
     """
     action_type = action.get("type")
     if action_type == "assignBudgetFromMap" and isinstance(action.get("map"), dict):
         return [str(v) for v in action["map"].values()]
-    if action_type == "assignBudgetFromApplicantGremium" and action.get("parentId"):
+    if action_type == "assignBudgetFromApplicantTeam" and action.get("parentId"):
         return [str(action["parentId"])]
     return []
 
@@ -585,7 +584,7 @@ def _validate_notify_recipients(recipients: object) -> None:
         kind = r.get("kind")
         if kind not in NOTIFY_RECIPIENT_KINDS:
             raise GuardError(f"unknown notify recipient kind: {kind!r}")
-        if kind in {"gremium", "role", "email"} and not r.get("ref"):
+        if kind in {"team", "role", "email"} and not r.get("ref"):
             raise GuardError(f"notify recipient kind {kind!r} requires 'ref'")
         if kind in _NOTIFY_KINDS_WITHOUT_REF and r.get("ref") is not None:
             raise GuardError(f"notify recipient kind {kind!r} must not have 'ref'")

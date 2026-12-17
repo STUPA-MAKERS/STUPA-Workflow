@@ -17,7 +17,7 @@ const TYPES: ApplicationType[] = [
     hasBudget: true,
     activeFormVersionId: 'f1',
     key: 'fin',
-    gremiumId: null,
+    teamId: null,
   },
   {
     id: 't2',
@@ -26,7 +26,7 @@ const TYPES: ApplicationType[] = [
     hasBudget: true,
     activeFormVersionId: 'f2',
     key: 'qsm',
-    gremiumId: null,
+    teamId: null,
   },
   {
     id: 't3',
@@ -35,7 +35,7 @@ const TYPES: ApplicationType[] = [
     hasBudget: false,
     activeFormVersionId: null,
     key: 'alt',
-    gremiumId: null,
+    teamId: null,
   },
   {
     id: 't4',
@@ -44,7 +44,7 @@ const TYPES: ApplicationType[] = [
     hasBudget: false,
     activeFormVersionId: 'f4',
     key: 'so',
-    gremiumId: null,
+    teamId: null,
   },
 ];
 

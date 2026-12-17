@@ -37,7 +37,7 @@ class CdVariant(UUIDPkMixin, CreatedAtMixin, Base):
 
     A variant does not set the document shape. The application render pins the report
     shape and the protocol render pins the protocol shape, because the shape follows the
-    kind of document and not the design of the Gremium that owns it.
+    kind of document and not the design of the Team that owns it.
     """
 
     __tablename__ = "cd_variant"
@@ -56,7 +56,7 @@ class CdVariantLogo(UUIDPkMixin, CreatedAtMixin, Base):
 
     ``position`` orders the logos inside one slot, lowest first.
 
-    The slot ``square`` holds the 1:1 logo that the app shows for a Gremium. The
+    The slot ``square`` holds the 1:1 logo that the app shows for a Team. The
     partial unique index ``uq_cd_variant_logo_square`` allows at most one such
     row per variant. The render path ignores the slot.
     """

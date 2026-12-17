@@ -11,7 +11,7 @@ import { optionLabels, pickOption } from '../../../../testing/select';
 const MEETING = {
   id: 'm-1',
   title: '35. Sitzung',
-  gremiumName: 'Studierendenparlament',
+  teamName: 'Studierendenparlament',
   status: 'planned',
   date: '2026-10-13',
   startTime: '18:00',
@@ -57,7 +57,7 @@ describe('MeetingSettingsDialogComponent', () => {
     http.verify();
   });
 
-  it('names the gremium and offers the members who can keep the minutes plus the current one', async () => {
+  it('names the team and offers the members who can keep the minutes plus the current one', async () => {
     const { http, fixture } = await setup();
     flushRoster(http, fixture);
     const dialog = screen.getByRole('dialog', { name: 'Sitzung bearbeiten' });
@@ -110,13 +110,13 @@ describe('MeetingSettingsDialogComponent', () => {
       d.setDate(d.getDate() + n);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     };
-    const PLANNED = { ...MEETING, gremiumId: 'g-1', kind: 'ordinary', date: inDays(2) } as Meeting;
+    const PLANNED = { ...MEETING, teamId: 'g-1', kind: 'ordinary', date: inDays(2) } as Meeting;
     const PERIODS = { guestsVoteAllowed: false, quorumPercent: null, inviteDaysOrdinary: 7, inviteDaysExtraordinary: 3 };
 
     it('warns only for a new date that misses the period, and saves', async () => {
       localStorage.setItem('ap.locale', 'de');
       const { http, fixture, cmp } = await setup(PLANNED);
-      http.expectOne('/api/committees/g-1/meeting-defaults').flush(PERIODS);
+      http.expectOne('/api/teams/g-1/meeting-defaults').flush(PERIODS);
       flushRoster(http, fixture);
       expect(screen.queryByText(/Ladungsfrist/)).toBeNull();
       cmp.date.set(inDays(4));
@@ -134,7 +134,7 @@ describe('MeetingSettingsDialogComponent', () => {
       localStorage.setItem('ap.locale', 'de');
       const special = { ...PLANNED, kind: 'extraordinary', date: inDays(5) } as Meeting;
       const { http, fixture, cmp } = await setup(special);
-      http.expectOne('/api/committees/g-1/meeting-defaults').flush(PERIODS);
+      http.expectOne('/api/teams/g-1/meeting-defaults').flush(PERIODS);
       flushRoster(http, fixture);
       expect(cmp.lateInvite()).toBeNull();
       cmp.kind.set('ordinary');
@@ -143,18 +143,18 @@ describe('MeetingSettingsDialogComponent', () => {
 
     it('stays silent when the periods do not load, for a late answer and after the start', async () => {
       const { http, fixture, cmp } = await setup(PLANNED);
-      const first = http.expectOne('/api/committees/g-1/meeting-defaults');
+      const first = http.expectOne('/api/teams/g-1/meeting-defaults');
       flushRoster(http, fixture);
       fixture.componentRef.setInput('meeting', { ...PLANNED, id: 'm-2' } as Meeting);
       fixture.detectChanges();
       first.flush(PERIODS);
       expect(cmp.defaults()).toBeNull();
-      http.expectOne('/api/committees/g-1/meeting-defaults').error(new ProgressEvent('x'));
+      http.expectOne('/api/teams/g-1/meeting-defaults').error(new ProgressEvent('x'));
       cmp.date.set(inDays(4));
       expect(cmp.lateInvite()).toBeNull();
       fixture.componentRef.setInput('meeting', { ...PLANNED, id: 'm-3', status: 'live' } as Meeting);
       fixture.detectChanges();
-      http.expectNone('/api/committees/g-1/meeting-defaults');
+      http.expectNone('/api/teams/g-1/meeting-defaults');
       cmp.date.set(inDays(4));
       expect(cmp.lateInvite()).toBeNull();
     });
@@ -258,7 +258,7 @@ describe('MeetingSettingsDialogComponent', () => {
     http
       .expectOne('/api/meetings/m-1')
       .flush({ code: 'protokollant_needs_protocol_write' }, { status: 422, statusText: 'x' });
-    expect(toasts()).toContain('Diese Person hat im Gremium kein Protokollrecht.');
+    expect(toasts()).toContain('Diese Person hat im Team kein Protokollrecht.');
     cmp.save();
     http.expectOne('/api/meetings/m-1').flush({ detail: 'zu spät' }, { status: 409, statusText: 'x' });
     expect(toasts()).toContain('Aktion fehlgeschlagen.: zu spät');
@@ -319,11 +319,11 @@ describe('MeetingSettingsDialogComponent', () => {
 
     /** (spec 000940) */
     it('asks a planned repeat meeting for its first meeting and sends a new one', async () => {
-      const planned = { ...FULL, gremiumId: 'g-1', date: '2026-11-10' } as unknown as Meeting;
+      const planned = { ...FULL, teamId: 'g-1', date: '2026-11-10' } as unknown as Meeting;
       const { http, fixture, cmp, toasts } = await setup(planned);
       flushRoster(http, fixture);
-      http.expectOne('/api/committees/g-1/meeting-defaults').error(new ProgressEvent('x'));
-      http.expectOne('/api/meetings?gremiumId=g-1').flush([
+      http.expectOne('/api/teams/g-1/meeting-defaults').error(new ProgressEvent('x'));
+      http.expectOne('/api/meetings?teamId=g-1').flush([
         { id: 'm-1', title: '35. Sitzung', date: '2026-11-10', status: 'planned', votes: [], createdAt: 'x' },
         { id: 'm-0', title: '34. Sitzung', date: '2026-11-03', status: 'closed', votes: [], createdAt: 'x' },
       ]);
@@ -343,7 +343,7 @@ describe('MeetingSettingsDialogComponent', () => {
         { type: 'about:blank', status: 422, code: 'repeat_needs_first_meeting' },
         { status: 422, statusText: 'Unprocessable' },
       );
-      expect(toasts()).toContain('Die erste Sitzung muss eine frühere Sitzung des Gremiums sein.');
+      expect(toasts()).toContain('Die erste Sitzung muss eine frühere Sitzung des Teams sein.');
     });
 
     /** (spec 000940) */
@@ -358,11 +358,11 @@ describe('MeetingSettingsDialogComponent', () => {
 
     /** (spec 000940) */
     it('sends the same first meeting not again, and waits for the list', async () => {
-      const planned = { ...FULL, gremiumId: 'g-1', kind: 'repeat', repeatOfId: 'm-0' } as unknown as Meeting;
+      const planned = { ...FULL, teamId: 'g-1', kind: 'repeat', repeatOfId: 'm-0' } as unknown as Meeting;
       const { http, fixture, cmp } = await setup(planned);
       flushRoster(http, fixture);
-      http.expectOne('/api/committees/g-1/meeting-defaults').error(new ProgressEvent('x'));
-      const list = http.expectOne('/api/meetings?gremiumId=g-1');
+      http.expectOne('/api/teams/g-1/meeting-defaults').error(new ProgressEvent('x'));
+      const list = http.expectOne('/api/meetings?teamId=g-1');
       cmp.save();
       http.expectNone('/api/meetings/m-1');
       list.flush([{ id: 'm-0', title: '34. Sitzung', status: 'closed', votes: [], createdAt: 'x' }]);
@@ -371,11 +371,11 @@ describe('MeetingSettingsDialogComponent', () => {
     });
 
     it('has no list of first meetings after a failed read', async () => {
-      const planned = { ...FULL, gremiumId: 'g-1', kind: 'repeat', repeatOfId: 'm-0' } as unknown as Meeting;
+      const planned = { ...FULL, teamId: 'g-1', kind: 'repeat', repeatOfId: 'm-0' } as unknown as Meeting;
       const { http, fixture, cmp } = await setup(planned);
       flushRoster(http, fixture);
-      http.expectOne('/api/committees/g-1/meeting-defaults').error(new ProgressEvent('x'));
-      http.expectOne('/api/meetings?gremiumId=g-1').error(new ProgressEvent('x'));
+      http.expectOne('/api/teams/g-1/meeting-defaults').error(new ProgressEvent('x'));
+      http.expectOne('/api/meetings?teamId=g-1').error(new ProgressEvent('x'));
       expect(cmp.repeatOfMissing()).toBe(true);
     });
 
@@ -427,7 +427,7 @@ describe('MeetingSettingsDialogComponent', () => {
       flushRoster(http, fixture);
       expect(cmp.guestsMode()).toBe('watch');
       await userEvent.click(screen.getByRole('switch', { name: /Öffentliche Teilnahme/ }));
-      expect(screen.getByText('Gäste schauen in diesem Gremium nur zu.')).toBeInTheDocument();
+      expect(screen.getByText('Gäste schauen in diesem Team nur zu.')).toBeInTheDocument();
       expect(screen.queryByRole('radio', { name: /Gäste dürfen abstimmen/ })).toBeNull();
       await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
       const req = http.expectOne('/api/meetings/m-1');
@@ -465,7 +465,7 @@ describe('MeetingSettingsDialogComponent', () => {
       http
         .expectOne('/api/meetings/m-1')
         .flush({ code: 'guests_vote_needs_no_quorum' }, { status: 422, statusText: 'x' });
-      expect(toasts()).toContain('In diesem Gremium dürfen Gäste nicht abstimmen.');
+      expect(toasts()).toContain('In diesem Team dürfen Gäste nicht abstimmen.');
       expect(toasts()).toContain(
         'Eine Abstimmung mit Gästen ist offen. Schließe sie, bevor Gäste nur noch zuschauen.',
       );

@@ -10,7 +10,7 @@ import type { ApplicationTypeCreateBody, ApplicationTypeFull } from '../admin.mo
 import { FormsListComponent } from './forms-list.component';
 
 function type(id: string, de: string): ApplicationTypeFull {
-  return { id, name: { de, en: de }, gremiumId: 'g1', hasBudget: false, activeFormVersionId: null };
+  return { id, name: { de, en: de }, teamId: 'g1', hasBudget: false, activeFormVersionId: null };
 }
 
 function fakeAuth(perms: string[]): Partial<AuthService> {
@@ -27,12 +27,12 @@ type Api = Record<string, any>;
  */
 async function setup(opts: { api?: Api; perms?: string[] } = {}) {
   const createApplicationType = jest.fn((b: ApplicationTypeCreateBody) =>
-    of({ id: 'f-new', name: b.name, gremiumId: null, hasBudget: false, activeFormVersionId: null }),
+    of({ id: 'f-new', name: b.name, teamId: null, hasBudget: false, activeFormVersionId: null }),
   );
   const deleteApplicationType = jest.fn(() => of(void 0));
   const api: Api = {
     listApplicationTypesFull: jest.fn(() => of([type('f1', 'Förderantrag')])),
-    listGremienOptions: jest.fn(() => of([{ id: 'g1', name: 'StuPa' }])),
+    listTeamsOptions: jest.fn(() => of([{ id: 'g1', name: 'StuPa' }])),
     listApplicationTypeGroups: jest.fn(() => of([])),
     createApplicationType,
     deleteApplicationType,
@@ -315,11 +315,11 @@ describe('FormsListComponent — loading & errors', () => {
   });
 
   /** Without a mapping the cell shows the dash fallback. */
-  it('falls back to an empty gremien list when that fetch fails', async () => {
+  it('falls back to an empty teams list when that fetch fails', async () => {
     const { c } = await setup({
-      api: { listGremienOptions: jest.fn(() => throwError(() => new Error('x'))) },
+      api: { listTeamsOptions: jest.fn(() => throwError(() => new Error('x'))) },
     });
-    expect(c.gremiumName('g1')).toBe('—');
+    expect(c.teamName('g1')).toBe('—');
   });
 
   it('clears the loading flag after a successful load', async () => {
@@ -341,12 +341,12 @@ describe('FormsListComponent — display helpers', () => {
     );
   });
 
-  it('resolves a gremium name and dashes unknown / null ids', async () => {
+  it('resolves a team name and dashes unknown / null ids', async () => {
     const { c } = await setup();
-    expect(c.gremiumName('g1')).toBe('StuPa');
-    expect(c.gremiumName('nope')).toBe('—');
-    expect(c.gremiumName(null)).toBe('—');
-    expect(c.gremiumName()).toBe('—');
+    expect(c.teamName('g1')).toBe('StuPa');
+    expect(c.teamName('nope')).toBe('—');
+    expect(c.teamName(null)).toBe('—');
+    expect(c.teamName()).toBe('—');
   });
 
   it('builds a slug preview from the DE title (dash when empty)', async () => {
@@ -370,7 +370,7 @@ describe('FormsListComponent — display helpers', () => {
     expect(c.rowId(type('f9', 'X'))).toBe('f9');
     expect(c.columns().map((col: { key: string }) => col.key)).toEqual([
       'name',
-      'gremium',
+      'team',
       'budget',
       'status',
       'version',
@@ -404,7 +404,7 @@ describe('FormsListComponent — create dialog state', () => {
     c.patch('nameDe', 'dirty');
     c.openCreate();
     expect(c.dialogOpen()).toBe(true);
-    expect(c.form()).toEqual({ nameDe: '', nameEn: '', gremiumId: '', hasBudget: false });
+    expect(c.form()).toEqual({ nameDe: '', nameEn: '', teamId: '', hasBudget: false });
     c.closeDialog();
     expect(c.dialogOpen()).toBe(false);
   });
@@ -412,9 +412,9 @@ describe('FormsListComponent — create dialog state', () => {
   it('patches arbitrary form fields', async () => {
     const { c } = await setup();
     c.patch('hasBudget', true);
-    c.patch('gremiumId', 'g1');
+    c.patch('teamId', 'g1');
     expect(c.form()).toEqual(
-      expect.objectContaining({ hasBudget: true, gremiumId: 'g1' }),
+      expect.objectContaining({ hasBudget: true, teamId: 'g1' }),
     );
   });
 
@@ -432,22 +432,22 @@ describe('FormsListComponent — create dialog state', () => {
     expect(createApplicationType).not.toHaveBeenCalled();
   });
 
-  it('trims the EN title and passes the gremium id through', async () => {
+  it('trims the EN title and passes the team id through', async () => {
     const { c, createApplicationType } = await setup();
     c.patch('nameDe', '  Antrag  ');
     c.patch('nameEn', '  Request  ');
-    c.patch('gremiumId', 'g1');
+    c.patch('teamId', 'g1');
     c.submit();
     const body = createApplicationType.mock.calls[0][0];
     expect(body.name).toEqual({ de: 'Antrag', en: 'Request' });
-    expect(body.gremiumId).toBe('g1');
+    expect(body.teamId).toBe('g1');
   });
 
-  it('sends a null gremium id when none is chosen', async () => {
+  it('sends a null team id when none is chosen', async () => {
     const { c, createApplicationType } = await setup();
     c.patch('nameDe', 'Antrag');
     c.submit();
-    expect(createApplicationType.mock.calls[0][0].gremiumId).toBeNull();
+    expect(createApplicationType.mock.calls[0][0].teamId).toBeNull();
   });
 
   it('toasts and resets saving on a create failure', async () => {

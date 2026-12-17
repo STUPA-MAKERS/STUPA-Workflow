@@ -42,7 +42,7 @@ class ReadOps(TodoServiceBase):
 
         Raises:
             ForbiddenError: A token whose scope allows none of ``todo.write``,
-                ``todo.all`` and ``todo.read_all`` (HTTP 403).
+                ``todo.write`` and ``todo.read`` (HTTP 403).
         """
         if not token_reads(principal):
             raise ForbiddenError("The token scope does not allow to-dos.")
@@ -60,7 +60,6 @@ class ReadOps(TodoServiceBase):
                     TodoAssignee.principal_id == me,
                     TodoCard.archived_at.is_(None),
                     TodoColumn.is_done.is_(False),
-                    TodoBoard.archived_at.is_(None),
                     scope.condition(),
                 )
                 .order_by(
@@ -96,11 +95,11 @@ class ReadOps(TodoServiceBase):
         which at least one live card (done ones too) names the caller as an assignee.
         A board comes with all its columns in their order and its labels; the read
         scope keeps out every board that the caller cannot read, also when a card of
-        it still names the caller. Order: the gremium boards by name, then team.
+        it still names the caller. Order: the team boards by name, then team.
 
         Raises:
             ForbiddenError: A token whose scope allows none of ``todo.write``,
-                ``todo.all`` and ``todo.read_all`` (HTTP 403).
+                ``todo.write`` and ``todo.read`` (HTTP 403).
         """
         return await self._board_rows(principal, mine=True)
 
@@ -108,13 +107,13 @@ class ReadOps(TodoServiceBase):
         """Every readable board with all its live cards (the meta-board "Alle").
 
         The personal board comes first (the call creates it when it is missing, like
-        ``list_boards``), then the gremium boards by name, then the team boards. A
+        ``list_boards``), then the team boards by name, then the team boards. A
         board comes with all its columns in their order, its labels and every live
         card; ``cardCount`` counts the live cards of each column.
 
         Raises:
             ForbiddenError: A token whose scope allows none of ``todo.write``,
-                ``todo.all`` and ``todo.read_all`` (HTTP 403).
+                ``todo.write`` and ``todo.read`` (HTTP 403).
         """
         return await self._board_rows(principal, mine=False)
 
@@ -166,7 +165,6 @@ class ReadOps(TodoServiceBase):
                 _in_column_order(per_board.get(b.id, ()), columns.get(b.id, ())),
                 facts,
                 can_write=await self.access.can_write(b, principal),
-                gremium_id=await self.access.gremium_of(b),
             )
             for b in sorted(boards.values(), key=_board_order)
         ]
@@ -183,7 +181,6 @@ class ReadOps(TodoServiceBase):
                 .where(
                     TodoAssignee.principal_id == me,
                     TodoCard.archived_at.is_(None),
-                    TodoBoard.archived_at.is_(None),
                     TodoBoard.kind != "personal",
                     scope.condition(),
                 )
@@ -198,11 +195,7 @@ class ReadOps(TodoServiceBase):
         """The live boards in ``scope`` and every live card on them."""
         boards = {
             b.id: b
-            for b in (
-                await self.session.scalars(
-                    select(TodoBoard).where(scope.condition(), TodoBoard.archived_at.is_(None))
-                )
-            ).all()
+            for b in (await self.session.scalars(select(TodoBoard).where(scope.condition()))).all()
         }
         cards = (
             list(
@@ -275,7 +268,6 @@ class ReadOps(TodoServiceBase):
                     where,
                     scope.condition(),
                     TodoCard.archived_at.is_(None),
-                    TodoBoard.archived_at.is_(None),
                 )
                 .order_by(rank.desc(), TodoCard.updated_at.desc())
                 .limit(limit)

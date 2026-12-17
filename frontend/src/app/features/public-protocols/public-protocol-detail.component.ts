@@ -27,15 +27,15 @@ import { detailStateOf } from '@shared/ui/load-state/detail-state';
 
 /**
  * One public protocol (no login): the public version of a final
- * protocol. The head names the gremium, the meeting and the dates; the agenda shows the
+ * protocol. The head names the team, the meeting and the dates; the agenda shows the
  * full text of each public item as rendered Markdown with its decisions. A vote callout
  * in the text shows as the same decision box as a decision outside it. A non-public
  * item keeps its number and shows no title, text or decision. The pane shows no attendance
  * (spec 003502). The PDF is the public version, streamed by the API. The page is `noindex`.
  *
- * It is the detail pane of the protocols of a Gremium (`/protocols/<slug>/<id>`, spec 003502)
+ * It is the detail pane of the protocols of a team (`/protocols/<id>?team=<id>`, spec 003502)
  * and follows the `id` of its route. An old link `/protocols/<id>` reads the protocol and
- * replaces the URL with `/protocols/<slug>/<id>`; a protocol that is not public shows the
+ * replaces the URL with `/protocols/<id>?team=<id>`; a protocol that is not public shows the
  * empty state there.
  */
 @Component({
@@ -66,12 +66,12 @@ export class PublicProtocolDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  /** The protocol stands in the pane of the list of its Gremium (spec 003502). */
-  protected readonly pane = this.route.parent?.snapshot.paramMap.has('committee') ?? false;
+  /** The protocol stands in the pane of the list of its team (spec 003502). */
+  protected readonly pane = this.route.parent?.snapshot.queryParamMap.has('team') ?? false;
 
   protected readonly protocol = signal<PublicProtocolDetail | null>(null);
   /**
-   * `lang` of the protocol text (the default language of the gremium) when it is not the
+   * `lang` of the protocol text (the default language of the team) when it is not the
    * UI language (app spec 000523).
    */
   protected readonly textLang = computed(() => langAttr(this.protocol()?.lang, this.i18n.uiLocale()));
@@ -150,7 +150,7 @@ export class PublicProtocolDetailComponent {
 
   private show(p: PublicProtocolDetail): void {
     if (!this.pane) {
-      void this.router.navigate(['/protocols', p.gremium.slug, p.id], { replaceUrl: true });
+      void this.router.navigate(['/protocols', p.id], { queryParams: { team: p.team.id }, replaceUrl: true });
       return;
     }
     this.protocol.set(p);

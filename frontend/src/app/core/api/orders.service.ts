@@ -19,7 +19,7 @@ import { httpParams } from './http-params';
 
 /** The key of a status of the list of the Bestellungen (`StatusCatalog`, spec 003035). */
 export type OrderStatus = string;
-/** `order`: the Gremium buys. `outlay`: a person pays and gets the money back. */
+/** `order`: the Team buys. `outlay`: a person pays and gets the money back. */
 export type OrderKind = 'order' | 'outlay';
 
 /** One Bestellung. The applicant view holds only the fields without `?`. */
@@ -112,7 +112,7 @@ export interface OrderQuery {
   readonly billing?: OrderBilling;
   readonly fiscalYear?: string;
   readonly budget?: string;
-  readonly gremium?: string;
+  readonly teamId?: string;
   readonly kind?: string;
   readonly buyer?: string;
   readonly q?: string;
@@ -132,8 +132,8 @@ export interface OrderPage {
 export interface OrderApplication {
   readonly id: Uuid;
   readonly title: string | null;
-  readonly gremiumId: Uuid | null;
-  readonly gremiumName: string | null;
+  readonly teamId: Uuid | null;
+  readonly teamName: string | null;
   readonly approvedAmount: string | null;
 }
 

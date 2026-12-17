@@ -257,11 +257,11 @@ describe('TodoLinkedListComponent actions (spec 000547, 001404, 001408)', () => 
       link: jest.fn(() => of(linksOf([], [linkRow()], true))),
       unlink: jest.fn(() => of(undefined)),
       linkTargets: jest.fn(() => of([])),
-      boards: jest.fn(() => of([{ id: 'b-1', name: 'StuPa', kind: 'team', gremiumId: 'g-1', canWrite: writes }])),
+      boards: jest.fn(() => of([{ id: 'b-1', name: 'StuPa', kind: 'team', teamId: 'g-1', canWrite: writes }])),
       ...more,
     };
     const view = await render(TodoLinkedListComponent, {
-      inputs: { kind: 'application', targetId: 'a-1', headingId: 'ad-todos', actions: true, gremiumId: 'g-1', linkLabel: 'Lerncafé' },
+      inputs: { kind: 'application', targetId: 'a-1', headingId: 'ad-todos', actions: true, teamId: 'g-1', linkLabel: 'Lerncafé' },
       providers: [provideRouter([]), { provide: TodosApiService, useValue: api }],
     });
     return { ...view, api, cmp: view.fixture.componentInstance };
@@ -281,13 +281,13 @@ describe('TodoLinkedListComponent actions (spec 000547, 001404, 001408)', () => 
     expect(screen.queryByRole('button', { name: 'To-Do anlegen' })).toBeNull();
   });
 
-  it('opens the create dialog of an Antrag with the link and the board of its Gremium', async () => {
+  it('opens the create dialog of an Antrag with the link and the board of its Team', async () => {
     const { cmp, fixture } = await withActions(true);
     screen.getByRole('button', { name: 'To-Do anlegen' }).click();
     fixture.detectChanges();
     expect(cmp.newOpen()).toBe(true);
     expect(cmp.newLinks()).toEqual([{ kind: 'application', targetId: 'a-1', label: 'Antrag · Lerncafé' }]);
-    expect(cmp.gremiumId()).toBe('g-1');
+    expect(cmp.teamId()).toBe('g-1');
     expect(document.querySelector('app-todo-new-dialog')).not.toBeNull();
   });
 

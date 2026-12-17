@@ -25,7 +25,7 @@ export const GRAPH_KINDS: readonly GraphKind[] = [
   'protocol',
   'vote',
   'appointment',
-  'gremium',
+  'team',
   'invoice',
   'expense',
   'order',
@@ -54,7 +54,7 @@ export interface GraphRef {
 export interface GraphNode extends GraphRef {
   readonly accessible: boolean;
   readonly title: string | null;
-  /** The day of the element, `YYYY-MM-DD`; a Gremium and a cost centre have none. */
+  /** The day of the element, `YYYY-MM-DD`; a Team and a cost centre have none. */
   readonly date: string | null;
   /** The detail page; a granted node has none. */
   readonly url: string | null;

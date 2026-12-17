@@ -7,7 +7,7 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { SKIP_LOADING } from '@stupa-makers/ui-kit';
 import type { FormFieldDef } from '@core/api/models';
 import { AdminApiService } from './admin-api.service';
-import { MOCK_GREMIUM_STUPA_ID } from './admin.mock';
+import { MOCK_TEAM_STUPA_ID } from './admin.mock';
 import type { AdminPrincipal, Branding, MeetingPeriods, WebhookConfig } from './admin.models';
 
 /** The settings of the scan import in a Paperless body (spec 003460, 003462). */
@@ -36,7 +36,7 @@ describe('AdminApiService — mock mode', () => {
     const s = svc();
     s.listWebhooks().subscribe((hooks) => {
       expect(hooks.length).toBeGreaterThan(0);
-      const fresh: WebhookConfig = { id: '', name: 'X', url: 'https://x', active: true, subscriptions: [], gremiumIds: [], typeIds: [], stateKeys: [] };
+      const fresh: WebhookConfig = { id: '', name: 'X', url: 'https://x', active: true, subscriptions: [], teamIds: [], typeIds: [], stateKeys: [] };
       s.saveWebhook(fresh).subscribe((saved) => {
         expect(saved.id).toBeTruthy();
         s.listWebhooks().subscribe((after) => {
@@ -75,31 +75,15 @@ describe('AdminApiService — mock mode', () => {
     expect(await firstValueFrom(s.sendWebhookTest('wh-1'))).toEqual({ deliveryId: 'test-wh-1' });
   });
 
-  it('serves a public preview in mock mode', async () => {
-    expect(await firstValueFrom(svc().getGremiumPublicPreview('g-1'))).toEqual({
-      finalCount: 6,
-      missingCount: 5,
-    });
-  });
-
   /**
-   * Gremien can be created and edited in the mock store. The gremium dropdown gets stub CD variants
+   * The team dropdown gets stub CD variants
    * in mock mode. An existing webhook takes the update branch of upsert.
    */
-  it('covers schemas, versions, gremien, roles and rule upsert in mock mode', async () => {
+  it('covers schemas, versions, teams, roles and rule upsert in mock mode', async () => {
     const s = svc();
     const schemas = await firstValueFrom(s.configSchemas());
     expect(Object.keys(schemas)).toContain('FormFieldDef');
     expect((await firstValueFrom(s.createFormVersion('t', []))).id).toBeTruthy();
-    expect((await firstValueFrom(s.listGremien())).length).toBeGreaterThan(0);
-    const before = (await firstValueFrom(s.listGremien())).length;
-    const newGremium = await firstValueFrom(
-      s.createGremium({ name: 'Neu', slug: 'neu', cdVariantId: 'cd-stupa', defaultLang: 'de' }),
-    );
-    expect(newGremium.name).toBe('Neu');
-    expect((await firstValueFrom(s.listGremien())).length).toBe(before + 1);
-    const edited = await firstValueFrom(s.updateGremium(newGremium.id, { name: 'Geändert' }));
-    expect(edited.name).toBe('Geändert');
     expect((await firstValueFrom(s.listRoles())).length).toBeGreaterThan(0);
     expect((await firstValueFrom(s.listCdVariantOptions())).length).toBeGreaterThan(0);
 
@@ -202,20 +186,11 @@ describe('AdminApiService — real mode (contract)', () => {
   });
 
   it('POSTs a new webhook and PATCHes an existing one', () => {
-    s.saveWebhook({ id: '', name: 'n', url: 'https://h', active: true, subscriptions: [], gremiumIds: [], typeIds: [], stateKeys: [] }).subscribe();
+    s.saveWebhook({ id: '', name: 'n', url: 'https://h', active: true, subscriptions: [], teamIds: [], typeIds: [], stateKeys: [] }).subscribe();
     expect(http.expectOne('/api/admin/webhooks').request.method).toBe('POST');
 
-    s.saveWebhook({ id: 'wh-9', name: 'n', url: 'https://h', active: true, subscriptions: [], gremiumIds: [], typeIds: [], stateKeys: [] }).subscribe();
+    s.saveWebhook({ id: 'wh-9', name: 'n', url: 'https://h', active: true, subscriptions: [], teamIds: [], typeIds: [], stateKeys: [] }).subscribe();
     expect(http.expectOne('/api/admin/webhooks/wh-9').request.method).toBe('PATCH');
-  });
-
-  it('GETs the public preview of a gremium', () => {
-    let got: unknown;
-    s.getGremiumPublicPreview('g-1').subscribe((p) => (got = p));
-    const req = http.expectOne('/api/admin/committees/g-1/public-preview');
-    expect(req.request.method).toBe('GET');
-    req.flush({ finalCount: 3, missingCount: 1 });
-    expect(got).toEqual({ finalCount: 3, missingCount: 1 });
   });
 
   it('DELETEs a webhook and GETs the delivery status', () => {
@@ -232,8 +207,6 @@ describe('AdminApiService — real mode (contract)', () => {
     s.createFormVersion('t2', []).subscribe();
     expect(http.expectOne('/api/admin/application-types/t2/form-versions').request.method).toBe('POST');
 
-    s.listGremien().subscribe();
-    http.expectOne('/api/admin/committees').flush([]);
     s.listRoles().subscribe();
     http.expectOne('/api/admin/roles').flush([]);
 
@@ -274,31 +247,9 @@ describe('AdminApiService — real mode (contract)', () => {
     expect(http.expectOne('/api/admin/oauth-grants/grant-9').request.method).toBe('DELETE');
   });
 
-  it('GETs gremium options from the public /committees path', () => {
-    s.listGremienOptions().subscribe();
-    http.expectOne('/api/committees').flush([]);
-  });
-
-  it('PATCHes/DELETEs a gremium and gets/sets mail recipients', () => {
-    s.updateGremium('g-9', { name: 'X' }).subscribe();
-    expect(http.expectOne('/api/admin/committees/g-9').request.method).toBe('PATCH');
-
-    s.deleteGremium('g-9').subscribe();
-    expect(http.expectOne('/api/admin/committees/g-9').request.method).toBe('DELETE');
-
-    s.createGremium({ name: 'X', slug: 'x', cdVariantId: 'cd-stupa', defaultLang: 'de' }).subscribe();
-    expect(http.expectOne('/api/admin/committees').request.method).toBe('POST');
-
-    s.getGremiumMailRecipients('g-9').subscribe();
-    expect(http.expectOne('/api/admin/committees/g-9/mail-recipients').request.method).toBe('GET');
-
-    let recv: string[] | undefined;
-    s.setGremiumMailRecipients('g-9', ['a@b.org']).subscribe((r) => (recv = r.recipients));
-    const put = http.expectOne('/api/admin/committees/g-9/mail-recipients');
-    expect(put.request.method).toBe('PUT');
-    expect(put.request.body).toEqual({ recipients: ['a@b.org'] });
-    put.flush({ recipients: ['a@b.org'] });
-    expect(recv).toEqual(['a@b.org']);
+  it('GETs team options from the public /teams path', () => {
+    s.listTeamsOptions().subscribe();
+    http.expectOne('/api/teams').flush([]);
   });
 
   it('wires the CD-variant endpoints incl. logo upload, order and file URL', () => {
@@ -341,18 +292,42 @@ describe('AdminApiService — real mode (contract)', () => {
     http.expectOne('/api/cd-variants').flush([]);
   });
 
-  it('wires OIDC group-mapping CRUD endpoints', () => {
-    s.listGroupMappings().subscribe();
-    http.expectOne('/api/admin/group-mappings').flush([]);
+  it('wires the OIDC mapping endpoints (spec 003704)', () => {
+    s.listOidcMappings().subscribe();
+    http.expectOne('/api/admin/oidc-mappings').flush([]);
+    s.createOidcMapping({ oidcGroup: 'g', roleId: 'r1' }).subscribe();
+    const post = http.expectOne('/api/admin/oidc-mappings');
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body).toEqual({ oidcGroup: 'g', roleId: 'r1' });
+    s.deleteOidcMapping('om-9').subscribe();
+    expect(http.expectOne('/api/admin/oidc-mappings/om-9').request.method).toBe('DELETE');
+    s.listAllRoles().subscribe();
+    http.expectOne('/api/roles').flush([]);
+  });
 
-    s.createGroupMapping({ oidcGroup: 'g', roleId: 'r1' }).subscribe();
-    expect(http.expectOne('/api/admin/group-mappings').request.method).toBe('POST');
-
-    s.updateGroupMapping('gm-9', { oidcGroup: 'g2' }).subscribe();
-    expect(http.expectOne('/api/admin/group-mappings/gm-9').request.method).toBe('PATCH');
-
-    s.deleteGroupMapping('gm-9').subscribe();
-    expect(http.expectOne('/api/admin/group-mappings/gm-9').request.method).toBe('DELETE');
+  it('reads the mappings of a person, a membership and a role from the OIDC mappings', () => {
+    const rows = [
+      { id: 'a', oidcGroup: 'g1', roleId: 'r-m', roleKey: 'member', teamId: 't1', teamName: 'T' },
+      { id: 'b', oidcGroup: 'g2', roleId: 'r-c', roleKey: 'chair', teamId: 't1', teamName: 'T' },
+    ];
+    let global: unknown;
+    let members: unknown;
+    let roles: unknown;
+    s.listGroupMappings().subscribe((m) => (global = m));
+    http.expectOne('/api/admin/oidc-mappings').flush(rows);
+    s.listMembershipMappings().subscribe((m) => (members = m));
+    http.expectOne('/api/admin/oidc-mappings').flush(rows);
+    s.listRoleMappings().subscribe((m) => (roles = m));
+    http.expectOne('/api/admin/oidc-mappings').flush(rows);
+    expect(global).toEqual([
+      { id: 'a', oidcGroup: 'g1', roleId: 'r-m' },
+      { id: 'b', oidcGroup: 'g2', roleId: 'r-c' },
+    ]);
+    expect(members).toEqual([{ id: 'a', teamId: 't1', oidcGroup: 'g1' }]);
+    expect(roles).toEqual([
+      { id: 'a', teamId: 't1', teamRoleId: 'r-m', oidcGroup: 'g1' },
+      { id: 'b', teamId: 't1', teamRoleId: 'r-c', oidcGroup: 'g2' },
+    ]);
   });
 
   it('wires mail-template endpoints (list/upsert/reset/preview)', () => {
@@ -405,27 +380,27 @@ describe('AdminApiService — real mode (contract)', () => {
     de.flush({ items: [] });
   });
 
-  /** Missing nameI18n, gremiumId and activeFormVersionId give the defaults plus draft status. */
+  /** Missing nameI18n, teamId and activeFormVersionId give the defaults plus draft status. */
   it('maps /admin/application-types to FormOverviewItem (active vs draft)', () => {
-    let out: { status: string; name: unknown; gremiumId: unknown }[] | undefined;
+    let out: { status: string; name: unknown; teamId: unknown }[] | undefined;
     s.listForms().subscribe((o) => (out = o as never));
     http.expectOne('/api/admin/application-types').flush([
-      { id: 't1', nameI18n: { de: 'Aktiv' }, gremiumId: 'g1', activeFormVersionId: 'fv-1' },
+      { id: 't1', nameI18n: { de: 'Aktiv' }, teamId: 'g1', activeFormVersionId: 'fv-1' },
       { id: 't2' },
     ]);
-    expect(out![0]).toEqual({ id: 't1', name: { de: 'Aktiv' }, gremiumId: 'g1', status: 'active', version: 0 });
-    expect(out![1]).toEqual({ id: 't2', name: {}, gremiumId: null, status: 'draft', version: 0 });
+    expect(out![0]).toEqual({ id: 't1', name: { de: 'Aktiv' }, teamId: 'g1', status: 'active', version: 0 });
+    expect(out![1]).toEqual({ id: 't2', name: {}, teamId: null, status: 'draft', version: 0 });
   });
 
   it('maps listApplicationTypesFull with defaults for missing fields', () => {
     let out: { hasBudget: boolean; retentionMonths: unknown; activeFormVersionId: unknown }[] | undefined;
     s.listApplicationTypesFull().subscribe((o) => (out = o as never));
     http.expectOne('/api/admin/application-types').flush([
-      { id: 't1', nameI18n: { de: 'X' }, gremiumId: 'g1', hasBudget: true, retentionMonths: 12, activeFormVersionId: 'fv' },
+      { id: 't1', nameI18n: { de: 'X' }, teamId: 'g1', hasBudget: true, retentionMonths: 12, activeFormVersionId: 'fv' },
       { id: 't2' },
     ]);
-    expect(out![0]).toEqual({ id: 't1', name: { de: 'X' }, gremiumId: 'g1', hasBudget: true, signatureRows: [], attachmentRequired: false, retentionMonths: 12, activeFormVersionId: 'fv', activeFormVersion: null, groupId: null, position: 0, public: true, teamIds: [] });
-    expect(out![1]).toEqual({ id: 't2', name: {}, gremiumId: null, hasBudget: false, signatureRows: [], attachmentRequired: false, retentionMonths: null, activeFormVersionId: null, activeFormVersion: null, groupId: null, position: 0, public: true, teamIds: [] });
+    expect(out![0]).toEqual({ id: 't1', name: { de: 'X' }, teamId: 'g1', hasBudget: true, signatureRows: [], attachmentRequired: false, retentionMonths: 12, activeFormVersionId: 'fv', activeFormVersion: null, groupId: null, position: 0, public: true, teamIds: [] });
+    expect(out![1]).toEqual({ id: 't2', name: {}, teamId: null, hasBudget: false, signatureRows: [], attachmentRequired: false, retentionMonths: null, activeFormVersionId: null, activeFormVersion: null, groupId: null, position: 0, public: true, teamIds: [] });
   });
 
   it('maps the number of the active form version', () => {
@@ -574,17 +549,17 @@ describe('AdminApiService — real mode (contract)', () => {
 
   it('POSTs a new application type and maps the wire response', () => {
     let created: { hasBudget: boolean; name: unknown } | undefined;
-    s.createApplicationType({ key: 'k', name: { de: 'N' }, gremiumId: 'g1', hasBudget: true }).subscribe(
+    s.createApplicationType({ key: 'k', name: { de: 'N' }, teamId: 'g1', hasBudget: true }).subscribe(
       (c) => (created = c as never),
     );
     const req = http.expectOne('/api/admin/application-types');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ key: 'k', nameI18n: { de: 'N' }, gremiumId: 'g1', hasBudget: true, groupId: null });
+    expect(req.request.body).toEqual({ key: 'k', nameI18n: { de: 'N' }, teamId: 'g1', hasBudget: true, groupId: null });
     req.flush({ id: 'new-1' });
     expect(created).toEqual({
       id: 'new-1',
       name: {},
-      gremiumId: null,
+      teamId: null,
       hasBudget: false,
      
       signatureRows: [],
@@ -599,10 +574,10 @@ describe('AdminApiService — real mode (contract)', () => {
     });
   });
 
-  it('POSTs an application type with default gremium/budget when omitted', () => {
+  it('POSTs an application type with default team/budget when omitted', () => {
     s.createApplicationType({ key: 'k', name: { de: 'N' } }).subscribe();
     const req = http.expectOne('/api/admin/application-types');
-    expect(req.request.body).toEqual({ key: 'k', nameI18n: { de: 'N' }, gremiumId: null, hasBudget: false, groupId: null });
+    expect(req.request.body).toEqual({ key: 'k', nameI18n: { de: 'N' }, teamId: null, hasBudget: false, groupId: null });
     req.flush({ id: 'x' });
   });
 
@@ -664,14 +639,14 @@ describe('AdminApiService — real mode (contract)', () => {
   /** An empty body sets no keys. */
   it('PATCHes only the supplied application-type fields and DELETEs', () => {
     let done = false;
-    s.updateApplicationType('t1', { name: { de: 'N' }, gremiumId: 'g1', hasBudget: false, attachmentRequired: true }).subscribe(
+    s.updateApplicationType('t1', { name: { de: 'N' }, teamId: 'g1', hasBudget: false, attachmentRequired: true }).subscribe(
       () => (done = true),
     );
     const req = http.expectOne('/api/admin/application-types/t1');
     expect(req.request.method).toBe('PATCH');
     expect(req.request.body).toEqual({
       nameI18n: { de: 'N' },
-      gremiumId: 'g1',
+      teamId: 'g1',
       hasBudget: false,
      
       attachmentRequired: true,
@@ -735,58 +710,32 @@ describe('AdminApiService — real mode (contract)', () => {
     });
   });
 
-  /** The helper delegates to updateGremiumRole. */
-  it('wires gremium-role CRUD + permission helper', () => {
-    s.listGremiumRoles('g1').subscribe();
-    http.expectOne('/api/admin/committees/g1/roles').flush([]);
+  /** The helper delegates to updateTeamRole. */
+  it('wires team-role CRUD + permission helper', () => {
+    s.listTeamRoles('g1').subscribe();
+    http.expectOne('/api/roles?teamId=g1').flush([]);
 
-    s.createGremiumRole('g1', { key: 'k', name: { de: 'N' } }).subscribe();
-    expect(http.expectOne('/api/admin/committees/g1/roles').request.method).toBe('POST');
+    s.createTeamRole('g1', { key: 'k', name: { de: 'N' } }).subscribe();
+    expect(http.expectOne('/api/teams/g1/roles').request.method).toBe('POST');
 
-    s.updateGremiumRole('gr-9', { name: { de: 'N2' } }).subscribe();
-    expect(http.expectOne('/api/admin/committee-roles/gr-9').request.method).toBe('PATCH');
+    s.updateTeamRole('gr-9', { name: { de: 'N2' } }).subscribe();
+    expect(http.expectOne('/api/roles/gr-9').request.method).toBe('PATCH');
 
-    s.saveGremiumRolePermissions('gr-9', ['vote.cast']).subscribe();
-    const pr = http.expectOne('/api/admin/committee-roles/gr-9');
+    s.saveTeamRolePermissions('gr-9', ['vote.cast']).subscribe();
+    const pr = http.expectOne('/api/roles/gr-9');
     expect(pr.request.body).toEqual({ permissions: ['vote.cast'] });
-    pr.flush({ id: 'gr-9', gremiumId: 'g1', key: 'k', name: {} });
+    pr.flush({ id: 'gr-9', teamId: 'g1', key: 'k', name: {} });
 
-    s.deleteGremiumRole('gr-9').subscribe();
-    expect(http.expectOne('/api/admin/committee-roles/gr-9').request.method).toBe('DELETE');
+    s.deleteTeamRole('gr-9').subscribe();
+    expect(http.expectOne('/api/roles/gr-9').request.method).toBe('DELETE');
   });
 
-  it('wires the gremium membership and the membership/role mapping endpoints', () => {
-    s.listGremiumMemberships('g1').subscribe();
-    http.expectOne('/api/admin/committees/g1/memberships').flush([]);
+  it('wires the team membership endpoints', () => {
+    s.listTeamMemberships('g1').subscribe();
+    http.expectOne('/api/teams/g1/members').flush([]);
 
-    s.listGremiumRoles('g1', { quiet: true }).subscribe();
-    http.expectOne('/api/admin/committees/g1/roles').flush([]);
-
-    s.listMembershipMappings().subscribe();
-    http.expectOne('/api/admin/committee-membership-mappings').flush([]);
-    s.createMembershipMapping({ oidcGroup: 'stupa', gremiumId: 'g1' }).subscribe();
-    const mPost = http.expectOne('/api/admin/committee-membership-mappings');
-    expect(mPost.request.method).toBe('POST');
-    expect(mPost.request.body).toEqual({ oidcGroup: 'stupa', gremiumId: 'g1' });
-    s.updateMembershipMapping('gmm-9', { gremiumId: 'g2' }).subscribe();
-    const mPatch = http.expectOne('/api/admin/committee-membership-mappings/gmm-9');
-    expect(mPatch.request.method).toBe('PATCH');
-    expect(mPatch.request.body).toEqual({ gremiumId: 'g2' });
-    s.deleteMembershipMapping('gmm-9').subscribe();
-    expect(http.expectOne('/api/admin/committee-membership-mappings/gmm-9').request.method).toBe('DELETE');
-
-    s.listRoleMappings().subscribe();
-    http.expectOne('/api/admin/committee-role-mappings').flush([]);
-    s.createRoleMapping({ oidcGroup: 'stupa', gremiumRoleId: 'gr1' }).subscribe();
-    const rPost = http.expectOne('/api/admin/committee-role-mappings');
-    expect(rPost.request.method).toBe('POST');
-    expect(rPost.request.body).toEqual({ oidcGroup: 'stupa', gremiumRoleId: 'gr1' });
-    s.updateRoleMapping('grm-9', { gremiumRoleId: 'gr2' }).subscribe();
-    const rPatch = http.expectOne('/api/admin/committee-role-mappings/grm-9');
-    expect(rPatch.request.method).toBe('PATCH');
-    expect(rPatch.request.body).toEqual({ gremiumRoleId: 'gr2' });
-    s.deleteRoleMapping('grm-9').subscribe();
-    expect(http.expectOne('/api/admin/committee-role-mappings/grm-9').request.method).toBe('DELETE');
+    s.listTeamRoles('g1', { quiet: true }).subscribe();
+    http.expectOne('/api/roles?teamId=g1').flush([]);
   });
 
   /** `before: 0` is a valid cursor (not null), so the request must carry it. */
@@ -1029,9 +978,9 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
     return TestBed.inject(AdminApiService);
   }
 
-  it('lists public gremium options and seeded forms/app-types', async () => {
+  it('lists public team options and seeded forms/app-types', async () => {
     const s = svc();
-    expect((await firstValueFrom(s.listGremienOptions())).length).toBeGreaterThan(0);
+    expect((await firstValueFrom(s.listTeamsOptions())).length).toBeGreaterThan(0);
     expect((await firstValueFrom(s.listForms())).length).toBeGreaterThan(0);
     expect((await firstValueFrom(s.listApplicationTypes())).length).toBe(2);
     expect((await firstValueFrom(s.listApplicationTypesFull())).length).toBeGreaterThan(0);
@@ -1065,24 +1014,6 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
     const after = await firstValueFrom(s.listOAuthGrants());
     expect(after.items.some((g) => g.id === 'grant-1')).toBe(false);
     expect(after.total).toBe(2);
-  });
-
-  it('deletes a gremium and returns empty mail recipients', async () => {
-    const s = svc();
-    const first = (await firstValueFrom(s.listGremien()))[0];
-    await firstValueFrom(s.deleteGremium(first.id));
-    expect((await firstValueFrom(s.listGremien())).some((g) => g.id === first.id)).toBe(false);
-    expect(await firstValueFrom(s.getGremiumMailRecipients('g-x'))).toEqual({ recipients: [] });
-    expect(await firstValueFrom(s.setGremiumMailRecipients('g-x', ['a@b']))).toEqual({ recipients: ['a@b'] });
-  });
-
-  /** An unknown id returns store[0] unchanged (not renamed). */
-  it('updateGremium falls back to first gremium when id unknown', async () => {
-    const s = svc();
-    const all = await firstValueFrom(s.listGremien());
-    const res = await firstValueFrom(s.updateGremium('does-not-exist', { name: 'Z' }));
-    expect(res.id).toBe(all[0].id);
-    expect(res.name).toBe(all[0].name);
   });
 
   it('renames a role, creates a role, and deletes it', async () => {
@@ -1193,15 +1124,15 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
     expect(created.hasBudget).toBe(false);
     expect((await firstValueFrom(s.listApplicationTypesFull())).length).toBe(before + 1);
 
-    const noKey = await firstValueFrom(s.createApplicationType({ key: '', name: { de: 'X' }, gremiumId: 'g1', hasBudget: true }));
+    const noKey = await firstValueFrom(s.createApplicationType({ key: '', name: { de: 'X' }, teamId: 'g1', hasBudget: true }));
     expect(noKey.id).toMatch(/^f-/);
-    expect(noKey.gremiumId).toBe('g1');
+    expect(noKey.teamId).toBe('g1');
     expect(noKey.hasBudget).toBe(true);
 
-    await firstValueFrom(s.updateApplicationType(created.id, { name: { de: 'Geändert' }, gremiumId: 'g-asta', hasBudget: true }));
+    await firstValueFrom(s.updateApplicationType(created.id, { name: { de: 'Geändert' }, teamId: 'g-asta', hasBudget: true }));
     const after = (await firstValueFrom(s.listApplicationTypesFull())).find((t) => t.id === created.id)!;
     expect(after.name['de']).toBe('Geändert');
-    expect(after.gremiumId).toBe('g-asta');
+    expect(after.teamId).toBe('g-asta');
     expect(after.hasBudget).toBe(true);
 
     await firstValueFrom(s.updateApplicationType(created.id, {}));
@@ -1316,41 +1247,41 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
   });
 
   /**
-   * The seed gives each mock gremium its forced roles. The filter excludes the other gremium. An
+   * The seed gives each mock team its forced roles. The filter excludes the other team. An
    * unknown id gives a synthesized fallback row that carries the name. An unknown id with no name
    * in the body takes the `?? {}` branch, so the name becomes {}.
    */
-  it('CRUDs gremium-roles in the mock store', async () => {
+  it('CRUDs team-roles in the mock store', async () => {
     const s = svc();
-    expect((await firstValueFrom(s.listGremiumRoles(MOCK_GREMIUM_STUPA_ID))).map((r) => r.key)).toEqual(['vorstand', 'manager', 'member', 'protokoll']);
-    expect(await firstValueFrom(s.listGremiumRoles('g-empty'))).toEqual([]);
-    const created = await firstValueFrom(s.createGremiumRole('g-empty', { key: 'chair', name: { de: 'Vorsitz' } }));
-    expect(created.gremiumId).toBe('g-empty');
-    expect((await firstValueFrom(s.listGremiumRoles('g-empty'))).length).toBe(1);
-    expect(await firstValueFrom(s.listGremiumRoles('g-other'))).toEqual([]);
+    expect((await firstValueFrom(s.listTeamRoles(MOCK_TEAM_STUPA_ID))).map((r) => r.key)).toEqual(['vorstand', 'manager', 'member', 'protokoll']);
+    expect(await firstValueFrom(s.listTeamRoles('g-empty'))).toEqual([]);
+    const created = await firstValueFrom(s.createTeamRole('g-empty', { key: 'chair', name: { de: 'Vorsitz' } }));
+    expect(created.teamId).toBe('g-empty');
+    expect((await firstValueFrom(s.listTeamRoles('g-empty'))).length).toBe(1);
+    expect(await firstValueFrom(s.listTeamRoles('g-other'))).toEqual([]);
 
-    const updated = await firstValueFrom(s.updateGremiumRole(created.id, { name: { de: 'Neu' } }));
+    const updated = await firstValueFrom(s.updateTeamRole(created.id, { name: { de: 'Neu' } }));
     expect(updated.name['de']).toBe('Neu');
-    const withPerms = await firstValueFrom(s.saveGremiumRolePermissions(created.id, ['vote.cast']));
+    const withPerms = await firstValueFrom(s.saveTeamRolePermissions(created.id, ['vote.cast']));
     expect(withPerms.permissions).toEqual(['vote.cast']);
-    const fallback = await firstValueFrom(s.updateGremiumRole('ghost', { name: { de: 'F' } }));
+    const fallback = await firstValueFrom(s.updateTeamRole('ghost', { name: { de: 'F' } }));
     expect(fallback.id).toBe('ghost');
     expect(fallback.name).toEqual({ de: 'F' });
-    const fallbackNoName = await firstValueFrom(s.updateGremiumRole('ghost2', { permissions: ['x'] }));
+    const fallbackNoName = await firstValueFrom(s.updateTeamRole('ghost2', { permissions: ['x'] }));
     expect(fallbackNoName.id).toBe('ghost2');
     expect(fallbackNoName.name).toEqual({});
 
-    await firstValueFrom(s.deleteGremiumRole(created.id));
-    expect(await firstValueFrom(s.listGremiumRoles('g-empty'))).toEqual([]);
+    await firstValueFrom(s.deleteTeamRole(created.id));
+    expect(await firstValueFrom(s.listTeamRoles('g-empty'))).toEqual([]);
   });
 
   /** The store initializes again to an array. Nothing crashes, and the list is empty. */
-  it('deleteGremiumRole tolerates a nullish gremiumRoles store (defensive `?? []`)', async () => {
+  it('deleteTeamRole tolerates a nullish teamRoles store (defensive `?? []`)', async () => {
     const s = svc();
-    const store = (s as unknown as { store: { gremiumRoles: unknown } }).store;
-    store.gremiumRoles = undefined;
-    await firstValueFrom(s.deleteGremiumRole('any'));
-    expect(await firstValueFrom(s.listGremiumRoles(MOCK_GREMIUM_STUPA_ID))).toEqual([]);
+    const store = (s as unknown as { store: { teamRoles: unknown } }).store;
+    store.teamRoles = undefined;
+    await firstValueFrom(s.deleteTeamRole('any'));
+    expect(await firstValueFrom(s.listTeamRoles(MOCK_TEAM_STUPA_ID))).toEqual([]);
   });
 
   it('keeps the guest settings in the mock store', async () => {
@@ -1422,58 +1353,33 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
   });
 
   /** The server joins the name and the e-mail of each member. */
-  it('returns the seeded memberships of one gremium in mock mode', async () => {
+  it('returns the seeded memberships of one team in mock mode', async () => {
     const s = svc();
-    const stupa = await firstValueFrom(s.listGremiumMemberships(MOCK_GREMIUM_STUPA_ID));
+    const stupa = await firstValueFrom(s.listTeamMemberships(MOCK_TEAM_STUPA_ID));
     expect(stupa.length).toBe(9);
     expect(stupa.find((m) => m.principalId === 'p-1')).toMatchObject({ displayName: 'Alex Admin', email: 'alex@stupa.example' });
-    expect((await firstValueFrom(s.listGremiumMemberships('g-asta'))).map((m) => m.principalId)).toEqual(['p-4', 'p-7']);
-    expect(await firstValueFrom(s.listGremiumMemberships('g-none'))).toEqual([]);
+    expect((await firstValueFrom(s.listTeamMemberships('g-asta'))).map((m) => m.principalId)).toEqual(['p-4', 'p-7']);
+    expect(await firstValueFrom(s.listTeamMemberships('g-none'))).toEqual([]);
   });
 
-  /** An unknown id is a no-op for a delete. */
-  it('CRUDs the global group mappings in the mock store', async () => {
+  /** The mock keeps the old membership mappings as mappings to the role `member`. */
+  it('makes and deletes OIDC mappings in the mock store', async () => {
     const s = svc();
-    expect((await firstValueFrom(s.listGroupMappings())).length).toBe(2);
-    const created = await firstValueFrom(s.createGroupMapping({ oidcGroup: 'x', roleId: 'r-member' }));
-    expect(created).toMatchObject({ oidcGroup: 'x', roleId: 'r-member' });
-    const updated = await firstValueFrom(s.updateGroupMapping(created.id, { roleId: 'r-admin' }));
-    expect(updated.roleId).toBe('r-admin');
-    await firstValueFrom(s.deleteGroupMapping(created.id));
-    await firstValueFrom(s.deleteGroupMapping('ghost'));
-    expect((await firstValueFrom(s.listGroupMappings())).length).toBe(2);
-  });
-
-  it('answers 404 for a change of an unknown mapping in the mock store', async () => {
-    const s = svc();
-    await expect(firstValueFrom(s.updateGroupMapping('ghost', { roleId: 'r-admin' }))).rejects.toEqual({ status: 404 });
-  });
-
-  it('CRUDs the membership mappings in the mock store', async () => {
-    const s = svc();
-    expect((await firstValueFrom(s.listMembershipMappings())).length).toBe(2);
-    const created = await firstValueFrom(s.createMembershipMapping({ oidcGroup: 'x', gremiumId: 'g-asta' }));
-    const updated = await firstValueFrom(s.updateMembershipMapping(created.id, { gremiumId: MOCK_GREMIUM_STUPA_ID }));
-    expect(updated.gremiumId).toBe(MOCK_GREMIUM_STUPA_ID);
-    await firstValueFrom(s.deleteMembershipMapping(created.id));
-    expect((await firstValueFrom(s.listMembershipMappings())).length).toBe(2);
-  });
-
-  /** A change of the group only keeps the gremium. An unknown role gives no gremium. */
-  it('CRUDs the role mappings in the mock store and derives the gremium from the role', async () => {
-    const s = svc();
-    expect((await firstValueFrom(s.listRoleMappings())).length).toBe(4);
-    const created = await firstValueFrom(s.createRoleMapping({ oidcGroup: 'x', gremiumRoleId: 'gr-asta-vorstand' }));
-    expect(created.gremiumId).toBe('g-asta');
-    const moved = await firstValueFrom(s.updateRoleMapping(created.id, { gremiumRoleId: 'gr-stupa-member' }));
-    expect(moved.gremiumId).toBe(MOCK_GREMIUM_STUPA_ID);
-    const renamed = await firstValueFrom(s.updateRoleMapping(created.id, { oidcGroup: 'y' }));
-    expect(renamed).toMatchObject({ oidcGroup: 'y', gremiumId: MOCK_GREMIUM_STUPA_ID });
-    const orphan = await firstValueFrom(s.createRoleMapping({ oidcGroup: 'z', gremiumRoleId: 'ghost' }));
-    expect(orphan.gremiumId).toBe('');
-    await firstValueFrom(s.deleteRoleMapping(created.id));
-    await firstValueFrom(s.deleteRoleMapping(orphan.id));
-    expect((await firstValueFrom(s.listRoleMappings())).length).toBe(4);
+    const before = await firstValueFrom(s.listOidcMappings());
+    expect(before.length).toBe(6);
+    expect(before.filter((m) => m.roleKey === 'member')).toHaveLength(2);
+    const made = await firstValueFrom(s.createOidcMapping({ oidcGroup: 'x', roleId: 'gr-asta-vorstand' }));
+    expect(made).toMatchObject({ oidcGroup: 'x', teamId: 'g-asta', teamName: 'AStA', roleKey: 'vorstand' });
+    const orphan = await firstValueFrom(s.createOidcMapping({ oidcGroup: 'z', roleId: 'ghost' }));
+    expect(orphan).toMatchObject({ teamId: '', teamName: '', roleKey: '' });
+    await firstValueFrom(s.deleteOidcMapping(made.id));
+    await firstValueFrom(s.deleteOidcMapping(orphan.id));
+    await firstValueFrom(s.deleteOidcMapping(before[0].id));
+    expect((await firstValueFrom(s.listOidcMappings())).length).toBe(5);
+    expect((await firstValueFrom(s.listAllRoles())).find((r) => r.id === 'gr-asta-vorstand')).toMatchObject({
+      teamName: 'AStA',
+      source: 'oidc',
+    });
   });
 
   /** The log sorts newest first, with keyset paging on the id, and filters by action and actor. */
@@ -1531,32 +1437,6 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
     expect(diff.entityType).toBe('flow');
     const none = await firstValueFrom(s.getConfigRevisionDiff('rev-x'));
     expect(none.diff).toBeNull();
-  });
-
-  it('counts the members and roles of each mock gremium', async () => {
-    const s = svc();
-    const gremien = await firstValueFrom(s.listGremien());
-    const stupa = gremien.find((g) => g.id === MOCK_GREMIUM_STUPA_ID);
-    expect(stupa?.memberCount).toBe(9);
-    expect(stupa?.roleCount).toBe(4);
-  });
-
-  it('keeps the extra protocol recipients per gremium in the mock store', async () => {
-    const s = svc();
-    expect((await firstValueFrom(s.getGremiumMailRecipients(MOCK_GREMIUM_STUPA_ID))).recipients).toHaveLength(2);
-    expect((await firstValueFrom(s.getGremiumMailRecipients('g-asta'))).recipients).toEqual([]);
-    await firstValueFrom(s.setGremiumMailRecipients('g-asta', ['a@x.de']));
-    expect((await firstValueFrom(s.getGremiumMailRecipients('g-asta'))).recipients).toEqual(['a@x.de']);
-  });
-
-  it('gives a new mock gremium the forced roles', async () => {
-    const s = svc();
-    const created = await firstValueFrom(
-      s.createGremium({ name: 'Neu', slug: 'neu', cdVariantId: null, defaultLang: 'de' }),
-    );
-    const roles = await firstValueFrom(s.listGremiumRoles(created.id));
-    expect(roles.map((r) => r.key)).toEqual(['vorstand', 'manager', 'member']);
-    expect(roles.every((r) => r.forced && r.gremiumId === created.id)).toBe(true);
   });
 
   it('returns default notification settings in mock mode', async () => {

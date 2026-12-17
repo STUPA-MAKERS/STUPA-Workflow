@@ -13,7 +13,7 @@ const read = (path: string): string => readFileSync(join(app, path), 'utf8');
 
 const PAGES: [base: string, paged: string, handler: string][] = [
   ['pages/applications/applications-detail.component', 'phone()', 'selectTab'],
-  ['features/gremien/gremium-detail/gremium-detail.component', 'phone()', 'selectTab'],
+  ['features/teams/team-detail/team-detail.component', 'phone()', 'selectTab'],
   ['../../vendor/ui-kit/views/board/src/todo-board-view.component', 'true', 'selectPhoneColumn'],
 ];
 

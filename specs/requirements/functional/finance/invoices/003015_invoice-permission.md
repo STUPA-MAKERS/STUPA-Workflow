@@ -2,12 +2,11 @@
 id: "003015"
 title: The write of an invoice needs invoice.manage or budget.book
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-25
-implementation:
-  - backend/app/shared/permissions.py
-  - backend/app/modules/budget/tree_router.py
+updated: 2026-12-15
+replaced_by:
+  - "003582"
 scope:
   - backend/app/modules/budget
   - backend/app/shared

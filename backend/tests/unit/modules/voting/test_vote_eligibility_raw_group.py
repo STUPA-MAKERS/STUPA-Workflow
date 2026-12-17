@@ -1,9 +1,9 @@
-"""A raw OIDC group claim must not satisfy the gremium cast eligibility.
+"""A raw OIDC group claim must not satisfy the team cast eligibility.
 
-A hostile or misconfigured IdP can emit a group name that equals a gremium UUID string.
-`resolve_principal` puts both raw OIDC group claims and gremium membership keys into
-`Principal.groups`. The cast gate of a gremium-scoped vote needs the namespaced
-`vote:<gremium_id>` key from `rbac.vote_group_key`. Only a real `vote.cast` Gremium
+A hostile or misconfigured IdP can emit a group name that equals a team UUID string.
+`resolve_principal` puts both raw OIDC group claims and team membership keys into
+`Principal.groups`. The cast gate of a team-scoped vote needs the namespaced
+`vote:<team_id>` key from `rbac.vote_group_key`. Only a real `vote.cast` Team
 membership sets that key, so such a claim cannot reach the cast roster.
 """
 
@@ -24,14 +24,14 @@ def test_vote_group_key_is_namespaced() -> None:
 
 
 def test_uuid_eligible_group_requires_namespaced_membership_key() -> None:
-    """A gremium-UUID vote is castable only with the namespaced membership key."""
+    """A team-UUID vote is castable only with the namespaced membership key."""
     gid = uuid.uuid4()
     member = Principal(sub="m", groups={vote_group_key(gid)})
     assert VotingService._may_cast(member, str(gid)) is True
 
 
 def test_bare_uuid_oidc_claim_does_not_satisfy_eligibility() -> None:
-    """The gate rejects a raw OIDC group claim equal to the gremium UUID."""
+    """The gate rejects a raw OIDC group claim equal to the team UUID."""
     gid = uuid.uuid4()
     attacker = Principal(sub="a", groups={str(gid)})
     assert VotingService._may_cast(attacker, str(gid)) is False

@@ -6,7 +6,7 @@ import { runAxe } from '../../../../testing/a11y';
 import { meeting } from '../../../../testing/meeting-fixtures';
 import { approvalCandidates, ProtocolApprovalDialogComponent } from './protocol-approval-dialog.component';
 
-const OWN = meeting({ id: 'm-1', gremiumId: 'g-1', date: '2026-10-15', status: 'closed' });
+const OWN = meeting({ id: 'm-1', teamId: 'g-1', date: '2026-10-15', status: 'closed' });
 
 async function setup(opts: { open?: boolean; listMeetings?: jest.Mock; own?: Meeting } = {}) {
   const picked = jest.fn();
@@ -22,7 +22,7 @@ async function setup(opts: { open?: boolean; listMeetings?: jest.Mock; own?: Mee
 
 /** (spec 000924) */
 describe('ProtocolApprovalDialogComponent', () => {
-  it('offers the later meetings of the Gremium and picks the next one', async () => {
+  it('offers the later meetings of the Team and picks the next one', async () => {
     const { picked, cmp, container } = await setup();
     expect(cmp.choice()).toBe('m-2');
     expect(await runAxe(container)).toHaveNoViolations();
@@ -36,9 +36,9 @@ describe('ProtocolApprovalDialogComponent', () => {
   });
 
   it('says when no later meeting exists, and picks nothing', async () => {
-    const { picked, cmp, fixture } = await setup({ listMeetings: jest.fn(() => of([])), own: { ...OWN, gremiumId: null } });
+    const { picked, cmp, fixture } = await setup({ listMeetings: jest.fn(() => of([])), own: { ...OWN, teamId: null } });
     fixture.detectChanges();
-    expect(screen.getByText('Keine spätere Sitzung dieses Gremiums hat begonnen.')).toBeInTheDocument();
+    expect(screen.getByText('Keine spätere Sitzung dieses Teams hat begonnen.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Als genehmigt markieren' })).toBeDisabled();
     cmp.submit();
     expect(picked).not.toHaveBeenCalled();
@@ -49,7 +49,7 @@ describe('ProtocolApprovalDialogComponent', () => {
     const failed = await setup({ listMeetings });
     expect(failed.cmp.none()).toBe(false);
     expect(failed.cmp.state()).toBe('error');
-    expect(screen.queryByText('Keine spätere Sitzung dieses Gremiums hat begonnen.')).toBeNull();
+    expect(screen.queryByText('Keine spätere Sitzung dieses Teams hat begonnen.')).toBeNull();
     failed.cmp.load();
     expect(listMeetings).toHaveBeenCalledTimes(2);
   });

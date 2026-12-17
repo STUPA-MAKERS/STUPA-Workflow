@@ -93,8 +93,8 @@ export function isEmptyAnswer(value: unknown): boolean {
  *
  * - `checkbox`: Ja or Nein.
  * - `date` and `daterange`: the day, or "from – to".
- * - `select`, `gremium_select`, `budget_select`: the name of the option. The server puts
- *   the Gremien and the cost centres into the options of the effective form.
+ * - `select`, `team_select`, `budget_select`: the name of the option. The server puts
+ *   the Teams and the cost centres into the options of the effective form.
  * - `multiselect`: the names, joined by commas.
  * - `currency` and `funding`: the amount in euro.
  * - `computed`: the value in its format (spec 002964).
@@ -113,7 +113,7 @@ export function formatAnswer(field: FormFieldDef, value: unknown, env: AnswerFor
     case 'daterange':
       return formatDateRangeValue(value, env.lang);
     case 'select':
-    case 'gremium_select':
+    case 'team_select':
     case 'budget_select':
       return optionLabel(field, value, env.lang);
     case 'multiselect':

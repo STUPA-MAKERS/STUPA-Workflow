@@ -1,4 +1,4 @@
-"""The corporate design of a Gremium must reach the renderer.
+"""The corporate design of a Team must reach the renderer.
 
 The resolver and the CRUD around it are covered elsewhere. These tests cover
 `cd_render_config`: what a resolved design turns into as typst `config`, and what an

@@ -1,1 +1,1 @@
-"""Admin module: config CRUD, RBAC, gremien, branding, webhooks and account tools."""
+"""Admin module: config CRUD, RBAC, teams, branding, webhooks and account tools."""

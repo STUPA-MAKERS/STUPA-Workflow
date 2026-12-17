@@ -4,12 +4,12 @@ title: A webhook can send a test delivery
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-23
+updated: 2026-12-16
 tests:
   - "backend/tests/unit/modules/admin/test_admin_service_cov.py:test_send_test_delivery"
   - "backend/tests/unit/protocols/test_webhook_delivery.py:test_test_delivery_matches_schema"
 protocols:
-  - "000963"
+  - "003701"
 implementation:
   - backend/app/modules/admin/service/webhooks.py
   - backend/app/modules/admin/router/webhooks_router.py
@@ -27,4 +27,4 @@ The test delivery must have the event `webhook.test`, must hold example values f
 
 Reason: The admin can check the receiver and its signature check without a real event.
 
-Test: A unit test sends a test delivery and validates the body against the schema of (spec 000963).
+Test: A unit test sends a test delivery and validates the body against the schema of (spec 003701).

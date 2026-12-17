@@ -77,9 +77,7 @@ def test_the_builtins_render_with_their_placeholders(lang: str) -> None:
         subject_i18n=mails.COMMENT_MENTIONED_SUBJECT,
         body_i18n=mails.COMMENT_MENTIONED_BODY,
         body_html_i18n=mails.COMMENT_MENTIONED_HTML,
-        context={
-            k: f"<{k}>" for k in mails.COMMENT_MENTIONED_PLACEHOLDERS
-        },
+        context={k: f"<{k}>" for k in mails.COMMENT_MENTIONED_PLACEHOLDERS},
         lang=lang,
     )
     assert "<actor>" in comment.subject and "<comment>" in comment.text

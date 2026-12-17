@@ -50,13 +50,13 @@ from app.shared.config_schemas import VoteConfig
 from app.shared.errors import ConflictError, ForbiddenError
 
 _CONFIG = VoteConfig.model_validate({"options": ["yes", "no"], "majorityRule": "simple"})
-_GREMIUM = uuid4()
+_TEAM = uuid4()
 
 
 def _meeting(status: MeetingStatus = "live") -> MeetingOut:
     return MeetingOut(
         id=uuid4(),
-        gremiumId=_GREMIUM,
+        teamId=_TEAM,
         title="GV",
         status=status,
         activeApplicationId=None,
@@ -104,25 +104,23 @@ class _FakeMeetingService:
     async def open_vote(self, _meeting_id: UUID) -> object:
         return self._open_vote
 
-    async def is_member(self, gremium_id: UUID, principal: Principal) -> bool:
-        """Mirror the active Gremium membership through the group.
+    async def is_member(self, team_id: UUID, principal: Principal) -> bool:
+        """Mirror the active Team membership through the group.
 
         The live read access needs an active membership.
         """
-        return "admin" in principal.roles or principal.in_group(str(gremium_id))
+        return "admin" in principal.roles or principal.in_group(str(team_id))
 
-    async def can_manage(self, gremium_id: UUID, principal: Principal) -> bool:
-        """Mirror `session.manage` in the gremium through the group `manage:<gremium id>`."""
-        return "admin" in principal.roles or principal.in_group(f"manage:{gremium_id}")
+    async def can_manage(self, team_id: UUID, principal: Principal) -> bool:
+        """Mirror `session.manage` in the team through the group `manage:<team id>`."""
+        return "admin" in principal.roles or principal.in_group(f"manage:{team_id}")
 
-    async def is_participant(
-        self, _meeting_id: UUID, gremium_id: UUID, principal: Principal
-    ) -> bool:
+    async def is_participant(self, _meeting_id: UUID, team_id: UUID, principal: Principal) -> bool:
         """Pass a member or a delegation receiver.
 
         The fake knows no delegations, so the membership is enough here.
         """
-        return await self.is_member(gremium_id, principal)
+        return await self.is_member(team_id, principal)
 
 
 class _FakeVotingService:
@@ -176,7 +174,7 @@ def _build(
 
 
 def _voter(groups: set[str] | None = None) -> Principal:
-    members = {str(_GREMIUM)} if groups is None else groups
+    members = {str(_TEAM)} if groups is None else groups
     return Principal(sub="p", permissions={"vote.cast"}, groups=members)
 
 
@@ -341,7 +339,7 @@ def test_malformed_json_frame_does_not_crash_connection() -> None:
 
 
 def _beamer() -> Principal:
-    return Principal(sub="chair", groups={str(_GREMIUM), f"manage:{_GREMIUM}"})
+    return Principal(sub="chair", groups={str(_TEAM), f"manage:{_TEAM}"})
 
 
 def test_beamer_requires_manage_permission() -> None:
@@ -353,7 +351,7 @@ def test_beamer_requires_manage_permission() -> None:
 
 
 def test_beamer_refuses_a_member_without_session_manage() -> None:
-    """A plain member of the gremium follows the voter channel, not the beamer."""
+    """A plain member of the team follows the voter channel, not the beamer."""
     meeting = _meeting()
     app, _, _ = _build(meeting=meeting, principal=_voter())
     client = TestClient(app)
@@ -361,8 +359,8 @@ def test_beamer_refuses_a_member_without_session_manage() -> None:
         assert _recv(ws) == {"type": "error", "code": "not_eligible"}
 
 
-def test_beamer_refuses_session_manage_of_another_gremium() -> None:
-    """`session.manage` counts only in the gremium of the meeting (4403 otherwise)."""
+def test_beamer_refuses_session_manage_of_another_team() -> None:
+    """`session.manage` counts only in the team of the meeting (4403 otherwise)."""
     meeting = _meeting()
     other = Principal(sub="chair", groups={f"manage:{uuid4()}"})
     app, _, _ = _build(meeting=meeting, principal=other)
@@ -405,7 +403,7 @@ def _auth_db():
         revalidated_at=now,
     )
     principal_row = PrincipalRow(
-        sub="member", email=None, display_name="M", oidc_groups=[str(_GREMIUM)]
+        sub="member", email=None, display_name="M", oidc_groups=[str(_TEAM)]
     )
     principal_row.id = pid
 
@@ -414,7 +412,7 @@ def _auth_db():
 
         The results, in order: the auth session, the principal row, the assigned role
         id, no group mapping, the role permission and the role key. The OIDC group of
-        the meeting Gremium makes the principal a member (`_FakeMeetingService`).
+        the meeting Team makes the principal a member (`_FakeMeetingService`).
         """
         return fake_session(
             result(auth_session),

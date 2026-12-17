@@ -25,7 +25,7 @@ import { TodoLinkedListComponent } from '../../todos/linked-list/todo-linked-lis
 
 /**
  * The dialog of one Termin ((spec 000714), 000719): when, where, from whom, the description,
- * the invited Gremien and persons and the answers as a list of names.
+ * the invited Teams and persons and the answers as a list of names.
  *
  * An invited person answers with Zusage, Vorbehalt or Absage until the Termin ends. The
  * creator and a person with `calendar.manage` change and delete the Termin (`canEdit`

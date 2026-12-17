@@ -190,8 +190,8 @@ const BACKEND_AUDIT_ACTIONS = [
   'guest_removed',
   'guest_renamed',
   'guest_admit_all',
-  'gremium_info_update',
-  'gremium_notify',
+  'team_info_update',
+  'team_notify',
   'paperless_connection',
   'paperless_filed',
   'paperless_inserted',
@@ -336,7 +336,7 @@ describe('AuditLogComponent', () => {
       page: {
         items: [
           entry(1, {
-            data: { gremiumId: 'g-1' },
+            data: { teamId: 'g-1' },
             resolvedIds: { 'g-1': 'Finanzausschuss' },
           }),
         ],
@@ -352,7 +352,7 @@ describe('AuditLogComponent', () => {
 
   it('falls back to the raw UUID in data chips when unresolved', async () => {
     const { fixture } = await setup({
-      page: { items: [entry(1, { data: { gremiumId: 'g-unknown' } })], nextCursor: null, hasMore: false },
+      page: { items: [entry(1, { data: { teamId: 'g-unknown' } })], nextCursor: null, hasMore: false },
     });
     entryToggle().click();
     fixture.detectChanges();
@@ -652,7 +652,7 @@ describe('AuditLogComponent', () => {
 
   it('targetTypeLabel localizes known types and echoes unknown ones', async () => {
     const { cmp } = await setup();
-    expect(cmp.targetTypeLabel('gremium')).toBe('Gremium');
+    expect(cmp.targetTypeLabel('team')).toBe('Team');
     expect(cmp.targetTypeLabel('export')).toBe('Export');
     expect(cmp.targetTypeLabel('backup')).toBe('Sicherung');
     expect(cmp.targetTypeLabel('made_up_type')).toBe('made_up_type');
@@ -669,8 +669,8 @@ describe('AuditLogComponent', () => {
       '/voting',
       'v-9',
     ]);
-    expect(cmp.targetLink(entry(1, { targetType: 'gremium', targetId: 'g-9' }))).toEqual([
-      '/admin/committees',
+    expect(cmp.targetLink(entry(1, { targetType: 'team', targetId: 'g-9' }))).toEqual([
+      '/admin/teams',
     ]);
     expect(cmp.targetLink(entry(1, { targetType: 'budget_expense', targetId: 'e-9' }))).toEqual([
       '/expenses',

@@ -3,7 +3,7 @@
 ``test_privacy`` calls the services directly. This module drives the wired
 ``/api/admin/privacy`` router through the real ASGI request cycle. The tests cover:
 
-* the ``privacy.manage`` gate. It answers 401 without a session and 403 without the
+* the ``privacy.erase`` gate. It answers 401 without a session and 403 without the
   permission.
 * the erasure request queue with the list and the ``?status`` filter. Execute and
   reject answer 409 on a request that is no longer open.
@@ -68,9 +68,7 @@ async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[As
 
 
 @pytest.fixture
-def app(
-    migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch
-) -> Iterator[FastAPI]:
+def app(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Iterator[FastAPI]:
     """Build the app against the test database.
 
     `get_session` shares the engine. The best-effort mail background tasks run as no-ops,
@@ -129,25 +127,20 @@ def _as(app: FastAPI, perms: set[str]) -> None:
 
 
 def _as_dpo(app: FastAPI) -> None:
-    _as(app, {"privacy.manage"})
+    _as(app, {"privacy.erase"})
 
 
 def test_erasures_requires_auth_401(client: TestClient) -> None:
     assert client.get("/api/admin/privacy/erasures").status_code == 401
 
 
-def test_erasures_forbidden_without_privacy_manage_403(
-    app: FastAPI, client: TestClient
-) -> None:
-    """Refuse a logged-in user without privacy.manage, also for a mutation."""
+def test_erasures_forbidden_without_privacy_manage_403(app: FastAPI, client: TestClient) -> None:
+    """Refuse a logged-in user without privacy.erase, also for a mutation."""
     _as(app, {"admin.users"})
     r = client.get("/api/admin/privacy/erasures")
     assert r.status_code == 403
     assert r.json()["code"] == "forbidden"
-    assert (
-        client.post(f"/api/admin/privacy/principals/{uuid.uuid4()}/erase").status_code
-        == 403
-    )
+    assert client.post(f"/api/admin/privacy/principals/{uuid.uuid4()}/erase").status_code == 403
 
 
 async def test_list_erasures_and_status_filter(
@@ -199,16 +192,12 @@ async def test_execute_applicant_erasure_anonymizes(
     app_type, _, _ = await _seed_type(session)
     svc = ApplicationsService(session)
     application, _ = await svc.create(_create_payload(app_type.id))
-    req = ErasureRequest(
-        subject_type="applicant", application_id=application.id, status="open"
-    )
+    req = ErasureRequest(subject_type="applicant", application_id=application.id, status="open")
     session.add(req)
     await session.commit()
     req_id = str(req.id)
     applicant = (
-        await session.execute(
-            select(Applicant).where(Applicant.application_id == application.id)
-        )
+        await session.execute(select(Applicant).where(Applicant.application_id == application.id))
     ).scalar_one()
 
     _as_dpo(app)
@@ -227,6 +216,33 @@ async def test_execute_applicant_erasure_anonymizes(
     assert again.status_code == 409
 
 
+async def test_the_three_privacy_rights_are_split(
+    app: FastAPI, client: TestClient, session: AsyncSession
+) -> None:
+    """(spec 003584): each of privacy.erase, privacy.export and admin.privacy opens its part."""
+    app_type, _, _ = await _seed_type(session)
+    application, _ = await ApplicationsService(session).create(_create_payload(app_type.id))
+    req = ErasureRequest(subject_type="applicant", application_id=application.id, status="open")
+    session.add(req)
+    await session.commit()
+    settings = {"defaultRetentionMonths": 24}
+    export = "/api/admin/privacy/export?email=nobody@example.org"
+
+    _as(app, {"privacy.erase"})
+    assert client.get(export).status_code == 403
+    assert client.put("/api/admin/privacy/settings", json=settings).status_code == 403
+    assert client.post(f"/api/admin/privacy/erasures/{req.id}/execute").status_code == 200
+
+    _as(app, {"privacy.export"})
+    assert client.get(export).status_code == 200
+    assert client.get("/api/admin/privacy/erasures").status_code == 403
+    assert client.post(f"/api/admin/privacy/erasures/{req.id}/reject", json={}).status_code == 403
+
+    _as(app, {"admin.privacy"})
+    assert client.put("/api/admin/privacy/settings", json=settings).status_code == 200
+    assert client.get(export).status_code == 403
+
+
 def test_erase_email_requires_privacy_manage(app: FastAPI, client: TestClient) -> None:
     body = {"email": "gast@example.org"}
     assert client.post("/api/admin/privacy/erase-email", json=body).status_code == 401
@@ -234,9 +250,7 @@ def test_erase_email_requires_privacy_manage(app: FastAPI, client: TestClient) -
     assert client.post("/api/admin/privacy/erase-email", json=body).status_code == 403
 
 
-def test_erase_email_rejects_an_invalid_address_422(
-    app: FastAPI, client: TestClient
-) -> None:
+def test_erase_email_rejects_an_invalid_address_422(app: FastAPI, client: TestClient) -> None:
     _as_dpo(app)
     r = client.post("/api/admin/privacy/erase-email", json={"email": "kein-mail"})
     assert r.status_code == 422
@@ -257,9 +271,7 @@ async def test_erase_email_anonymizes_the_applications(
     await session.commit()
 
     _as_dpo(app)
-    r = client.post(
-        "/api/admin/privacy/erase-email", json={"email": "  ANTRAG@example.org "}
-    )
+    r = client.post("/api/admin/privacy/erase-email", json={"email": "  ANTRAG@example.org "})
     assert r.status_code == 200, r.text
     assert r.json() == {
         "applications": 1,
@@ -267,9 +279,7 @@ async def test_erase_email_anonymizes_the_applications(
     }
 
     applicant = (
-        await session.execute(
-            select(Applicant).where(Applicant.application_id == application.id)
-        )
+        await session.execute(select(Applicant).where(Applicant.application_id == application.id))
     ).scalar_one()
     assert (applicant.email, applicant.name) == (None, None)
     assert applicant.anonymized_at is not None
@@ -286,9 +296,7 @@ async def test_erase_email_anonymizes_the_applications(
     assert entry.target_id is None
     assert entry.data == {"applications": 1}
 
-    again = client.post(
-        "/api/admin/privacy/erase-email", json={"email": "antrag@example.org"}
-    )
+    again = client.post("/api/admin/privacy/erase-email", json={"email": "antrag@example.org"})
     assert again.json() == {
         "applications": 0,
         "principalId": str(principal.id),
@@ -309,9 +317,7 @@ async def test_erase_email_without_matches_reports_zero(
 
 async def test_execute_unknown_request_404(app: FastAPI, client: TestClient) -> None:
     _as_dpo(app)
-    r = client.post(
-        f"/api/admin/privacy/erasures/{uuid.uuid4()}/execute"
-    )
+    r = client.post(f"/api/admin/privacy/erasures/{uuid.uuid4()}/execute")
     assert r.status_code == 404
 
 
@@ -323,17 +329,13 @@ async def test_reject_then_double_reject_409(
     The second reject gives 409, because the request is no longer open.
     """
     principal = await _seed_principal(session, email="rej@example.org")
-    req = ErasureRequest(
-        subject_type="principal", principal_id=principal.id, status="open"
-    )
+    req = ErasureRequest(subject_type="principal", principal_id=principal.id, status="open")
     session.add(req)
     await session.commit()
     req_id = str(req.id)
 
     _as_dpo(app)
-    r = client.post(
-        f"/api/admin/privacy/erasures/{req_id}/reject", json={"reason": "unbegründet"}
-    )
+    r = client.post(f"/api/admin/privacy/erasures/{req_id}/reject", json={"reason": "unbegründet"})
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["status"] == "rejected"
@@ -344,9 +346,7 @@ async def test_reject_then_double_reject_409(
     assert principal.email == "rej@example.org"
     assert principal.active is True
 
-    again = client.post(
-        f"/api/admin/privacy/erasures/{req_id}/reject", json={"reason": "x"}
-    )
+    again = client.post(f"/api/admin/privacy/erasures/{req_id}/reject", json={"reason": "x"})
     assert again.status_code == 409
 
 
@@ -409,27 +409,21 @@ async def test_settings_get_put_and_validation(
 
     The schema rejects 0 because of ge=1 and answers 422 before the service runs.
     """
-    _as_dpo(app)
+    _as(app, {"admin.privacy"})
     r = client.get("/api/admin/privacy/settings")
     assert r.status_code == 200
     assert "defaultRetentionMonths" in r.json()
 
-    put = client.put(
-        "/api/admin/privacy/settings", json={"defaultRetentionMonths": 12}
-    )
+    put = client.put("/api/admin/privacy/settings", json={"defaultRetentionMonths": 12})
     assert put.status_code == 200, put.text
     assert put.json()["defaultRetentionMonths"] == 12
 
     persisted = (
-        await session.execute(
-            select(PrivacySettings).where(PrivacySettings.id == 1)
-        )
+        await session.execute(select(PrivacySettings).where(PrivacySettings.id == 1))
     ).scalar_one()
     assert persisted.default_retention_months == 12
 
-    bad = client.put(
-        "/api/admin/privacy/settings", json={"defaultRetentionMonths": 0}
-    )
+    bad = client.put("/api/admin/privacy/settings", json={"defaultRetentionMonths": 0})
     assert bad.status_code == 422
 
 
@@ -447,7 +441,7 @@ async def test_auskunft_xlsx_and_audit_records_subject_email(
     svc = ApplicationsService(session)
     _, email = await svc.create(_create_payload(app_type.id))
 
-    _as_dpo(app)
+    _as(app, {"privacy.export"})
     r = client.get("/api/admin/privacy/export", params={"email": email})
     assert r.status_code == 200, r.text
     assert r.headers["content-type"] == XLSX_MEDIA_TYPE
@@ -456,9 +450,7 @@ async def test_auskunft_xlsx_and_audit_records_subject_email(
     assert r.content[:2] == b"PK"
 
     rows = (
-        await session.scalars(
-            select(AuditEntry).where(AuditEntry.action == "pii_export")
-        )
+        await session.scalars(select(AuditEntry).where(AuditEntry.action == "pii_export"))
     ).all()
     assert len(rows) == 1
     entry = rows[0]

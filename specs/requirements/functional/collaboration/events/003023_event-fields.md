@@ -4,7 +4,7 @@ title: An Event holds these fields
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-25
+updated: 2026-12-15
 implementation:
   - backend/app/modules/events/models.py
   - backend/app/modules/events/schemas.py
@@ -28,7 +28,7 @@ An Event must hold these fields:
 | `participants` | The expected number of participants, a whole number from 0 | no |
 | `seriesId` | The series (`Reihe`) of the Event (spec 000483) | no |
 | `shopUrl` | The link to the shop of the Event (spec 003024) | no |
-| `teamId` | The team of the Event (spec 003026, 003060) | yes |
+| `teamId` | The team of the Event (spec 003026, 003514) | yes |
 
 The rules of (spec 000736) for the times must stay: the end must not be before the start, a time needs its day, and an Event without a time is an all-day entry. A change must send `version`, and a stale `version` must get 409 `event_version_conflict`.
 

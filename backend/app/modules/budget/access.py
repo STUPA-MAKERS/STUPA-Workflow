@@ -2,11 +2,11 @@
 
 Each of ``budget.view``, ``budget.structure`` and ``budget.book`` reads every
 invoice, every booking (``GET /api/invoices``, ``GET /api/expenses``) and every node
-of the tree. Without one of them only the gremium scope applies (`viewed_by`), and
+of the tree. Without one of them only the team scope applies (`viewed_by`), and
 that scope covers the tree, not the invoice and booking lists.
 
-The gremium scope opens the subtree of a node for the Gremium in its
-``view_gremium_id``, and a top-level node with a plan for each Gremium that decides
+The team scope opens the subtree of a node for the Team in its
+``view_team_id``, and a top-level node with a plan for each Team that decides
 its plan in a step (spec 000890).
 
 The global search and the to-do links ask this gate too, so a hit or a link never
@@ -43,21 +43,21 @@ def has_budget_read(principal: Principal) -> bool:
     return any(principal.has(p) for p in BUDGET_READ_PERMISSIONS)
 
 
-def viewed_by(gremium_ids: Collection[UUID]) -> ColumnElement[bool]:
-    """Return the filter for the nodes whose subtree one of the Gremien reads.
+def viewed_by(team_ids: Collection[UUID]) -> ColumnElement[bool]:
+    """Return the filter for the nodes whose subtree one of the Teams reads.
 
-    A node matches with one of the Gremien in its ``view_gremium_id``. A top-level node
-    with a plan matches too when one of the Gremien decides its plan in a step, because
-    the members of such a Gremium read the whole Haushalt (spec 000890).
+    A node matches with one of the Teams in its ``view_team_id``. A top-level node
+    with a plan matches too when one of the Teams decides its plan in a step, because
+    the members of such a Team read the whole Haushalt (spec 000890).
     """
     return or_(
-        Budget.view_gremium_id.in_(gremium_ids),
+        Budget.view_team_id.in_(team_ids),
         and_(
             Budget.parent_id.is_(None),
             Budget.plan_enabled.is_(True),
             exists().where(
                 BudgetPlanStep.budget_id == Budget.id,
-                BudgetPlanStep.gremium_id.in_(gremium_ids),
+                BudgetPlanStep.team_id.in_(team_ids),
             ),
         ),
     )

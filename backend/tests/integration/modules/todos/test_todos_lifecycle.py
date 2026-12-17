@@ -31,7 +31,14 @@ from app.modules.todos.models import (
 from app.modules.todos.schemas import CardCreate
 from app.modules.todos.service import BERLIN, TodoService
 from app.settings import Settings
-from tests.integration.modules.todos.conftest import add_gremium, add_member, add_person
+from tests._support.migrations import down
+from tests._support.teams_db import drop_memberships
+from tests.integration.modules.todos.conftest import (
+    add_member,
+    add_person,
+    add_team,
+    resolve,
+)
 from worker.todos import archive_done_todos, process_todo_due
 
 pytestmark = pytest.mark.integration
@@ -67,6 +74,7 @@ async def _personal(
 async def _create(
     maker: async_sessionmaker[AsyncSession], principal: Any, board_id: uuid.UUID, **kw: Any
 ) -> uuid.UUID:
+    principal = await resolve(maker, principal)
     async with maker() as session:
         payload = CardCreate.model_validate({"boardId": str(board_id), "title": "Karte", **kw})
         return (await TodoService(session).create(payload, principal)).id
@@ -168,9 +176,9 @@ async def test_the_due_reminder_skips_a_former_member(
 ) -> None:
     lead, lead_id = await add_person(maker, "Lea")
     _former, former_id = await add_person(maker, "Otto")
-    gremium_id, board_id = await add_gremium(maker)
-    await add_member(maker, gremium_id, lead_id, "todo.write")
-    await add_member(maker, gremium_id, former_id, "todo.write")
+    team_id, board_id = await add_team(maker)
+    await add_member(maker, team_id, lead_id, "todo.write")
+    await add_member(maker, team_id, former_id, "todo.write")
     now = datetime(2026, 10, 1, 8, tzinfo=BERLIN).astimezone(UTC)
     tomorrow = (now.astimezone(BERLIN) + timedelta(days=1)).date()
     lead_card = await _create(
@@ -180,10 +188,7 @@ async def test_the_due_reminder_skips_a_former_member(
         maker, lead, board_id, dueDate=str(tomorrow), assigneeIds=[str(former_id)]
     )
     async with maker() as session:
-        await session.execute(
-            text("DELETE FROM gremium_membership WHERE principal_id = :p"),
-            {"p": former_id},
-        )
+        await drop_memberships(session, former_id)
         await session.commit()
     queue = _Queue()
     ctx = {"todos_sessionmaker": maker, "mail_queue": queue, "settings": settings}
@@ -304,7 +309,7 @@ async def test_the_account_merge_moves_a_lone_board(
 
 
 def test_the_migration_backfills_and_downgrades(alembic_cfg: Config, engine: Engine) -> None:
-    command.downgrade(alembic_cfg, "86718c748401")
+    down(alembic_cfg, engine, "86718c748401")
     with engine.begin() as conn:
         assert conn.execute(text("SELECT to_regclass('todo_board')")).scalar_one() is None
         gid = conn.execute(
@@ -319,7 +324,7 @@ def test_the_migration_backfills_and_downgrades(alembic_cfg: Config, engine: Eng
                 {"g": gid, "k": key},
             )
     try:
-        command.upgrade(alembic_cfg, "head")
+        command.upgrade(alembic_cfg, "8c82b18747ce")
         with engine.connect() as conn:
             boards = conn.execute(
                 text(
@@ -356,3 +361,4 @@ def test_the_migration_backfills_and_downgrades(alembic_cfg: Config, engine: Eng
     finally:
         with engine.begin() as conn:
             conn.execute(text("DELETE FROM gremium WHERE slug = 'todo-mig'"))
+        command.upgrade(alembic_cfg, "head")

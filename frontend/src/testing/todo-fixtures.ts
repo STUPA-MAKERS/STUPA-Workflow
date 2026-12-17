@@ -1,11 +1,12 @@
 /**
- * Test data of the to-do specs: a gremium board with four columns (the last is done), two
+ * Test data of the to-do specs: a team board with four columns (the last is done), two
  * labels and three cards, a card detail and the board list.
  */
 import type { Provider } from '@angular/core';
 import { of } from 'rxjs';
 import {
   TodosApiService,
+  type TodoAssignedBoard,
   type TodoBoard,
   type TodoBoardSummary,
   type TodoCardDetail,
@@ -16,12 +17,15 @@ import {
   type TodoLinkedCard,
   type TodoMember,
 } from '../app/core/api/todos.service';
+import type { Uuid } from '../app/core/api/models';
+import { asKit, kitView, type OLD } from '../app/core/kit/kit-names';
+import type { TodoLink as KitTodoLink } from '@stupa-makers/ui-kit/views/board';
 
 export const TODAY = '2026-10-16';
 
 /**
  * A to-do API without linked cards and without boards, for pages that show the
- * back-references "Verknüpft", the due cards of the start page or the tab of a Gremium.
+ * back-references "Verknüpft", the due cards of the start page or the tab of a Team.
  */
 export const NO_LINKED_TODOS: Provider = {
   provide: TodosApiService,
@@ -70,8 +74,9 @@ export function linksOf(
   return { canLink, links: [...cardRows, ...rows] };
 }
 
-export function link(over: Partial<TodoLink> = {}): TodoLink {
-  return {
+/** A link that fits the link of the app and of the kit (spec 003702). */
+export function link(over: Partial<TodoLink> = {}): TodoLink & KitTodoLink {
+  return asKit<TodoLink & KitTodoLink>({
     id: 'li-1',
     kind: 'application',
     targetId: 'a-1',
@@ -80,7 +85,7 @@ export function link(over: Partial<TodoLink> = {}): TodoLink {
     url: '/applications/a-1',
     detail: null,
     ...over,
-  };
+  });
 }
 
 export function tile(over: Partial<TodoCardTile> = {}): TodoCardTile {
@@ -106,7 +111,18 @@ export function tile(over: Partial<TodoCardTile> = {}): TodoCardTile {
   };
 }
 
-export function board(over: Partial<TodoBoard> = {}): TodoBoard {
+/** A board of the kit that also carries the field name of the app for its team (spec 003702). */
+export type TeamBoard = TodoBoard & { readonly teamId: Uuid | null };
+
+/** A row of "Alle" with the field name of the app for its team; `assignedBoard` adds the kit name. */
+export type TeamAssignedBoard = Omit<TodoAssignedBoard, `${typeof OLD}Id`> & { readonly teamId: Uuid | null };
+
+/** A row of "Alle" of the kit from a row with the field names of the app (spec 003702). */
+export function assignedBoard(row: TeamAssignedBoard): TodoAssignedBoard & { readonly teamId: Uuid | null } {
+  return kitView<TodoAssignedBoard & { readonly teamId: Uuid | null }>(row);
+}
+
+export function board(over: Partial<TeamBoard> = {}): TeamBoard {
   const cards = over.cards ?? [
     tile({ id: 'k-1', columnId: 'c-1', title: 'Raum buchen' }),
     tile({ id: 'k-2', columnId: 'c-1', title: 'Haushalt Kapitel 3', labelIds: ['l-1'] }),
@@ -118,11 +134,11 @@ export function board(over: Partial<TodoBoard> = {}): TodoBoard {
     { id: 'c-3', name: 'Wartet', position: 2, isDone: false, cardCount: 0 },
     { id: 'c-4', name: 'Erledigt', position: 3, isDone: true, cardCount: 0 },
   ]).map((c) => ({ ...c, cardCount: cards.filter((k) => k.columnId === c.id).length }));
-  return {
+  return kitView<TeamBoard>({
     id: 'b-1',
     name: 'Studierendenparlament',
     kind: 'team',
-    gremiumId: 'g-1',
+    teamId: 'g-1',
     archiveAfterDays: 30,
     canWrite: true,
     canConfigure: true,
@@ -134,7 +150,7 @@ export function board(over: Partial<TodoBoard> = {}): TodoBoard {
     ...over,
     columns,
     cards,
-  };
+  });
 }
 
 export function summary(over: Partial<TodoBoardSummary> = {}): TodoBoardSummary {
@@ -142,7 +158,7 @@ export function summary(over: Partial<TodoBoardSummary> = {}): TodoBoardSummary 
     id: 'b-1',
     name: 'Studierendenparlament',
     kind: 'team',
-    gremiumId: 'g-1',
+    teamId: 'g-1',
     canWrite: true,
     canConfigure: true,
     openCount: 2,
@@ -151,10 +167,10 @@ export function summary(over: Partial<TodoBoardSummary> = {}): TodoBoardSummary 
 }
 
 export const BOARDS: TodoBoardSummary[] = [
-  summary({ id: 'b-0', name: 'Meine To-Dos', kind: 'personal', gremiumId: null, canConfigure: true, openCount: 1 }),
+  summary({ id: 'b-0', name: 'Meine To-Dos', kind: 'personal', teamId: null, canConfigure: true, openCount: 1 }),
   summary(),
-  summary({ id: 'b-2', name: 'Fachschaft Informatik', gremiumId: 'g-2', canConfigure: false, openCount: 4 }),
-  summary({ id: 'b-3', name: 'Plattform', kind: 'team', gremiumId: null, canConfigure: false, openCount: 6 }),
+  summary({ id: 'b-2', name: 'Fachschaft Informatik', teamId: 'g-2', canConfigure: false, openCount: 4 }),
+  summary({ id: 'b-3', name: 'Plattform', kind: 'team', teamId: null, canConfigure: false, openCount: 6 }),
 ];
 
 export const MEMBERS: TodoMember[] = [

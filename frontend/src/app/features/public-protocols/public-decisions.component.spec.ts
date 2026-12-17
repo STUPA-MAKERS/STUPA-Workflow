@@ -14,9 +14,9 @@ import { PageFrame, ToastService } from '@stupa-makers/ui-kit';
 import { PublicProtocolsService } from './public-protocols.service';
 import { decisionRowFixture } from './public-protocols.fixtures';
 
-const GREMIEN = [
-  { id: 'g-1', name: 'Studierendenparlament', slug: 'stupa', protocolCount: 8, latestDate: '2026-09-29' },
-  { id: 'g-2', name: 'AStA', slug: 'asta', protocolCount: 7, latestDate: '2026-07-14' },
+const TEAMS = [
+  { id: 'g-1', name: 'Studierendenparlament', protocolCount: 8, latestDate: '2026-09-29' },
+  { id: 'g-2', name: 'AStA', protocolCount: 7, latestDate: '2026-07-14' },
 ];
 
 function page(items: readonly PublicDecisionRow[], total = items.length, offset = 0): PublicDecisionPage {
@@ -25,7 +25,7 @@ function page(items: readonly PublicDecisionRow[], total = items.length, offset 
 
 function makeApi(over: Record<string, jest.Mock> = {}) {
   return {
-    gremien: jest.fn(() => of(GREMIEN)),
+    teams: jest.fn(() => of(TEAMS)),
     decisions: jest.fn((): Observable<PublicDecisionPage> => of(page([decisionRowFixture()]))),
     semesters: jest.fn((): Observable<PublicSemester[]> => of([{ key: 'ss-2026', count: 12 }])),
     ...over,
@@ -47,7 +47,7 @@ const oneCard = (): HTMLElement => {
   return all[0];
 };
 
-async function setup(api = makeApi(), committee = 'stupa') {
+async function setup(api = makeApi(), team = 'g-1') {
   const view = await render(PublicDecisionsComponent, {
     providers: [
       provideRouter([]),
@@ -57,8 +57,8 @@ async function setup(api = makeApi(), committee = 'stupa') {
         provide: ActivatedRoute,
         useValue: {
           snapshot: {
-            paramMap: convertToParamMap({ committee }),
-            queryParamMap: convertToParamMap({}),
+            paramMap: convertToParamMap({}),
+            queryParamMap: convertToParamMap({ team }),
             firstChild: null,
           },
         },
@@ -80,18 +80,18 @@ describe('PublicDecisionsComponent', () => {
   /** A row opens its decision in the pane (spec 003503). */
   it('lists the decisions by semester, each row with its question, day and meeting', async () => {
     const { api } = await setup();
-    expect(api.decisions).toHaveBeenCalledWith({ gremium: ['g-1'], semester: '', q: '', limit: 20 });
-    expect(api.semesters).toHaveBeenCalledWith({ gremium: ['g-1'] });
+    expect(api.decisions).toHaveBeenCalledWith({ team: ['g-1'], semester: '', q: '', limit: 20 });
+    expect(api.semesters).toHaveBeenCalledWith({ team: ['g-1'] });
     expect(screen.getByRole('heading', { level: 1, name: 'Studierendenparlament' })).toBeInTheDocument();
     expect(TestBed.inject(PageFrame).crumbs()[1]).toEqual({ label: 'Beschlüsse', link: { commands: ['/decisions'] } });
     expect(screen.getByRole('heading', { level: 2, name: 'Sommersemester 2026' })).toBeInTheDocument();
     const row = oneCard();
     expect(within(row).getByRole('link', { name: 'Zuschuss für das Sommerfest' })).toHaveAttribute(
       'href',
-      '/decisions/stupa/p-1-1',
+      '/decisions/p-1-1',
     );
     expect(within(row).getByText('Di, 29.09.2026 · 34. Sitzung des Studierendenparlaments')).toBeInTheDocument();
-    expect(document.querySelector('a[href="/protocols/stupa"]')).toBeNull();
+    expect(document.querySelector('a[href^="/protocols"]')).toBeNull();
     expect(document.body.textContent).not.toContain('g-1');
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex');
   });
@@ -111,7 +111,7 @@ describe('PublicDecisionsComponent', () => {
     await setup(makeApi({ decisions: jest.fn(() => of(page(rows))) }));
     const [first, second] = allCards();
     expect(within(first).getByText('Di, 20.10.2026 · Umlaufverfahren')).toBeInTheDocument();
-    expect(within(first).getByRole('link')).toHaveAttribute('href', '/decisions/stupa/v-1');
+    expect(within(first).getByRole('link')).toHaveAttribute('href', '/decisions/v-1');
     expect(within(second).getByRole('link', { name: 'Beschluss ohne Frage' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Wintersemester 2025/26' })).toBeInTheDocument();
   });
@@ -127,37 +127,37 @@ describe('PublicDecisionsComponent', () => {
     expect(api.decisions).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'Sommerfest' }));
   });
 
-  it('filters by a semester and has no gremium filter', async () => {
+  it('filters by a semester and has no team filter', async () => {
     const { api } = await setup();
-    expect(screen.queryByRole('button', { name: /^Gremium/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^team/ })).toBeNull();
     const semesterCalls = api.semesters.mock.calls.length;
     await userEvent.click(screen.getByRole('button', { name: 'Semester: Alle' }));
     await userEvent.click(screen.getByRole('option', { name: 'Sommersemester 2026' }));
     expect(api.decisions).toHaveBeenLastCalledWith(
-      expect.objectContaining({ gremium: ['g-1'], semester: 'ss-2026' }),
+      expect.objectContaining({ team: ['g-1'], semester: 'ss-2026' }),
     );
     expect(api.semesters.mock.calls.length).toBe(semesterCalls);
     expect(screen.getByRole('button', { name: 'Semester: Sommersemester 2026' })).toBeInTheDocument();
   });
 
-  /** Spec 002403: a slug of no public Gremium reads no page and links the list of Gremien. */
-  it('shows the empty state for a slug of no public gremium', async () => {
-    const { api } = await setup(makeApi(), 'nope');
+  /** Spec 002403: an id of no public team reads no page and links the list of teams. */
+  it('shows the empty state for an id of no public team', async () => {
+    const { api } = await setup(makeApi(), 'g-x');
     expect(api.decisions).not.toHaveBeenCalled();
     expect(screen.getByText('Keine öffentlichen Protokolle')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Alle Gremien/ })).toHaveAttribute('href', '/decisions');
+    expect(screen.getByRole('link', { name: /Alle Teams/ })).toHaveAttribute('href', '/decisions');
     expect(screen.getByRole('heading', { level: 1, name: 'Beschlüsse' })).toBeInTheDocument();
   });
 
-  it('reads the gremien again after a failed read', async () => {
-    const gremien = jest
+  it('reads the teams again after a failed read', async () => {
+    const teams = jest
       .fn()
       .mockReturnValueOnce(throwError(() => new Error('down')))
-      .mockReturnValue(of(GREMIEN));
-    const { api } = await setup(makeApi({ gremien }));
+      .mockReturnValue(of(TEAMS));
+    const { api } = await setup(makeApi({ teams }));
     expect(api.decisions).not.toHaveBeenCalled();
     toasts['show'].mock.calls[0][0].closed('action');
-    expect(api.decisions).toHaveBeenCalledWith(expect.objectContaining({ gremium: ['g-1'] }));
+    expect(api.decisions).toHaveBeenCalledWith(expect.objectContaining({ team: ['g-1'] }));
   });
 
   it('loads the next page once while it runs', async () => {
@@ -255,7 +255,7 @@ describe('PublicDecisionsComponent', () => {
   it('says that no decision is public yet and links to the start page', async () => {
     await setup(makeApi({ decisions: jest.fn(() => of(page([]))) }));
     expect(screen.getByText('Noch keine öffentlichen Beschlüsse')).toBeInTheDocument();
-    expect(document.querySelector('a[href="/protocols/stupa"]')).toBeNull();
+    expect(document.querySelector('a[href^="/protocols"]')).toBeNull();
     expect(screen.getByRole('link', { name: /Zur Startseite|Start/ })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('searchbox')).toBeNull();
   });
@@ -270,7 +270,7 @@ describe('PublicDecisionsComponent', () => {
     await userEvent.type(screen.getByRole('searchbox'), 'Haushalt{enter}');
     expect(screen.getByText('Keine Beschlüsse gefunden')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
-    expect(api.decisions).toHaveBeenLastCalledWith({ gremium: ['g-1'], semester: '', q: '', limit: 20 });
+    expect(api.decisions).toHaveBeenLastCalledWith({ team: ['g-1'], semester: '', q: '', limit: 20 });
     expect(oneCard()).toBeInTheDocument();
   });
 

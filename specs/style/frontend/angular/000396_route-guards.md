@@ -4,7 +4,7 @@ title: A route guard is only for the UX
 kind: style
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-06
+updated: 2026-12-16
 implementation:
   - frontend/src/app/app.routes.ts
   - frontend/src/app/core/auth/auth.guard.ts
@@ -14,4 +14,4 @@ scope:
 
 # A route guard is only for the UX
 
-A route sets `data.permission` or `data.gremiumPermission`. A missing permission opens `/forbidden`. The backend must enforce the same right.
+A route sets `data.permission` or `data.teamPermission`. A missing permission opens `/forbidden`. The backend must enforce the same right.

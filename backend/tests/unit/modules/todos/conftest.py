@@ -21,7 +21,6 @@ def people(monkeypatch: pytest.MonkeyPatch) -> dict[uuid.UUID, PersonRef]:
         return {pid: known[pid] for pid in ids if pid is not None and pid in known}
 
     monkeypatch.setattr("app.modules.todos.service.base.person_refs", _refs)
-    monkeypatch.setattr("app.modules.todos.service.boards.person_refs", _refs)
     monkeypatch.setattr("app.modules.todos.service.comments.person_refs", _refs)
     monkeypatch.setattr("app.modules.todos.service.details.person_refs", _refs)
     return known

@@ -1,7 +1,7 @@
 """Link tools: links between any two elements (`/links`, spec 001409).
 
 A link connects two elements of the kinds `application`, `meeting`, `agenda_item`,
-`vote`, `appointment`, `gremium`, `invoice`, `expense`, `budget`, `todo`
+`vote`, `appointment`, `team`, `invoice`, `expense`, `budget`, `todo`
 (a card), `paperless` (a Paperless document), `nextcloud` (a Nextcloud file) and `url`
 (a web address). A link has no direction: it shows in
 the links of both ends. Two elements link at most once, never an element to itself, and
@@ -9,9 +9,9 @@ two Paperless documents never link.
 
 The caller adds or removes a link when the caller reads both ends and may change at
 least one of them (403 `link_forbidden`). The change right of each kind: the edit right
-of the Antrag, `session.manage` in the Gremium of a meeting or a TOP, `vote.manage` or
+of the Antrag, `session.manage` in the Team of a meeting or a TOP, `vote.manage` or
 `session.manage` for a vote, the creator or `calendar.manage` for a Termin,
-`admin.gremien` for a Gremium, `budget.book` for an invoice or a Buchung,
+`admin.teams` for a Team, `budget.book` for an invoice or a Buchung,
 `budget.structure` for a Kostenstelle and the write right on the board of a card. Only
 a card gives its readers read access to its links.
 

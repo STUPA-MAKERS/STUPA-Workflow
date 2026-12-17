@@ -111,7 +111,7 @@ export function demoVote(id: string, own: MyBallot | null): Vote | undefined {
  */
 function row(
   v: Vote,
-  gremium: { readonly id: string; readonly name: string },
+  team: { readonly id: string; readonly name: string },
   meeting: { readonly title: string; readonly position: number } | null = null,
 ): VoteListItem {
   const openedAt = v.openedAt ?? null;
@@ -128,8 +128,8 @@ function row(
     meetingTitle: meeting ? meeting.title : null,
     agendaItemId: meeting ? (v.agendaItemId as string) : null,
     agendaPosition: meeting ? meeting.position : null,
-    gremiumId: gremium.id,
-    gremiumName: gremium.name,
+    teamId: team.id,
+    teamName: team.name,
     createdAt: closedAt ?? openedAt ?? at(-2),
     openedAt,
     closedAt,
@@ -143,7 +143,7 @@ function row(
 const RANK: Record<VoteStatus, number> = { open: 0, draft: 1, closed: 2, cancelled: 2 };
 
 /**
- * `GET /votes`: the demo list with the filters of the server (`status`, `gremiumId`,
+ * `GET /votes`: the demo list with the filters of the server (`status`, `teamId`,
  * `q`, `limit`, `offset`), the open votes first, then the newest.
  *
  * `live` is the open vote of the live demo meeting and `closed` the closed vote of the
@@ -169,11 +169,11 @@ export function mockVoteList(
   });
   const statuses = params.getAll('status');
   const wanted = new Set(statuses.length ? statuses : ['open', 'closed', 'cancelled']);
-  const gremium = params.get('gremiumId');
+  const team = params.get('teamId');
   const q = (params.get('q') ?? '').trim().toLowerCase();
   const hits = all
     .filter((r) => wanted.has(r.status))
-    .filter((r) => !gremium || r.gremiumId === gremium)
+    .filter((r) => !team || r.teamId === team)
     .filter(
       (r) =>
         !q ||

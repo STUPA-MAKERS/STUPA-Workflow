@@ -18,11 +18,11 @@ DRAFT_REMINDER_SUBJECT: dict[str, str] = {
 DRAFT_REMINDER_BODY: dict[str, str] = {
     "de": "Hallo,\n\ndein Antrag"
     "{% if applicationTitle %} „{{ applicationTitle }}“{% endif %} "
-    "ist seit {{ daysIdle }} Tagen ein Entwurf. Das Gremium sieht ihn erst, wenn du ihn "
+    "ist seit {{ daysIdle }} Tagen ein Entwurf. Das Team sieht ihn erst, wenn du ihn "
     "einreichst. Öffne den Antrag und wähle „Einreichen“:\n{{ link }}\n",
     "en": "Hello,\n\nyour application"
     '{% if applicationTitle %} "{{ applicationTitle }}"{% endif %} '
-    "has been a draft for {{ daysIdle }} days. The committee sees it only after you "
+    "has been a draft for {{ daysIdle }} days. The team sees it only after you "
     'submit it. Open the application and choose "Submit":\n{{ link }}\n',
 }
 DRAFT_REMINDER_PLACEHOLDERS: dict[str, str] = {

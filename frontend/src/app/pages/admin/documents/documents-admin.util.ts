@@ -257,7 +257,7 @@ export function protocolOf(value: FormValue): ProtocolContent {
       title: optional(section['title']),
       rows: rowsOf(section['rows']).map((row) => ({
         label: text(row['label']),
-        fact: (text(row['fact']) || 'gremium') as ProtocolFact,
+        fact: (text(row['fact']) || 'team') as ProtocolFact,
       })),
     })),
     signatures: rowsOf(value['signatures']).map((g) => ({

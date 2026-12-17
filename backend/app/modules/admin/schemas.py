@@ -19,12 +19,6 @@ from app.modules.applications.models import (
     MAX_CONFIRM_TTL_HOURS,
 )
 from app.modules.auth.models import MAX_SESSION_DAYS
-from app.modules.gremien.models import (
-    DEFAULT_DELEGATION_MAX_PER_DELEGATE,
-    DEFAULT_TERM_START_MONTH,
-    MAX_DELEGATIONS_PER_DELEGATE,
-)
-from app.modules.gremien.role_schemas import ROLE_KEY_PATTERN
 from app.modules.livevote.schemas import MeetingKind
 from app.modules.meetings.models import MAX_ABSENCE_LIMIT, MAX_LEAD_MINUTES, MAX_PERIOD_DAYS
 from app.modules.site_config.branding import (
@@ -35,10 +29,14 @@ from app.modules.site_config.branding import (
 )
 from app.modules.site_config.cd_logos import LogoSlot, RenderSlot, VendoredLogoName
 from app.modules.site_config.features import FeatureSwitches
+from app.modules.teams.models import (
+    MAX_DELEGATIONS_PER_DELEGATE,
+)
+from app.modules.teams.role_schemas import ROLE_KEY_PATTERN
 from app.modules.webhooks.catalog import EVENTS as WEBHOOK_EVENTS
 from app.modules.webhooks.catalog import WebhookEventName
 from app.shared.config_schemas import ComparisonOffers, FlowGraph, MajorityRule
-from app.shared.i18n import I18nMap, Lang
+from app.shared.i18n import I18nMap
 from app.shared.permissions import PERMISSION_CATALOGUE
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
@@ -95,7 +93,7 @@ class CdVariantOut(FrozenCamelModel, frozen=True):
 
 
 class CdVariantOptionOut(FrozenCamelModel, frozen=True):
-    """Slim option for the Gremium dropdown."""
+    """Slim option for the Team dropdown."""
 
     id: UUID
     key: str
@@ -138,232 +136,11 @@ class CdVariantLogoReorder(FrozenCamelModel, frozen=True):
 MAX_SIGNATURE_ROWS = 10
 
 
-class GremiumOut(FrozenCamelModel, frozen=True):
-    """A gremium with its delegation, quorum and publication settings."""
-
-    id: UUID
-    name: str
-    slug: str
-    cd_variant_id: UUID | None = Field(default=None, serialization_alias="cdVariantId")
-    default_lang: str = Field(serialization_alias="defaultLang")
-    allow_vote_delegation: bool = Field(serialization_alias="allowVoteDelegation")
-    #: Lead time in minutes before the meeting start, for non-pool delegations.
-    #: 0 = until the meeting start.
-    delegation_lead_minutes: int = Field(default=0, serialization_alias="delegationLeadMinutes")
-    #: Allow delegation to users outside gremium & substitute pool.
-    delegation_allow_external: bool = Field(
-        default=False, serialization_alias="delegationAllowExternal"
-    )
-    #: The most delegations that one delegate holds in one meeting.
-    delegation_max_per_delegate: int = Field(
-        default=DEFAULT_DELEGATION_MAX_PER_DELEGATE,
-        serialization_alias="delegationMaxPerDelegate",
-    )
-    #: An election takes the ballot of a delegation.
-    delegation_in_elections: bool = Field(
-        default=False, serialization_alias="delegationInElections"
-    )
-    #: Default quorum as a percentage of the eligible voters, from 0 to 100.
-    #: A None value means no quorum.
-    quorum_percent: int | None = Field(default=None, serialization_alias="quorumPercent")
-    #: The least number of present roster persons for the quorum of a meeting vote.
-    #: A None value means no least number.
-    quorum_min_present: int | None = Field(default=None, serialization_alias="quorumMinPresent")
-    #: The quorum of a vote in a Wiederholungssitzung. None: ``quorumPercent`` applies.
-    repeat_quorum_percent: int | None = Field(
-        default=None, serialization_alias="repeatQuorumPercent"
-    )
-    #: Admitted guests of a public meeting may vote. A quorum overrides the switch.
-    guests_may_vote: bool = Field(default=False, serialization_alias="guestsMayVote")
-    #: The month on whose first day a term (Amtszeit) of the gremium starts.
-    term_start_month: int = Field(
-        default=DEFAULT_TERM_START_MONTH, serialization_alias="termStartMonth"
-    )
-    #: The final protocols of the gremium appear on the public protocols page.
-    protocols_public: bool = Field(default=False, serialization_alias="protocolsPublic")
-    #: The role of the gremium whose one holder signs as the Vorsitz (spec 003381).
-    chair_role_id: UUID | None = Field(default=None, serialization_alias="chairRoleId")
-
-
-class GremiumAdminOut(GremiumOut, frozen=True):
-    """A gremium in the admin list (``GET /admin/committees``), with its counts.
-
-    ``memberCount`` is the number of persons with a membership in the gremium.
-    ``roleCount`` is the number of gremium roles, the forced roles included. The
-    public master-data list (``GET /committees``) does not have these fields.
-    """
-
-    member_count: int = Field(default=0, serialization_alias="memberCount")
-    role_count: int = Field(default=0, serialization_alias="roleCount")
-
-
-class GremiumCreate(FrozenCamelModel, frozen=True):
-    """New gremium."""
-
-    name: str = Field(min_length=1)
-    slug: str = Field(min_length=1)
-    cd_variant_id: UUID | None = Field(default=None, alias="cdVariantId")
-    default_lang: Lang = Field(default="de", alias="defaultLang")
-    allow_vote_delegation: bool = Field(default=False, alias="allowVoteDelegation")
-    delegation_lead_minutes: int = Field(
-        default=0, alias="delegationLeadMinutes", ge=0, le=60 * 24 * 30
-    )
-    delegation_allow_external: bool = Field(default=False, alias="delegationAllowExternal")
-    delegation_max_per_delegate: int = Field(
-        default=DEFAULT_DELEGATION_MAX_PER_DELEGATE,
-        alias="delegationMaxPerDelegate",
-        ge=1,
-        le=MAX_DELEGATIONS_PER_DELEGATE,
-    )
-    delegation_in_elections: bool = Field(default=False, alias="delegationInElections")
-    quorum_percent: int | None = Field(default=None, alias="quorumPercent", ge=0, le=100)
-    quorum_min_present: int | None = Field(default=None, alias="quorumMinPresent", ge=1, le=1000)
-    repeat_quorum_percent: int | None = Field(
-        default=None, alias="repeatQuorumPercent", ge=0, le=100
-    )
-    guests_may_vote: bool = Field(default=False, alias="guestsMayVote")
-    #: Without a value the gremium takes ``termStartMonth`` of the meeting settings.
-    term_start_month: int | None = Field(default=None, alias="termStartMonth", ge=1, le=12)
-    protocols_public: bool = Field(default=False, alias="protocolsPublic")
-
-
-class GremiumUpdate(FrozenCamelModel, frozen=True):
-    """Partial update of a gremium."""
-
-    name: str | None = None
-    slug: str | None = None
-    #: Clearable to null: `model_fields_set` separates "not sent" from "set to null".
-    cd_variant_id: UUID | None = Field(default=None, alias="cdVariantId")
-    default_lang: Lang | None = Field(default=None, alias="defaultLang")
-    allow_vote_delegation: bool | None = Field(default=None, alias="allowVoteDelegation")
-    delegation_lead_minutes: int | None = Field(
-        default=None, alias="delegationLeadMinutes", ge=0, le=60 * 24 * 30
-    )
-    delegation_allow_external: bool | None = Field(default=None, alias="delegationAllowExternal")
-    delegation_max_per_delegate: int | None = Field(
-        default=None, alias="delegationMaxPerDelegate", ge=1, le=MAX_DELEGATIONS_PER_DELEGATE
-    )
-    delegation_in_elections: bool | None = Field(default=None, alias="delegationInElections")
-    quorum_percent: int | None = Field(default=None, alias="quorumPercent", ge=0, le=100)
-    quorum_min_present: int | None = Field(default=None, alias="quorumMinPresent", ge=1, le=1000)
-    repeat_quorum_percent: int | None = Field(
-        default=None, alias="repeatQuorumPercent", ge=0, le=100
-    )
-    guests_may_vote: bool | None = Field(default=None, alias="guestsMayVote")
-    term_start_month: int | None = Field(default=None, alias="termStartMonth", ge=1, le=12)
-    protocols_public: bool | None = Field(default=None, alias="protocolsPublic")
-    #: Clearable to null: a role of this gremium, or no Vorsitz role (spec 003381).
-    chair_role_id: UUID | None = Field(default=None, alias="chairRoleId")
-
-
-class GremiumPublicPreview(FrozenCamelModel, frozen=True):
-    """The counts for the confirm dialog before the protocols of a gremium go public.
-
-    ``finalCount`` is the number of final protocols that are not held back.
-    ``missingCount`` is the part of them without a public version yet. The
-    backfill job builds those after the save, and they appear only then.
-    """
-
-    final_count: int = Field(serialization_alias="finalCount")
-    missing_count: int = Field(serialization_alias="missingCount")
-
-
-class GremiumMailRecipients(FrozenCamelModel, frozen=True):
-    """Additional protocol recipients of a gremium.
-
-    These addresses receive the finalized protocols in addition to the active
-    gremium members. The validator runs a light plausibility check instead of a
-    full RFC validation.
-    """
-
-    recipients: list[str] = Field(default_factory=list)
-
-    @field_validator("recipients")
-    @classmethod
-    def _emails_plausible(cls, v: list[str]) -> list[str]:
-        cleaned: list[str] = []
-        for raw in v:
-            addr = raw.strip()
-            if not addr:
-                continue
-            if "@" not in addr[1:-1] or " " in addr:
-                raise ValueError(f"not a plausible email address: {addr!r}")
-            cleaned.append(addr)
-        seen: set[str] = set()
-        return [a for a in cleaned if not (a.lower() in seen or seen.add(a.lower()))]
-
-
 def _check_oidc_group(value: str) -> str:
     """Refuse a group name in the ``vote:`` namespace that the RBAC resolver reserves."""
     if value.startswith("vote:"):
         raise ValueError("the prefix 'vote:' is reserved")
     return value
-
-
-class _OidcGroupField(FrozenCamelModel, frozen=True):
-    """The OIDC group name of a mapping, outside the reserved ``vote:`` namespace."""
-
-    @field_validator("oidc_group", check_fields=False)
-    @classmethod
-    def _group(cls, value: str | None) -> str | None:
-        return None if value is None else _check_oidc_group(value)
-
-
-class GremiumMembershipMappingOut(FrozenCamelModel, frozen=True):
-    """OIDC group → membership in one gremium."""
-
-    id: UUID
-    gremium_id: UUID = Field(serialization_alias="gremiumId")
-    oidc_group: str = Field(serialization_alias="oidcGroup")
-
-
-class GremiumMembershipMappingCreate(_OidcGroupField, frozen=True):
-    """New OIDC group to gremium membership mapping."""
-
-    oidc_group: str = Field(alias="oidcGroup", min_length=1, max_length=256)
-    gremium_id: UUID = Field(alias="gremiumId")
-
-
-class GremiumMembershipMappingUpdate(_OidcGroupField, frozen=True):
-    """Change the group or the gremium of one membership mapping."""
-
-    oidc_group: str | None = Field(default=None, alias="oidcGroup", min_length=1, max_length=256)
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
-
-    @model_validator(mode="after")
-    def _at_least_one(self) -> GremiumMembershipMappingUpdate:
-        if not self.model_fields_set:
-            raise ValueError("at least one field required")
-        return self
-
-
-class GremiumRoleMappingOut(FrozenCamelModel, frozen=True):
-    """OIDC group → role in a gremium. ``gremiumId`` is the gremium of the role."""
-
-    id: UUID
-    gremium_id: UUID = Field(serialization_alias="gremiumId")
-    gremium_role_id: UUID = Field(serialization_alias="gremiumRoleId")
-    oidc_group: str = Field(serialization_alias="oidcGroup")
-
-
-class GremiumRoleMappingCreate(_OidcGroupField, frozen=True):
-    """New OIDC group to gremium role mapping."""
-
-    oidc_group: str = Field(alias="oidcGroup", min_length=1, max_length=256)
-    gremium_role_id: UUID = Field(alias="gremiumRoleId")
-
-
-class GremiumRoleMappingUpdate(_OidcGroupField, frozen=True):
-    """Change the group or the gremium role of one role mapping."""
-
-    oidc_group: str | None = Field(default=None, alias="oidcGroup", min_length=1, max_length=256)
-    gremium_role_id: UUID | None = Field(default=None, alias="gremiumRoleId")
-
-    @model_validator(mode="after")
-    def _at_least_one(self) -> GremiumRoleMappingUpdate:
-        if not self.model_fields_set:
-            raise ValueError("at least one field required")
-        return self
 
 
 class SignatureRow(FrozenStrictCamelModel, frozen=True):
@@ -382,7 +159,7 @@ class ApplicationTypeOut(FrozenCamelModel, frozen=True):
     """An application type."""
 
     id: UUID
-    gremium_id: UUID | None = Field(serialization_alias="gremiumId")
+    team_id: UUID | None = Field(serialization_alias="teamId")
     key: str
     name_i18n: I18nMap = Field(serialization_alias="nameI18n")
     has_budget: bool = Field(serialization_alias="hasBudget")
@@ -411,7 +188,7 @@ class ApplicationTypeCreate(FrozenCamelModel, frozen=True):
 
     key: str = Field(min_length=1)
     name_i18n: I18nMap = Field(alias="nameI18n")
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
+    team_id: UUID | None = Field(default=None, alias="teamId")
     has_budget: bool = Field(default=False, alias="hasBudget")
     signature_rows: list[SignatureRow] = Field(
         default_factory=list[SignatureRow], alias="signatureRows", max_length=MAX_SIGNATURE_ROWS
@@ -429,7 +206,7 @@ class ApplicationTypeUpdate(FrozenCamelModel, frozen=True):
     """Partial update of an application type."""
 
     name_i18n: I18nMap | None = Field(default=None, alias="nameI18n")
-    gremium_id: UUID | None = Field(default=None, alias="gremiumId")
+    team_id: UUID | None = Field(default=None, alias="teamId")
     has_budget: bool | None = Field(default=None, alias="hasBudget")
     #: A sent list replaces the rows; an omitted field keeps them.
     signature_rows: list[SignatureRow] | None = Field(
@@ -566,9 +343,8 @@ class PrincipalOut(FrozenCamelModel, frozen=True):
     merged_into_id: UUID | None = Field(default=None, serialization_alias="mergedIntoId")
     merged_into_name: str | None = Field(default=None, serialization_alias="mergedIntoName")
     merged_at: str | None = Field(default=None, serialization_alias="mergedAt")
-    #: Revoke rights: true when the person has something that "Rechte entziehen"
-    #: can take away: an OIDC group, a gremium membership, a role assignment other than
-    #: the implicit `member`, a pool entry or a delegation in a planned or live meeting.
+    #: Revoke rights: true when the person has a stored OIDC group or a running
+    #: membership with the source ``oidc`` (spec 000158).
     has_access: bool = Field(default=False, serialization_alias="hasAccess")
 
 
@@ -652,11 +428,11 @@ class MergePermissionOut(FrozenCamelModel, frozen=True):
     """A right of the old account that the target lacks.
 
     ``key`` is a permission key, or ``admin`` for the admin role (every right).
-    ``gremium`` names the gremium of a gremium permission, else null.
+    ``team`` names the team of a team permission, else null.
     """
 
     key: str
-    gremium: str | None = None
+    team: str | None = None
 
 
 class MergePreviewOut(FrozenCamelModel, frozen=True):
@@ -695,109 +471,21 @@ class RevokePrincipalOut(FrozenCamelModel, frozen=True):
 
 
 class RevokeMembershipOut(FrozenCamelModel, frozen=True):
-    """The derived membership in one Gremium and the SSO groups that cause it."""
-
-    role_key: str = Field(serialization_alias="roleKey")
-    role_label: dict[str, str] = Field(serialization_alias="roleLabel")
-    groups: list[str]
-
-
-class RevokeAssignmentOut(FrozenCamelModel, frozen=True):
-    """A global role assignment."""
+    """A membership with the source ``oidc`` that the revoke ends (spec 000158)."""
 
     id: UUID
+    team_id: UUID = Field(serialization_alias="teamId")
+    team_name: str = Field(serialization_alias="teamName")
     role_id: UUID = Field(serialization_alias="roleId")
-    role_key: str = Field(serialization_alias="roleKey")
     role_label: dict[str, str] = Field(serialization_alias="roleLabel")
-    #: The name of the account that granted it, or ``bootstrap``. Never a ``sub``:
-    #: an unknown or nameless grantor gives None.
-    granted_by: str | None = Field(serialization_alias="grantedBy")
-    #: The bootstrap `admin` of a person who is still a configured bootstrap admin:
-    #: the startup sweep or the next login grants it again.
-    returns_automatically: bool = Field(default=False, serialization_alias="returnsAutomatically")
-
-
-class RevokePoolEntryOut(FrozenCamelModel, frozen=True):
-    """A pool entry of the person in one Gremium.
-
-    ``asSubstitute`` true: the person substitutes for ``memberName`` (null with
-    ``gremiumWide``: for every member). False: the person is the member and
-    ``substituteName`` substitutes for them.
-    """
-
-    id: UUID
-    as_substitute: bool = Field(serialization_alias="asSubstitute")
-    gremium_wide: bool = Field(serialization_alias="gremiumWide")
-    member_name: str | None = Field(serialization_alias="memberName")
-    substitute_name: str | None = Field(serialization_alias="substituteName")
-
-
-class RevokeDelegationOut(FrozenCamelModel, frozen=True):
-    """A delegation of the person in a planned or a live meeting."""
-
-    id: UUID
-    meeting_id: UUID = Field(serialization_alias="meetingId")
-    meeting_title: str = Field(serialization_alias="meetingTitle")
-    meeting_date: str | None = Field(serialization_alias="meetingDate")
-    #: True: the person delegated; false: the person is the delegate.
-    as_delegator: bool = Field(serialization_alias="asDelegator")
-    other_name: str | None = Field(serialization_alias="otherName")
-    voting: bool
-
-
-class RevokeGremiumOut(FrozenCamelModel, frozen=True):
-    """Everything that ties the person to one Gremium. A revoke clears all of it."""
-
-    gremium_id: UUID = Field(serialization_alias="gremiumId")
-    name: str
-    membership: RevokeMembershipOut | None = None
-    #: Every SSO group of the person that leads into this Gremium. A revoke removes them.
-    groups: list[str] = Field(default_factory=list)
-    pool_entries: list[RevokePoolEntryOut] = Field(
-        default_factory=list, serialization_alias="poolEntries"
-    )
-    #: Delegations in meetings that have not started. A revoke revokes them.
-    planned_delegations: list[RevokeDelegationOut] = Field(
-        default_factory=list, serialization_alias="plannedDelegations"
-    )
-    #: Delegations in live meetings. A revoke keeps them until the meeting ends.
-    live_delegations: list[RevokeDelegationOut] = Field(
-        default_factory=list, serialization_alias="liveDelegations"
-    )
-    #: Open votes of the Gremium that still wait for a ballot of the person.
-    open_tasks: int = Field(default=0, serialization_alias="openTasks")
-
-
-class RevokeGlobalRoleOut(FrozenCamelModel, frozen=True):
-    """A global role of the person and its origin (SSO groups, manual assignments)."""
-
-    role_id: UUID = Field(serialization_alias="roleId")
-    role_key: str = Field(serialization_alias="roleKey")
-    role_label: dict[str, str] = Field(serialization_alias="roleLabel")
-    groups: list[str] = Field(default_factory=list)
-    assignments: list[RevokeAssignmentOut] = Field(default_factory=list)
-
-
-class RevokeGroupOut(FrozenCamelModel, frozen=True):
-    """One SSO group of the person and every entry of the preview it leads to."""
-
-    group: str
-    gremium_ids: list[UUID] = Field(serialization_alias="gremiumIds")
-    global_role_ids: list[UUID] = Field(serialization_alias="globalRoleIds")
 
 
 class RevokePreviewOut(FrozenCamelModel, frozen=True):
-    """``GET /admin/principals/{id}/revoke-preview``: what the person has, per Gremium.
-
-    The preview groups everything by Gremium, then by global role. Each SSO group
-    lists every Gremium and global role it leads to, so the dialog can select the
-    co-affected entries.
-    """
+    """``GET /admin/principals/{id}/revoke-preview``: the stored groups and what ends."""
 
     principal: RevokePrincipalOut
-    gremien: list[RevokeGremiumOut]
-    global_roles: list[RevokeGlobalRoleOut] = Field(serialization_alias="globalRoles")
-    groups: list[RevokeGroupOut]
+    groups: list[str]
+    memberships: list[RevokeMembershipOut]
     #: The own account: the revoke refuses it (409 ``revoke_own_account``).
     is_self: bool = Field(serialization_alias="isSelf")
 
@@ -805,21 +493,14 @@ class RevokePreviewOut(FrozenCamelModel, frozen=True):
 class PrincipalRevokeIn(FrozenStrictCamelModel, frozen=True):
     """Body of ``POST /admin/principals/{id}/revoke``."""
 
-    gremium_ids: list[UUID] = Field(default_factory=list, alias="gremiumIds", max_length=500)
-    global_role_ids: list[UUID] = Field(default_factory=list, alias="globalRoleIds", max_length=500)
     deactivate: bool = False
 
 
 class RevokeResultOut(FrozenCamelModel, frozen=True):
     """``POST /admin/principals/{id}/revoke``: what the revoke did."""
 
-    gremium_ids: list[UUID] = Field(serialization_alias="gremiumIds")
-    global_role_ids: list[UUID] = Field(serialization_alias="globalRoleIds")
     removed_groups: list[str] = Field(serialization_alias="removedGroups")
-    deleted_assignments: int = Field(serialization_alias="deletedAssignments")
-    deleted_pool_entries: int = Field(serialization_alias="deletedPoolEntries")
-    revoked_delegations: int = Field(serialization_alias="revokedDelegations")
-    kept_live_delegations: int = Field(serialization_alias="keptLiveDelegations")
+    ended_memberships: int = Field(serialization_alias="endedMemberships")
     deactivated: bool
 
 
@@ -827,28 +508,6 @@ class PrincipalUpdate(FrozenCamelModel, frozen=True):
     """Body of ``PATCH /admin/principals/{id}``: activate or deactivate a user."""
 
     active: bool
-
-
-class GroupMappingOut(FrozenCamelModel, frozen=True):
-    """OIDC group → global role. A global role has no gremium scope."""
-
-    id: UUID
-    oidc_group: str = Field(serialization_alias="oidcGroup")
-    role_id: UUID = Field(serialization_alias="roleId")
-
-
-class GroupMappingCreate(_OidcGroupField, frozen=True):
-    """New OIDC group to global role mapping."""
-
-    oidc_group: str = Field(alias="oidcGroup", min_length=1, max_length=256)
-    role_id: UUID = Field(alias="roleId")
-
-
-class GroupMappingUpdate(_OidcGroupField, frozen=True):
-    """Partial update of a group mapping."""
-
-    oidc_group: str | None = Field(default=None, alias="oidcGroup", min_length=1, max_length=256)
-    role_id: UUID | None = Field(default=None, alias="roleId")
 
 
 class WebhookSubscription(FrozenCamelModel, frozen=True):
@@ -892,7 +551,7 @@ class WebhookOut(FrozenCamelModel, frozen=True):
     url: str
     active: bool
     subscriptions: list[WebhookSubscription] = Field(default_factory=list)
-    gremium_ids: list[UUID] = Field(default_factory=list, alias="gremiumIds")
+    team_ids: list[UUID] = Field(default_factory=list, alias="teamIds")
     type_ids: list[UUID] = Field(default_factory=list, alias="typeIds")
     state_keys: list[str] = Field(default_factory=list, alias="stateKeys")
 
@@ -904,7 +563,7 @@ class WebhookCreate(FrozenCamelModel, frozen=True):
     url: str = Field(min_length=1)
     active: bool = True
     subscriptions: list[WebhookSubscription] = Field(default_factory=list)
-    gremium_ids: list[UUID] = Field(default_factory=list, alias="gremiumIds")
+    team_ids: list[UUID] = Field(default_factory=list, alias="teamIds")
     type_ids: list[UUID] = Field(default_factory=list, alias="typeIds")
     state_keys: list[str] = Field(default_factory=list, alias="stateKeys")
 
@@ -928,7 +587,7 @@ class WebhookUpdate(FrozenCamelModel, frozen=True):
     url: str | None = None
     active: bool | None = None
     subscriptions: list[WebhookSubscription] | None = None
-    gremium_ids: list[UUID] | None = Field(default=None, alias="gremiumIds")
+    team_ids: list[UUID] | None = Field(default=None, alias="teamIds")
     type_ids: list[UUID] | None = Field(default=None, alias="typeIds")
     state_keys: list[str] | None = Field(default=None, alias="stateKeys")
 
@@ -1124,11 +783,11 @@ class MeetingSettingsUpdate(FrozenStrictCamelModel, frozen=True):
     open_lead_minutes: int = Field(alias="openLeadMinutes", ge=0, le=MAX_LEAD_MINUTES)
 
 
-class GremiumDefaults(FrozenStrictCamelModel, frozen=True):
-    """The values that the form of a new Gremium starts with.
+class NewMeetingSettingsDefaults(FrozenStrictCamelModel, frozen=True):
+    """The values that the form of a new Team starts with.
 
-    ``GET`` and ``PUT /admin/gremium-defaults`` read and replace them. A change
-    touches no Gremium that exists. The two quorum values can be null.
+    ``GET`` and ``PUT /admin/meeting-defaults`` read and replace them. A change
+    touches no Team that exists. The two quorum values can be null.
     """
 
     quorum_percent: int | None = Field(alias="quorumPercent", ge=0, le=100)
@@ -1146,12 +805,12 @@ class MeetingPeriods(FrozenStrictCamelModel, frozen=True):
 
     ``GET`` and ``PUT /admin/meeting-periods`` read and replace them. The days count
     calendar days. ``termStartMonth`` is the month (1 to 12) on whose first day a term
-    starts; it is only the start value of a new Gremium, because each Gremium has its
+    starts; it is only the start value of a new Team, because each Team has its
     own (spec 000948). The two invitation periods, ``lateExcuseDays``
     and ``circularMinDays`` are 1 day or more, because a period of 0 days is no period
     (spec 000942). The rules of the statute (spec 003285): ``planVoteRule`` and
     ``circularVoteRule`` are majorities of a vote, ``guestsWatchWithQuorum`` lets guests
-    of a Gremium with a quorum only watch, and ``attendanceKinds`` holds at least one
+    of a Team with a quorum only watch, and ``attendanceKinds`` holds at least one
     meeting kind.
     """
 

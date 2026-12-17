@@ -17,12 +17,12 @@ const RECIPIENT_KINDS: readonly RecipientKind[] = ['applicant', 'role', 'group']
 
 /**
  * Options provider for dropdowns. It holds the sources for fields with restricted
- * options in one place: gremium, role, event, recipient kind and guard. This replaces
+ * options in one place: team, role, event, recipient kind and guard. This replaces
  * free text and scattered inline lists. It prefers admin-API and config data. If that
  * data is empty, as in mock mode, a fallback list applies. Labels follow the active
  * locale.
  *
- * With mock mode off, the service calls the real sources: gremien through `/committees`
+ * With mock mode off, the service calls the real sources: teams through `/teams`
  * (authenticated), application types through `/application-types`, roles through
  * `/admin/roles`.
  */
@@ -32,13 +32,13 @@ export class AdminOptionsService {
   private readonly i18n = inject(I18nService);
 
   /**
-   * Gremien as options (id → display name), from `/committees` (authenticated, no admin
+   * Teams as options (id → display name), from `/teams` (authenticated, no admin
    * right). Usable in "create meeting" and budget, where the actor does not
    * necessarily have `admin.config`.
    */
-  gremiumOptions(): Observable<SelectOption[]> {
+  teamOptions(): Observable<SelectOption[]> {
     return this.api
-      .listGremienOptions()
+      .listTeamsOptions()
       .pipe(map((list) => list.map((g) => ({ value: g.id, label: g.name }))));
   }
 

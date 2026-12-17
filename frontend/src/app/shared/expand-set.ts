@@ -15,7 +15,7 @@ export interface ExpandSet<K> {
 }
 
 /**
- * The set of the open rows of an admin list (Gremien, roles, the audit log): each row
+ * The set of the open rows of an admin list (Teams, roles, the audit log): each row
  * opens and closes on its own, several rows can be open at once.
  *
  * ```ts

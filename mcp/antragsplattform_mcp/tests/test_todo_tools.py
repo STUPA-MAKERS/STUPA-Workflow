@@ -22,9 +22,7 @@ class _FakeApi:
     def __init__(self) -> None:
         self.calls: list[tuple[str, str, Any]] = []
 
-    async def _record(
-        self, method: str, path: str, kw: dict[str, Any]
-    ) -> dict[str, Any]:
+    async def _record(self, method: str, path: str, kw: dict[str, Any]) -> dict[str, Any]:
         self.calls.append((method, path, kw.get("json", kw.get("params"))))
         return {}
 
@@ -57,12 +55,12 @@ def test_default_scope_requests_the_new_scopes() -> None:
     assert "tickets:write" not in DEFAULT_SCOPE.split()
 
 
-def test_todo_boards_without_and_with_gremium(fake_api: _FakeApi) -> None:
+def test_todo_boards_without_and_with_team(fake_api: _FakeApi) -> None:
     asyncio.run(todos.todo_boards())
-    asyncio.run(todos.todo_boards(gremium_id="g1"))
+    asyncio.run(todos.todo_boards(team_id="g1"))
     assert fake_api.calls == [
         ("GET", "/todos/boards", {}),
-        ("GET", "/todos/boards", {"gremiumId": "g1"}),
+        ("GET", "/todos/boards", {"teamId": "g1"}),
     ]
 
 
@@ -110,9 +108,7 @@ def test_todo_card_create_drops_unset_fields(fake_api: _FakeApi) -> None:
 def test_todo_card_update_keeps_an_explicit_null(fake_api: _FakeApi) -> None:
     patch = S.TodoCardPatch(version=3, dueDate=None)
     asyncio.run(todos.todo_card_update("c1", patch))
-    assert fake_api.calls == [
-        ("PATCH", "/todos/cards/c1", {"version": 3, "dueDate": None})
-    ]
+    assert fake_api.calls == [("PATCH", "/todos/cards/c1", {"version": 3, "dueDate": None})]
 
 
 def test_todo_card_move_to_the_end(fake_api: _FakeApi) -> None:
@@ -133,9 +129,7 @@ def test_todo_card_transfer_with_and_without_a_column(fake_api: _FakeApi) -> Non
     asyncio.run(todos.todo_card_transfer("c1", "b2"))
     asyncio.run(todos.todo_card_transfer("c1", "b2", column_id="col9"))
     asyncio.run(
-        todos.todo_card_transfer(
-            "c1", "b2", column_id="col9", before_id="c3", after_id="c2"
-        )
+        todos.todo_card_transfer("c1", "b2", column_id="col9", before_id="c3", after_id="c2")
     )
     assert fake_api.calls == [
         ("POST", "/todos/cards/c1/transfer", {"boardId": "b2"}),
@@ -158,33 +152,4 @@ def test_todo_comment_without_and_with_mentions(fake_api: _FakeApi) -> None:
             "/todos/cards/c1/comments",
             {"body": "@Anna bitte", "mentions": ["p1"]},
         ),
-    ]
-
-
-def test_free_board_tools_send_one_request_each(fake_api: _FakeApi) -> None:
-    """Create a free board, manage its entries, archive, restore and delete it."""
-    entry = S.TodoBoardEntryIn(teamId="t1", role="read")
-    asyncio.run(todos.todo_boards(archived=True))
-    asyncio.run(todos.todo_board_create("Ersti", [entry]))
-    asyncio.run(todos.todo_board_entries("b1"))
-    asyncio.run(todos.todo_board_entry_add("b1", S.TodoBoardEntryIn(principalId="p1")))
-    asyncio.run(todos.todo_board_entry_update("b1", "e1", "manage"))
-    asyncio.run(todos.todo_board_entry_remove("b1", "e1"))
-    asyncio.run(todos.todo_board_archive("b1"))
-    asyncio.run(todos.todo_board_restore("b1"))
-    assert asyncio.run(todos.todo_board_delete("b1")) == {"deleted": "b1"}
-    assert fake_api.calls == [
-        ("GET", "/todos/boards", {"archived": True}),
-        (
-            "POST",
-            "/todos/boards",
-            {"name": "Ersti", "entries": [{"teamId": "t1", "role": "read"}]},
-        ),
-        ("GET", "/todos/boards/b1/entries", None),
-        ("POST", "/todos/boards/b1/entries", {"principalId": "p1", "role": "edit"}),
-        ("PATCH", "/todos/boards/b1/entries/e1", {"role": "manage"}),
-        ("DELETE", "/todos/boards/b1/entries/e1", None),
-        ("POST", "/todos/boards/b1/archive", None),
-        ("POST", "/todos/boards/b1/restore", None),
-        ("DELETE", "/todos/boards/b1", None),
     ]

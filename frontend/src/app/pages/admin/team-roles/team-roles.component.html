@@ -1,0 +1,15 @@
+<section class="gr admin-page">
+  <app-page-header
+    [flush]="true"
+    [title]="('admin.teamRoles.title' | t) + titleSuffix()"
+  >
+    <app-breadcrumbs crumbs />
+    <app-breadcrumbs back mode="back" />
+  </app-page-header>
+  <app-team-role-matrix
+    [teamId]="teamId"
+    [teamName]="teamName()"
+    [heading]="false"
+    [fab]="true"
+  />
+</section>

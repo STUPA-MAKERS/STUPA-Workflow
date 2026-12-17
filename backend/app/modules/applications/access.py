@@ -9,7 +9,7 @@ without an identity and 403 without sufficient rights.
 `Access.can_see_internal` alone controls internal-comment visibility. Only a
 principal that reads as a member gets it. The magic-link applicant and the
 logged-in creator who is no member see ``public`` comments only. A creator is a
-member when the creator reads through the Gremium read scope, or holds
+member when the creator reads through the Team read scope, or holds
 ``application.manage``, ``application.transition`` or ``application.edit_any``.
 
 `Access.via` records the path that granted the access. The applicant view and the PII
@@ -59,9 +59,9 @@ MEMBER_PERMISSIONS = _MEMBER_PERMISSIONS
 
 
 #: The path that granted the access: a permission, the magic link of the applicant,
-#: the logged-in creator (owner), the Gremium read scope (committee), or an observer
+#: the logged-in creator (owner), the Team read scope (team), or an observer
 #: address (observer).
-AccessVia = Literal["permission", "applicant", "owner", "committee", "observer"]
+AccessVia = Literal["permission", "applicant", "owner", "team", "observer"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,8 +91,8 @@ class Access:
         """Tell whether the caller reads and writes internal comments.
 
         Only a principal does, and only as a member: through a permission, the
-        Gremium read scope or a member right. The creator who is no member reads as
-        the applicant, so the internal comments of the Gremium stay hidden.
+        Team read scope or a member right. The creator who is no member reads as
+        the applicant, so the internal comments of the Team stay hidden.
         """
         return (
             self.principal is not None and not self._owner_as_applicant and self.via != "observer"
@@ -104,7 +104,7 @@ class Access:
 
         Only this access reads an unconfirmed guest submission
         (``email_confirmed_at IS NULL``) through the item route. A principal and
-        the committee scope may not. This mirrors the invisible-in-lists rule.
+        the team scope may not. This mirrors the invisible-in-lists rule.
         """
         return self.applicant is not None and self.via != "observer"
 
@@ -118,7 +118,7 @@ class Access:
         """Tell whether the caller reads as the applicant of this application.
 
         This holds for the magic link and for the logged-in creator who is no
-        member (see `can_see_internal`). The applicant view shows the Gremium
+        member (see `can_see_internal`). The applicant view shows the Team
         instead of member names and the version metadata without values.
         """
         return self.applicant is not None or self._owner_as_applicant or self.is_observer
@@ -212,52 +212,52 @@ async def _observer_access(
     )
 
 
-async def _committee_can_read(db: AsyncSession, application_id: UUID, principal: Principal) -> bool:
-    """Check the committee read scope for one application.
+async def _team_can_read(db: AsyncSession, application_id: UUID, principal: Principal) -> bool:
+    """Check the team read scope for one application.
 
     The scope grants read access only. It never grants write or transition
     rights. The scope opens in three cases:
 
-    1. The application sits in a cost center whose ``view_gremium_id`` is one of
-       the Gremien of the principal. The node or an ancestor may carry the value.
-    2. The application is in a ``vote`` state decided by one of those Gremien
-       (the snapshot ``application.vote_gremium_id``).
-    3. A meeting of one of those Gremien voted on the application.
+    1. The application sits in a cost center whose ``view_team_id`` is one of
+       the Teams of the principal. The node or an ancestor may carry the value.
+    2. The application is in a ``vote`` state decided by one of those Teams
+       (the snapshot ``application.vote_team_id``).
+    3. A meeting of one of those Teams voted on the application.
 
-    The Gremien of the principal are the memberships and the substitute pools
-    (``gremium_reader_ids``): a pool substitute reads like a member.
+    The Teams of the principal are the memberships and the substitute pools
+    (``team_member_ids``): a pool substitute reads like a member.
 
-    This mirrors ``ApplicationsService._committee_read_clauses``, the list query.
+    This mirrors ``ApplicationsService._team_read_clauses``, the list query.
     Both must cover the same paths. A listed application must open in the detail
-    view, and a readable application must appear in the list. `committee_gremium_ids`
-    returns the Gremien of the same three paths for the mentions, so a change here
+    view, and a readable application must appear in the list. `actor_team_ids`
+    returns the Teams of the same three paths for the mentions, so a change here
     is a change there too.
 
     The flow engine sets the vote snapshot on entry into a vote state and clears it on exit.
     Case 1 reuses the canonical ancestor logic of the budget tree instead of a second prefix
     query.
     """
-    from app.modules.gremien.gremium_roles import gremium_reader_ids
+    from app.modules.teams.held_roles import team_member_ids
 
-    gremien = await gremium_reader_ids(db, principal.sub)
-    if not gremien:
+    teams = await team_member_ids(db, principal.sub)
+    if not teams:
         return False
 
     row = (
         await db.execute(
-            select(Application.budget_id, Application.vote_gremium_id).where(
+            select(Application.budget_id, Application.vote_team_id).where(
                 Application.id == application_id
             )
         )
     ).first()
     budget_id = row[0] if row is not None else None
-    if row is not None and row[1] is not None and row[1] in gremien:
+    if row is not None and row[1] is not None and row[1] in teams:
         return True
 
     if budget_id is not None:
         from app.modules.budget.tree.service import BudgetTreeService
 
-        if await BudgetTreeService(db).can_view_node(budget_id, gremien):
+        if await BudgetTreeService(db).can_view_node(budget_id, teams):
             return True
 
     from app.modules.meetings.models import Meeting
@@ -266,24 +266,24 @@ async def _committee_can_read(db: AsyncSession, application_id: UUID, principal:
     voted = await db.scalar(
         select(Vote.id)
         .join(Meeting, Meeting.id == Vote.meeting_id)
-        .where(Vote.application_id == application_id, Meeting.gremium_id.in_(gremien))
+        .where(Vote.application_id == application_id, Meeting.team_id.in_(teams))
         .limit(1)
     )
     return voted is not None
 
 
-async def committee_gremium_ids(db: AsyncSession, application_id: UUID) -> set[UUID]:
-    """Return the Gremien whose members read the application through the committee scope.
+async def actor_team_ids(db: AsyncSession, application_id: UUID) -> set[UUID]:
+    """Return the Teams whose members read the application through the team scope.
 
-    This is the inverse of `_committee_can_read`: a member of a Gremium in the result
-    passes `_committee_can_read` for this application, and a member of no Gremium in
+    This is the inverse of `_team_can_read`: a member of a Team in the result
+    passes `_team_can_read` for this application, and a member of no Team in
     the result does not. Both functions must cover the same three paths:
 
-    1. the ``view_gremium_id`` of the cost center of the application and of each of
+    1. the ``view_team_id`` of the cost center of the application and of each of
        its ancestors (the prefixes of the tree path, as ``can_view_node`` reads them), and
-       each Gremium that decides the plan of its Haushalt in a step (spec 000890);
-    2. the deciding Gremium of the current vote state (``application.vote_gremium_id``);
-    3. the Gremium of each meeting that voted on the application.
+       each Team that decides the plan of its Haushalt in a step (spec 000890);
+    2. the deciding Team of the current vote state (``application.vote_team_id``);
+    3. the Team of each meeting that voted on the application.
 
     The mentionable persons of the comments (`applications/mentions.py`) read this
     set, because a mention must name a person who reads the internal comments.
@@ -296,14 +296,14 @@ async def committee_gremium_ids(db: AsyncSession, application_id: UUID) -> set[U
 
     row = (
         await db.execute(
-            select(Application.budget_id, Application.vote_gremium_id).where(
+            select(Application.budget_id, Application.vote_team_id).where(
                 Application.id == application_id
             )
         )
     ).first()
     if row is None:
         return set()
-    budget_id, vote_gremium_id = row
+    budget_id, vote_team_id = row
     path_key = (
         await db.scalar(select(Budget.tree_path).where(Budget.id == budget_id))
         if budget_id is not None
@@ -312,13 +312,13 @@ async def committee_gremium_ids(db: AsyncSession, application_id: UUID) -> set[U
     segments = path_key.split(_SEP) if path_key is not None else []
     prefixes = [_SEP.join(segments[: i + 1]) for i in range(len(segments))]
     views = (
-        await db.scalars(select(Budget.view_gremium_id).where(Budget.tree_path.in_(prefixes)))
+        await db.scalars(select(Budget.view_team_id).where(Budget.tree_path.in_(prefixes)))
         if path_key is not None
         else ()
     )
     deciding = (
         await db.scalars(
-            select(BudgetPlanStep.gremium_id)
+            select(BudgetPlanStep.team_id)
             .join(Budget, Budget.id == BudgetPlanStep.budget_id)
             .where(
                 Budget.tree_path == prefixes[0],
@@ -330,14 +330,14 @@ async def committee_gremium_ids(db: AsyncSession, application_id: UUID) -> set[U
         else ()
     )
     meetings = await db.scalars(
-        select(Meeting.gremium_id)
+        select(Meeting.team_id)
         .join(Vote, Vote.meeting_id == Meeting.id)
         .where(Vote.application_id == application_id)
         .distinct()
     )
-    vote_gremien = {vote_gremium_id} if vote_gremium_id is not None else set[UUID]()
+    vote_teams = {vote_team_id} if vote_team_id is not None else set[UUID]()
     return {
-        *vote_gremien,
+        *vote_teams,
         *(v for v in (*views, *deciding) if v is not None),
         *meetings,
     }
@@ -375,13 +375,13 @@ async def resolve_app_read(
     """Resolve read access to one application.
 
     Four identities pass: a principal with ``application.read``, the magic-link
-    applicant of the application, a member in the Gremium read scope, and the logged-in
+    applicant of the application, a member in the Team read scope, and the logged-in
     creator. ``application.read_all`` grants global read access. That permission
-    ignores the Gremium and the ownership.
+    ignores the Team and the ownership.
 
-    The Gremium read scope comes before the creator. A member who submitted for
-    a student and who also reads through the Gremium reads as a member
-    (``via="committee"``), not as the applicant (``via="owner"``).
+    The Team read scope comes before the creator. A member who submitted for
+    a student and who also reads through the Team reads as a member
+    (``via="team"``), not as the applicant (``via="owner"``).
 
     `require_app_read` and the attachment routes of the files module use this
     function, so that both apply the same paths.
@@ -415,13 +415,13 @@ async def resolve_app_read(
 async def _member_access(
     db: AsyncSession, application_id: UUID, principal: Principal
 ) -> Access | None:
-    """Return the Gremium read access or the creator access of a principal, or None.
+    """Return the Team read access or the creator access of a principal, or None.
 
-    The Gremium read scope comes first, so a creator who also reads through the Gremium
+    The Team read scope comes first, so a creator who also reads through the Team
     reads as a member.
     """
-    if await _committee_can_read(db, application_id, principal):
-        return Access(application_id, principal, None, via="committee")
+    if await _team_can_read(db, application_id, principal):
+        return Access(application_id, principal, None, via="team")
     if await _is_creator(db, application_id, principal):
         return Access(application_id, principal, None, via="owner")
     return None
@@ -503,7 +503,7 @@ def principal_reads_all(principal: Principal) -> bool:
 
     The rights are ``application.read`` and ``application.read_all``. An admin holds
     both through `Principal.has`, which also applies the OAuth scope cap. Every other
-    principal reads only the own applications and the Gremium read scope. The list,
+    principal reads only the own applications and the Team read scope. The list,
     the detail and the tasks use this one rule.
     """
     return principal.has(READ_PERMISSION) or principal.has(READ_ALL_PERMISSION)
@@ -523,7 +523,7 @@ async def can_read_pii(db: AsyncSession, access: Access) -> bool:
 
     The applicant reads the own data: through the magic link and as the logged-in
     creator. A principal reads them with `principal_reads_pii`. A member who reads
-    only through the Gremium read scope, or who edits with ``application.manage``
+    only through the Team read scope, or who edits with ``application.manage``
     alone, gets ``data`` without the ``isPII`` fields and without the applicant
     block.
     """

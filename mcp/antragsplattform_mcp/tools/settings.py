@@ -52,15 +52,15 @@ async def set_feature_switches(switches: dict[str, Any]) -> dict:
 
 
 @group.tool
-async def get_gremium_defaults() -> dict:
-    """Read the values that the form of a new Gremium starts with."""
-    return await api().get("/admin/gremium-defaults")
+async def get_meeting_setting_defaults() -> dict:
+    """Read the values that the form of a new Team starts with."""
+    return await api().get("/admin/meeting-defaults")
 
 
 @group.tool
-async def set_gremium_defaults(defaults: dict[str, Any]) -> dict:
-    """Replace the start values of a new Gremium; existing Gremien stay as they are."""
-    return await api().put("/admin/gremium-defaults", json=defaults)
+async def set_team_defaults(defaults: dict[str, Any]) -> dict:
+    """Replace the start values of a new Team; existing Teams stay as they are."""
+    return await api().put("/admin/meeting-defaults", json=defaults)
 
 
 @group.tool
@@ -142,8 +142,11 @@ async def create_mail_template(
     return await api().post(
         "/admin/mail-templates",
         json=params(
-            key=key, subjectI18n=subject_i18n, bodyI18n=body_i18n,
-            bodyHtmlI18n=body_html_i18n, placeholders=placeholders,
+            key=key,
+            subjectI18n=subject_i18n,
+            bodyI18n=body_i18n,
+            bodyHtmlI18n=body_html_i18n,
+            placeholders=placeholders,
         ),
     )
 
@@ -160,7 +163,9 @@ async def update_mail_template(
     return await api().patch(
         f"/admin/mail-templates/{template_id}",
         json=params(
-            subjectI18n=subject_i18n, bodyI18n=body_i18n, bodyHtmlI18n=body_html_i18n,
+            subjectI18n=subject_i18n,
+            bodyI18n=body_i18n,
+            bodyHtmlI18n=body_html_i18n,
             placeholders=placeholders,
         ),
     )
@@ -193,8 +198,11 @@ async def preview_mail_template(
     return await api().post(
         "/admin/mail-templates/preview",
         json=params(
-            subjectI18n=subject_i18n or {}, bodyI18n=body_i18n or {},
-            bodyHtmlI18n=body_html_i18n, lang=lang, context=context or {},
+            subjectI18n=subject_i18n or {},
+            bodyI18n=body_i18n or {},
+            bodyHtmlI18n=body_html_i18n,
+            lang=lang,
+            context=context or {},
         ),
     )
 
@@ -265,9 +273,7 @@ async def list_agent_grants(principal_id: str | None = None, q: str | None = Non
 
     `q` keeps the tokens whose owner name, owner e-mail, client or scope holds each word.
     """
-    return await api().get(
-        "/admin/oauth-grants", params=params(principalId=principal_id, q=q)
-    )
+    return await api().get("/admin/oauth-grants", params=params(principalId=principal_id, q=q))
 
 
 @group.tool

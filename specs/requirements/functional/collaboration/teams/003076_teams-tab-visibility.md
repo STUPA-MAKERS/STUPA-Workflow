@@ -2,15 +2,11 @@
 id: "003076"
 title: Every team member sees the tab Teams
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-26
-implementation:
-  - backend/app/modules/account/router.py
-  - frontend/src/app/core/auth/auth.service.ts
-  - frontend/src/app/core/auth/auth.guard.ts
-  - frontend/src/app/layout/nav.service.ts
-  - frontend/src/app/app.routes.ts
+updated: 2026-12-15
+replaced_by:
+  - "003571"
 scope:
   - frontend/src/app/layout/nav.service.ts
   - frontend/src/app/app.routes.ts

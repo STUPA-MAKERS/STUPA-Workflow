@@ -1,4 +1,6 @@
 import type { CalendarEntry } from '@core/api/calendar.service';
+import { toKit } from '@core/kit/kit-names';
+import type { CalendarEntry as KitCalendarEntry } from '@stupa-makers/ui-kit/views/calendar';
 import { weekOf } from './calendar-grid.util';
 import {
   VIEW_STORAGE_KEY,
@@ -32,8 +34,8 @@ import {
   weekBars,
 } from './calendar.util';
 
-function entry(id: string, over: Partial<CalendarEntry> = {}): CalendarEntry {
-  return {
+function entry(id: string, over: Partial<CalendarEntry> = {}): KitCalendarEntry {
+  return toKit<KitCalendarEntry>({
     kind: 'appointment',
     id,
     title: `Eintrag ${id}`,
@@ -43,11 +45,11 @@ function entry(id: string, over: Partial<CalendarEntry> = {}): CalendarEntry {
     endTime: null,
     place: null,
     source: null,
-    gremiumIds: [],
+    teamIds: [],
     mine: false,
     myAnswer: null,
     ...over,
-  };
+  });
 }
 
 const WEEK = weekOf('2026-11-11', new Date(2026, 10, 11));
@@ -96,14 +98,14 @@ describe('calendar.util', () => {
       ]);
     });
 
-    /** (spec 000713): an entry without a Gremium shows only when no Gremium is picked. */
-    it('filters by kind and by Gremium', () => {
+    /** (spec 000713): an entry without a Team shows only when no Team is picked. */
+    it('filters by kind and by Team', () => {
       const list = [
         entry('private'),
-        entry('stupa', { gremiumIds: ['g-1'] }),
+        entry('stupa', { teamIds: ['g-1'] }),
         entry('event', { kind: 'event' }),
-        entry('card', { kind: 'card', gremiumIds: ['g-1'] }),
-        entry('meeting', { kind: 'meeting', gremiumIds: ['g-2'] }),
+        entry('card', { kind: 'card', teamIds: ['g-1'] }),
+        entry('meeting', { kind: 'meeting', teamIds: ['g-2'] }),
       ];
       const ids = (kinds: string[], g: string) => visibleEntries(list, kinds, g).map((e) => e.id);
       expect(ids([], '')).toEqual(['private', 'stupa', 'event', 'card', 'meeting']);
@@ -351,17 +353,17 @@ describe('calendar.util', () => {
         place: 'Tübingen',
       };
       const teams = [
-        { id: 't-1', name: 'StuPa', gremiumId: 'g-1' },
-        { id: 't-2', name: 'Erstiwoche', gremiumId: null },
+        { id: 't-1', name: 'StuPa' },
+        { id: 't-2', name: 'Erstiwoche' },
       ];
-      expect(entryOf(a, teams, 'accept')).toEqual(
+      expect(toKit(entryOf(a, teams, 'accept'))).toEqual(
         entry('a-1', {
           title: 'Klausur',
           startsOn: '2026-11-17',
           endsOn: '2026-11-19',
           place: 'Tübingen',
           source: 'StuPa',
-          gremiumIds: ['g-1'],
+          teamIds: ['t-1', 't-2'],
           mine: true,
           myAnswer: 'accept',
         }),

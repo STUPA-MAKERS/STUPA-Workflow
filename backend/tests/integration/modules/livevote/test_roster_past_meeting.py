@@ -1,7 +1,7 @@
 """The roster of a meeting holds the members and each recorded principal.
 
 A closed meeting keeps the people who attended it. The roster holds the members of
-the Gremium, plus each principal with an attendance record for the meeting, also
+the Team, plus each principal with an attendance record for the meeting, also
 after the OIDC sync removed the membership. A principal without a membership and
 without a record is not on the roster.
 """
@@ -18,9 +18,11 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.gremien.models import Gremium, GremiumMembership, GremiumRole
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.protocol.service import ProtocolService
+from app.modules.teams.members import meeting_team
+from app.modules.teams.models import TeamMeetingSettings
+from tests._support.teams_db import add_membership, meeting_team_role
 from tests.integration.modules.livevote.conftest import seed
 
 pytestmark = pytest.mark.integration
@@ -31,7 +33,7 @@ CLOSED = datetime(2026, 6, 20, 18, 0, tzinfo=UTC)
 
 async def _principal(
     maker: async_sessionmaker[AsyncSession],
-    gremium_id: uuid.UUID,
+    team_id: uuid.UUID,
     name: str,
     *,
     member: bool = True,
@@ -45,19 +47,9 @@ async def _principal(
         session.add(row)
         await session.flush()
         if member:
-            role = GremiumRole(
-                gremium_id=gremium_id,
-                key=f"m-{sub}",
-                name_i18n={"de": "Mitglied"},
-                permissions=["vote.cast"],
-            )
-            session.add(role)
+            role = await meeting_team_role(session, team_id, f"m-{sub}", ["vote.cast"])
             await session.flush()
-            session.add(
-                GremiumMembership(
-                    principal_id=row.id, gremium_id=gremium_id, gremium_role_id=role.id
-                )
-            )
+            await add_membership(session, row.id, role)
         if status is not None and meeting_id is not None:
             session.add(
                 MeetingAttendance(
@@ -86,7 +78,7 @@ async def _closed_meeting(
             .values(started_at=STARTED, closed_at=CLOSED)
         )
         await session.commit()
-    g, m = s.gremium_id, s.meeting_id
+    g, m = s.team_id, s.meeting_id
     ids = {
         "member_present": await _principal(maker, g, "Anna", status="present", meeting_id=m),
         "record_only": await _principal(
@@ -128,11 +120,11 @@ async def test_live_meeting_roster_holds_current_members_and_records(
             update(Meeting).where(Meeting.id == s.meeting_id).values(started_at=STARTED)
         )
         await session.commit()
-    current = await _principal(maker, s.gremium_id, "Anna")
+    current = await _principal(maker, s.team_id, "Anna")
     recorded = await _principal(
-        maker, s.gremium_id, "Bert", member=False, status="present", meeting_id=s.meeting_id
+        maker, s.team_id, "Bert", member=False, status="present", meeting_id=s.meeting_id
     )
-    outsider = await _principal(maker, s.gremium_id, "Carla", member=False)
+    outsider = await _principal(maker, s.team_id, "Carla", member=False)
     with TestClient(api) as client:
         resp = client.get(f"/api/meetings/{s.meeting_id}/attendance")
     assert resp.status_code == 200, resp.text
@@ -151,15 +143,16 @@ async def test_protocol_quorum_reads_the_member_count_of_the_close(
     (Anna, Carla, Fritz), so a 50 % quorum holds with 2 present and not with 1. The
     fixed count of 6 then needs 3 present.
     """
-    gremium_id, meeting_id, _ = await _closed_meeting(maker)
+    team_id, meeting_id, _ = await _closed_meeting(maker)
     async with maker() as session:
-        gremium = await session.get(Gremium, gremium_id)
+        team = await meeting_team(session, team_id)
         meeting = await session.get(Meeting, meeting_id)
-        assert gremium is not None and meeting is not None
-        gremium.quorum_percent = 50
+        settings = await session.get(TeamMeetingSettings, team_id)
+        assert team is not None and meeting is not None and settings is not None
+        settings.quorum_percent = 50
         svc = ProtocolService(session)
-        assert await svc._quorate(gremium, meeting, 2) is True
-        assert await svc._quorate(gremium, meeting, 1) is False
+        assert await svc._quorate(team, meeting, 2) is True
+        assert await svc._quorate(team, meeting, 1) is False
         meeting.eligible_count = 6
-        assert await svc._quorate(gremium, meeting, 3) is True
-        assert await svc._quorate(gremium, meeting, 2) is False
+        assert await svc._quorate(team, meeting, 3) is True
+        assert await svc._quorate(team, meeting, 2) is False

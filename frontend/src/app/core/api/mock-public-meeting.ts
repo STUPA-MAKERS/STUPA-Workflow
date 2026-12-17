@@ -180,13 +180,13 @@ function guestAction(
 }
 
 const TITLE = '7. Sitzung der Fachschaft Informatik';
-const GREMIUM = 'Fachschaft Informatik';
+const TEAM = 'Fachschaft Informatik';
 
 function head(code: string, over: Partial<PublicMeetingHead> = {}): PublicMeetingHead {
   return {
     code,
     title: TITLE,
-    gremiumName: GREMIUM,
+    teamName: TEAM,
     date: '2026-10-06',
     startTime: '18:15:00',
     status: 'live',

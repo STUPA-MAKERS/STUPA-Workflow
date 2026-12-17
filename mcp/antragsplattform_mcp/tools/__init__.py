@@ -13,7 +13,6 @@ from . import (
     applications,
     budget,
     budget_plan,
-    committees,
     documents,
     events,
     finance,
@@ -23,6 +22,7 @@ from . import (
     orders,
     session,
     settings,
+    teams,
     todos,
 )
 
@@ -31,7 +31,7 @@ _GROUPS = (
     applications,
     flow_forms,
     meetings,
-    committees,
+    teams,
     todos,
     links,
     orders,

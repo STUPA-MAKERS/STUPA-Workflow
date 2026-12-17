@@ -1,19 +1,13 @@
 """To-do tables: boards, columns, cards and everything that hangs on a card.
 
-A board has one of three kinds, and the kind decides its owner column:
+A board has one of two kinds, and the kind decides its owner column:
 
 * ``team`` — ``team_id``; one board per team (``uq_todo_board_team``, spec 003067). The
-  board of an inherent team is the board of its Gremium; the board names the team and
-  never the Gremium.
+  to-do permissions of the team give the rights on it (spec 003587); the team gives its
+  name, its archive and its delete (spec 003585).
 * ``personal`` — ``owner_id``; one board per account (``uq_todo_board_owner``).
-* ``free`` — no owner column; its members are its entries only (spec 001060).
 
 ``ck_todo_board_owner`` keeps exactly the owner column of the kind set.
-
-``todo_board_entry`` holds the member entries of a free board and the extra entries of a
-team board (spec 001060, 001077, 003068): exactly one of ``team_id`` and
-``principal_id``, with the role ``read``, ``edit`` or ``manage``. The own team of a
-team board is no row, it is a fixed member (spec 003067).
 
 A board has exactly one done column (partial unique index ``uq_todo_column_done``).
 A card in the done column carries ``completed_at``; a move out clears it. A card
@@ -22,7 +16,7 @@ a move writes one row only (``lexorank.py``). ``version`` guards the content edi
 (title, description, due date) against a lost update.
 
 ``link`` connects two elements of any two kinds (spec 001400, 001401, 001402): an application,
-a meeting, an agenda item, a vote, a Termin (``calendar_appointment``), a gremium, an
+a meeting, an agenda item, a vote, a Termin (``calendar_appointment``), a team, an
 invoice, a booking (``budget_expense``), a Bestellung, an Event, a cost centre (``budget``),
 a card or a Paperless document.
 A link has no direction. Its two ends are stored in a fixed order, ``(a_kind, a_id)``
@@ -65,9 +59,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base, TimestampMixin, UUIDPkMixin
 
 #: The kinds of a board.
-BOARD_KINDS: tuple[str, ...] = ("team", "personal", "free")
-#: The roles of a member entry, from the lowest to the highest (spec 001062).
-ENTRY_ROLES: tuple[str, ...] = ("read", "edit", "manage")
+BOARD_KINDS: tuple[str, ...] = ("team", "personal")
 #: The colors of a label (a fixed palette of the frontend).
 LABEL_COLORS: tuple[str, ...] = ("green", "blue", "violet", "amber", "red", "gray")
 #: The kinds of a card event.
@@ -91,7 +83,7 @@ LINK_KINDS: tuple[str, ...] = (
     "protocol",
     "vote",
     "appointment",
-    "gremium",
+    "team",
     "invoice",
     "expense",
     "order",
@@ -112,7 +104,7 @@ LINK_TABLES: dict[str, str] = {
     "protocol": "protocol",
     "vote": "vote",
     "appointment": "calendar_appointment",
-    "gremium": "gremium",
+    "team": "team",
     "invoice": "invoice",
     "expense": "budget_expense",
     "order": "purchase_order",
@@ -136,7 +128,7 @@ def _in(values: tuple[str, ...]) -> str:
 
 
 class TodoBoard(UUIDPkMixin, TimestampMixin, Base):
-    """A board of a team, of one account or a free board."""
+    """The board of a team or of one account."""
 
     __tablename__ = "todo_board"
 
@@ -149,14 +141,12 @@ class TodoBoard(UUIDPkMixin, TimestampMixin, Base):
     archive_after_days: Mapped[int | None] = mapped_column(
         Integer, nullable=True, server_default="30"
     )
-    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
         CheckConstraint(f"kind IN ({_in(BOARD_KINDS)})", name="kind"),
         CheckConstraint(
             "(kind = 'team' AND team_id IS NOT NULL AND owner_id IS NULL) OR "
-            "(kind = 'personal' AND owner_id IS NOT NULL AND team_id IS NULL) OR "
-            "(kind = 'free' AND team_id IS NULL AND owner_id IS NULL)",
+            "(kind = 'personal' AND owner_id IS NOT NULL AND team_id IS NULL)",
             name="owner",
         ),
         CheckConstraint(
@@ -175,47 +165,6 @@ class TodoBoard(UUIDPkMixin, TimestampMixin, Base):
             unique=True,
             postgresql_where=text("owner_id IS NOT NULL"),
         ),
-    )
-
-
-class TodoBoardEntry(UUIDPkMixin, Base):
-    """A member entry of a board: one team or one person, with a role.
-
-    A team entry stands for the members of the team at the time of the read (spec
-    003068), so the row names the team and never its members.
-    """
-
-    __tablename__ = "todo_board_entry"
-
-    board_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("todo_board.id", ondelete="CASCADE"))
-    team_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("team.id", ondelete="CASCADE"), nullable=True
-    )
-    principal_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("principal.id", ondelete="CASCADE"), nullable=True
-    )
-    role: Mapped[str] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-    __table_args__ = (
-        CheckConstraint(f"role IN ({_in(ENTRY_ROLES)})", name="role"),
-        CheckConstraint("(team_id IS NULL) <> (principal_id IS NULL)", name="target"),
-        Index(
-            "uq_todo_board_entry_team",
-            "board_id",
-            "team_id",
-            unique=True,
-            postgresql_where=text("team_id IS NOT NULL"),
-        ),
-        Index(
-            "uq_todo_board_entry_principal",
-            "board_id",
-            "principal_id",
-            unique=True,
-            postgresql_where=text("principal_id IS NOT NULL"),
-        ),
-        Index("ix_todo_board_entry_team_id", "team_id"),
-        Index("ix_todo_board_entry_principal_id", "principal_id"),
     )
 
 

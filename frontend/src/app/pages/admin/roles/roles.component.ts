@@ -64,7 +64,7 @@ const FIXED_ROLES = new Set(['admin', 'member']);
  * admin role always holds every right and is read-only here; the rights of `member`
  * can change. A dialog creates a role; the key must match `ROLE_KEY_PATTERN`, and
  * the server answers 422 for any other key. This page lists global roles only; the
- * gremien pages manage the roles of a gremium.
+ * teams pages manage the roles of a team.
  */
 @Component({
   selector: 'app-admin-roles',

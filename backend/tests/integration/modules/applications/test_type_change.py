@@ -94,7 +94,7 @@ async def _type(
 ) -> uuid.UUID:
     async with maker() as session:
         row = ApplicationType(
-            gremium_id=seed.gremium_id,
+            team_id=seed.team_id,
             key=f"t-{uuid.uuid4().hex[:8]}",
             name_i18n={"de": f"Art {len(fields)}"},
             has_budget=False,

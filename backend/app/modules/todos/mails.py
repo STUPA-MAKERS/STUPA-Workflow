@@ -7,7 +7,8 @@ best effort: a mail failure never fails the write. ``todo_due`` reminds the
 assignees of an open card the day before it is due; the deadline cron sends it
 (``worker/todos.py``). Each kind is in ``NOTIFICATION_KINDS``, so a person can
 switch it off. The link opens the card on its board. ``todo_board_added`` goes to a
-person who was added by name to a board (spec 001071); its link opens the board.
+person who got a membership by hand of a role with ``todo.read`` in a team with
+``board`` on (spec 001071); its link opens the board.
 """
 
 from __future__ import annotations
@@ -33,7 +34,6 @@ from app.modules.notifications.texts.todos import (
     TODO_BOARD_ADDED_BODY,
     TODO_BOARD_ADDED_KEY,
     TODO_BOARD_ADDED_SUBJECT,
-    TODO_BOARD_ROLES,
     TODO_DUE_BODY,
     TODO_DUE_KEY,
     TODO_DUE_SUBJECT,
@@ -41,6 +41,7 @@ from app.modules.notifications.texts.todos import (
     TODO_MENTIONED_KEY,
     TODO_MENTIONED_SUBJECT,
 )
+from app.modules.teams.models import Role
 from app.modules.todos.models import TodoBoard, TodoCard
 from app.modules.todos.service import TodoMail
 from app.settings import Settings
@@ -139,7 +140,7 @@ async def _send_board_added(
         context={
             "boardName": board.name,
             "actor": await _name(session, mail.actor_id),
-            "role": TODO_BOARD_ROLES.get(mail.role or "", TODO_BOARD_ROLES["edit"]),
+            "role": await _role_names(session, mail.role_id),
         },
         idempotency_parts=(
             TODO_BOARD_ADDED_KEY,
@@ -149,6 +150,16 @@ async def _send_board_added(
         ),
         link=todo_board_link(settings, board.id),
     )
+
+
+async def _role_names(session: AsyncSession, role_id: UUID | None) -> dict[str, str]:
+    """The name of the role per language; the key when a language has no name."""
+    role = await session.get(Role, role_id) if role_id is not None else None
+    if role is None:
+        return {"de": "", "en": ""}
+    names = {k: str(v) for k, v in (role.name_i18n or {}).items() if v}
+    fallback = next(iter(names.values()), role.key)
+    return {"de": names.get("de", fallback), "en": names.get("en", fallback)}
 
 
 async def notify_todo_mails(

@@ -4,13 +4,13 @@ The result queues of the fake hit every service branch deterministically. The fa
 comes from `flow_fakes` and holds an `execute` queue and a `get` queue. No real
 database runs here.
 
-Covered: the feature gates for Gremium and voting right. The deadline, both lead time
+Covered: the feature gates for Team and voting right. The deadline, both lead time
 and pool. The recipient set of member, pool and external person. The chain ban and the
 revoke path. The voting verdict of `voting_delegation_check`. The substitute pool.
 
 Order of `execute` in `create`: me, delegate, eligibility, pool, members, existing rows,
 audit lock, audit prev, names. Eligibility reads the membership vote.cast first, then
-direct, oidc or mapping. Order of `get`: meeting, then gremium.
+direct, oidc or mapping. Order of `get`: meeting, then team.
 
 The service reads the real clock (`datetime.now`), so the meeting dates are relative to
 today and the suite does not break as time passes.
@@ -28,14 +28,13 @@ import pytest
 from app.modules.auth.principal import Principal
 from app.modules.delegations import service as delegations_service
 from app.modules.delegations.models import MeetingDelegation
-from app.modules.delegations.schemas import DelegationCreate, SubstituteCreate
+from app.modules.delegations.schemas import DelegationCreate
 from app.modules.delegations.service import (
     DelegationService,
     Represented,
     meeting_start_utc,
     voting_delegation_check,
 )
-from app.modules.gremien.models import DelegationSubstitute
 from app.settings import load_settings
 from app.shared.errors import (
     ConflictError,
@@ -47,7 +46,7 @@ from tests._support.flow_fakes import fake_session, result
 
 PID = uuid4()
 NOW = datetime(2026, 6, 6, 12, 0, tzinfo=UTC)
-GREMIUM_ID = uuid4()
+TEAM_ID = uuid4()
 MEETING_ID = uuid4()
 TZ = "Europe/Berlin"
 FUTURE_DATE = (datetime.now(UTC) + timedelta(days=30)).date()
@@ -73,7 +72,7 @@ def _meeting(
         meeting_date = FUTURE_DATE
     return SimpleNamespace(
         id=MEETING_ID,
-        gremium_id=GREMIUM_ID,
+        team_id=TEAM_ID,
         title="Sitzung",
         date=meeting_date,
         start_time=start_time,
@@ -81,15 +80,14 @@ def _meeting(
     )
 
 
-def _gremium(
+def _team(
     *,
     allow: bool = True,
     lead: int = 0,
     external: bool = False,
 ) -> SimpleNamespace:
     return SimpleNamespace(
-        id=GREMIUM_ID,
-        name="StuPa",
+        team_id=TEAM_ID,
         allow_vote_delegation=allow,
         delegation_lead_minutes=lead,
         delegation_allow_external=external,
@@ -138,7 +136,7 @@ def test_meeting_start_utc_midnight_without_time() -> None:
 
 async def test_check_no_meeting_is_normal_without_query() -> None:
     db = fake_session()
-    assert await voting_delegation_check(db, "me", None, str(GREMIUM_ID), NOW) == (False, ())
+    assert await voting_delegation_check(db, "me", None, str(TEAM_ID), NOW) == (False, ())
     assert db.statements == []
 
 
@@ -153,13 +151,13 @@ async def test_check_outgoing_voting_blocked() -> None:
     A row has the shape (is_delegator, delegate_voting, pool_seat, delegator_sub, delegator_id).
     """
     db = fake_session(result((True, True, False, "me", PID)))
-    assert await voting_delegation_check(db, "me", MEETING_ID, str(GREMIUM_ID), NOW) == (True, ())
+    assert await voting_delegation_check(db, "me", MEETING_ID, str(TEAM_ID), NOW) == (True, ())
 
 
 async def test_check_incoming_voting_exercised() -> None:
     """Return the `delegator_sub` of an incoming voting delegation for the delegated vote."""
     db = fake_session(result((False, True, False, "delegator-1", PID)))
-    assert await voting_delegation_check(db, "me", MEETING_ID, str(GREMIUM_ID), NOW) == (
+    assert await voting_delegation_check(db, "me", MEETING_ID, str(TEAM_ID), NOW) == (
         False,
         (Represented(sub="delegator-1", principal_id=PID, pool=False),),
     )
@@ -167,13 +165,13 @@ async def test_check_incoming_voting_exercised() -> None:
 
 async def test_check_nonvoting_rows_are_neutral() -> None:
     db = fake_session(result((True, False, False, "me", PID), (False, False, False, "other", PID)))
-    assert await voting_delegation_check(db, "me", MEETING_ID, str(GREMIUM_ID), NOW) == (False, ())
+    assert await voting_delegation_check(db, "me", MEETING_ID, str(TEAM_ID), NOW) == (False, ())
 
 
 def _happy_db(
     *,
     meeting: SimpleNamespace | None = None,
-    gremium: SimpleNamespace | None = None,
+    team: SimpleNamespace | None = None,
     me: SimpleNamespace | None = None,
     delegate: SimpleNamespace | None = None,
     pool_ids: list[Any] | None = None,
@@ -201,7 +199,7 @@ def _happy_db(
         result(),
         _names((me.id, "Me", None), (delegate.id, "Other", None)),
     )
-    db.get_results = [meeting or _meeting(), gremium or _gremium()]
+    db.get_results = [meeting or _meeting(), team or _team()]
     db._me = me
     db._delegate = delegate
     return db
@@ -211,7 +209,7 @@ async def test_create_persists_and_audits() -> None:
     db = _happy_db()
     out = await _svc(db).create(_payload(db._delegate.id), _actor())
     assert out.meeting_id == MEETING_ID
-    assert out.gremium_id == GREMIUM_ID
+    assert out.team_id == TEAM_ID
     assert out.direction == "outgoing"
     assert out.revocable is True
     assert db.committed == 1
@@ -236,7 +234,7 @@ async def test_create_pool_recipient_bypasses_lead_deadline() -> None:
     """
     delegate = _delegate()
     db = _happy_db(
-        gremium=_gremium(lead=60 * 24 * 31),
+        team=_team(lead=60 * 24 * 31),
         delegate=delegate,
         pool_ids=[delegate.id],
         member_ids=[],
@@ -247,7 +245,7 @@ async def test_create_pool_recipient_bypasses_lead_deadline() -> None:
 
 async def test_create_external_allowed_when_flag_set() -> None:
     delegate = _delegate()
-    db = _happy_db(gremium=_gremium(external=True), delegate=delegate, member_ids=[], pool_ids=[])
+    db = _happy_db(team=_team(external=True), delegate=delegate, member_ids=[], pool_ids=[])
     out = await _svc(db).create(_payload(delegate.id), _actor())
     assert out.via_pool is False
 
@@ -259,16 +257,16 @@ async def test_create_meeting_not_found_404() -> None:
         await _svc(db).create(_payload(uuid4()), _actor())
 
 
-async def test_create_gremium_gate_403() -> None:
+async def test_create_team_gate_403() -> None:
     db = fake_session()
-    db.get_results = [_meeting(), _gremium(allow=False)]
+    db.get_results = [_meeting(), _team(allow=False)]
     with pytest.raises(ForbiddenError, match="not enabled"):
         await _svc(db).create(_payload(uuid4()), _actor())
 
 
 async def test_create_meeting_started_422() -> None:
     db = fake_session()
-    db.get_results = [_meeting(status="live"), _gremium()]
+    db.get_results = [_meeting(status="live"), _team()]
     with pytest.raises(ValidationProblem, match="started"):
         await _svc(db).create(_payload(uuid4()), _actor())
 
@@ -276,7 +274,7 @@ async def test_create_meeting_started_422() -> None:
 async def test_create_unknown_delegate_404() -> None:
     """Answer 404 for an unknown delegate."""
     db = fake_session(result(_me()), result())
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     with pytest.raises(NotFoundError):
         await _svc(db).create(_payload(uuid4()), _actor())
 
@@ -285,7 +283,7 @@ async def test_create_self_delegation_422() -> None:
     """Refuse a delegation to oneself with 422."""
     me = _me()
     db = fake_session(result(me), result(me))
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     with pytest.raises(ValidationProblem, match="yourself"):
         await _svc(db).create(_payload(me.id), _actor())
 
@@ -303,13 +301,13 @@ async def test_create_not_voting_member_403() -> None:
         result(),
         result((None,)),
     )
-    db.get_results = [_meeting(), _gremium()]
+    db.get_results = [_meeting(), _team()]
     with pytest.raises(ForbiddenError, match="voting members"):
         await _svc(db).create(_payload(uuid4()), _actor())
 
 
 async def test_create_external_without_flag_403() -> None:
-    """Refuse an external recipient without the gremium flag with 403.
+    """Refuse an external recipient without the team flag with 403.
 
     The pool and the members are empty, so the recipient is external.
     """
@@ -321,7 +319,7 @@ async def test_create_external_without_flag_403() -> None:
         result(),
         result(),
     )
-    db.get_results = [_meeting(), _gremium(external=False)]
+    db.get_results = [_meeting(), _team(external=False)]
     with pytest.raises(ForbiddenError, match="substitute"):
         await _svc(db).create(_payload(delegate.id), _actor())
 
@@ -340,7 +338,7 @@ async def test_create_after_lead_deadline_422() -> None:
         result(),
         result(delegate.id),
     )
-    db.get_results = [_meeting(), _gremium(lead=60 * 24 * 31)]
+    db.get_results = [_meeting(), _team(lead=60 * 24 * 31)]
     with pytest.raises(ValidationProblem, match="deadline"):
         await _svc(db).create(_payload(delegate.id), _actor())
 
@@ -360,7 +358,7 @@ async def test_create_pool_after_meeting_start_422() -> None:
     )
     db.get_results = [
         _meeting(meeting_date=PAST_DATE),
-        _gremium(),
+        _team(),
     ]
     with pytest.raises(ValidationProblem, match="deadline"):
         await _svc(db).create(_payload(delegate.id), _actor())
@@ -393,7 +391,7 @@ async def test_create_chain_when_recipient_delegated_away_422() -> None:
         await _svc(db).create(_payload(delegate.id), _actor())
 
 
-async def test_create_over_the_limit_of_the_gremium_409() -> None:
+async def test_create_over_the_limit_of_the_team_409() -> None:
     """Refuse a delegation to a recipient who holds the most delegations with 409."""
     db = _happy_db()
     delegate = db._delegate
@@ -405,7 +403,7 @@ async def test_create_over_the_limit_of_the_gremium_409() -> None:
 
 
 def test_counted_in_keeps_only_pool_seats_in_an_election() -> None:
-    """An election without the gremium switch counts a pool seat and no delegation."""
+    """An election without the team switch counts a pool seat and no delegation."""
     seat = Represented(sub="seat", principal_id=PID, pool=True)
     transfer = Represented(sub="deg", principal_id=PID, pool=False)
     election = SimpleNamespace(kind="election")
@@ -421,14 +419,14 @@ def _joined_row(
     d = SimpleNamespace(
         id=uuid4(),
         meeting_id=MEETING_ID,
-        gremium_id=GREMIUM_ID,
+        team_id=TEAM_ID,
         delegator_principal_id=me_id if outgoing else uuid4(),
         delegate_principal_id=uuid4() if outgoing else me_id,
         delegate_voting=True,
         via_pool=False,
         created_at=NOW,
     )
-    return (d, meeting or _meeting(), _gremium())
+    return (d, meeting or _meeting(), "StuPa")
 
 
 async def test_list_maps_direction_and_names() -> None:
@@ -498,7 +496,7 @@ async def test_revoke_after_meeting_start_422() -> None:
     """
     me = _me()
     row = SimpleNamespace(id=uuid4(), meeting_id=MEETING_ID, delegator_principal_id=me.id)
-    db = fake_session(result(), result(me))
+    db = fake_session(result(me))
     db.get_results = [row, _meeting(status="live")]
     with pytest.raises(ValidationProblem, match="started"):
         await _svc(db).revoke(row.id, _actor())
@@ -509,94 +507,16 @@ async def test_revoke_admin_bypasses_deadline() -> None:
     row = SimpleNamespace(id=uuid4(), meeting_id=MEETING_ID, delegator_principal_id=uuid4())
     db = fake_session(result(_me()), result(), result())
     db.get_results = [row]
-    await _svc(db).revoke(row.id, _actor(perms={"admin.delegations"}))
-    assert db.deleted == [row]
-
-
-async def test_substitute_create_requires_manage_403() -> None:
-    """Refuse a pool entry without `session.manage` with 403."""
-    db = fake_session(result())
-    payload = SubstituteCreate(gremiumId=GREMIUM_ID, substituteId=uuid4())
-    with pytest.raises(ForbiddenError, match="session.manage"):
-        await _svc(db).substitute_create(payload, _actor())
-
-
-async def test_substitute_create_admin_persists_and_audits() -> None:
-    """Persist and audit a pool entry of an admin.
-
-    The fake session returns, in order: the substitute principal, no duplicate, the audit
-    lock and the audit predecessor.
-    """
-    sub = _delegate()
-    db = fake_session(
-        result(sub),
-        result(),
-        result(),
-        result(),
-        _names((sub.id, "Sub", None)),
-    )
-    db.get_results = [_gremium()]
-    out = await _svc(db).substitute_create(
-        SubstituteCreate(gremiumId=GREMIUM_ID, substituteId=sub.id),
-        _actor(perms={"admin.delegations"}),
-    )
-    assert out.substitute_id == sub.id
-    assert out.member_id is None
-    assert db.committed == 1
-    assert any(isinstance(a, DelegationSubstitute) for a in db.added)
-
-
-async def test_substitute_create_duplicate_409() -> None:
-    sub = _delegate()
-    db = fake_session(result(sub), result(SimpleNamespace(id=uuid4())))
-    db.get_results = [_gremium()]
-    with pytest.raises(ConflictError):
-        await _svc(db).substitute_create(
-            SubstituteCreate(gremiumId=GREMIUM_ID, substituteId=sub.id),
-            _actor(perms={"admin.delegations"}),
-        )
-
-
-async def test_substitute_create_member_equals_substitute_422() -> None:
-    sub = _delegate()
-    db = fake_session(result(sub), result(sub))
-    db.get_results = [_gremium()]
-    with pytest.raises(ValidationProblem, match="differ"):
-        await _svc(db).substitute_create(
-            SubstituteCreate(gremiumId=GREMIUM_ID, memberId=sub.id, substituteId=sub.id),
-            _actor(perms={"admin.delegations"}),
-        )
-
-
-async def test_substitute_delete_not_found_404() -> None:
-    db = fake_session()
-    with pytest.raises(NotFoundError):
-        await _svc(db).substitute_delete(uuid4(), _actor(perms={"admin.delegations"}))
-
-
-async def test_substitute_delete_ok() -> None:
-    """Delete a pool entry.
-
-    The fake session returns the audit lock and the audit predecessor.
-    """
-    row = SimpleNamespace(id=uuid4(), gremium_id=GREMIUM_ID)
-    db = fake_session(result(), result())
-    db.get_results = [row]
-    await _svc(db).substitute_delete(row.id, _actor(perms={"admin.delegations"}))
+    await _svc(db).revoke(row.id, _actor(perms={"admin.offices"}))
     assert db.deleted == [row]
 
 
 async def test_substitutes_list_resolves_names() -> None:
-    row = SimpleNamespace(
-        id=uuid4(),
-        gremium_id=GREMIUM_ID,
-        member_principal_id=None,
-        substitute_principal_id=uuid4(),
-        created_at=NOW,
-    )
-    db = fake_session(result(row), _names((row.substitute_principal_id, "Sub", None)))
-    db.get_results = [_gremium()]
-    out = await _svc(db).substitutes_list(GREMIUM_ID, _actor(perms={"admin.delegations"}))
+    row = SimpleNamespace(id=uuid4(), principal_id=uuid4(), created_at=NOW)
+    represented = result()
+    db = fake_session(result(row), represented, _names((row.principal_id, "Sub", None)))
+    db.get_results = [_team()]
+    out = await _svc(db).substitutes_list(TEAM_ID, _actor(perms={"admin.offices"}))
     assert out[0].substitute_name == "Sub"
     assert out[0].member_id is None
 
@@ -605,11 +525,11 @@ def test_module_exposes_voting_hook() -> None:
     assert hasattr(delegations_service, "voting_delegation_check")
 
 
-def test_gremium_id_constant_is_uuid() -> None:
-    """Check that the gremium id constant is a UUID.
+def test_team_id_constant_is_uuid() -> None:
+    """Check that the team id constant is a UUID.
 
     The test also keeps `timedelta` in use, so the import stays stable for the future-window
     tests.
     """
-    assert isinstance(GREMIUM_ID, UUID)
+    assert isinstance(TEAM_ID, UUID)
     _ = timedelta

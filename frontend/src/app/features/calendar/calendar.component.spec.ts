@@ -35,7 +35,7 @@ const MEETING = calendarEntry('m-35', {
   startTime: '18:00:00',
   endTime: '20:00:00',
   source: 'Studierendenparlament',
-  gremiumIds: ['g-1'],
+  teamIds: ['g-1'],
 });
 const CARD = calendarEntry('c-1', { kind: 'card', title: 'Angebot einholen', source: 'AStA-Board', mine: true });
 const TERMIN = calendarEntry('a-1', {
@@ -44,7 +44,7 @@ const TERMIN = calendarEntry('a-1', {
   endTime: '15:30:00',
   place: 'AStA-Büro',
   source: 'Haushaltsausschuss',
-  gremiumIds: ['g-2'],
+  teamIds: ['g-2'],
   mine: true,
   myAnswer: 'accept',
 });
@@ -59,7 +59,7 @@ const EVENT = calendarEntry('e-1', {
   endTime: '20:30:00',
 });
 const MONTH = [CARD, PRIVATE, TERMIN, MEETING, EVENT, SPAN];
-const GREMIEN = [
+const TEAMS = [
   { id: 'g-1', name: 'Studierendenparlament' },
   { id: 'g-2', name: 'Haushaltsausschuss' },
 ];
@@ -113,9 +113,9 @@ function entriesReqs(view: View): TestRequest[] {
   return view.http.match((r) => r.url === '/api/calendar/entries');
 }
 
-/** Answer the Gremien and the first read of the entries. */
-function load(view: View, items: readonly CalendarEntry[] = MONTH, gremien = GREMIEN): TestRequest {
-  view.http.match('/api/meetings/committees').forEach((r) => r.flush(gremien));
+/** Answer the Teams and the first read of the entries. */
+function load(view: View, items: readonly CalendarEntry[] = MONTH, teams = TEAMS): TestRequest {
+  view.http.match('/api/meetings/teams').forEach((r) => r.flush(teams));
   const [req, ...rest] = entriesReqs(view);
   expect(rest.length).toBe(0);
   req.flush({ items });
@@ -308,7 +308,7 @@ describe('CalendarComponent (desktop)', () => {
 
   it('drops the answer of a read that a newer read replaced', async () => {
     const view = await setup();
-    view.http.match('/api/meetings/committees').forEach((r) => r.flush(null, { status: 500, statusText: 'Error' }));
+    view.http.match('/api/meetings/teams').forEach((r) => r.flush(null, { status: 500, statusText: 'Error' }));
     const [first] = entriesReqs(view);
     view.cmp.step(1);
     view.fixture.detectChanges();
@@ -322,7 +322,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.cmp.error()).toBe(false);
     reload(view, []);
     expect(view.cmp.loading()).toBe(false);
-    expect(view.cmp.gremiumOptions()).toHaveLength(1);
+    expect(view.cmp.teamOptions()).toHaveLength(1);
   });
 
   it('moves the picked day with the keys and keeps the focus on it', async () => {
@@ -355,20 +355,20 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.http.match(() => true).length).toBe(0);
   });
 
-  /** (spec 000713): a picked Gremium hides the entries without a Gremium. */
-  it('hides a private Termin when a Gremium is picked', async () => {
+  /** (spec 000713): a picked Team hides the entries without a Team. */
+  it('hides a private Termin when a Team is picked', async () => {
     const view = await setup();
     load(view);
-    expect(view.cmp.gremiumOptions().map((o) => o.label)).toEqual(['Alle Gremien', 'Studierendenparlament', 'Haushaltsausschuss']);
-    expect(view.cmp.gremiumText()).toBe('Gremium');
+    expect(view.cmp.teamOptions().map((o) => o.label)).toEqual(['Alle Teams', 'Studierendenparlament', 'Haushaltsausschuss']);
+    expect(view.cmp.teamText()).toBe('Team');
     expect(cards()).toContain('Zahnarzt');
-    view.cmp.gremium.set('g-2');
+    view.cmp.team.set('g-2');
     view.fixture.detectChanges();
-    expect(view.cmp.gremiumText()).toBe('Gremium: Haushaltsausschuss');
+    expect(view.cmp.teamText()).toBe('Team: Haushaltsausschuss');
     expect(cards()).toEqual(['Jour fixe']);
     expect(view.container.querySelector('.cal__bar')).toBeNull();
-    view.cmp.gremium.set('gone');
-    expect(view.cmp.gremiumText()).toBe('Gremium');
+    view.cmp.team.set('gone');
+    expect(view.cmp.teamText()).toBe('Team');
     expect(view.http.match(() => true).length).toBe(0);
   });
 
@@ -410,10 +410,10 @@ describe('CalendarComponent (desktop)', () => {
     for (const chip of Array.from(chips)) expect(chip.textContent ?? '').not.toMatch(/^\s*Alle/);
   });
 
-  it('shows no Gremium filter to a person without a Gremium', async () => {
+  it('shows no Team filter to a person without a Team', async () => {
     const view = await setup();
     load(view, MONTH, []);
-    expect(screen.queryByRole('button', { name: /Gremium/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Team/ })).toBeNull();
     expect(screen.getByRole('button', { name: /Art/ })).toBeInTheDocument();
   });
 
@@ -479,7 +479,7 @@ describe('CalendarComponent (desktop)', () => {
     load(view);
     await userEvent.click(screen.getByRole('button', { name: /14\. November/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Termin anlegen' }));
-    view.http.match('/api/meetings/committees').forEach((r) => r.flush(GREMIEN));
+    view.http.match('/api/meetings/teams').forEach((r) => r.flush(TEAMS));
     const dialog = await screen.findByRole('dialog', { name: 'Termin anlegen' });
     await userEvent.type(within(dialog).getByLabelText(/Titel/), 'Neu');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Anlegen' }));
@@ -508,7 +508,7 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.cmp.items().some((e) => e.id === 'a-2')).toBe(true);
     view.cmp.createAppointment();
     expect(view.cmp.editing()).toBeNull();
-    view.http.match('/api/meetings/committees').forEach((r) => r.flush([]));
+    view.http.match('/api/meetings/teams').forEach((r) => r.flush([]));
   });
 
   it('opens the Termin of a mail link and removes the link on close', async () => {
@@ -524,7 +524,7 @@ describe('CalendarComponent (desktop)', () => {
 
   it('shows a failed read as an error with a retry', async () => {
     const view = await setup();
-    view.http.match('/api/meetings/committees').forEach((r) => r.flush([]));
+    view.http.match('/api/meetings/teams').forEach((r) => r.flush([]));
     entriesReqs(view)[0].flush(null, { status: 500, statusText: 'Error' });
     view.fixture.detectChanges();
     expect(loadErrorToast()).toBe('Der Kalender konnte nicht geladen werden.');
@@ -766,7 +766,7 @@ describe('CalendarComponent (phone)', () => {
 
   it('shows a failed read as an error', async () => {
     const view = await setup({ media: [MEDIA.phone] });
-    view.http.match('/api/meetings/committees').forEach((r) => r.flush([]));
+    view.http.match('/api/meetings/teams').forEach((r) => r.flush([]));
     entriesReqs(view)[0].flush(null, { status: 500, statusText: 'Error' });
     view.fixture.detectChanges();
     expect(loadErrorToast()).toBe('Der Kalender konnte nicht geladen werden.');
@@ -776,12 +776,12 @@ describe('CalendarComponent (phone)', () => {
 
 /** (spec 000730, 000731, 000732, 000733, 000734): the public calendar reads the public routes only and shows no person. */
 describe('CalendarComponent (public)', () => {
-  const PUBLIC_MEETING = { ...MEETING, gremiumIds: [], mine: false };
+  const PUBLIC_MEETING = { ...MEETING, teamIds: [], mine: false };
   const PUBLIC_TERMIN = calendarEntry('a-7', { title: 'Vollversammlung', startTime: '14:00:00', endTime: '16:00:00', place: 'Aula' });
   const ITEMS = [PUBLIC_TERMIN, PUBLIC_MEETING];
 
   function loadPublic(view: View, items: readonly CalendarEntry[] = ITEMS): TestRequest {
-    view.http.expectOne('/api/public/calendar/committees').flush(GREMIEN);
+    view.http.expectOne('/api/public/calendar/teams').flush(TEAMS);
     const req = view.http.expectOne((r) => r.url === '/api/public/calendar/entries');
     req.flush({ items });
     view.fixture.detectChanges();
@@ -838,7 +838,7 @@ describe('CalendarComponent (public)', () => {
       day: '2026-11-12',
       startTime: '18:00:00',
       endTime: '20:00:00',
-      gremium: 'Studierendenparlament',
+      team: 'Studierendenparlament',
       tops: ['Begrüßung', 'Haushalt 2027'],
       protocolId: null,
     });
@@ -895,12 +895,12 @@ describe('CalendarComponent (public)', () => {
     expect(screen.queryByRole('button', { name: 'Termin anlegen' })).toBeNull();
   });
 
-  it('shows no Gremium filter when the Gremien cannot be read', async () => {
+  it('shows no Team filter when the Teams cannot be read', async () => {
     const view = await setup({ public: true });
-    view.http.expectOne('/api/public/calendar/committees').flush(null, { status: 500, statusText: 'Error' });
+    view.http.expectOne('/api/public/calendar/teams').flush(null, { status: 500, statusText: 'Error' });
     view.http.expectOne((r) => r.url === '/api/public/calendar/entries').flush({ items: ITEMS });
     view.fixture.detectChanges();
     expect(cards()).toEqual(['Vollversammlung']);
-    expect(screen.queryByRole('button', { name: /Alle Gremien/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Alle Teams/ })).toBeNull();
   });
 });

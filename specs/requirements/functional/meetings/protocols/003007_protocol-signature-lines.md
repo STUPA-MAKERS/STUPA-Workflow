@@ -6,7 +6,7 @@ status: removed
 owner: frederikbeimgraben
 updated: 2026-12-09
 scope:
-  - backend/app/modules/gremien
+  - backend/app/modules/teams
   - backend/app/modules/protocol
   - frontend/src/app/pages/admin
   - mcp

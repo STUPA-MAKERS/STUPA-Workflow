@@ -30,11 +30,7 @@ from app.modules.audit.models import AuditEntry, AuditVerification
 from app.modules.auth.models import (
     AuthSession,
     EmailLoginLink,
-    GroupMapping,
     Principal,
-    Role,
-    RoleAssignment,
-    RolePermission,
 )
 from app.modules.auth.oauth_models import OAuthAuthorizationCode, OAuthToken
 from app.modules.backup.models import Backup
@@ -63,7 +59,6 @@ from app.modules.events.models import Event
 from app.modules.files.models import Attachment, AttachmentDraftToken
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.forms.models import FormField, FormVersion
-from app.modules.gremien.models import DelegationSubstitute, Gremium, GremiumInfo
 from app.modules.media.models import MarkdownDocument, MarkdownImage
 from app.modules.meetings.models import (
     Meeting,
@@ -102,7 +97,7 @@ from app.modules.pretix.models import PretixBooking, PretixEventLink, PretixSett
 from app.modules.privacy.models import ErasureRequest, PrivacySettings
 from app.modules.site_config.models import SiteConfigVersion
 from app.modules.statuses.models import StatusDef
-from app.modules.teams.models import Team, TeamInfo, TeamMember
+from app.modules.teams.models import Team, TeamInfo
 from app.modules.todos.models import (
     Link,
     TodoAssignee,
@@ -154,14 +149,10 @@ __all__ = [
     "ConfigRevision",
     "FiscalYear",
     "Comment",
-    "DelegationSubstitute",
     "MeetingDelegation",
     "FlowVersion",
     "FormField",
     "FormVersion",
-    "Gremium",
-    "GremiumInfo",
-    "GroupMapping",
     "GuestApplicationSettings",
     "MagicLink",
     "MailTemplate",
@@ -206,9 +197,6 @@ __all__ = [
     "PrivacySettings",
     "Protocol",
     "ProtocolVoteRef",
-    "Role",
-    "RoleAssignment",
-    "RolePermission",
     "SecretBallot",
     "SiteConfigVersion",
     "State",
@@ -218,7 +206,6 @@ __all__ = [
     "TodoAssignee",
     "Team",
     "TeamInfo",
-    "TeamMember",
     "TodoBoard",
     "TodoCard",
     "TodoCardLabel",

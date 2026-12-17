@@ -53,14 +53,14 @@ function node(over: Partial<BudgetTreeNode> & { id: string }): BudgetTreeNode {
   return {
     id: over.id,
     parentId: over.parentId ?? null,
-    gremiumId: over.gremiumId ?? null,
+    teamId: over.teamId ?? null,
     key: over.key ?? over.id,
     pathKey: over.pathKey ?? over.id.toUpperCase(),
     name: over.name ?? `Node ${over.id}`,
     currency: over.currency ?? 'EUR',
     active: over.active ?? true,
     color: over.color ?? null,
-    viewGremiumId: over.viewGremiumId ?? null,
+    viewTeamId: over.viewTeamId ?? null,
     fiscalStartMonth: over.fiscalStartMonth ?? 1,
     fiscalStartDay: over.fiscalStartDay ?? 1,
     byFiscalYear: over.byFiscalYear ?? [],
@@ -169,8 +169,8 @@ interface SetupOpts {
   phone?: boolean;
   /** The to-do API of the section "Verknüpft" of the cost centre card. */
   todos?: object;
-  /** The answer of the Gremien list of the settings of a Kostenstelle. */
-  gremien?: Observable<readonly { id: string; name: string }[]>;
+  /** The answer of the Teams list of the settings of a Kostenstelle. */
+  teams?: Observable<readonly { id: string; name: string }[]>;
 }
 
 /**
@@ -184,7 +184,7 @@ function providers(opts: SetupOpts, params = new BehaviorSubject(convertToParamM
     provideRouter([]),
     opts.todos ? { provide: TodosApiService, useValue: opts.todos } : NO_LINKED_TODOS,
     { provide: AuthService, useValue: authStub(opts.perms) },
-    { provide: AdminApiService, useValue: { listGremienOptions: () => opts.gremien ?? of([]) } },
+    { provide: AdminApiService, useValue: { listTeamsOptions: () => opts.teams ?? of([]) } },
     {
       provide: ActivatedRoute,
       useValue: {
@@ -583,10 +583,10 @@ describe('BudgetDashboardComponent', () => {
     });
 
     /**
-     * A reader with a scope (viewGremiumId) and no global budget permission gets the sub cost
+     * A reader with a scope (viewTeamId) and no global budget permission gets the sub cost
      * centres of the scope as roots from the server. Its figures are still there.
      */
-    it('gives a gremium-scoped reader neither the export nor the bookings', async () => {
+    it('gives a team-scoped reader neither the export nor the bookings', async () => {
       const scoped = [
         node({
           id: 'b-800',
@@ -594,7 +594,7 @@ describe('BudgetDashboardComponent', () => {
           key: '800',
           pathKey: 'VS-800',
           name: 'Dezentrale Einrichtungen',
-          viewGremiumId: 'g-1',
+          viewTeamId: 'g-1',
           byFiscalYear: [alloc({ fiscalYearId: 'fy-1', allocated: '400', committed: '100', available: '300' })],
         }),
       ];
@@ -1628,7 +1628,7 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
           },
         ], [linkRow({ kind: 'invoice', title: 'RE-2026-17' })])),
       ),
-      boards: jest.fn(() => of([{ id: 'b-1', name: 'StuPa', kind: 'gremium', gremiumId: 'g-1', canWrite: true }])),
+      boards: jest.fn(() => of([{ id: 'b-1', name: 'StuPa', kind: 'team', teamId: 'g-1', canWrite: true }])),
     };
     await setup({ queryParams: { costCentre: 'b-810' }, todos });
     expect(todos.links).toHaveBeenCalledWith('budget', 'b-810');
@@ -1720,10 +1720,10 @@ describe('BudgetDashboardComponent Verknüpft (spec 000552)', () => {
       expect(top.container.querySelector('[name="allocation-b-vs"]')).not.toBeNull();
     });
 
-    it('has no allocation field in a closed year, and no Gremien when their read fails', async () => {
-      const view = await setup({ fys: [{ ...FY, closedAt: '2026-12-31T00:00:00Z' }], gremien: throwError(() => new Error('down')) });
+    it('has no allocation field in a closed year, and no Teams when their read fails', async () => {
+      const view = await setup({ fys: [{ ...FY, closedAt: '2026-12-31T00:00:00Z' }], teams: throwError(() => new Error('down')) });
       expect(view.c.allocatable()).toBe(false);
-      expect(view.c.gremiumOptions()).toEqual([]);
+      expect(view.c.teamOptions()).toEqual([]);
     });
 
     it('(spec 000822): shows in a year with a plan in force only its Kostenstellen and edits nothing by hand', async () => {

@@ -20,7 +20,7 @@ from app.modules.meetings.agenda_service import AgendaService, block_quote
 from tests.unit.modules.todos.fakes import ScriptedSession
 
 MEETING = uuid.uuid4()
-GREMIUM = uuid.uuid4()
+TEAM = uuid.uuid4()
 
 
 def test_description_goes_only_with_a_title() -> None:
@@ -85,7 +85,7 @@ def test_the_route_passes_the_description() -> None:
         async def get(self, _mid: uuid.UUID, _p: Principal) -> MeetingOut:
             return MeetingOut(
                 id=MEETING,
-                gremiumId=GREMIUM,
+                teamId=TEAM,
                 title="GV",
                 status="planned",
                 createdAt=datetime(2026, 6, 8, tzinfo=UTC),

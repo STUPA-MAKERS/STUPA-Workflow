@@ -36,6 +36,7 @@ from app.modules.auth.principal import Principal
 from app.modules.notifications.mail import MailMessage
 from app.settings import Settings
 from tests._support.guest_apps import GuestSeed, build_api, guest_settings, seed_guest_flow
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 pytestmark = pytest.mark.integration
 
@@ -46,7 +47,12 @@ _CLERK = Principal(
     email="clerk@example.org",
     display_name="Clara Clerk",
 )
-_ADMIN = Principal(sub="admin-sub", roles=["admin"], email="admin@example.org")
+_ADMIN = Principal(
+    sub="admin-sub",
+    roles=["admin"],
+    email="admin@example.org",
+    permissions=set(ROOT_TEAM_PERMISSIONS),
+)
 _PLAIN = Principal(sub="plain-sub", roles=["member"], email="plain@example.org")
 
 Sent = list[tuple[str, uuid.UUID, bool]]
@@ -147,10 +153,7 @@ async def test_without_permission_answers_403_and_401(
         assert resp.headers["content-type"].startswith("application/problem+json")
         assert client.get("/api/applications/on-behalf/applicants?q=gi").status_code == 403
     with _client(migrated, settings, monkeypatch, None, sent) as client:
-        assert (
-            client.post("/api/applications/on-behalf", json=_guest_body(seed)).status_code
-            == 401
-        )
+        assert client.post("/api/applications/on-behalf", json=_guest_body(seed)).status_code == 401
     assert sent == []
     async with maker() as session:
         assert (await session.scalars(select(Application))).all() == []
@@ -220,7 +223,7 @@ async def test_account_capture_belongs_to_the_account(
 ) -> None:
     """Give an account capture to the account.
 
-    The received date defaults to today. The owner sees the Gremium as the capturer, a
+    The received date defaults to today. The owner sees the Team as the capturer, a
     reader with the right sees the name, and a normal application carries no capture block.
     """
     seed = await seed_guest_flow(maker)
@@ -257,14 +260,14 @@ async def test_account_capture_belongs_to_the_account(
         assert out["isOwner"] is True
         assert out["applicant"]["email"] == "anna@example.org"
         assert out["capture"]["capturedBy"] == {
-            "kind": "gremium",
+            "kind": "team",
             "key": None,
             "displayName": "G",
             "principalId": None,
         }
         assert out["capture"]["intake"] is None
         timeline = client.get(f"/api/applications/{app_id}/timeline").json()
-        assert timeline[0]["actorInfo"]["kind"] == "gremium"
+        assert timeline[0]["actorInfo"]["kind"] == "team"
         mine = client.get("/api/applications?mine=true").json()
         assert [item["id"] for item in mine["items"]] == [str(app_id)]
 
@@ -442,7 +445,7 @@ async def _seed_captured(
             form_version_id=form_id,
             flow_version_id=flow_id,
             current_state_id=seed.open_state_id,
-            gremium_id=seed.gremium_id,
+            team_id=seed.team_id,
             data={"title": "Papier"},
             lang="de",
             created_by=owner,
@@ -452,9 +455,7 @@ async def _seed_captured(
         )
         session.add(app)
         await session.flush()
-        session.add(
-            Applicant(application_id=app.id, email="gisela@example.org", name="Gisela")
-        )
+        session.add(Applicant(application_id=app.id, email="gisela@example.org", name="Gisela"))
         await session.commit()
         return app.id
 
@@ -540,4 +541,3 @@ async def test_capture_mail_is_best_effort(
         guest=False,
     )
     assert queue.messages == []
-

@@ -9,8 +9,8 @@ RBAC is fail-closed. A request without a session gets 401. A request without the
 permission gets 403. The read view resolves actor subs, target ids and ``data``
 UUIDs to display names on the server.
 
-WARNING: ``audit.read`` is a GLOBAL platform-wide read permission with no Gremium
-scope. The resolved log exposes PII across all Gremien. Grant it to the ``admin``
+WARNING: ``audit.read`` is a GLOBAL platform-wide read permission with no Team
+scope. The resolved log exposes PII across all Teams. Grant it to the ``admin``
 role only. There is no "scoped" auditing.
 """
 
@@ -193,9 +193,11 @@ async def revert_audit_entry(
     ``RevertService`` also re-asserts the granular permission of the original
     operation, so the route passes the principal through. A status revert that
     leaves a vote state cancels its votes, and the publisher sends
-    ``vote_cancelled`` to the live clients of the meeting.
+    ``vote_cancelled`` to the live clients of the meeting. The route commits, because
+    the revert of a Bestellung or a membership leaves the commit to its caller.
     """
     result = await RevertService(session, publisher).revert(entry_id, principal.sub, principal)
+    await session.commit()
     return AuditRevertOut(
         revertedAuditId=result.reverted_audit_id,
         entityType=result.entity_type,

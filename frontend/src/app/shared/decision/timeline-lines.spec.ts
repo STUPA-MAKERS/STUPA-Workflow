@@ -10,11 +10,11 @@ const t: Translate = (key, params) =>
 const plain = (lines: readonly string[]) => lines.map((l) => l.replace(/\u00a0/g, ' '));
 
 describe('timeline lines', () => {
-  /** Spec 001602: result, date and Gremium; the counts only when given. */
+  /** Spec 001602: result, date and Team; the counts only when given. */
   it('names an outside decision with and without the optional values', () => {
     expect(
       outsideDecisionLines(
-        { result: 'passed', meetingDate: '2026-11-18', gremiumName: 'StuPa', yes: 5, no: 0, abstain: 2 },
+        { result: 'passed', meetingDate: '2026-11-18', teamName: 'StuPa', yes: 5, no: 0, abstain: 2 },
         'de-DE',
         t,
       ),
@@ -30,7 +30,7 @@ describe('timeline lines', () => {
     expect(
       plain(
         amountChangeLines(
-          { previousAmount: '100.00', approvedAmount: '1222.50', reason: 'Mehrkosten', decisionDate: '2026-11-18', gremiumName: 'StuPa' },
+          { previousAmount: '100.00', approvedAmount: '1222.50', reason: 'Mehrkosten', decisionDate: '2026-11-18', teamName: 'StuPa' },
           'de-DE',
           'EUR',
           t,

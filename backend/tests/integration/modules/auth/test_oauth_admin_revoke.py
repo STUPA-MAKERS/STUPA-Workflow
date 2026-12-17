@@ -23,7 +23,6 @@ from app import deps
 from app.modules.audit.models import AuditEntry
 from app.modules.auth import oauth_service
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.models import Role, RoleAssignment, RolePermission
 from app.modules.auth.oauth_admin_router import (
     GrantListQuery,
     list_oauth_grants_admin,
@@ -33,6 +32,7 @@ from app.modules.auth.oauth_models import OAuthToken
 from app.modules.auth.principal import Principal
 from app.settings import load_settings
 from app.shared.errors import NotFoundError
+from tests._support.teams_db import give_root_role
 
 pytestmark = pytest.mark.integration
 
@@ -55,9 +55,7 @@ SETTINGS = load_settings(
 
 
 @pytest.fixture
-async def session(
-    migrated: tuple[str, str], engine: Engine
-) -> AsyncIterator[AsyncSession]:
+async def session(migrated: tuple[str, str], engine: Engine) -> AsyncIterator[AsyncSession]:
     eng = create_async_engine(migrated[1])
     maker = async_sessionmaker(eng, expire_on_commit=False)
     async with maker() as s:
@@ -79,13 +77,8 @@ async def _agent_owner(session: AsyncSession) -> PrincipalRow:
         active=True,
     )
     session.add(row)
-    role = Role(key=f"agent-{uuid.uuid4()}", name_i18n={"de": "Agent"})
-    session.add(role)
     await session.flush()
-    session.add(RolePermission(role_id=role.id, permission="mcp.use"))
-    session.add(RolePermission(role_id=role.id, permission="application.read"))
-    session.add(RoleAssignment(principal_id=row.id, role_id=role.id))
-    await session.flush()
+    await give_root_role(session, row.id, f"agent-{uuid.uuid4()}", ("mcp.use", "application.read"))
     return row
 
 
@@ -139,9 +132,7 @@ def _admin_principal() -> Principal:
 
 async def _grant_id(session: AsyncSession, owner: PrincipalRow) -> uuid.UUID:
     return (
-        await session.execute(
-            select(OAuthToken.id).where(OAuthToken.principal_id == owner.id)
-        )
+        await session.execute(select(OAuthToken.id).where(OAuthToken.principal_id == owner.id))
     ).scalar_one()
 
 
@@ -174,17 +165,18 @@ async def test_admin_lists_and_revokes_the_grant_of_another_principal(
 
     after = await deps.get_current_principal(_request(token), session, SETTINGS)
     assert after is None
-    assert await oauth_service.resolve_access_token(
-        session, token=token, now=datetime.now(UTC)
-    ) is None
+    assert (
+        await oauth_service.resolve_access_token(session, token=token, now=datetime.now(UTC))
+        is None
+    )
 
     empty = await list_oauth_grants_admin(session, _admin_principal(), GrantListQuery())
     assert empty.total == 0
     entry = (
-        await session.execute(
-            select(AuditEntry).where(AuditEntry.target_type == "oauth_token")
-        )
-    ).scalars().one()
+        (await session.execute(select(AuditEntry).where(AuditEntry.target_type == "oauth_token")))
+        .scalars()
+        .one()
+    )
     assert entry.action == "role_change"
     assert entry.actor == "admin-int"
     assert entry.data["event"] == "oauth_grant_revoke"
@@ -207,12 +199,13 @@ async def test_admin_revoke_is_idempotent(session: AsyncSession) -> None:
     await revoke_oauth_grant_admin(grant_id, session, _admin_principal())
     await revoke_oauth_grant_admin(grant_id, session, _admin_principal())
 
-    assert await oauth_service.resolve_access_token(
-        session, token=token, now=datetime.now(UTC)
-    ) is None
+    assert (
+        await oauth_service.resolve_access_token(session, token=token, now=datetime.now(UTC))
+        is None
+    )
     entries = (
-        await session.execute(
-            select(AuditEntry).where(AuditEntry.target_id == str(grant_id))
-        )
-    ).scalars().all()
+        (await session.execute(select(AuditEntry).where(AuditEntry.target_id == str(grant_id))))
+        .scalars()
+        .all()
+    )
     assert len(entries) == 1

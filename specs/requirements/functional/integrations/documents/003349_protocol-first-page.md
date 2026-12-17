@@ -4,7 +4,7 @@ title: The first page of a protocol shows configured facts of the Sitzung
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-09
+updated: 2026-12-16
 implementation: null
 scope:
   - backend/app/modules/protocol
@@ -17,7 +17,7 @@ The assignment of the protocol (spec 003348) must hold a list of sections. Each 
 
 | Fact | Value |
 | --- | --- |
-| `gremium` | The name of the Gremium. |
+| `team` | The name of the team. |
 | `date` | The day of the Sitzung. |
 | `time` | The start and the end. |
 | `duration` | The duration in minutes. |
@@ -33,4 +33,4 @@ The platform must write each section as a section `fields` into `data.sections` 
 
 Reason: The format `minutes` gives the first page to the program (rule 000034 of STUPA-MAKERS/templates). Each student government has its own facts and words for them, so the labels and the sequence are configuration. A fixed list of facts needs no language for placeholders.
 
-Test: A backend unit test builds the sections of a Sitzung without a place from a configuration with the facts `gremium`, `place` and `present`. It reads two rows with the typed labels and no row for the place. Without a configuration it finds no key `sections`.
+Test: A backend unit test builds the sections of a Sitzung without a place from a configuration with the facts `team`, `place` and `present`. It reads two rows with the typed labels and no row for the place. Without a configuration it finds no key `sections`.

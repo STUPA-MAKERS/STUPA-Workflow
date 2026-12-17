@@ -1,0 +1,15 @@
+@if (cards(); as list) {
+  @if (list.length) {
+    <app-todo-linked-list
+      kind="team"
+      headingId="gd-todos"
+      [showTitle]="false"
+      [targetId]="teamId()"
+      [items]="list"
+    />
+  } @else {
+    <app-empty-state fill icon="circleok" shape="row" rows="3" [heading]="'teams.todos.empty' | t" />
+  }
+} @else {
+  <app-skeleton variant="rows" [count]="4" [label]="'common.loading' | t" />
+}

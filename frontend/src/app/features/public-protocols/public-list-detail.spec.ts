@@ -31,7 +31,7 @@ describe('publicListDetail', () => {
     first.set('p-9');
     TestBed.tick();
     expect(detail.split()).toBe(true);
-    expect(router.navigate).toHaveBeenCalledWith(['p-9'], { relativeTo: route, replaceUrl: true });
+    expect(router.navigate).toHaveBeenCalledWith(['p-9'], { relativeTo: route, replaceUrl: true, queryParamsHandling: 'preserve' });
   });
 
   it('keeps an open row and opens nothing on a phone', () => {
@@ -46,6 +46,6 @@ describe('publicListDetail', () => {
     TestBed.tick();
     expect(phone.router.navigate).not.toHaveBeenCalled();
     phone.detail.toList();
-    expect(phone.router.navigate).toHaveBeenCalledWith(['.'], { relativeTo: phone.route });
+    expect(phone.router.navigate).toHaveBeenCalledWith(['.'], { relativeTo: phone.route, queryParamsHandling: 'preserve' });
   });
 });

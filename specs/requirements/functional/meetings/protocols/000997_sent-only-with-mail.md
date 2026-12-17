@@ -4,7 +4,7 @@ title: A protocol counts as sent only when its mail went out
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-28
+updated: 2026-12-16
 tests:
   - "backend/tests/unit/modules/protocol/test_protocol_service.py:test_send_without_a_recipient_marks_no_send"
   - "backend/tests/unit/worker/test_protocol_worker.py:test_render_protocol_success_finalizes"
@@ -30,4 +30,4 @@ The meeting head must show a final protocol as "Protokoll final" only when `sent
 
 A protocol that was final before this rule keeps its `sent_at` and gets the same value as `finalized_at`.
 
-Reason: A Gremium without members with an e-mail address and without extra addresses gets no mail. The page said "versandt", so the keeper did not send the protocol by hand.
+Reason: A team without members with an e-mail address and without extra addresses gets no mail. The page said "versandt", so the keeper did not send the protocol by hand.

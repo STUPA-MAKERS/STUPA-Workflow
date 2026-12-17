@@ -22,10 +22,10 @@ from app.modules.applications.service import ApplicationsService
 from app.modules.flow.dispatch import DispatchedAction
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.forms.schemas import FormVersionCreate
-from app.modules.gremien.models import Gremium
 from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.settings import load_settings
 from app.shared.config_schemas import FormFieldDef, VoteConfig
+from tests._support.teams_db import add_meeting_team
 from worker.deadlines import process_deadlines
 
 pytestmark = pytest.mark.integration
@@ -51,11 +51,10 @@ async def maker(
 
 
 async def _seed_flow(session: AsyncSession) -> tuple[ApplicationType, dict[str, State]]:
-    gremium = Gremium(name="G", slug=f"g-{uuid.uuid4()}")
-    session.add(gremium)
+    team = await add_meeting_team(session, name="G")
     await session.flush()
     app_type = ApplicationType(
-        gremium_id=gremium.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
+        team_id=team.id, key=f"t-{uuid.uuid4()}", name_i18n={}, has_budget=False
     )
     session.add(app_type)
     await session.commit()
@@ -65,30 +64,51 @@ async def _seed_flow(session: AsyncSession) -> tuple[ApplicationType, dict[str, 
         FormVersionCreate(
             fields=[FormFieldDef(key="title", type="text", label={"de": "T"}, required=True)],
             activate=True,
-        ), "tester")
-    flow = FlowVersion(
-        version=1, active=True, editor_layout={}
+        ),
+        "tester",
     )
+    flow = FlowVersion(version=1, active=True, editor_layout={})
     session.add(flow)
     await session.flush()
     states = {
-        "voting": State(flow_version_id=flow.id, key="voting", label_i18n={},
-                        edit_allowed=False, is_initial=True),
-        "approved": State(flow_version_id=flow.id, key="approved", label_i18n={},
-                          edit_allowed=False),
-        "rejected": State(flow_version_id=flow.id, key="rejected", label_i18n={},
-                          edit_allowed=False),
+        "voting": State(
+            flow_version_id=flow.id,
+            key="voting",
+            label_i18n={},
+            edit_allowed=False,
+            is_initial=True,
+        ),
+        "approved": State(
+            flow_version_id=flow.id, key="approved", label_i18n={}, edit_allowed=False
+        ),
+        "rejected": State(
+            flow_version_id=flow.id, key="rejected", label_i18n={}, edit_allowed=False
+        ),
     }
     session.add_all(list(states.values()))
     await session.flush()
-    session.add_all([
-        Transition(flow_version_id=flow.id, from_state_id=states["voting"].id,
-                   to_state_id=states["approved"].id, label_i18n={},
-                   branch="pass", actions=[], order=0),
-        Transition(flow_version_id=flow.id, from_state_id=states["voting"].id,
-                   to_state_id=states["rejected"].id, label_i18n={},
-                   branch="fail", actions=[], order=1),
-    ])
+    session.add_all(
+        [
+            Transition(
+                flow_version_id=flow.id,
+                from_state_id=states["voting"].id,
+                to_state_id=states["approved"].id,
+                label_i18n={},
+                branch="pass",
+                actions=[],
+                order=0,
+            ),
+            Transition(
+                flow_version_id=flow.id,
+                from_state_id=states["voting"].id,
+                to_state_id=states["rejected"].id,
+                label_i18n={},
+                branch="fail",
+                actions=[],
+                order=1,
+            ),
+        ]
+    )
     await session.commit()
     return app_type, states
 
@@ -100,8 +120,7 @@ async def _make_app(session: AsyncSession, app_type: ApplicationType, state: Sta
     """
     app, _ = await ApplicationsService(session).create(
         ApplicationCreate.model_validate(
-            {"typeId": str(app_type.id), "data": {"title": "T"},
-             "applicantEmail": "a@example.org"}
+            {"typeId": str(app_type.id), "data": {"title": "T"}, "applicantEmail": "a@example.org"}
         )
     )
     row = await session.get(Application, app.id)
@@ -131,8 +150,12 @@ async def test_vote_auto_close_fires_branch(
             {"options": ["yes", "no"], "majorityRule": "simple", "secret": True}
         ).model_dump(by_alias=True)
         vote = Vote(
-            application_id=app.id, eligible_group="grp", config=config,
-            eligible_count=1, status="open", opens_at=datetime.now(UTC),
+            application_id=app.id,
+            eligible_group="grp",
+            config=config,
+            eligible_count=1,
+            status="open",
+            opens_at=datetime.now(UTC),
             closes_at=datetime.now(UTC) - timedelta(minutes=1),
         )
         s.add(vote)

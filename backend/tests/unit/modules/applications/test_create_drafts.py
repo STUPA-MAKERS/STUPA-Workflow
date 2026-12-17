@@ -52,7 +52,7 @@ def _fake_drafts(monkeypatch: pytest.MonkeyPatch) -> type[_DraftCalls]:
 
 
 def _session_for_create() -> tuple[_Session, UUID]:
-    app_type = _Obj(id=uuid4(), has_budget=False, gremium_id=uuid4(), attachment_required=False)
+    app_type = _Obj(id=uuid4(), has_budget=False, team_id=uuid4(), attachment_required=False)
     fv_id = uuid4()
     _FakeForms.effective = _effective(
         [_ff("title", required=True), _ff("belege", type="file")], fv_id
@@ -79,9 +79,7 @@ async def test_create_checks_and_binds_listed_drafts(
         ),
         draft_pepper="pepper",
     )
-    assert _DraftCalls.checked == [
-        {"attachment_ids": [a, b], "token": "tok", "pepper": "pepper"}
-    ]
+    assert _DraftCalls.checked == [{"attachment_ids": [a, b], "token": "tok", "pepper": "pepper"}]
     assert _DraftCalls.bound == [
         {"application_id": app.id, "attachment_ids": [a, b], "token": "tok", "pepper": "pepper"}
     ]
@@ -106,6 +104,7 @@ async def test_create_with_token_but_no_ids_binds_nothing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Bind nothing; without a pepper from the router the create reads the settings."""
+
     class _Settings:
         magic_link_secret = "from-settings"
 

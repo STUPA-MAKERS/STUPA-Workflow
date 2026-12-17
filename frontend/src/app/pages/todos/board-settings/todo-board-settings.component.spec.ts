@@ -29,7 +29,7 @@ async function setup(b: TodoBoard = board()) {
     patchLabel: jest.fn(() => of({ id: 'l-1', name: 'Zzz', color: 'gray' as const })),
     deleteLabel: jest.fn(() => of(undefined)),
     entries: jest.fn(() => of(ENTRIES)),
-    entryOptions: jest.fn(() => of({ teams: [{ id: 'g-7', name: 'AStA', gremiumId: null, parentName: null, logoUrl: null }], persons: [] })),
+    entryOptions: jest.fn(() => of({ teams: [{ id: 'g-7', name: 'AStA', teamId: null, parentName: null, logoUrl: null }], persons: [] })),
     addEntry: jest.fn(() => of(ENTRIES)),
     patchEntry: jest.fn(() => of(ENTRIES)),
     removeEntry: jest.fn(() => of(ENTRIES.slice(0, 1))),
@@ -77,7 +77,7 @@ describe('TodoBoardSettingsComponent', () => {
     expect(screen.getByText('Keine Labels')).toBeInTheDocument();
   });
 
-  /** (spec 001077), 003068: the own team is fixed, the other entries change and go. */
+  /** (spec 003587), 003068: the own team is fixed, the other entries change and go. */
   it('lists the members of a team board and changes the other entries', async () => {
     const { api, cmp, changed, detect } = await setup();
     const members = screen.getByRole('list', { name: 'Mitglieder' });
@@ -97,9 +97,9 @@ describe('TodoBoardSettingsComponent', () => {
     expect(screen.queryByRole('button', { name: 'Board archivieren' })).toBeNull();
   });
 
-  /** (spec 001064), 001068: the last manager stays; a free board goes to the archive. */
+  /** (spec 003587), 001068: the last manager stays; a free board goes to the archive. */
   it('says why the last manager stays and archives a free board', async () => {
-    const { api, cmp, toast, archived, detect } = await setup(board({ kind: 'free', gremiumId: null }));
+    const { api, cmp, toast, archived, detect } = await setup(board({ kind: 'free', teamId: null }));
     api.patchEntry.mockReturnValueOnce(refuse('last_manager'));
     cmp.setEntryRole({ entry: ENTRIES[1], role: 'read' });
     expect(toast.error).toHaveBeenCalledWith('Das Board braucht mindestens einen Eintrag mit „Verwalten“.');
@@ -112,7 +112,7 @@ describe('TodoBoardSettingsComponent', () => {
   });
 
   it('says so when the members do not load or the archive fails', async () => {
-    const free = board({ kind: 'free', gremiumId: null });
+    const free = board({ kind: 'free', teamId: null });
     const { api, cmp, toast, archived } = await setup(free);
     api.entries.mockReturnValueOnce(refuse(undefined) as never);
     cmp.open.set(false);
@@ -127,7 +127,7 @@ describe('TodoBoardSettingsComponent', () => {
   });
 
   it('adds a person and skips the rows without an id', async () => {
-    const { api, cmp } = await setup(board({ kind: 'free', gremiumId: null }));
+    const { api, cmp } = await setup(board({ kind: 'free', teamId: null }));
     cmp.addEntry({ hit: { kind: 'person', id: 'p-9', name: 'Bert' }, role: 'edit' });
     expect(api.addEntry).toHaveBeenCalledWith('b-1', { principalId: 'p-9', role: 'edit' });
     const fixed = { ...ENTRIES[0], id: null };
@@ -138,7 +138,7 @@ describe('TodoBoardSettingsComponent', () => {
   });
 
   it('reads no members of a personal board', async () => {
-    const { api } = await setup(board({ kind: 'personal', gremiumId: null }));
+    const { api } = await setup(board({ kind: 'personal', teamId: null }));
     expect(api.entries).not.toHaveBeenCalled();
   });
 

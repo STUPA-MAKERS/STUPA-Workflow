@@ -22,7 +22,7 @@ from app.modules.budget.tree_schemas import (
     MoveFiscalYearRequest,
 )
 from app.modules.flow.models import State
-from app.modules.flow.vote_gremium import fill_snapshot, in_budget_vote_state
+from app.modules.flow.vote_team import fill_snapshot, in_budget_vote_state
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
 
 
@@ -106,7 +106,7 @@ class AssignmentOps(BudgetTreeServiceBase):
         one, the method takes the single open active fiscal year.
 
         The cost center cannot change during a running vote, because the deciding
-        Gremium of the vote came from this cost center (`application.vote_gremium_id`).
+        Team of the vote came from this cost center (`application.vote_team_id`).
         An Antrag in a closed year can go to a cost center in an open year, because an
         Antrag that is still open when its year closes must have a way out. The
         assignment of such an Antrag cannot be cleared: without a new year the figures
@@ -114,7 +114,7 @@ class AssignmentOps(BudgetTreeServiceBase):
 
         Raises:
             ConflictError: `budget_locked_by_vote` (409) while the application sits in
-                a vote state whose Gremium comes from the cost center.
+                a vote state whose Team comes from the cost center.
                 `fiscal_year_closed` (409) when the new fiscal year is closed, or
                 when the current year is closed and the assignment is cleared.
             ValidationProblem: The fiscal year is ambiguous or missing. The
@@ -128,7 +128,7 @@ class AssignmentOps(BudgetTreeServiceBase):
         app = await self._get_application(application_id, for_update=True)
         if await in_budget_vote_state(self.session, app):
             raise ConflictError(
-                "The application is in a vote whose Gremium comes from the cost center. "
+                "The application is in a vote whose Team comes from the cost center. "
                 "Change the cost center after the vote.",
                 code="budget_locked_by_vote",
             )

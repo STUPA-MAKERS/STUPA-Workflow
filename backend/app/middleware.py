@@ -60,20 +60,13 @@ PUBLIC_MEETING_PREFIX = "/api/public/meetings/"
 Dispatch = Callable[[Request], Awaitable[Response]]
 
 #: The old German API paths and their English paths (spec 000592), as patterns over a whole
-#: path. A pattern ends at a segment boundary, so `/api/gremien` does not match
-#: `/api/gremienx`. The longer prefix comes first, so `/api/admin/gremien` does not match as
-#: `/api/gremien`.
+#: path. A pattern ends at a segment boundary, so `/api/admin/privacy/auskunft` does not
+#: match `/api/admin/privacy/auskunftx`. The old paths of the teams have no alias (spec
+#: 003074).
 LEGACY_API_PATHS: Final[tuple[tuple[re.Pattern[str], str], ...]] = tuple(
     (re.compile(old + r"(?=/|$)"), new)
     for old, new in (
         (r"^/api/admin/privacy/auskunft", "/api/admin/privacy/export"),
-        (r"^/api/admin/gremien", "/api/admin/committees"),
-        (r"^/api/admin/gremium-roles", "/api/admin/committee-roles"),
-        (r"^/api/admin/gremium-membership-mappings", "/api/admin/committee-membership-mappings"),
-        (r"^/api/admin/gremium-role-mappings", "/api/admin/committee-role-mappings"),
-        (r"^/api/meetings/gremien", "/api/meetings/committees"),
-        (r"^/api/public/gremien", "/api/public/committees"),
-        (r"^/api/gremien", "/api/committees"),
         (r"^(/api/meetings/[^/]+)/protokollant-handover", r"\1/minute-taker-handover"),
         (r"^(/api/ws/meetings/[^/]+)/beamer", r"\1/projector"),
     )

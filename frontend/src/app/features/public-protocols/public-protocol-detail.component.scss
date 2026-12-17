@@ -14,7 +14,7 @@
   width: min(67.5rem, 100%);
   padding-block: var(--space-6);
 }
-// In the pane of the protocols of a Gremium (spec 003502) the protocol fills the sheet. The
+// In the pane of the protocols of a team (spec 003502) the protocol fills the sheet. The
 // sheet has surface 1, so the agenda items stand on it without a card and the boxes step up.
 .pd--pane {
   width: 100%;

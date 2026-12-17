@@ -102,7 +102,7 @@ def test_the_actor_follows_the_view_of_the_item() -> None:
     assert _actor(_raw(), GATE, names, own=False).kind == "system"
     assert _actor(_raw(actor_sub="system:cron"), GATE, names, own=False).kind == "system"
     assert _actor(_raw(actor_sub="applicant"), GATE, names, own=False).kind == "applicant"
-    assert _actor(_raw(actor_sub="bob"), applicant, names, own=False).kind == "committee"
+    assert _actor(_raw(actor_sub="bob"), applicant, names, own=False).kind == "team"
     mine = _actor(_raw(actor_sub="bob"), applicant, names, own=True)
     assert (mine.kind, mine.name) == ("person", "Bob")
     unknown = _actor(_raw(actor_sub="ghost"), GATE, names, own=False)

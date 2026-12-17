@@ -2,13 +2,14 @@
 id: "003062"
 title: A team can have sub-teams
 kind: functional
-status: approved
+status: replaced
 owner: frederikbeimgraben
-updated: 2026-11-25
-implementation: null
+updated: 2026-12-15
+replaced_by:
+  - "003530"
 scope:
-  - backend/app/modules/gremien
-  - frontend/src/app/features/gremien
+  - backend/app/modules/teams
+  - frontend/src/app/features/teams
 ---
 
 # A team can have sub-teams

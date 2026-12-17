@@ -52,6 +52,10 @@ import {
   computeEdgeEnds,
   deepStateKeys,
 } from './flow-level.util';
+import type {
+  TransitionDef as KitTransitionDef,
+} from '@stupa-makers/ui-kit/views/flow-editor';
+import { asKit } from '@core/kit/kit-names';
 
 export interface CanvasNodeDot {
   readonly id: string;
@@ -69,9 +73,9 @@ export interface CanvasNode {
   readonly isInitial: boolean;
   /** A terminal state: the node carries the tag "Endzustand" under its label. */
   readonly isTerminal: boolean;
-  /** A vote state that takes its gremium from the cost center: the node carries the
-   *  tag "Gremium: aus Kostenstelle" under its label. */
-  readonly gremiumFromBudget: boolean;
+  /** A vote state that takes its team from the cost center: the node carries the
+   *  tag "Team: aus Kostenstelle" under its label. */
+  readonly teamFromBudget: boolean;
   readonly selected: boolean;
   readonly multi: boolean;
   /** Not related to the focused state or transition: drawn faint. */
@@ -311,8 +315,8 @@ export function createFlowCanvasView(deps: FlowCanvasViewDeps): FlowCanvasView {
     const pos = positions();
     const transitions = deps.graph().transitions ?? [];
     return visibleStates().map((s) => {
-      const branches = sortedBranchDots(s.key, s.kind, transitions, pos);
-      const guardGroups = outDots(s.key, transitions);
+      const branches = sortedBranchDots(s.key, s.kind, asKit<readonly KitTransitionDef[]>(transitions), pos);
+      const guardGroups = outDots(s.key, asKit<readonly KitTransitionDef[]>(transitions));
       const h = nodeHeight(guardGroups.length);
       const dots: CanvasNodeDot[] = guardGroups.map((gp, i) => ({
         id: gp.sig || 'out',
@@ -564,7 +568,7 @@ export function createFlowCanvasView(deps: FlowCanvasViewDeps): FlowCanvasView {
         color: s.color ?? null,
         isInitial: !!s.isInitial,
         isTerminal: !!s.isTerminal,
-        gremiumFromBudget: s.kind === 'vote' && s.config?.gremiumSource === 'budget',
+        teamFromBudget: s.kind === 'vote' && s.config?.teamSource === 'budget',
         selected: sel?.kind === 'state' && sel.key === s.key,
         multi: multi.has(s.key),
         dim: !!f && !f.boxes.has(stateBox(s.key)),

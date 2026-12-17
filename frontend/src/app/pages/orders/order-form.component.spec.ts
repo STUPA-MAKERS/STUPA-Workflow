@@ -56,8 +56,8 @@ async function setup(options: Options = {}) {
     applications: jest.fn(() =>
       of({
         items: [
-          { id: 'a-1', title: 'Technik', gremiumId: 'g-1', gremiumName: 'StuPa', approvedAmount: '200.00' },
-          { id: 'a-2', title: '', gremiumId: null, gremiumName: null, approvedAmount: null },
+          { id: 'a-1', title: 'Technik', teamId: 'g-1', teamName: 'StuPa', approvedAmount: '200.00' },
+          { id: 'a-2', title: '', teamId: null, teamName: null, approvedAmount: null },
         ],
         total: 2,
       }),

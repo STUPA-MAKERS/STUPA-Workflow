@@ -11,7 +11,6 @@ import type {
   Appointment,
   AppointmentInput,
   CalendarEntry,
-  CalendarGremium,
   CalendarPerson,
   CalendarTeam,
   ExternalCalendar,
@@ -27,13 +26,13 @@ export interface MockCalendarReply {
   readonly body: unknown;
 }
 
-const STUPA: CalendarGremium = { id: 'g0000000-0000-0000-0000-000000000001', name: 'Studierendenparlament' };
-const HHA: CalendarGremium = { id: 'g0000000-0000-0000-0000-000000000002', name: 'Haushaltsausschuss' };
-const GREMIEN: readonly CalendarGremium[] = [STUPA, HHA];
+const STUPA: CalendarTeam = { id: 'g0000000-0000-0000-0000-000000000001', name: 'Studierendenparlament' };
+const HHA: CalendarTeam = { id: 'g0000000-0000-0000-0000-000000000002', name: 'Haushaltsausschuss' };
+const TEAMS: readonly CalendarTeam[] = [STUPA, HHA];
 
-/** The inherent team of a Gremium; the mock gives it the id of its Gremium. */
-function teamOf(g: CalendarGremium): CalendarTeam {
-  return { id: g.id, name: g.name, gremiumId: g.id };
+/** An invited team of a Termin. */
+function teamOf(g: CalendarTeam): CalendarTeam {
+  return { id: g.id, name: g.name };
 }
 
 const ME: CalendarPerson = { id: 'p0000000-0000-0000-0000-000000000001', name: 'Dana Meier' };
@@ -131,7 +130,7 @@ function entryOf(a: Appointment): CalendarEntry {
     endTime: a.endTime,
     place: a.place,
     source: a.teams[0]?.name ?? null,
-    gremiumIds: a.teams.flatMap((t) => (t.gremiumId ? [t.gremiumId] : [])),
+    teamIds: a.teams.map((t) => t.id),
     mine: a.invited || a.creator?.id === ME.id,
     myAnswer: a.myAnswer,
   };
@@ -157,7 +156,7 @@ function other(
     endTime: times?.[1] ? `${times[1]}:00` : null,
     place: null,
     source,
-    gremiumIds: [],
+    teamIds: [],
     mine: false,
     myAnswer: null,
     ...more,
@@ -167,14 +166,14 @@ function other(
 function fixed(): readonly CalendarEntry[] {
   return [
     other('meeting', 1, '35. Sitzung des Studierendenparlaments', 1, 1, ['18:00', '20:00'], STUPA.name, {
-      gremiumIds: [STUPA.id],
+      teamIds: [STUPA.id],
     }),
     other('meeting', 2, '12. Sitzung des Haushaltsausschusses', 13, 13, ['17:30', null], HHA.name, {
-      gremiumIds: [HHA.id],
+      teamIds: [HHA.id],
     }),
     other('card', 3, 'Angebot Technik einholen', 0, 0, null, 'AStA-Board', { mine: true }),
     other('card', 4, 'Plakate drucken', 2, 2, null, 'Ersti-Wochenende'),
-    other('card', 5, 'Abrechnung Ersti-Woche', 9, 9, null, 'AStA-Board', { gremiumIds: [STUPA.id] }),
+    other('card', 5, 'Abrechnung Ersti-Woche', 9, 9, null, 'AStA-Board', { teamIds: [STUPA.id] }),
     other('event', 6, 'Ersti-Wochenende', 16, 18, null, 'Ersti-Wochenende', { place: 'Schwäbische Alb' }),
     other('event', 7, 'Infoabend Wahlen', 2, 2, ['19:00', '20:30'], 'AStA-Board', { place: 'Aula' }),
   ];
@@ -268,7 +267,7 @@ function externalEntryOf(e: ExternalEntry): CalendarEntry {
     endTime: e.endTime,
     place: e.place,
     source: e.calendar,
-    gremiumIds: e.calendar === 'Senatstermine' ? [STUPA.id] : [],
+    teamIds: e.calendar === 'Senatstermine' ? [STUPA.id] : [],
     mine: false,
     myAnswer: null,
   };
@@ -280,7 +279,7 @@ function calendarFrom(id: string, body: ExternalCalendarInput, before: ExternalC
     name: body.name.trim(),
     url: body.url,
     teamId: body.teamId,
-    teamName: GREMIEN.find((g) => g.id === body.teamId)?.name ?? null,
+    teamName: TEAMS.find((g) => g.id === body.teamId)?.name ?? null,
     intervalMinutes: body.intervalMinutes,
     lastAttemptAt: before?.lastAttemptAt ?? null,
     lastSuccessAt: before?.lastSuccessAt ?? null,
@@ -351,7 +350,7 @@ function fromInput(id: string, body: AppointmentInput, before: Appointment | nul
     forAll: body.forAll,
     public: body.public,
     creator: before?.creator ?? ME,
-    teams: GREMIEN.filter((g) => body.teamIds.includes(g.id)).map(teamOf),
+    teams: TEAMS.filter((g) => body.teamIds.includes(g.id)).map(teamOf),
     persons: PEOPLE.filter((p) => body.principalIds.includes(p.id)),
     answers: moved ? [] : (before?.answers ?? []),
     unanswered: before?.unanswered ?? [],
@@ -374,19 +373,19 @@ function answered(a: Appointment, answer: AnswerKey): Appointment {
   };
 }
 
-/** The entries of the public calendar: the meetings and the public Termine, without a Gremium for a Termin. */
+/** The entries of the public calendar: the meetings and the public Termine, without a Team for a Termin. */
 function publicEntries(): readonly CalendarEntry[] {
   return [
     ...fixed().filter((e) => e.kind === 'meeting'),
     ...appointments()
       .filter((a) => a.public)
-      .map((a) => ({ ...entryOf(a), source: null, gremiumIds: [], mine: false, myAnswer: null })),
+      .map((a) => ({ ...entryOf(a), source: null, teamIds: [], mine: false, myAnswer: null })),
   ];
 }
 
 /** Answer a route of the public calendar (`/public/calendar/…`), or null for an unknown path. */
 function mockPublicCalendar(tail: string, params: { get(name: string): string | null }): MockCalendarReply | null {
-  if (tail === 'committees') return { status: 200, body: [STUPA, HHA] };
+  if (tail === 'teams') return { status: 200, body: [STUPA, HHA] };
   if (tail === 'entries') {
     const from = params.get('from') ?? '';
     const to = params.get('to') ?? '';
@@ -422,7 +421,7 @@ function mockPublicCalendar(tail: string, params: { get(name: string): string | 
         day: meeting.startsOn,
         startTime: meeting.startTime,
         endTime: meeting.endTime,
-        gremium: meeting.source ?? '',
+        team: meeting.source ?? '',
         tops: ['Begrüßung und Feststellung der Beschlussfähigkeit', 'Bericht des AStA', 'Haushaltsplan 2027', 'Verschiedenes'],
         protocolId: null,
       }

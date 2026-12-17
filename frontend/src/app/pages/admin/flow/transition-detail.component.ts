@@ -30,6 +30,11 @@ import { findBudgetNode } from '../../budget/expense-display.util';
 import { storedCostCentres } from '../../budget/stored-cost-centre/stored-cost-centres';
 import { GuardEditorViewComponent } from '@stupa-makers/ui-kit/views/flow-editor';
 import { actionParamOf, recipientNeedsRef, recipientsOf } from './flow-guard.util';
+import type {
+  ActionDef as KitActionDef,
+} from '@stupa-makers/ui-kit/views/flow-editor';
+import { asKit, kitRecipientKind } from '@core/kit/kit-names';
+import { appGuard, kitGuard } from '@core/kit/kit-guards';
 
 /**
  * Guard and actions of the selected transition. They follow the transition settings in
@@ -63,14 +68,22 @@ export class TransitionDetailComponent {
 
   readonly transition = input.required<TransitionDef>();
   readonly roleOptions = input.required<SelectOption[]>();
-  readonly gremiumOptions = input.required<SelectOption[]>();
+  readonly teamOptions = input.required<SelectOption[]>();
   /** The cost-center tree for the cost-center pickers of the budget actions. */
   readonly budgetTree = input<BudgetTreeNode[]>([]);
-  /** The target is a vote state that takes its gremium from the cost center. The
+  /** The target is a vote state that takes its team from the cost center. The
    *  cost-center actions are then not on offer (the backend refuses them there). */
   readonly targetBudgetVote = input<boolean>(false);
 
   readonly guardChange = output<Guard | null>();
+
+  /** The guard with the operator names of the kit guard editor (spec 003702). */
+  protected readonly kitGuardValue = computed(() => kitGuard(this.transition().guard ?? null));
+
+  /** A guard of the kit guard editor with the operator names of the app. */
+  protected appGuardOf(g: Guard | null): Guard | null {
+    return appGuard(g);
+  }
   /** The status of a Bestellung that offers the transition, or '' for none. */
   readonly orderOfferChange = output<string>();
   readonly actionAdd = output<string>();
@@ -182,15 +195,15 @@ export class TransitionDetailComponent {
   }
 
   protected recipientsOf(act: ActionDef): readonly NotifyRecipient[] {
-    return recipientsOf(act);
+    return asKit<readonly NotifyRecipient[]>(recipientsOf(asKit<KitActionDef>(act)));
   }
 
   protected actionParam(act: ActionDef, key: string): string {
-    return actionParamOf(act, key);
+    return actionParamOf(asKit<KitActionDef>(act), key);
   }
 
   protected recipientNeedsRef(kind: string): boolean {
-    return recipientNeedsRef(kind);
+    return recipientNeedsRef(kitRecipientKind(kind));
   }
 }
 
@@ -227,9 +240,9 @@ export function guardBudgetIds(guard: Guard | null): readonly string[] {
 function actionBudgetIds(act: ActionDef): readonly string[] {
   switch (act.type) {
     case 'assignBudget':
-      return [actionParamOf(act, 'budgetId')];
-    case 'assignBudgetFromApplicantGremium':
-      return [actionParamOf(act, 'parentId')];
+      return [actionParamOf(asKit<KitActionDef>(act), 'budgetId')];
+    case 'assignBudgetFromApplicantTeam':
+      return [actionParamOf(asKit<KitActionDef>(act), 'parentId')];
     case 'assignBudgetFromMap':
       return Object.values(mapOf(act));
     default:

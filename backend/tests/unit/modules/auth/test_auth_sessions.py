@@ -65,7 +65,10 @@ async def test_load_applicant_session_bad_signature() -> None:
     row = _applicant_row()
     cookie = sessions._sign_applicant_sid(SECRET, row.sid)
     loaded = await sessions.load_applicant_session(
-        db, secret="wrong-secret", cookie_value=cookie, now=datetime.now(UTC),
+        db,
+        secret="wrong-secret",
+        cookie_value=cookie,
+        now=datetime.now(UTC),
         max_age=MAX_AGE,
     )
     assert loaded is None
@@ -74,7 +77,10 @@ async def test_load_applicant_session_bad_signature() -> None:
 async def test_load_applicant_session_tampered() -> None:
     db = fake_session()
     loaded = await sessions.load_applicant_session(
-        db, secret=SECRET, cookie_value="not-a-token", now=datetime.now(UTC),
+        db,
+        secret=SECRET,
+        cookie_value="not-a-token",
+        now=datetime.now(UTC),
         max_age=MAX_AGE,
     )
     assert loaded is None
@@ -120,8 +126,11 @@ async def test_load_applicant_session_signature_expired() -> None:
         cookie = sessions._sign_applicant_sid(SECRET, "as1")
     with freeze_time("2026-01-01 02:00:00"):
         loaded = await sessions.load_applicant_session(
-            fake_session(), secret=SECRET, cookie_value=cookie,
-            now=datetime.now(UTC), max_age=MAX_AGE,
+            fake_session(),
+            secret=SECRET,
+            cookie_value=cookie,
+            now=datetime.now(UTC),
+            max_age=MAX_AGE,
         )
     assert loaded is None
 
@@ -163,7 +172,10 @@ async def test_load_applicant_session_non_str_sid() -> None:
     """Return None before the lookup for a signed value that is not a string."""
     bad = sessions._serializer(SECRET, sessions._APPLICANT_SALT).dumps(["not", "a", "str"])
     loaded = await sessions.load_applicant_session(
-        fake_session(), secret=SECRET, cookie_value=bad, now=datetime.now(UTC),
+        fake_session(),
+        secret=SECRET,
+        cookie_value=bad,
+        now=datetime.now(UTC),
         max_age=MAX_AGE,
     )
     assert loaded is None
@@ -224,8 +236,12 @@ async def test_create_principal_session_adds_row_and_signs_sid() -> None:
     db = fake_session()
     exp = datetime.now(UTC) + timedelta(hours=12)
     cookie = await sessions.create_principal_session(
-        db, secret=SECRET, principal_id=uuid4(), expires_at=exp,
-        refresh_token="rt", id_token="idt",
+        db,
+        secret=SECRET,
+        principal_id=uuid4(),
+        expires_at=exp,
+        refresh_token="rt",
+        id_token="idt",
     )
     assert len(db.added) == 1
     assert isinstance(db.added[0], AuthSession)

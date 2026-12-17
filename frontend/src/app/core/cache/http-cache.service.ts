@@ -86,7 +86,7 @@ export class HttpCacheService {
    * Drop every entry that a write to `path` could have changed.
    *
    * The match is SYMMETRIC, and it has to be. A write to `/api/budgets` must drop the
-   * cached `/api/budgets?gremium=x` below it, and a write to `/api/budgets/b1` must drop
+   * cached `/api/budgets?team=x` below it, and a write to `/api/budgets/b1` must drop
    * the cached `/api/budgets` collection above it — the edited node is in that list. A
    * one-directional prefix check handles only the first case and silently keeps a list
    * that no longer matches the data.

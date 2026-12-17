@@ -10,7 +10,7 @@ import pytest
 from app.modules.applications import mentions as mod
 
 APP = uuid.UUID(int=10)
-GREMIUM = uuid.UUID(int=20)
+TEAM = uuid.UUID(int=20)
 ADA, BOB, EVE, ZED, GONE = (uuid.UUID(int=n) for n in (1, 2, 3, 4, 5))
 
 
@@ -46,11 +46,11 @@ def holders(monkeypatch: pytest.MonkeyPatch) -> dict[tuple[str, uuid.UUID | None
     return table
 
 
-def _gremien(monkeypatch: pytest.MonkeyPatch, ids: set[uuid.UUID]) -> None:
+def _teams(monkeypatch: pytest.MonkeyPatch, ids: set[uuid.UUID]) -> None:
     async def _ids(_s: Any, _app: uuid.UUID) -> set[uuid.UUID]:
         return ids
 
-    monkeypatch.setattr(mod, "committee_gremium_ids", _ids)
+    monkeypatch.setattr(mod, "actor_team_ids", _ids)
 
 
 async def test_readers_members_and_a_member_creator_sorted_by_name(
@@ -59,7 +59,7 @@ async def test_readers_members_and_a_member_creator_sorted_by_name(
     holders[("application.read", None)] = [(BOB, "bob", None), (GONE, None, None)]
     holders[("application.read_all", None)] = [(ADA, None, "Ada@example.org")]
     holders[("application.transition", ZED)] = [(ZED, "Zed", None)]
-    _gremien(monkeypatch, {GREMIUM})
+    _teams(monkeypatch, {TEAM})
     session = _Session(
         scalar=["creator-sub", ZED],
         execute=[[(EVE, "Eve", None), (BOB, "Bob B.", None)]],
@@ -77,7 +77,7 @@ async def test_a_creator_without_a_member_right_reads_as_applicant(
     monkeypatch: pytest.MonkeyPatch, holders: dict[tuple[str, uuid.UUID | None], list[Any]]
 ) -> None:
     del holders
-    _gremien(monkeypatch, set())
+    _teams(monkeypatch, set())
     session = _Session(scalar=["creator-sub", ZED])
     assert await mod.mentionable_ids(session, APP) == set()  # type: ignore[arg-type]
 
@@ -89,6 +89,6 @@ async def test_no_creator_or_no_account(
     answers: list[Any],
 ) -> None:
     holders[("application.read", None)] = [(ADA, "Ada", None)]
-    _gremien(monkeypatch, set())
+    _teams(monkeypatch, set())
     session = _Session(scalar=answers)
     assert await mod.mentionable_ids(session, APP) == {ADA}  # type: ignore[arg-type]

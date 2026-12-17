@@ -41,14 +41,14 @@ interface MeetingChoice {
  * "Auf Tagesordnung setzen": fire a transition with
  * `addsToAgenda` and choose the meeting whose agenda gets the application.
  *
- * The dialog offers only the planned meetings of `agendaGremiumId`; the server takes no
+ * The dialog offers only the planned meetings of `agendaTeamId`; the server takes no
  * other meeting (422 `agenda_meeting_invalid`). The first planned meeting from today on
  * is the suggestion ("Vorschlag"): the action picks the same one when a transition fires
  * without a meeting. "Nicht öffentlich" makes the new agenda item non-public; the note
  * goes into the history of the application.
  *
- * The reader sees only the meetings of the gremien they can see. When no planned meeting
- * is visible (the reader is not in the agenda gremium, the gremium has no planned
+ * The reader sees only the meetings of the teams they can see. When no planned meeting
+ * is visible (the reader is not in the agenda team, the team has no planned
  * meeting, or the load failed), the dialog still fires the transition, but without a
  * meeting: the action of the server then picks the next planned meeting after the
  * commit. "Nicht öffentlich" has no effect then, so the dialog hides it.
@@ -115,8 +115,8 @@ export class AgendaDialogComponent {
   /** The confirm button works: a meeting is chosen, or none is visible. */
   protected readonly canConfirm = computed(() => !this.loading() && (!!this.pick() || this.noMeeting()));
 
-  /** The gremium of the meetings, at the end of the caption line. */
-  protected readonly gremiumName = computed(() => this.meetings()[0]?.gremiumName ?? '');
+  /** The team of the meetings, at the end of the caption line. */
+  protected readonly teamName = computed(() => this.meetings()[0]?.teamName ?? '');
 
   protected readonly confirmLabel = computed(
     () => this.transition()?.label || this.i18n.translate('applications.agenda.title'),
@@ -146,19 +146,19 @@ export class AgendaDialogComponent {
     this.load(transition);
   }
 
-  /** Load the planned meetings of the agenda gremium, oldest first. */
+  /** Load the planned meetings of the agenda team, oldest first. */
   private load(transition: Transition): void {
-    const gremiumId = transition.agendaGremiumId;
+    const teamId = transition.agendaTeamId;
     this.seq = this.seq + 1;
     const seq = this.seq;
     this.meetings.set([]);
-    if (!gremiumId) return;
+    if (!teamId) return;
     this.loading.set(true);
-    this.api.listMeetings(gremiumId).subscribe({
+    this.api.listMeetings(teamId).subscribe({
       next: (list) => {
         if (seq !== this.seq) return;
         const planned = list
-          .filter((m) => m.status === 'planned' && m.gremiumId === gremiumId)
+          .filter((m) => m.status === 'planned' && m.teamId === teamId)
           .sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
         this.meetings.set(planned);
         this.loading.set(false);

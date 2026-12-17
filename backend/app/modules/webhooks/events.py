@@ -48,7 +48,7 @@ class WebhookEvent:
     Attributes:
         ids: The ID keys of the event (catalog `id_keys`), always in the body.
         fields: Returns every field of the event. Only the chosen ones go out.
-        gremium_id: The Gremium of the event for the filter, or None.
+        team_id: The Team of the event for the filter, or None.
         type_id: The Antragsart of the event for the filter, or None.
         state_key: The target status of `application.transition` for the filter.
     """
@@ -56,7 +56,7 @@ class WebhookEvent:
     name: WebhookEventName
     ids: Mapping[str, UUID | None]
     fields: FieldsFn = _no_fields
-    gremium_id: UUID | None = None
+    team_id: UUID | None = None
     type_id: UUID | None = None
     state_key: str | None = None
     occurred_at: dt.datetime = field(default_factory=lambda: dt.datetime.now(dt.UTC))
@@ -68,7 +68,7 @@ def _passes(hook: Webhook, event: WebhookEvent) -> bool:
     An empty list lets every value pass. An event without a value passes that filter.
     """
     checks = (
-        (hook.gremium_ids, None if event.gremium_id is None else str(event.gremium_id)),
+        (hook.team_ids, None if event.team_id is None else str(event.team_id)),
         (hook.type_ids, None if event.type_id is None else str(event.type_id)),
         (hook.state_keys if event.name == "application.transition" else [], event.state_key),
     )

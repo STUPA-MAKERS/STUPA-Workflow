@@ -149,7 +149,7 @@ FULL_PROTOCOL: dict[str, Any] = {
             "rows": [
                 {"label": fact, "fact": fact}
                 for fact in (
-                    "gremium",
+                    "team",
                     "date",
                     "time",
                     "duration",

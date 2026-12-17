@@ -23,6 +23,12 @@ from app.modules.audit.models import (
     AuditEntry,
 )
 from app.modules.audit.service import AuditService
+from app.modules.teams.models import TeamMeetingSettings
+
+#: The target type of a team in an audit entry from the time before the migration of
+#: spec 003703. The audit log keeps old entries unchanged (spec 000183, 003702), so the
+#: label read still knows the old name.
+OLD_TEAM_TARGET = "gremium"
 
 
 def _as_uuid(value: str) -> uuid.UUID | None:
@@ -115,6 +121,19 @@ def _type_label_pairs(
     )
 
 
+def _membership_revertable(data: Mapping[str, Any]) -> bool:
+    """Tell whether a membership entry by hand is revertable (spec 003551).
+
+    An add or a removal needs its term, a change or an end needs the term before.
+    """
+    change = data.get("change")
+    if "validFrom" not in data or "roleId" not in data:
+        return False
+    if change in ("added", "deleted"):
+        return True
+    return change in ("changed", "ended") and "oldValidFrom" in data
+
+
 def _revertable_without_revision(action: str, data: Mapping[str, Any]) -> bool:
     """Tell whether an entry without a config revision is revertable.
 
@@ -131,6 +150,8 @@ def _revertable_without_revision(action: str, data: Mapping[str, Any]) -> bool:
             return bool(data.get("before"))
         case AuditAction.BUDGET_ALLOCATION_SET:
             return "previousAllocated" in data
+        case AuditAction.ROLE_CHANGE:
+            return _membership_revertable(data)
         case _:
             return action in REVERTABLE_BUDGET_ACTIONS
 
@@ -210,16 +231,15 @@ class AuditLogService(AuditService):
         from app.modules.application_types.models import ApplicationType
         from app.modules.applications.models import Application
         from app.modules.auth.identity import refs_by_id
-        from app.modules.auth.models import Role
         from app.modules.files.models import Attachment
-        from app.modules.gremien.models import Gremium
         from app.modules.site_config.models import CdVariant, SiteConfigVersion
+        from app.modules.teams.models import Role, Team
         from app.modules.voting.models import Vote
         from app.modules.webhooks.models import Webhook
 
         by_type = _uuids_by_type(targets)
         application_ids = by_type.get("application", frozenset())
-        gremium_ids = by_type.get("gremium", frozenset())
+        team_ids = by_type.get("team", frozenset()) | by_type.get(OLD_TEAM_TARGET, frozenset())
         form_ids = by_type.get("form", frozenset())
         type_ids = by_type.get("application_type", frozenset())
         role_ids = by_type.get("role", frozenset())
@@ -232,8 +252,9 @@ class AuditLogService(AuditService):
             application_ids,
             select(Application.id, Application.data).where(Application.id.in_(application_ids)),
         )
-        gremien = await self._rows_for(
-            gremium_ids, select(Gremium.id, Gremium.name).where(Gremium.id.in_(gremium_ids))
+        teams = await self._rows_for(
+            team_ids,
+            select(Team.id, Team.name).where(Team.id.in_(team_ids)),
         )
         types = await self._rows_for(
             form_ids | type_ids,
@@ -286,7 +307,7 @@ class AuditLogService(AuditService):
             *((("principal", str(i)), ref.label) for i, ref in principals.items()),
             *(
                 ((target_type, str(i)), name)
-                for target_type, rows in (("gremium", gremien), *named)
+                for target_type, rows in (("team", teams), (OLD_TEAM_TARGET, teams), *named)
                 for i, name in rows
             ),
             *((("site_config", str(i)), f"Version {version}") for i, version in site_configs),
@@ -342,13 +363,12 @@ class AuditLogService(AuditService):
         from app.modules.application_types.models import ApplicationType
         from app.modules.applications.models import Application
         from app.modules.auth.identity import refs_by_id
-        from app.modules.auth.models import Role
         from app.modules.budget.plan_models import BudgetPlanVersion
         from app.modules.budget.plan_rules import version_name
         from app.modules.budget.tree_models import Budget, FiscalYear
         from app.modules.files.models import Attachment
-        from app.modules.gremien.models import Gremium
         from app.modules.meetings.models import Meeting
+        from app.modules.teams.models import Role, Team
         from app.modules.voting.models import Vote
         from app.modules.webhooks.models import Webhook
 
@@ -357,7 +377,9 @@ class AuditLogService(AuditService):
             select(Application.id, Application.data).where(Application.id.in_(candidates)),
         )
         named_queries = (
-            select(Gremium.id, Gremium.name).where(Gremium.id.in_(candidates)),
+            select(Team.id, Team.name)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id.in_(candidates)),
             select(Budget.id, Budget.name).where(Budget.id.in_(candidates)),
             select(Meeting.id, Meeting.title).where(Meeting.id.in_(candidates)),
             select(Webhook.id, Webhook.name).where(Webhook.id.in_(candidates)),

@@ -60,12 +60,12 @@
           (ngModelChange)="date.set($event ?? '')"
         />
         <app-select
-          name="aadGremium"
-          [label]="'outsideDecision.gremium' | t"
-          [placeholder]="'outsideDecision.gremiumPick' | t"
-          [options]="gremiumOptions()"
-          [ngModel]="gremium()"
-          (ngModelChange)="gremium.set($event ?? '')"
+          name="aadTeam"
+          [label]="'outsideDecision.team' | t"
+          [placeholder]="'outsideDecision.teamPick' | t"
+          [options]="teamOptions()"
+          [ngModel]="team()"
+          (ngModelChange)="team.set($event ?? '')"
         />
       </div>
       @if (refusal()) {

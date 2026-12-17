@@ -30,7 +30,7 @@ from app.modules.paperless.models import PaperlessDocument
 from app.modules.paperless.schemas import ConnectionIn
 from app.settings import Settings
 from tests._support.paperless_fakes import BASE_URL, HOST, TOKEN, FakePaperless
-from tests.integration.modules.todos.conftest import Api, add_gremium, add_member, add_person
+from tests.integration.modules.todos.conftest import Api, add_member, add_person, add_team
 
 pytestmark = pytest.mark.integration
 
@@ -79,7 +79,7 @@ async def _switch(maker: Maker, settings: Settings, *, on: bool) -> None:
 
 async def _people(maker: Maker) -> tuple[uuid.UUID, Principal, Principal]:
     """A board with a writer who uses Paperless and a writer who does not."""
-    gid, board = await add_gremium(maker, "Kultur")
+    gid, board = await add_team(maker, "Kultur")
     user, uid = await add_person(maker, "Ada")
     other, oid = await add_person(maker, "Bea")
     await add_member(maker, gid, uid, "todo.write")
@@ -328,7 +328,7 @@ async def test_the_audit_names_the_grant(
     api.login(user)
     with TestClient(api.app) as client:
         card = _card(client, board, "Beamer kaufen")
-    api.login(_token(user, "todos:write", "paperless:use"))
+    api.login(_token(user, "read", "todos:write", "paperless:use"))
     with TestClient(api.app) as client:
         (row,) = _ok(_link(client, card, 41), 201)["links"]
         _ok(client.delete(f"/api/links/{row['id']}"), 204)

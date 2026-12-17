@@ -6,6 +6,7 @@ import uuid
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 
 from app.modules.auth.principal import Principal
 from app.modules.todos.access import ReadScope
@@ -70,16 +71,18 @@ async def test_list_boards_sorts_counts_and_creates_the_personal_board(
     personal = board(kind="personal", team_id=None, owner_id=ME, name="Meine To-Dos")
     stupa = board(name="StuPa")
     asta = board(name="asta")
-    team = board(kind="free", team_id=None, name="Plattform")
+    team = board(name="Plattform")
     session = ScriptedSession(
-        scalars=[[team, stupa, personal, asta]], execute=[[(stupa.id, 3), (personal.id, 1)]]
+        scalars=[[team, stupa, personal, asta], [stupa.team_id]],
+        execute=[[(stupa.id, 3), (personal.id, 1)]],
     )
-    out = await _svc(session).list_boards(USER, gremium_id=stupa.team_id)
-    assert [b.name for b in out] == ["Meine To-Dos", "asta", "StuPa", "Plattform"]
-    assert [b.open_count for b in out] == [1, 0, 3, 0]
+    out = await _svc(session).list_boards(USER, team_id=stupa.team_id)
+    assert [b.name for b in out] == ["Meine To-Dos", "asta", "Plattform", "StuPa"]
+    assert [b.open_count for b in out] == [1, 0, 0, 3]
     assert all(b.can_write and b.can_configure for b in out)
+    assert [b.agenda_team_ids for b in out] == [(), (), (), (stupa.team_id,)]
     assert ensured == [ME]
-    assert "team.gremium_id =" in str(session.statements[0])
+    assert "todo_board.team_id =" in str(session.statements[0])
 
 
 async def test_list_boards_without_an_account_or_boards(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -143,23 +146,37 @@ async def test_patch_board_needs_configure() -> None:
     session = ScriptedSession()
     session.put(b)
     with pytest.raises(ForbiddenError) as exc:
-        await _svc(session, configure=False).patch_board(b.id, BoardPatch(name="x"), USER)
+        await _svc(session, configure=False).patch_board(
+            b.id, BoardPatch.model_validate({"archiveAfterDays": 3}), USER
+        )
     assert exc.value.code == "todo_configure_required"
 
 
-async def test_patch_board_renames_and_sets_the_archive_days() -> None:
+async def test_patch_board_sets_the_archive_days() -> None:
+    """The name of a board is the name of its team; a patch sets only the days (003585)."""
     b = board()
     session = ScriptedSession()
     session.put(b)
     service = _svc(session)
     _stub(service)
-    payload = BoardPatch.model_validate({"name": "  Neu  ", "archiveAfterDays": None})
+    payload = BoardPatch.model_validate({"archiveAfterDays": None})
     assert await service.patch_board(b.id, payload, USER) is OUT
-    assert (b.name, b.archive_after_days) == ("Neu", None)
-    await service.patch_board(b.id, BoardPatch(name=" "), USER)
-    assert b.name == "Neu"
+    assert b.archive_after_days is None
+    await service.patch_board(b.id, BoardPatch(), USER)
+    assert b.archive_after_days is None
     await service.patch_board(b.id, BoardPatch.model_validate({"archiveAfterDays": 7}), USER)
     assert b.archive_after_days == 7 and session.committed == 3
+    with pytest.raises(ValidationError):
+        BoardPatch.model_validate({"name": "Neu"})
+
+
+async def test_a_write_to_the_board_of_an_archived_team_is_409() -> None:
+    b = board()
+    session = ScriptedSession()
+    session.put(b)
+    with pytest.raises(ConflictError) as exc:
+        await _svc(session, archived=True).patch_board(b.id, BoardPatch(), USER)
+    assert exc.value.code == "team_archived"
 
 
 async def test_members_and_archive() -> None:

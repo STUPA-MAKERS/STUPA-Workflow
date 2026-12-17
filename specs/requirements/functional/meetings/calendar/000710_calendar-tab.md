@@ -4,7 +4,7 @@ title: The Kalender is its own tab
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-11
+updated: 2026-12-16
 replaces:
   - "000109"
   - "000418"
@@ -24,4 +24,4 @@ The app must have the navigation entry `Kalender` (`Calendar`) with the route `/
 
 Reason: The dates of a person come from meetings, cards, Termine and external calendars. One page must show them together, and a second month grid in Sitzungen would show a part of them.
 
-Test: A frontend unit test finds the entry in the navigation of a person without a Gremium. A frontend unit test finds no view switch on Sitzungen.
+Test: A frontend unit test finds the entry in the navigation of a person without a team. A frontend unit test finds no view switch on Sitzungen.

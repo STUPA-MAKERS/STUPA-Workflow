@@ -14,9 +14,9 @@ describe('AdminBudgetsUtil', () => {
 
   it('(spec 000827): moves a step one place and leaves the ends alone', () => {
     const steps = [
-      { name: 'a', gremiumId: '' },
-      { name: 'b', gremiumId: 'g' },
-      { name: 'c', gremiumId: '' },
+      { name: 'a', teamId: '' },
+      { name: 'b', teamId: 'g' },
+      { name: 'c', teamId: '' },
     ];
     expect(movedStep(steps, 0, 1).map((s) => s.name)).toEqual(['b', 'a', 'c']);
     expect(movedStep(steps, 2, -1).map((s) => s.name)).toEqual(['a', 'c', 'b']);
@@ -24,10 +24,10 @@ describe('AdminBudgetsUtil', () => {
     expect(movedStep(steps, 2, 1)).toBe(steps);
   });
 
-  it('(spec 000827): sends trimmed names and null for no Gremium', () => {
-    expect(stepsToSave([{ name: ' Beschluss ', gremiumId: 'g' }, { name: 'Genehmigung', gremiumId: '' }])).toEqual([
-      { name: 'Beschluss', gremiumId: 'g' },
-      { name: 'Genehmigung', gremiumId: null },
+  it('(spec 000827): sends trimmed names and null for no Team', () => {
+    expect(stepsToSave([{ name: ' Beschluss ', teamId: 'g' }, { name: 'Genehmigung', teamId: '' }])).toEqual([
+      { name: 'Beschluss', teamId: 'g' },
+      { name: 'Genehmigung', teamId: null },
     ]);
   });
 

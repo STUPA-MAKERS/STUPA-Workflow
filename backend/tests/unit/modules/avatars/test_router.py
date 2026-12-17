@@ -80,8 +80,8 @@ def _client(
     app.dependency_overrides[get_session] = _fake_db
     if principal is not None:
         app.dependency_overrides[get_current_principal] = lambda: principal
-    app.dependency_overrides[get_gravatar_fetcher] = lambda: fetcher or _Fetcher(
-        FetchResult("found", IMAGE)
+    app.dependency_overrides[get_gravatar_fetcher] = lambda: (
+        fetcher or _Fetcher(FetchResult("found", IMAGE))
     )
     app.dependency_overrides[get_avatar_cache] = lambda: cache or _Cache()
     app.dependency_overrides[get_rate_limiter] = lambda: limiter or InMemoryRateLimiter()

@@ -4,11 +4,11 @@ title: The attendance matrix follows very high contrast
 kind: non-functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-03
+updated: 2026-12-16
 implementation:
-  - frontend/src/app/features/gremien/gremium-attendance
+  - frontend/src/app/features/teams/team-attendance
 scope:
-  - frontend/src/app/features/gremien
+  - frontend/src/app/features/teams
 ---
 
 # The attendance matrix follows very high contrast
@@ -17,4 +17,4 @@ With "Hoher Kontrast" on (spec github.com/STUPA-MAKERS/ui-kit:000605), every att
 
 Reason: The colour steps of the cells are tints of the accent colour, and (spec github.com/STUPA-MAKERS/ui-kit:000605) allows no tint. A cell is a control, so it must look like every other control in this mode.
 
-Test: `frontend/src/app/features/gremien/gremium-attendance/gremium-attendance.styles.spec.ts`.
+Test: `frontend/src/app/features/teams/team-attendance/team-attendance.styles.spec.ts`.

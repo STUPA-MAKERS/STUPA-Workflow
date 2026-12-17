@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 
 from app.deps import DbSession, Principal, require_principal
-from app.modules.admin.router.deps import _GREMIEN, _USERS, GremienAdmin, UsersAdmin, _errors
+from app.modules.admin.router.deps import (
+    _ANY_ADMIN_AREA,
+    _TEAMS,
+    _USERS,
+    TeamsAdmin,
+    UsersAdmin,
+    _errors,
+)
 from app.modules.admin.schemas import (
-    GremiumDefaults,
     GuestSettingsOut,
     GuestSettingsUpdate,
     LoginSettingsOut,
@@ -17,14 +23,28 @@ from app.modules.admin.schemas import (
     MeetingPeriods,
     MeetingSettingsOut,
     MeetingSettingsUpdate,
+    NewMeetingSettingsDefaults,
 )
 from app.modules.applications.guest_settings import GuestSettingsService
 from app.modules.auth.login_settings import LoginSettingsService
-from app.modules.livevote.open_window import MeetingSettingsService, gremium_defaults
+from app.modules.livevote.open_window import MeetingSettingsService, meeting_setting_defaults
 from app.modules.meetings.periods import periods
+from app.modules.site_config.branding import Branding
+from app.shared.config_schemas import export_json_schemas
 from app.shared.errors import ForbiddenError
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.get(
+    "/config-schemas",
+    response_model=dict[str, dict[str, Any]],
+    dependencies=[_ANY_ADMIN_AREA],
+    responses=_errors(401, 403),
+)
+async def get_config_schemas() -> dict[str, dict[str, Any]]:
+    """Return the JSON schemas (form/flow/voting/branding/...) for the config editors."""
+    return export_json_schemas({"Branding": Branding})
 
 
 DeadlinesAdmin = Annotated[Principal, Depends(require_principal("admin.deadlines"))]
@@ -126,38 +146,40 @@ async def put_meeting_settings(
 
 
 @router.get(
-    "/gremium-defaults",
-    response_model=GremiumDefaults,
-    dependencies=[_GREMIEN],
+    "/meeting-defaults",
+    response_model=NewMeetingSettingsDefaults,
+    dependencies=[_TEAMS],
     responses=_errors(401, 403),
 )
-async def get_gremium_defaults(service: MeetingSettingsServiceDep) -> GremiumDefaults:
-    """Return the values that the form of a new Gremium starts with."""
+async def get_meeting_setting_defaults(
+    service: MeetingSettingsServiceDep,
+) -> NewMeetingSettingsDefaults:
+    """Return the values that the form of a new Team starts with."""
     row = await service.get()
     await service.session.commit()
-    return GremiumDefaults.model_validate(gremium_defaults(row))
+    return NewMeetingSettingsDefaults.model_validate(meeting_setting_defaults(row))
 
 
 @router.put(
-    "/gremium-defaults",
-    response_model=GremiumDefaults,
+    "/meeting-defaults",
+    response_model=NewMeetingSettingsDefaults,
     responses=_errors(400, 401, 403, 422),
 )
-async def put_gremium_defaults(
-    payload: GremiumDefaults,
+async def put_meeting_setting_defaults(
+    payload: NewMeetingSettingsDefaults,
     service: MeetingSettingsServiceDep,
-    principal: GremienAdmin,
-) -> GremiumDefaults:
-    """Replace the values that the form of a new Gremium starts with.
+    principal: TeamsAdmin,
+) -> NewMeetingSettingsDefaults:
+    """Replace the values that the form of a new Team starts with.
 
-    A change touches no Gremium that exists. It writes a ``config_change`` audit entry
+    A change touches no Team that exists. It writes a ``config_change`` audit entry
     that the audit log cannot revert.
     """
-    row = await service.update_gremium_defaults(
+    row = await service.update_meeting_setting_defaults(
         payload.model_dump(by_alias=True), actor=principal.sub
     )
     await service.session.commit()
-    return GremiumDefaults.model_validate(gremium_defaults(row))
+    return NewMeetingSettingsDefaults.model_validate(meeting_setting_defaults(row))
 
 
 @router.get(

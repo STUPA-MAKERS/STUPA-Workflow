@@ -50,7 +50,7 @@ export interface HistoryEntry {
   readonly title: string;
   /** The colour of a status title. Leave it out for an event that is not a status. */
   readonly kind?: StatusKind | null;
-  /** Who did it: a person, or the gremium for the applicant. */
+  /** Who did it: a person, or the team for the applicant. */
   readonly actor?: string | null;
   /** One more line, for example the transition ("Übergang „Prüfung beginnen“"). A line
    *  break in the text starts a new line. */

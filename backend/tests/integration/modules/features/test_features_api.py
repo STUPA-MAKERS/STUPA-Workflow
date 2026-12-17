@@ -22,10 +22,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.modules.application_types.models import ApplicationType
 from app.modules.audit.models import AuditEntry
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import Gremium
 from app.modules.site_config.features import Feature
 from app.modules.site_config.models import SiteConfigVersion
 from tests._support.guest_apps import seed_guest_flow
+from tests._support.teams_db import add_meeting_team
 from tests.integration.app_support import ADMIN, Api, add_principal
 
 pytestmark = pytest.mark.integration
@@ -54,7 +54,7 @@ ROUTES: dict[Feature, tuple[tuple[str, str], ...]] = {
         ("GET", "/api/votes"),
         ("POST", f"/api/votes/{uuid.uuid4()}/ballot"),
         ("POST", f"/api/applications/{uuid.uuid4()}/votes"),
-        ("GET", f"/api/committees/{uuid.uuid4()}/decisions"),
+        ("GET", f"/api/teams/{uuid.uuid4()}/decisions"),
     ),
     Feature.BUDGET: (
         ("GET", "/api/budgets"),
@@ -310,7 +310,7 @@ async def test_a_branding_save_and_its_revert_keep_the_switches(
         assert client.get("/api/admin/site-config").json()["branding"]["appName"] == "Neu"
 
 
-def _vote_graph(gremium_id: uuid.UUID, *, to_meeting: bool) -> dict[str, object]:
+def _vote_graph(team_id: uuid.UUID, *, to_meeting: bool) -> dict[str, object]:
     actions = [{"type": "addToNextSession"}] if to_meeting else []
     return {
         "graph": {
@@ -320,7 +320,7 @@ def _vote_graph(gremium_id: uuid.UUID, *, to_meeting: bool) -> dict[str, object]
                     "key": "abstimmung",
                     "label": {"de": "Abstimmung"},
                     "kind": "vote",
-                    "config": {"gremiumId": str(gremium_id)},
+                    "config": {"teamId": str(team_id)},
                 },
                 {"key": "ja", "label": {"de": "Angenommen"}, "isApproved": True},
                 {"key": "nein", "label": {"de": "Abgelehnt"}, "isDenied": True},
@@ -334,10 +334,9 @@ def _vote_graph(gremium_id: uuid.UUID, *, to_meeting: bool) -> dict[str, object]
     }
 
 
-async def _gremium(maker: async_sessionmaker[AsyncSession]) -> uuid.UUID:
+async def _team(maker: async_sessionmaker[AsyncSession]) -> uuid.UUID:
     async with maker() as session:
-        row = Gremium(name="Parlament", slug=f"p-{uuid.uuid4().hex[:8]}")
-        session.add(row)
+        row = await add_meeting_team(session, name="Parlament")
         await session.commit()
         return row.id
 
@@ -346,10 +345,10 @@ async def test_a_feature_in_use_by_the_flow_cannot_go_off(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     await _admin(api, maker)
-    gremium_id = await _gremium(maker)
+    team_id = await _team(maker)
     with TestClient(api.app) as client:
         saved = client.post(
-            "/api/admin/flow-versions/global", json=_vote_graph(gremium_id, to_meeting=True)
+            "/api/admin/flow-versions/global", json=_vote_graph(team_id, to_meeting=True)
         )
         assert saved.status_code == 201, saved.text
         refused = client.put(
@@ -370,11 +369,11 @@ async def test_a_flow_cannot_start_to_use_a_feature_that_is_off(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     await _admin(api, maker)
-    gremium_id = await _gremium(maker)
+    team_id = await _team(maker)
     with TestClient(api.app) as client:
         _save(client, voting=False)
         refused = client.post(
-            "/api/admin/flow-versions/global", json=_vote_graph(gremium_id, to_meeting=False)
+            "/api/admin/flow-versions/global", json=_vote_graph(team_id, to_meeting=False)
         )
         assert refused.status_code == 422
         assert refused.json()["errors"] == [{"field": "voting", "msg": "state:Abstimmung"}]
@@ -382,7 +381,7 @@ async def test_a_flow_cannot_start_to_use_a_feature_that_is_off(
         assert (
             client.post(
                 "/api/admin/flow-versions/global",
-                json=_vote_graph(gremium_id, to_meeting=False),
+                json=_vote_graph(team_id, to_meeting=False),
             ).status_code
             == 201
         )
@@ -392,7 +391,7 @@ async def test_a_revert_cannot_switch_off_a_feature_in_use(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     await _admin(api, maker)
-    gremium_id = await _gremium(maker)
+    team_id = await _team(maker)
     with TestClient(api.app) as client:
         _save(client, voting=False)
         _save(client)
@@ -401,7 +400,7 @@ async def test_a_revert_cannot_switch_off_a_feature_in_use(
                 await session.scalars(select(AuditEntry).order_by(AuditEntry.id.desc()))
             ).first()
         assert entry is not None
-        graph = _vote_graph(gremium_id, to_meeting=False)
+        graph = _vote_graph(team_id, to_meeting=False)
         assert client.post("/api/admin/flow-versions/global", json=graph).status_code == 201
         refused = client.post(f"/api/admin/audit/{entry.id}/revert")
         assert (refused.status_code, refused.json()["code"]) == (409, "feature_in_use")

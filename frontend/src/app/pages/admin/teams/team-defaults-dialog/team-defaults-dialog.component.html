@@ -1,0 +1,83 @@
+<app-dialog
+  [open]="open()"
+  [heading]="'admin.teams.defaults.title' | t"
+  [closeLabel]="'action.close' | t"
+  (closed)="close()"
+  [actions]="[
+    { key: 'close', label: ('action.cancel' | t) },
+    {
+      key: 'save',
+      label: ('action.save' | t),
+      kind: 'main',
+      disabled: form() === null,
+      busy: saving(),
+    },
+  ]"
+  (action)="$event.key === 'close' ? close() : $event.key === 'save' ? save() : null"
+>
+  <ng-template dialogBody>
+    <app-load-state
+      [state]="state()"
+      [errorText]="'admin.teams.defaults.loadFailed' | t"
+      (retry)="load()"
+    >
+      <ng-template #loading>
+        <app-skeleton variant="lines" [count]="4" [label]="'admin.teams.defaults.loading' | t" />
+      </ng-template>
+      <ng-template #content>
+        @if (form(); as f) {
+          <form class="gdd" (submit)="$event.preventDefault(); save()">
+            <app-input
+              type="number"
+              [label]="'admin.teams.quorum' | t"
+              name="quorumPercent"
+              [ngModel]="f.quorumPercent"
+              (ngModelChange)="patchPercent('quorumPercent', $event)"
+            />
+            <app-input
+              type="number"
+              [label]="'admin.teams.repeatQuorum' | t"
+              name="repeatQuorumPercent"
+              [ngModel]="f.repeatQuorumPercent"
+              (ngModelChange)="patchPercent('repeatQuorumPercent', $event)"
+            />
+            <div class="rowgroup rowgroup--settings">
+              <app-switch
+                name="guestsMayVote"
+                [disabled]="f.quorumPercent !== null"
+                [ngModel]="f.guestsMayVote"
+                (ngModelChange)="patch({ guestsMayVote: $event })"
+                >{{ 'admin.teams.guestsMayVote' | t }}</app-switch
+              >
+              <app-switch
+                name="allowVoteDelegation"
+                [ngModel]="f.allowVoteDelegation"
+                (ngModelChange)="patch({ allowVoteDelegation: $event })"
+                >{{ 'admin.teams.delegation' | t }}</app-switch
+              >
+            </div>
+            @if (f.allowVoteDelegation) {
+              <div class="gdd__nested">
+                <app-input
+                  type="number"
+                  [label]="'admin.teams.delegationLead' | t"
+                  name="delegationLeadMinutes"
+                  [ngModel]="f.delegationLeadMinutes"
+                  (ngModelChange)="patchLead($event)"
+                />
+                <app-input
+                  type="number"
+                  [label]="'admin.teams.delegationMax' | t"
+                  name="delegationMaxPerDelegate"
+                  [ngModel]="f.delegationMaxPerDelegate"
+                  (ngModelChange)="patchMax($event)"
+                />
+              </div>
+            }
+            <button type="submit" hidden></button>
+          </form>
+        }
+      </ng-template>
+    </app-load-state>
+  </ng-template>
+</app-dialog>

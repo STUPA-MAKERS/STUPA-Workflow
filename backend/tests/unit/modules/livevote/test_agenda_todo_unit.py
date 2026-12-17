@@ -24,7 +24,7 @@ from app.shared.errors import ConflictError
 from tests.unit.modules.todos.fakes import ScriptedSession
 
 MEETING = uuid.uuid4()
-GREMIUM = uuid.uuid4()
+TEAM = uuid.uuid4()
 CARD = uuid.uuid4()
 BOARD = uuid.uuid4()
 
@@ -98,7 +98,7 @@ def test_the_route_adds_a_todo_item(monkeypatch: pytest.MonkeyPatch) -> None:
         async def get(self, _mid: uuid.UUID, _p: Principal) -> MeetingOut:
             return MeetingOut(
                 id=MEETING,
-                gremiumId=GREMIUM,
+                teamId=TEAM,
                 title="GV",
                 status="live",
                 createdAt=datetime(2026, 6, 8, tzinfo=UTC),
@@ -121,8 +121,8 @@ def test_the_route_adds_a_todo_item(monkeypatch: pytest.MonkeyPatch) -> None:
             assert s is session
             self.pings = BoardPings()
 
-        async def card_for_agenda(self, card_id: uuid.UUID, gremium_id: uuid.UUID, _p: Any) -> Any:
-            calls.append(("check", card_id, gremium_id))
+        async def card_for_agenda(self, card_id: uuid.UUID, team_id: uuid.UUID, _p: Any) -> Any:
+            calls.append(("check", card_id, team_id))
             return SimpleNamespace(id=card_id, title="Plakat")
 
         async def link_agenda_item(self, card: Any, item_id: uuid.UUID, _p: Any) -> None:
@@ -147,7 +147,7 @@ def test_the_route_adds_a_todo_item(monkeypatch: pytest.MonkeyPatch) -> None:
         f"/api/meetings/{MEETING}/agenda", json={"todoId": str(CARD), "nonPublic": True}
     )
     assert resp.status_code == 200
-    assert calls[0] == ("check", CARD, GREMIUM)
+    assert calls[0] == ("check", CARD, TEAM)
     assert calls[1][2] == {
         "todo_id": CARD,
         "title": "Plakat",

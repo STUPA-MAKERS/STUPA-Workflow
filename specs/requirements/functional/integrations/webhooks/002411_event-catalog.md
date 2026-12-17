@@ -4,11 +4,11 @@ title: The webhook events come from a fixed catalog
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-02
+updated: 2026-12-16
 tests:
   - "backend/tests/unit/modules/webhooks/test_webhook_events.py:test_catalog_matches_the_event_names"
 protocols:
-  - "000963"
+  - "003701"
 implementation:
   - backend/app/modules/webhooks/catalog.py
   - backend/app/modules/admin/schemas.py
@@ -45,7 +45,7 @@ A webhook must subscribe only to the events in this table. The API must refuse a
 | `event.status_changed` | Veranstaltungen | The status of a Veranstaltung changes. |
 | `event.deleted` | Veranstaltungen | A person deletes a Veranstaltung. |
 
-The ID keys and the fields of each event are in (spec 000963).
+The ID keys and the fields of each event are in (spec 003701).
 
 Reason: A fixed catalog gives the receiver a stable contract and lets the server validate the config. Internal admin and config events stay out, because they are in the audit log.
 

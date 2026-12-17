@@ -2,7 +2,7 @@
 
 ``maker`` gives a session factory. ``api`` gives the real app
 wiring with the vote transfer switched on. ``act`` changes the calling principal.
-The helpers write gremium members, plain principals and pool entries with the
+The helpers write team members, plain principals and pool entries with the
 ORM.
 """
 
@@ -24,12 +24,13 @@ from app.deps import get_current_principal
 from app.main import create_app
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
-from app.modules.gremien.models import DelegationSubstitute, Gremium, GremiumMembership, GremiumRole
 from app.modules.livevote.broker import InMemoryBroker
 from app.modules.livevote.router import get_broker_rest
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.publisher import NullPublisher, get_meeting_publisher
 from app.settings import get_settings, load_settings
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
+from tests._support.teams_db import add_meeting_team, add_member, add_substitute, resolved
 
 ADMIN_SUB = "admin-p7"
 
@@ -89,7 +90,7 @@ def api(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Iterator[
 
 
 def admin() -> Principal:
-    return Principal(sub=ADMIN_SUB, roles=["admin"])
+    return Principal(sub=ADMIN_SUB, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
 
 
 def act(
@@ -99,19 +100,19 @@ def act(
     permissions: set[str] | None = None,
     scope: frozenset[str] | None = None,
 ) -> None:
-    """Act as `sub`, or as the admin for `None`."""
+    """Act as `sub` with its roles from the database, or as the admin for `None`."""
     if sub is None:
         api.dependency_overrides[get_current_principal] = admin
         return
-    principal = Principal(sub=sub, permissions=permissions or set(), scope_permissions=scope)
-    api.dependency_overrides[get_current_principal] = lambda: principal
+    api.dependency_overrides[get_current_principal] = resolved(
+        sub, permissions=permissions or (), scope=scope
+    )
 
 
-async def gremium(maker: async_sessionmaker[AsyncSession], *, allow: bool = True) -> uuid.UUID:
-    """Write a gremium that allows delegations."""
+async def team(maker: async_sessionmaker[AsyncSession], *, allow: bool = True) -> uuid.UUID:
+    """Write a team that allows delegations."""
     async with maker() as session:
-        row = Gremium(name="StuPa", slug=f"g-{uuid.uuid4().hex[:8]}", allow_vote_delegation=allow)
-        session.add(row)
+        row = await add_meeting_team(session, name="StuPa", allow_vote_delegation=allow)
         await session.commit()
         return row.id
 
@@ -128,57 +129,43 @@ async def person(maker: async_sessionmaker[AsyncSession], name: str) -> tuple[st
 
 async def member(
     maker: async_sessionmaker[AsyncSession],
-    gremium_id: uuid.UUID,
+    team_id: uuid.UUID,
     name: str,
     permissions: tuple[str, ...] = ("vote.cast",),
 ) -> tuple[str, uuid.UUID]:
-    """Write a gremium member with a role of `permissions` and return sub and id."""
+    """Write a team member with a role of `permissions` and return sub and id."""
     sub, pid = await person(maker, name)
     async with maker() as session:
-        role = GremiumRole(
-            gremium_id=gremium_id,
-            key=f"r-{uuid.uuid4().hex[:8]}",
-            name_i18n={"de": name},
-            permissions=list(permissions),
-        )
-        session.add(role)
-        await session.flush()
-        session.add(
-            GremiumMembership(principal_id=pid, gremium_id=gremium_id, gremium_role_id=role.id)
-        )
+        await add_member(session, team_id, pid, permissions, key=f"r-{uuid.uuid4().hex[:8]}")
         await session.commit()
     return sub, pid
 
 
 async def pool_entry(
     maker: async_sessionmaker[AsyncSession],
-    gremium_id: uuid.UUID,
+    team_id: uuid.UUID,
     substitute: uuid.UUID,
     *,
     for_member: uuid.UUID | None = None,
 ) -> None:
-    """Write a pool entry: personal for `for_member`, or gremium-wide for `None`."""
+    """Write a pool entry: personal for `for_member`, or team-wide for `None`."""
     async with maker() as session:
-        session.add(
-            DelegationSubstitute(
-                gremium_id=gremium_id,
-                member_principal_id=for_member,
-                substitute_principal_id=substitute,
-            )
+        await add_substitute(
+            session, team_id, substitute, () if for_member is None else (for_member,)
         )
         await session.commit()
 
 
 async def meeting(
     maker: async_sessionmaker[AsyncSession],
-    gremium_id: uuid.UUID,
+    team_id: uuid.UUID,
     *,
     status: str = "planned",
 ) -> uuid.UUID:
-    """Write a meeting of the gremium in 30 days at 18:00."""
+    """Write a meeting of the team in 30 days at 18:00."""
     async with maker() as session:
         row = Meeting(
-            gremium_id=gremium_id,
+            team_id=team_id,
             title="GV",
             date=date.today() + timedelta(days=30),
             status=status,

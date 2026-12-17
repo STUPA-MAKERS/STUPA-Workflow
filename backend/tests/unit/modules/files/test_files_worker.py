@@ -62,9 +62,7 @@ async def test_scan_clean() -> None:
     storage = FakeStorage()
     storage.objects["k/doc.pdf"] = (b"data", "application/pdf")
     scanner = StubScanner(ScanVerdict(clean=True))
-    result = await scan_attachment(
-        _ctx(session, scanner=scanner, storage=storage), str(att.id)
-    )
+    result = await scan_attachment(_ctx(session, scanner=scanner, storage=storage), str(att.id))
     assert result == "clean"
     assert att.scanned is True
 
@@ -79,9 +77,7 @@ async def test_scan_infected(monkeypatch: pytest.MonkeyPatch) -> None:
     storage = FakeStorage()
     storage.objects["k/doc.pdf"] = (b"x", "application/pdf")
     scanner = StubScanner(ScanVerdict(clean=False, signature="Eicar-Test"))
-    result = await scan_attachment(
-        _ctx(session, scanner=scanner, storage=storage), str(att.id)
-    )
+    result = await scan_attachment(_ctx(session, scanner=scanner, storage=storage), str(att.id))
     assert result == "infected"
     assert att.storage_key is None
     assert storage.removed == ["k/doc.pdf"]

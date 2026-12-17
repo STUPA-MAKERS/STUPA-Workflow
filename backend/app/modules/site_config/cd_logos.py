@@ -69,7 +69,7 @@ VENDORED_LOGO_NAMES: Final[tuple[VendoredLogoName, ...]] = (
 )
 
 #: Where a logo appears. ``title`` and ``footer`` go into the rendered document.
-#: ``square`` is the 1:1 logo that the app shows for a Gremium in the browser. The
+#: ``square`` is the 1:1 logo that the app shows for a Team in the browser. The
 #: render path never reads it.
 LogoSlot = Literal["title", "footer", "square"]
 

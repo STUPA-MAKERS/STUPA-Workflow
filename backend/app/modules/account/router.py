@@ -19,12 +19,12 @@ from app.deps import DbSession, Principal, SettingsDep, require_principal
 from app.modules.auth import profile, sessions
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.schemas import (
-    GremiumRef,
     MeOut,
     ProfileClaim,
     ProfileOut,
+    TeamRef,
 )
-from app.modules.gremien.models import Gremium
+from app.modules.teams.models import Team, TeamMeetingSettings
 from app.settings import Settings
 from app.shared.errors import (
     ProblemDetail,
@@ -79,7 +79,7 @@ async def me(
     db: DbSession,
     settings: SettingsDep,
 ) -> MeOut:
-    """Return the principal plus the resolved roles, permissions, groups and Gremien.
+    """Return the principal plus the resolved roles, permissions, groups and Teams.
 
     For a cookie session, the response also renews the session cookie (see
     `_renew_session_cookie`).
@@ -92,10 +92,10 @@ async def me(
         roles=tuple(sorted(principal.roles)),
         permissions=tuple(sorted(principal.permissions)),
         groups=tuple(sorted(principal.groups)),
-        gremien=tuple(await _gremien_for(db, principal.sub)),
-        session_manage_gremien=tuple(await _session_manage_gremien(db, principal)),
-        gremium_permissions={
-            gid: tuple(keys) for gid, keys in (await _gremium_permissions(db, principal)).items()
+        teams=tuple(await _teams_for(db, principal.sub)),
+        session_manage_teams=tuple(await _session_manage_teams(db, principal)),
+        team_permissions={
+            gid: tuple(keys) for gid, keys in (await _team_permissions(db, principal)).items()
         },
         has_scoped_budget_view=await _has_scoped_budget_view(db, principal.sub),
         in_substitute_pool=await _in_substitute_pool(db, principal.sub),
@@ -160,66 +160,65 @@ async def _own_session_id_token(
 
 
 async def _in_any_team(db: DbSession, principal: Principal) -> bool:
-    """Tell if the principal is a member of at least one team (spec 003076)."""
+    """Tell if the principal is a member of at least one team (spec 003571)."""
     from app.modules.teams.members import member_team_ids
 
     return bool(await member_team_ids(db, principal))
 
 
 async def _in_substitute_pool(db: DbSession, sub: str) -> bool:
-    """Tell if `sub` is in at least one substitute pool.
+    """Tell if `sub` is a substitute in at least one team (spec 003524).
 
-    The pool is the table `delegation_substitute`. The frontend uses the flag
-    to show the meeting timeline to pool substitutes that have no own
-    membership.
+    The frontend uses the flag to show the meeting timeline to the substitutes.
     """
-    from app.modules.gremien.pool import substitute_gremien_for_sub
+    from app.modules.teams.substitutes import substitute_team_ids_for_sub
 
-    return bool(await substitute_gremien_for_sub(db, sub))
+    return bool(await substitute_team_ids_for_sub(db, sub))
 
 
 async def _has_scoped_budget_view(db: DbSession, sub: str) -> bool:
-    """Tell if a Gremium of the principal owns a cost center as visibility root.
+    """Tell if a Team of the principal owns a cost center as visibility root.
 
-    The Gremien are the memberships and the substitute pools (`gremium_reader_ids`).
+    The Teams are the memberships and the substitute pools (`team_member_ids`).
 
     The frontend uses the flag to show the budget tab.
     """
     from app.modules.budget.access import viewed_by
     from app.modules.budget.tree_models import Budget
-    from app.modules.gremien.gremium_roles import gremium_reader_ids
+    from app.modules.teams.held_roles import team_member_ids
 
-    member = await gremium_reader_ids(db, sub)
+    member = await team_member_ids(db, sub)
     if not member:
         return False
     hit = await db.scalar(select(Budget.id).where(viewed_by(member)).limit(1))
     return hit is not None
 
 
-async def _session_manage_gremien(db: DbSession, principal: Principal) -> list[UUID]:
-    """Return the Gremien that the principal manages through a gremium role.
+async def _session_manage_teams(db: DbSession, principal: Principal) -> list[UUID]:
+    """Return the Teams that the principal manages through a team role.
 
-    The gremium role must hold `session.manage`. This reads the same scope-capped
+    The team role must hold `session.manage`. This reads the same scope-capped
     source as `MeetingService.can_manage`. The frontend gate for "create meeting"
     and the server decision therefore stay congruent.
     """
-    from app.modules.auth.policy import held_gremium_ids
+    from app.modules.auth.policy import held_team_ids
 
-    return sorted(await held_gremium_ids(db, principal, "session.manage"), key=str)
+    return sorted(await held_team_ids(db, principal, "session.manage"), key=str)
 
 
-async def _gremium_permissions(db: DbSession, principal: Principal) -> dict[UUID, list[str]]:
-    """Return the gremium permissions of the principal per Gremium.
+async def _team_permissions(db: DbSession, principal: Principal) -> dict[UUID, list[str]]:
+    """Return the team permissions of the principal per Team.
 
     Each membership counts. The OAuth scope cap removes each key that
-    the token scope does not let through. A Gremium without a remaining key stays
+    the token scope does not let through. A Team without a remaining key stays
     in the map with an empty list, because the membership itself still counts.
     """
-    from app.modules.gremien.gremium_roles import GREMIUM_PERMISSIONS, active_gremium_roles
+    from app.modules.teams.held_roles import active_team_roles
+    from app.shared.permissions import TEAM_PERMISSIONS
 
-    roles = await active_gremium_roles(db, principal.sub)
+    roles = await active_team_roles(db, principal.sub)
     return {
-        gid: _scoped_keys(principal, GREMIUM_PERMISSIONS, frozenset(role.permissions or []))
+        gid: _scoped_keys(principal, TEAM_PERMISSIONS, frozenset(role.permissions or []))
         for gid, role in roles
     }
 
@@ -229,24 +228,25 @@ def _scoped_keys(principal: Principal, keys: Iterable[str], held: frozenset[str]
     return [p for p in keys if p in held and principal.scope_allows(p)]
 
 
-async def _gremien_for(db: DbSession, sub: str) -> list[GremiumRef]:
-    """Return the Gremien that `sub` is a member of (`gremium_membership`).
+async def _teams_for(db: DbSession, sub: str) -> list[TeamRef]:
+    """Return the Teams that `sub` is a member of (`team_membership`).
 
     This reads the same source as the server-side visibility logic
-    (`gremium_member_ids`). The frontend gate and the server filters therefore agree.
-    The global `role_assignment` member role is NOT a gremium membership. A magic-link
+    (`team_member_ids`). The frontend gate and the server filters therefore agree.
+    The global `role_assignment` member role is NOT a team membership. A magic-link
     applicant gets an empty list.
     """
-    from app.modules.gremien.gremium_roles import gremium_member_ids
+    from app.modules.teams.held_roles import team_member_ids
 
-    ids = await gremium_member_ids(db, sub)
+    ids = await team_member_ids(db, sub)
     if not ids:
         return []
     rows = (
         await db.execute(
-            select(Gremium.id, Gremium.name, Gremium.slug)
-            .where(Gremium.id.in_(ids))
-            .order_by(Gremium.name)
+            select(Team.id, Team.name)
+            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
+            .where(Team.id.in_(ids))
+            .order_by(Team.name)
         )
     ).all()
-    return [GremiumRef(id=r.id, name=r.name, slug=r.slug) for r in rows]
+    return [TeamRef(id=r.id, name=r.name) for r in rows]

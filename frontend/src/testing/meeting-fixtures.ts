@@ -10,6 +10,8 @@ import type {
   MeetingVote,
   Protocol,
 } from '../app/core/api/models';
+import { kitView } from '../app/core/kit/kit-names';
+import type { Meeting as KitMeeting } from '@stupa-makers/ui-kit/views/meeting';
 
 export function vote(over: Partial<MeetingVote> = {}): MeetingVote {
   return {
@@ -32,8 +34,9 @@ export function vote(over: Partial<MeetingVote> = {}): MeetingVote {
   };
 }
 
-export function meeting(over: Partial<Meeting> = {}): Meeting {
-  return {
+/** A meeting with the field names of the app and of the kit (spec 003702). */
+export function meeting(over: Partial<Meeting> = {}): Meeting & KitMeeting {
+  return kitView<Meeting & KitMeeting>({
     id: 'm-1',
     title: 'Konstituierende Sitzung',
     date: '2026-10-15',
@@ -42,8 +45,8 @@ export function meeting(over: Partial<Meeting> = {}): Meeting {
     status: 'live',
     activeApplicationId: null,
     currentAgendaItemId: 't-1',
-    gremiumId: 'g-1',
-    gremiumName: 'StuPa',
+    teamId: 'g-1',
+    teamName: 'StuPa',
     votes: [],
     protocolId: 'p-1',
     createdAt: '2026-10-01T00:00:00Z',
@@ -70,7 +73,7 @@ export function meeting(over: Partial<Meeting> = {}): Meeting {
     form: 'presence',
     opensAt: null,
     ...over,
-  };
+  });
 }
 
 export function item(over: Partial<AgendaItem> = {}): AgendaItem {
@@ -127,7 +130,7 @@ export const WITH_VOTER: Attendance[] = [
 /** The neutral delegation context of the attendance popover (the feature is off). */
 export const DELEGATION_CONTEXT = {
   meetingId: 'm-1',
-  gremiumId: 'g-1',
+  teamId: 'g-1',
   allowVoteDelegation: false,
   delegationAllowExternal: false,
   deadline: null,

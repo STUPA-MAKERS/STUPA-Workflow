@@ -44,7 +44,7 @@ describe('searchPlaceholder (spec github.com/STUPA-MAKERS/ui-kit:000661)', () =>
   } as unknown as I18nService;
 
   it.each([
-    ['Teams', { plain: 'gremien.list.searchLabel', one: 'gremien.list.searchOne', many: 'gremien.list.search' }, 'Team'],
+    ['Teams', { plain: 'teams.list.searchLabel', one: 'teams.list.searchOne', many: 'teams.list.search' }, 'Team'],
     ['Aufgaben', { plain: 'tasks.search', one: 'tasks.searchCountOne', many: 'tasks.searchCount' }, 'Aufgabe'],
     ['Buchungen', { plain: 'expenses.searchLabel', one: 'expenses.searchCountOne', many: 'expenses.searchCount' }, 'Buchung'],
     ['Rechnungen', { plain: 'invoices.searchLabel', one: 'invoices.searchCountOne', many: 'invoices.searchCount' }, 'Rechnung'],

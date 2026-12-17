@@ -1,10 +1,10 @@
 ---
 id: "000147"
-title: Boards per team, per person, per permission and free boards
+title: Boards per team and per person
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-03
+updated: 2026-12-15
 implementation:
   - backend/app/modules/todos/boards.py
   - backend/app/modules/todos/access.py
@@ -14,6 +14,6 @@ scope:
   - frontend/src/app/features/todos
 ---
 
-# Boards per team, per person, per permission and free boards
+# Boards per team and per person
 
-There must be one board per team (spec 003067), one personal board per person and free boards (spec 001060).
+There must be one board per team with the feature `board` on (spec 003067) and one personal board per person. The platform must have no other kind of board (spec 003585).

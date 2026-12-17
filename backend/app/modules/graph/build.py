@@ -22,7 +22,7 @@ Source = Literal["link", "builtin"]
 RelationChoice = Literal["all", "links", "builtin"]
 
 #: The kinds without a date: they pass every period (spec github.com/STUPA-MAKERS/ui-kit:001425).
-UNDATED: frozenset[str] = frozenset({"gremium", "budget"})
+UNDATED: frozenset[str] = frozenset({"team", "budget"})
 #: The most lines from a hit to a neighbour that shows, and the choice of a fresh page
 #: (spec 001434).
 MAX_DEPTH = 5
@@ -150,7 +150,7 @@ def _within(
 def _ordered(nodes: Mapping[Ref, Node], lines: Sequence[Relation]) -> tuple[Node, ...]:
     """The newest first; a node without a date takes the newest date of its neighbours.
 
-    A Gremium or a cost centre then appears together with the first element that it
+    A Team or a cost centre then appears together with the first element that it
     connects, next to a neighbour that already shows (spec github.com/STUPA-MAKERS/ui-kit:001426).
     """
     dated = {ref: n.date for ref, n in nodes.items() if n.date is not None}

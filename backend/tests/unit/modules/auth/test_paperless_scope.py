@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.modules.auth import oauth
 from app.modules.auth.principal import Principal
+from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 
 def test_the_scope_carries_only_paperless_use() -> None:
@@ -14,19 +15,25 @@ def test_the_scope_carries_only_paperless_use() -> None:
     assert "paperless:use" in oauth.parse_scope(None)
     assert "paperless:use" in oauth.OPT_IN_SCOPES
     assert oauth.parse_scope("read paperless:use") == ["read", "paperless:use"]
-    assert all("admin.paperless" not in perms for perms in oauth.SCOPES.values())
+    assert all("admin.integrations" not in perms for perms in oauth.SCOPES.values())
     assert "paperless:use" in oauth.SCOPE_ORDER
-    admin = Principal(sub="a", roles=["admin"])
+    admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     capped = Principal(
-        sub="a", roles=["admin"], scope_permissions=oauth.scope_permissions(["read"])
+        sub="a",
+        roles=["admin"],
+        scope_permissions=oauth.scope_permissions(["read"]),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     scoped = Principal(
-        sub="a", roles=["admin"], scope_permissions=oauth.scope_permissions(["paperless:use"])
+        sub="a",
+        roles=["admin"],
+        scope_permissions=oauth.scope_permissions(["paperless:use"]),
+        permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert admin.has("paperless.use")
     assert not capped.has("paperless.use")
     assert scoped.has("paperless.use")
-    assert not scoped.has("admin.paperless")
+    assert not scoped.has("admin.integrations")
 
 
 def test_the_consent_shows_the_scope_only_to_a_holder() -> None:

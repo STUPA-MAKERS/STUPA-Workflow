@@ -6,17 +6,17 @@ import { AuthService } from '@core/auth/auth.service';
 import { MeetingsTimelineService, PAST_PREVIEW, TIMELINE_PAGE } from './meetings-timeline.service';
 
 type Page = { items: Meeting[]; nextCursor: string | null };
-type Params = { direction: string; cursor?: string | null; limit: number; gremiumId?: string; q?: string };
+type Params = { direction: string; cursor?: string | null; limit: number; teamId?: string; q?: string };
 
 const m = (id: string): Meeting => ({ id, title: id }) as Meeting;
 
 function setup(
-  opts: { reader?: boolean; many?: boolean; gremien?: () => ReturnType<ApiClient['listMeetingFilterGremien']> } = {},
+  opts: { reader?: boolean; many?: boolean; teams?: () => ReturnType<ApiClient['listMeetingFilterTeams']> } = {},
 ) {
   const calls: Params[] = [];
   const answers: Subject<Page>[] = [];
   const api = {
-    listMeetingFilterGremien: jest.fn(opts.gremien ?? (() => of([{ id: 'g1', name: 'StuPa' }]))),
+    listMeetingFilterTeams: jest.fn(opts.teams ?? (() => of([{ id: 'g1', name: 'StuPa' }]))),
     listMeetingsTimeline: jest.fn((p: Params) => {
       calls.push(p);
       const s = new Subject<Page>();
@@ -28,7 +28,7 @@ function setup(
   const auth = {
     isAdmin: () => false,
     can: () => false,
-    gremien: () => (reader ? (opts.many ? [{ id: 'g1' }, { id: 'g2' }] : [{ id: 'g1' }]) : []),
+    teams: () => (reader ? (opts.many ? [{ id: 'g1' }, { id: 'g2' }] : [{ id: 'g1' }]) : []),
     inSubstitutePool: () => false,
   };
   TestBed.configureTestingModule({
@@ -50,46 +50,46 @@ function setup(
 describe('MeetingsTimelineService', () => {
   afterEach(() => jest.useRealTimers());
 
-  it('offers the Gremien of the filter, and none when they cannot be read', () => {
-    expect(setup().svc.filterGremiumOptions().map((o) => o.value)).toEqual(['', 'g1']);
+  it('offers the Teams of the filter, and none when they cannot be read', () => {
+    expect(setup().svc.filterTeamOptions().map((o) => o.value)).toEqual(['', 'g1']);
     TestBed.resetTestingModule();
-    const { svc } = setup({ gremien: () => throwError(() => new Error('x')) });
-    expect(svc.filterGremien()).toEqual([]);
+    const { svc } = setup({ teams: () => throwError(() => new Error('x')) });
+    expect(svc.filterTeams()).toEqual([]);
   });
 
-  /** A Gremium that left the list reads as no choice. */
-  it('shows the Gremium chip only for more than one Gremium and names the chosen one', () => {
+  /** A Team that left the list reads as no choice. */
+  it('shows the Team chip only for more than one Team and names the chosen one', () => {
     const one = setup().svc;
-    expect(one.showGremiumFilter()).toBe(false);
+    expect(one.showTeamFilter()).toBe(false);
     TestBed.resetTestingModule();
     const { svc } = setup({
-      gremien: () =>
+      teams: () =>
         of([
           { id: 'g1', name: 'StuPa' },
           { id: 'g2', name: 'AStA' },
         ]),
     });
-    expect(svc.showGremiumFilter()).toBe(true);
-    expect(svc.gremiumFilterLabel()).toBe('Gremium');
-    svc.gremiumFilter.set('g2');
-    expect(svc.gremiumFilterLabel()).toBe('Gremium: AStA');
-    svc.gremiumFilter.set('gone');
-    expect(svc.gremiumFilterLabel()).toBe('Gremium');
+    expect(svc.showTeamFilter()).toBe(true);
+    expect(svc.teamFilterLabel()).toBe('Team');
+    svc.teamFilter.set('g2');
+    expect(svc.teamFilterLabel()).toBe('Team: AStA');
+    svc.teamFilter.set('gone');
+    expect(svc.teamFilterLabel()).toBe('Team');
   });
 
-  it('holds the place of the filter chip while the filter Gremien load, for a member of several', () => {
+  it('holds the place of the filter chip while the filter Teams load, for a member of several', () => {
     const pending = new Subject<{ id: string; name: string }[]>();
-    const { svc } = setup({ many: true, gremien: () => pending });
+    const { svc } = setup({ many: true, teams: () => pending });
     expect(svc.filterPending()).toBe(true);
     pending.next([{ id: 'g1', name: 'StuPa' }]);
     expect(svc.filterPending()).toBe(false);
     TestBed.resetTestingModule();
     const failed = new Subject<{ id: string; name: string }[]>();
-    const second = setup({ many: true, gremien: () => failed }).svc;
+    const second = setup({ many: true, teams: () => failed }).svc;
     failed.error(new Error('x'));
     expect(second.filterPending()).toBe(false);
     TestBed.resetTestingModule();
-    expect(setup({ gremien: () => new Subject() }).svc.filterPending()).toBe(false);
+    expect(setup({ teams: () => new Subject() }).svc.filterPending()).toBe(false);
   });
 
   it('does not load the timeline for a user who may not read it', () => {
@@ -141,11 +141,11 @@ describe('MeetingsTimelineService', () => {
     answer(0, { items: [m('u1')], nextCursor: null });
     answer(1, { items: [], nextCursor: null });
 
-    svc.selectGremiumFilter('g1');
+    svc.selectTeamFilter('g1');
     expect(svc.loadingList()).toBe(false);
     expect(svc.reloadingList()).toBe(true);
     expect(svc.upcomingItems().map((x) => x.id)).toEqual(['u1']);
-    svc.selectGremiumFilter('g2');
+    svc.selectTeamFilter('g2');
     answer(2, { items: [m('late')], nextCursor: null });
     answer(3, { items: [], nextCursor: null });
     expect(svc.upcomingItems().map((x) => x.id)).toEqual(['u1']);
@@ -199,16 +199,16 @@ describe('MeetingsTimelineService', () => {
   it('searches after a pause, pages the hits and drops a late answer', () => {
     jest.useFakeTimers();
     const { svc, calls, answer, fail } = setup();
-    svc.selectGremiumFilter('g1');
-    expect(calls[0]).toMatchObject({ gremiumId: 'g1' });
+    svc.selectTeamFilter('g1');
+    expect(calls[0]).toMatchObject({ teamId: 'g1' });
     svc.onSearch('fin');
     svc.onSearch('finanz ');
     expect(svc.searchActive()).toBe(true);
     jest.advanceTimersByTime(400);
-    expect(calls[2]).toMatchObject({ q: 'finanz', gremiumId: 'g1', cursor: null });
+    expect(calls[2]).toMatchObject({ q: 'finanz', teamId: 'g1', cursor: null });
     expect(svc.loadingSearch()).toBe(true);
-    svc.selectGremiumFilter('');
-    expect(calls[3]).toMatchObject({ q: 'finanz', gremiumId: undefined });
+    svc.selectTeamFilter('');
+    expect(calls[3]).toMatchObject({ q: 'finanz', teamId: undefined });
     answer(2, { items: [m('old')], nextCursor: null });
     expect(svc.searchItems()).toEqual([]);
     answer(3, { items: [m('s1')], nextCursor: 'cs' });

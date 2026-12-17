@@ -214,9 +214,7 @@ async def test_file_and_byte_limits_per_token(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Apply the file and byte limits per token; a new token starts with its own limit."""
-    settings = guest_settings(migrated[1]).model_copy(
-        update={"attachment_draft_max_files": 2}
-    )
+    settings = guest_settings(migrated[1]).model_copy(update={"attachment_draft_max_files": 2})
     with _client(migrated, settings, monkeypatch, _MemoryStorage()) as client:
         token = str(_upload(client)["draftToken"])
         _upload(client, token)
@@ -249,9 +247,7 @@ async def test_mime_sniff_and_size_cap_apply(
     maker: async_sessionmaker[AsyncSession],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    settings = guest_settings(migrated[1]).model_copy(
-        update={"attachment_max_bytes": 64}
-    )
+    settings = guest_settings(migrated[1]).model_copy(update={"attachment_max_bytes": 64})
     with _client(migrated, settings, monkeypatch, _MemoryStorage()) as client:
         resp = client.post(
             "/api/apply/attachments",

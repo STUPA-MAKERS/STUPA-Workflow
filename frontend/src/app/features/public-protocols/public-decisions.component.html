@@ -33,7 +33,8 @@
                         role="listitem"
                         [title]="question(d)"
                         [sub]="meta(d)"
-                        [link]="['/decisions', d.gremium.slug, d.id]"
+                        [link]="['/decisions', d.id]"
+                        linkQueryParamsHandling="preserve"
                         [selected]="d.id === selectedId()"
                       >
                         <app-date-block lead [date]="dateOf(d)" />

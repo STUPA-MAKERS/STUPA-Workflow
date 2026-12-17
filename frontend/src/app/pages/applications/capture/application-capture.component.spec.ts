@@ -26,8 +26,8 @@ import { localToday } from '@shared/date-format';
 import { toastMock } from '../../../../testing/toast';
 
 const TYPES: ApplicationType[] = [
-  { id: 't1', name: 'Förderantrag', active: true, hasBudget: true, activeFormVersionId: 'v1', key: null, gremiumId: null },
-  { id: 't2', name: 'Alt', active: false, hasBudget: false, activeFormVersionId: 'v2', key: null, gremiumId: null },
+  { id: 't1', name: 'Förderantrag', active: true, hasBudget: true, activeFormVersionId: 'v1', key: null, teamId: null },
+  { id: 't2', name: 'Alt', active: false, hasBudget: false, activeFormVersionId: 'v2', key: null, teamId: null },
 ];
 
 const EFF: EffectiveForm = {

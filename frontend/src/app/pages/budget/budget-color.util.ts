@@ -45,7 +45,7 @@ export function paletteColor(index: number): string {
  * The resolved colour of every node in a forest: its own colour, else the colour of the
  * nearest ancestor with one, else `null`.
  *
- * `inherited` is the colour above the given roots. A gremium-scoped tree starts at a sub
+ * `inherited` is the colour above the given roots. A team-scoped tree starts at a sub
  * cost centre whose parent is not in the response, so its roots inherit nothing.
  */
 export function resolveNodeColors(
@@ -83,7 +83,7 @@ export function shadeColor(hex: string, step: number): string {
 /**
  * The display colour of every node in a forest, by the rule at the top of this file.
  *
- * `inherited` is the colour above the given roots. A gremium-scoped tree starts at a sub
+ * `inherited` is the colour above the given roots. A team-scoped tree starts at a sub
  * cost centre whose parent is not in the response, so its roots inherit nothing.
  *
  * An inherited colour that a sibling holds as its own starts at step 1, so the two never look the

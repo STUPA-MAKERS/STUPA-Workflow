@@ -61,12 +61,11 @@ class LogoutOut(FrozenModel, frozen=True):
     logout_url: str | None = None
 
 
-class GremiumRef(FrozenModel, frozen=True):
-    """Slim Gremium reference for the "my Gremien" view."""
+class TeamRef(FrozenModel, frozen=True):
+    """Slim Team reference for the "my Teams" view."""
 
     id: UUID
     name: str
-    slug: str
 
 
 class ProfileClaim(FrozenModel, frozen=True):
@@ -87,7 +86,7 @@ class ProfileOut(FrozenCamelModel, frozen=True):
 
 
 class MeOut(FrozenModel, frozen=True):
-    """The logged-in principal with its roles, permissions and Gremium links."""
+    """The logged-in principal with its roles, permissions and Team links."""
 
     sub: str
     email: str | None = None
@@ -95,18 +94,18 @@ class MeOut(FrozenModel, frozen=True):
     roles: tuple[str, ...]
     permissions: tuple[str, ...]
     groups: tuple[str, ...]
-    #: Gremien the principal is a member of (valid role assignment). This is the base of
-    #: the user-facing "my Gremien" view.
-    gremien: tuple[GremiumRef, ...] = ()
-    #: Gremien the principal MANAGES through a gremium role (`session.manage`). The
+    #: Teams the principal is a member of (valid role assignment). This is the base of
+    #: the user-facing "my Teams" view.
+    teams: tuple[TeamRef, ...] = ()
+    #: Teams the principal MANAGES through a team role (`session.manage`). The
     #: frontend uses this to show "create meeting". The OAuth scope caps the list.
-    session_manage_gremien: tuple[UUID, ...] = ()
-    #: Gremium id to the gremium permissions of the active role of the principal in
-    #: that gremium. The OAuth scope caps the lists: a key outside the token scope does
+    session_manage_teams: tuple[UUID, ...] = ()
+    #: Team id to the team permissions of the active role of the principal in
+    #: that team. The OAuth scope caps the lists: a key outside the token scope does
     #: not show. The frontend gates the meeting pages on it. This is UX only; the
     #: server checks every call.
-    gremium_permissions: Mapping[UUID, tuple[str, ...]] = {}
-    #: True if at least one cost center has a Gremium of the principal as visibility
+    team_permissions: Mapping[UUID, tuple[str, ...]] = {}
+    #: True if at least one cost center has a Team of the principal as visibility
     #: root. The frontend uses this to show the budget tab without a global `budget.*`
     #: permission.
     has_scoped_budget_view: bool = False

@@ -171,11 +171,11 @@
             size="md"
             [multiple]="true"
             [filled]="true"
-            [label]="'admin.webhook.filter.gremien' | t"
-            [text]="filterText('admin.webhook.filter.gremien', gremiumOptions(), d.gremiumIds)"
-            [options]="gremiumOptions()"
-            [values]="d.gremiumIds"
-            (valuesChange)="patch('gremiumIds', $event)"
+            [label]="'admin.webhook.filter.teams' | t"
+            [text]="filterText('admin.webhook.filter.teams', teamOptions(), d.teamIds)"
+            [options]="teamOptions()"
+            [values]="d.teamIds"
+            (valuesChange)="patch('teamIds', $event)"
             [resetLabel]="'admin.webhook.filter.all' | t"
           />
           <app-filter-select
