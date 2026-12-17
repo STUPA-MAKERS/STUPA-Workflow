@@ -43,6 +43,7 @@ LinkTarget = Literal[
     "circular",
     "appointment",
     "team",
+    "staff",
 ]
 
 _LABELS: dict[str, dict[str, str]] = {
@@ -57,6 +58,7 @@ _LABELS: dict[str, dict[str, str]] = {
     "circular": {"de": "Umlaufverfahren öffnen", "en": "Open the circular vote"},
     "appointment": {"de": "Termin öffnen", "en": "Open the appointment"},
     "team": {"de": "Team öffnen", "en": "Open the team"},
+    "staff": {"de": "Personal öffnen", "en": "Open the staff page"},
 }
 
 
@@ -154,3 +156,8 @@ def circular_link(settings: Settings, vote_id: UUID | str) -> MailLink:
 def team_link(settings: Settings, team_id: UUID | str) -> MailLink:
     """Return the link to the page of a Team (``/teams/{id}``)."""
     return MailLink(f"{_base(settings)}/teams/{team_id}", "team")
+
+
+def staff_link(settings: Settings, view: str) -> MailLink:
+    """Return the link to a view of the page Personal (``/staff?view=<view>``)."""
+    return MailLink(f"{_base(settings)}/staff?view={view}", "staff")

@@ -5661,5 +5661,6 @@
   "staff.holiday.ascension": "Ascension Day",
   "staff.holiday.whit_monday": "Whit Monday",
   "staff.holiday.corpus_christi": "Corpus Christi",
-  "staff.holiday.repentance_day": "Day of Repentance and Prayer"
+  "staff.holiday.repentance_day": "Day of Repentance and Prayer",
+  "account.notifications.kind.staff": "Working time and absences"
 }

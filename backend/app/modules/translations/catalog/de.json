@@ -5661,5 +5661,6 @@
   "staff.holiday.ascension": "Christi Himmelfahrt",
   "staff.holiday.whit_monday": "Pfingstmontag",
   "staff.holiday.corpus_christi": "Fronleichnam",
-  "staff.holiday.repentance_day": "Buß- und Bettag"
+  "staff.holiday.repentance_day": "Buß- und Bettag",
+  "account.notifications.kind.staff": "Arbeitszeit und Abwesenheiten"
 }

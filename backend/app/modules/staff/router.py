@@ -8,15 +8,18 @@ The own data needs no permission; the data of the other employees opens through
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from datetime import UTC, date, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Path, Query, Response, status
+from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
 
 from app.deps import DbSession, SettingsDep, require_principal
 from app.modules.auth.principal import Principal
+from app.modules.notifications.provider import mail_queue_from_pool
 from app.modules.staff.absences import AbsenceService
+from app.modules.staff.mails import StaffMail, notify_staff_mails
 from app.modules.staff.schemas import (
     AbsenceIn,
     AbsenceOut,
@@ -42,6 +45,7 @@ from app.modules.staff.schemas import (
     ValueSetIn,
 )
 from app.modules.staff.service import StaffService
+from app.settings import Settings
 
 router = APIRouter(prefix="/staff", tags=["staff"])
 
@@ -54,9 +58,37 @@ Year = Annotated[int, Path(ge=2000, le=2100)]
 Month = Annotated[int, Path(ge=1, le=12)]
 
 
-def get_staff_service(db: DbSession, settings: SettingsDep, principal: Member) -> StaffService:
-    """Build the service for the caller with the current time and the local time zone."""
-    return StaffService(db, principal, now=datetime.now(UTC), timezone=settings.local_timezone)
+#: Sends the mails of a write after the commit.
+StaffMailSender = Callable[[Settings, Sequence[StaffMail], object], Awaitable[None]]
+
+
+async def _deliver_staff_mails(
+    settings: Settings, mails: Sequence[StaffMail], pool: object
+) -> None:
+    queue = mail_queue_from_pool(pool)  # type: ignore[arg-type]
+    await notify_staff_mails(queue=queue, settings=settings, mails=mails)
+
+
+def get_staff_mail_sender() -> StaffMailSender:
+    """Return the injectable mail sender that a test can override."""
+    return _deliver_staff_mails
+
+
+async def get_staff_service(
+    request: Request,
+    db: DbSession,
+    settings: SettingsDep,
+    principal: Member,
+    send: Annotated[StaffMailSender, Depends(get_staff_mail_sender)],
+) -> AsyncIterator[StaffService]:
+    """Build the service for the caller; after the route and its commit the mails go out.
+
+    A route that raises sends none (spec 003622).
+    """
+    service = StaffService(db, principal, now=datetime.now(UTC), timezone=settings.local_timezone)
+    yield service
+    if service.outbox:
+        await send(settings, list(service.outbox), getattr(request.app.state, "arq_pool", None))
 
 
 ServiceDep = Annotated[StaffService, Depends(get_staff_service)]

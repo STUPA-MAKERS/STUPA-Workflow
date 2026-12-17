@@ -517,3 +517,62 @@ async def test_a_kind_in_use_is_not_deleted_and_a_none_kind_changes_no_balance(
         ),
     )
     assert (off.name, off.active) == ("Schulung", False)
+
+
+async def test_each_step_puts_its_mail_into_the_outbox_without_the_kind(
+    session: AsyncSession, world: World
+) -> None:
+    """(spec 003622) The approvers get the request, the employee gets the decision."""
+    from app.modules.notifications.texts.staff import (
+        ABSENCE_CHANGED_KEY,
+        MONTH_CLOSED_KEY,
+        REQUEST_APPROVED_KEY,
+        REQUEST_MADE_KEY,
+        STAFF_MAILS,
+    )
+    from app.modules.staff.mails import recipients_of
+
+    second = await _account(session, "second", APPROVE)
+    own = _absences(session, world.employee)
+    await own.staff.settings()
+    vacation = await _kind(session, "vacation")
+    request = await own.create(
+        world.employment, _span(vacation, date(2026, 7, 6), date(2026, 7, 7))
+    )
+    (made,) = own.staff.outbox
+    assert made.key == REQUEST_MADE_KEY
+    assert made.context == {"firstDay": "06.07.2026", "lastDay": "07.07.2026"}
+    assert await recipients_of(session, made) == {
+        world.approver.account_id,
+        second.account_id,
+    }
+
+    deciding = _absences(session, world.approver)
+    await deciding.approve(request.id)
+    (approved,) = deciding.staff.outbox
+    assert approved.key == REQUEST_APPROVED_KEY
+    assert await recipients_of(session, approved) == {world.employee.account_id}
+
+    # A request that a different person sends also goes to the employee (spec 003612).
+    sending = _absences(session, world.manager)
+    await sending.create(world.employment, _span(vacation, date(2026, 8, 3), date(2026, 8, 3)))
+    (sent,) = sending.staff.outbox
+    assert world.employee.account_id in await recipients_of(session, sent)
+
+    entering = _absences(session, world.manager)
+    sickness = await _kind(session, "ist_equals_soll")
+    await entering.create(world.employment, _span(sickness, date(2026, 6, 1), date(2026, 6, 1)))
+    assert [m.key for m in entering.staff.outbox] == [ABSENCE_CHANGED_KEY]
+
+    closing = _staff(session, world.employee)
+    await closing.close_month(world.employment, 2026, 5)
+    (closed,) = closing.outbox
+    assert (closed.key, closed.context) == (MONTH_CLOSED_KEY, {"month": "05/2026"})
+    assert world.employee.account_id not in await recipients_of(session, closed)
+
+    texts = " ".join(
+        text
+        for subject, body, _ in STAFF_MAILS.values()
+        for text in (*subject.values(), *body.values())
+    )
+    assert not {"Urlaub", "Krankheit", "Zeitausgleich", "kind", "remark"} & set(texts.split())

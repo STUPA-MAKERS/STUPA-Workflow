@@ -17,6 +17,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.actions import AuditAction
+from app.modules.notifications.texts.staff import (
+    ABSENCE_CHANGED_KEY,
+    REQUEST_APPROVED_KEY,
+    REQUEST_MADE_KEY,
+    REQUEST_REJECTED_KEY,
+    REQUEST_WITHDRAWN_KEY,
+)
 from app.modules.staff import rules
 from app.modules.staff.access import Actor, not_found, own_decision
 from app.modules.staff.ledger import APPROVED, REQUESTED, Ledger
@@ -351,6 +358,19 @@ class AbsenceService:
 
     # ----------------------------------------------------------------- write
 
+    def _mail(
+        self, key: str, row: StaffEmployment, absence: StaffAbsence, *, approvers: bool
+    ) -> None:
+        """Put the mail of a step on an absence into the outbox (spec 003622)."""
+        self.staff.mail(
+            key,
+            row,
+            approvers=approvers,
+            employee=True,
+            firstDay=absence.first_day.strftime("%d.%m.%Y"),
+            lastDay=absence.last_day.strftime("%d.%m.%Y"),
+        )
+
     async def _audit(
         self, row: StaffEmployment, op: str, absence: StaffAbsence, **data: object
     ) -> None:
@@ -407,6 +427,12 @@ class AbsenceService:
         self.session.add(absence)
         await self.session.flush()
         await self._audit(row, "request" if kind.needs_decision else "enter", absence)
+        self._mail(
+            REQUEST_MADE_KEY if kind.needs_decision else ABSENCE_CHANGED_KEY,
+            row,
+            absence,
+            approvers=kind.needs_decision,
+        )
         if fix:
             await self.staff.after_correction(row, body.first_day)
         return await self._one(actor, row, absence)
@@ -449,6 +475,7 @@ class AbsenceService:
             reason=body.reason if fix else absence.reason,
         )
         await self._audit(row, "update", absence)
+        self._mail(ABSENCE_CHANGED_KEY, row, absence, approvers=False)
         if fix:
             await self.staff.after_correction(row, body.first_day)
         return await self._one(actor, row, absence)
@@ -459,6 +486,7 @@ class AbsenceService:
         days = rules.days_of(absence.first_day, absence.last_day)
         fix = await self.staff.writable(actor, row, days, reason)
         await self._audit(row, "delete", absence, **({"reason": reason} if fix else {}))
+        self._mail(ABSENCE_CHANGED_KEY, row, absence, approvers=False)
         await self.session.delete(absence)
         await self.session.flush()
         if fix:
@@ -501,6 +529,7 @@ class AbsenceService:
         if not await self._all_open(row, absence):
             raise ConflictError("The month is closed.", code="staff_month_locked")
         await self._audit(row, "approve", absence)
+        self._mail(REQUEST_APPROVED_KEY, row, absence, approvers=False)
         return await self._one(actor, row, absence)
 
     async def reject(self, absence_id: UUID, reason: str) -> AbsenceOut:
@@ -509,6 +538,7 @@ class AbsenceService:
             raise _invalid("reason", "a rejection needs a reason")
         actor, row, absence = await self._decide(absence_id, REJECTED, reason.strip())
         await self._audit(row, "reject", absence)
+        self._mail(REQUEST_REJECTED_KEY, row, absence, approvers=False)
         return await self._one(actor, row, absence)
 
     async def withdraw(self, absence_id: UUID) -> AbsenceOut:
@@ -519,6 +549,7 @@ class AbsenceService:
             raise _forbidden()
         put(absence, state=WITHDRAWN)
         await self._audit(row, "withdraw", absence)
+        self._mail(REQUEST_WITHDRAWN_KEY, row, absence, approvers=True)
         return await self._one(actor, row, absence)
 
     async def cancel(self, absence_id: UUID, reason: str | None) -> AbsenceOut:
@@ -546,6 +577,7 @@ class AbsenceService:
         fix = await self.staff.writable(actor, row, days, reason)
         put(absence, state=CANCELLED, reason=reason)
         await self._audit(row, "cancel", absence, **({"reason": reason} if fix else {}))
+        self._mail(ABSENCE_CHANGED_KEY, row, absence, approvers=False)
         if fix:
             await self.staff.after_correction(row, absence.first_day)
         return await self._one(actor, row, absence)

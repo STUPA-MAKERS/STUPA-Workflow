@@ -26,9 +26,16 @@ from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
+from app.modules.notifications.texts.staff import (
+    MONTH_CLOSED_KEY,
+    MONTH_CORRECTED_KEY,
+    MONTH_RETURNED_KEY,
+    MONTH_SIGNED_OFF_KEY,
+)
 from app.modules.staff import rules
 from app.modules.staff.access import APPROVE, Actor, not_found, own_decision, uses_own
 from app.modules.staff.ledger import APPROVED, REQUESTED, Ledger, load, month_span
+from app.modules.staff.mails import StaffMail
 from app.modules.staff.models import (
     StaffAbsence,
     StaffCorrection,
@@ -122,6 +129,7 @@ class StaffService:
     now: datetime
     timezone: str
     _cache: dict[str, Any] = field(default_factory=dict)
+    outbox: list[StaffMail] = field(default_factory=list)
 
     @property
     def zone(self) -> ZoneInfo:
@@ -639,8 +647,43 @@ class StaffService:
         if fix:
             await self.after_correction(row, day)
 
+    def mail(
+        self,
+        key: str,
+        row: StaffEmployment,
+        *,
+        approvers: bool = False,
+        employee: bool = False,
+        **context: str,
+    ) -> None:
+        """Put the mail of a step into the outbox; the router sends it after the commit."""
+        self.outbox.append(
+            StaffMail(
+                key=key,
+                employee_id=row.principal_id,
+                actor_id=self.principal.account_id,
+                to_approvers=approvers,
+                to_employee=employee,
+                context=context,
+            )
+        )
+
+    def mail_month(
+        self,
+        key: str,
+        row: StaffEmployment,
+        year: int,
+        month: int,
+        *,
+        approvers: bool = False,
+        employee: bool = False,
+    ) -> None:
+        """Put the mail of a step on a month into the outbox."""
+        self.mail(key, row, approvers=approvers, employee=employee, month=f"{month:02d}/{year}")
+
     async def after_correction(self, row: StaffEmployment, day: date) -> None:
-        """Hook for a correction of a signed-off month: the documents module renews the record."""
+        """Tell the employee about a correction of a closed month (spec 003621, 003622)."""
+        self.mail_month(MONTH_CORRECTED_KEY, row, day.year, day.month, employee=True)
 
     async def update_entry(self, entry_id: UUID, body: EntryIn) -> EntryOut:
         """Change a time entry; an open entry may stay open (spec 003606)."""
@@ -846,6 +889,7 @@ class StaffService:
         )
         await self.session.flush()
         await self.audit(AuditAction.STAFF_MONTH, row, "close", year=year, month=month)
+        self.mail_month(MONTH_CLOSED_KEY, row, year, month, approvers=True)
         return await self.month_out(actor, row, year, month)
 
     async def _decide_month(
@@ -872,6 +916,7 @@ class StaffService:
         put(stored, state=OPEN, reason=reason.strip(), closed_by=None, closed_at=None)
         await self.session.flush()
         await self.audit(AuditAction.STAFF_MONTH, row, "return", year=year, month=month)
+        self.mail_month(MONTH_RETURNED_KEY, row, year, month, employee=True)
         return await self.month_out(actor, row, year, month)
 
     async def sign_off_month(self, employment_id: UUID, year: int, month: int) -> MonthOut:
@@ -880,6 +925,7 @@ class StaffService:
         put(stored, state=SIGNED_OFF, signed_by=actor.account, signed_at=self.now, reason=None)
         await self.session.flush()
         await self.audit(AuditAction.STAFF_MONTH, row, "sign_off", year=year, month=month)
+        self.mail_month(MONTH_SIGNED_OFF_KEY, row, year, month, employee=True)
         return await self.month_out(actor, row, year, month)
 
     async def months(self, employment_id: UUID, year: int) -> list[MonthRowOut]:
