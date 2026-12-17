@@ -2105,6 +2105,29 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
         })),
       );
     }
+    if (/\/teams\/[^/]+\/members$/.test(p)) {
+      return ok(
+        MOCK_ATTENDANCE.filter((a) => a.isMember !== false).map((a, i) => ({
+          principalId: a.principalId,
+          displayName: a.displayName,
+          email: a.email,
+          roleId: `r0000000-0000-0000-0000-00000000000${i === 0 ? 1 : 2}`,
+          roleKey: i === 0 ? 'chair' : 'member',
+          roleName: i === 0 ? { de: 'Vorsitz', en: 'Chair' } : { de: 'Mitglied', en: 'Member' },
+          isSelf: i === 0,
+        })),
+      );
+    }
+    if (/\/teams\/[^/]+\/info$/.test(p)) {
+      return ok({
+        bodyMd: '## Über uns\n\nDas Team tagt alle zwei Wochen. Anträge gehen über die Antragsseite ein.',
+        links: [{ label: 'Geschäftsordnung', url: 'https://example.org/go' }],
+        version: 1,
+        updatedAt: '2026-11-02T10:15:00Z',
+        updatedByName: 'Mia Member',
+        canEdit: true,
+      });
+    }
     if (/\/teams\/[^/]+\/meeting-members$/.test(p)) {
       return ok(
         MOCK_ATTENDANCE.filter((a) => a.isMember !== false).map((a) => ({
