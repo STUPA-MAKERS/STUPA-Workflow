@@ -230,7 +230,7 @@ describe('staff.util: lists', () => {
       { label: 'Zeitguthaben', value: '+1:30' },
       { label: 'Resturlaub 2026', value: '27,5' },
       { label: 'Urlaubsanspruch', value: '30' },
-      { label: 'Übertrag aus dem Vorjahr', value: '2' },
+      { label: 'Resturlaub aus dem Vorjahr', value: '2' },
       { label: 'Genommen', value: '4,5' },
     ]);
   });

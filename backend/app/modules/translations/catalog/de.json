@@ -5770,7 +5770,7 @@
   "staff.balance.credit": "Zeitguthaben",
   "staff.balance.remaining": "Resturlaub {year}",
   "staff.balance.entitlement": "Urlaubsanspruch",
-  "staff.balance.carryOver": "Übertrag aus dem Vorjahr",
+  "staff.balance.carryOver": "Resturlaub aus dem Vorjahr",
   "staff.balance.used": "Genommen",
   "staff.entitlement.confirm": "Urlaubsanspruch bestätigen",
   "staff.mark.missingBreak": "Pause fehlt",

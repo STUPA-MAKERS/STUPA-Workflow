@@ -79,7 +79,7 @@ export class StaffPageComponent {
     const me = this.me();
     if (!me?.employment?.active) return [];
     return me.clockedInSince
-      ? [{ key: 'clockOut', label: this.t('staff.clock.out'), icon: 'stop', overflow: 'never' }]
+      ? [{ key: 'clockOut', label: this.t('staff.clock.out'), icon: 'square', overflow: 'never' }]
       : [{ key: 'clockIn', label: this.t('staff.clock.in'), icon: 'play', overflow: 'never' }];
   });
 
