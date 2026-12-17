@@ -40,7 +40,7 @@ B1 = uuid.UUID(int=11)
 B2 = uuid.UUID(int=12)
 C1 = uuid.UUID(int=21)
 C2 = uuid.UUID(int=22)
-USER = Principal(sub="live-user", permissions={"todo.write"})
+USER = Principal(sub="live-user", permissions={"team.board.edit"})
 
 
 def test_one_card_pings_the_card_and_several_collapse_to_the_board() -> None:

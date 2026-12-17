@@ -153,11 +153,11 @@ async def test_handover_takes_effect_on_the_next_frame() -> None:
 
 @pytest.mark.asyncio
 async def test_scoped_token_without_protocol_write_gets_not_protokollant() -> None:
-    """Answer `not_protokollant` to a scoped token without `protocol.write`.
+    """Answer `not_protokollant` to a scoped token without `team.protocol.edit`.
 
     The scope cap refuses before any read.
     """
-    principal = Principal(sub="keeper", scope_permissions=frozenset({"meeting.view"}))
+    principal = Principal(sub="keeper", scope_permissions=frozenset({"team.meeting.view"}))
     conn, session, broker = _conn(principal=principal)
     await conn._handle_body_draft(_frame())
     assert _sent(conn) == [{"type": "error", "code": "not_protokollant"}]

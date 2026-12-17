@@ -84,7 +84,7 @@ export function draftLinks(drafts: readonly InfoLinkDraft[]): readonly TeamInfoL
  *
  * Text and links save together with the version that the tab read. A stale version gives
  * 409: the dialog says so and keeps the draft, and the tab loads the newer Info
- * (`stale`). The server stays authoritative for `info.write`.
+ * (`stale`). The server stays authoritative for `team.info.edit`.
  */
 @Component({
   selector: 'app-team-info-dialog',

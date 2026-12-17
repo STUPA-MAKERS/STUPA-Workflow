@@ -77,7 +77,7 @@ def _db(created_by: str | None = None) -> AsyncSession:
 
 def test_read_principal_with_permission() -> None:
     app_id = uuid4()
-    access = asyncio.run(require_app_read(app_id, _db(), _principal("application.read"), None))
+    access = asyncio.run(require_app_read(app_id, _db(), _principal("org.application.view"), None))
     assert access.principal is not None
     assert access.can_see_internal is True
     assert access.author_kind == "principal"
@@ -126,13 +126,13 @@ def test_read_no_identity_401() -> None:
 def test_edit_requires_manage_permission() -> None:
     app_id = uuid4()
     with pytest.raises(ForbiddenError):
-        asyncio.run(require_app_edit(app_id, _db(), _principal("application.read"), None))
-    access = asyncio.run(require_app_edit(app_id, _db(), _principal("application.manage"), None))
+        asyncio.run(require_app_edit(app_id, _db(), _principal("org.application.view"), None))
+    access = asyncio.run(require_app_edit(app_id, _db(), _principal("org.application.edit"), None))
     assert access.principal is not None
 
 
 def test_edit_creator_without_permission_ok() -> None:
-    """A creator can edit their own application without `application.manage`."""
+    """A creator can edit their own application without `org.application.edit`."""
     app_id = uuid4()
     access = asyncio.run(require_app_edit(app_id, _db(created_by="p"), _principal(sub="p"), None))
     assert access.principal is not None
@@ -162,9 +162,9 @@ def test_applicant_access_magic_link_edit_ok() -> None:
 
 
 def test_applicant_access_creator_ok_also_with_manage() -> None:
-    """The creator passes, with or without `application.manage`."""
+    """The creator passes, with or without `org.application.edit`."""
     app_id = uuid4()
-    for perms in ((), ("application.manage",)):
+    for perms in ((), ("org.application.edit",)):
         access = asyncio.run(
             require_app_applicant(app_id, _db(created_by="p"), _principal(*perms), None)
         )
@@ -172,9 +172,9 @@ def test_applicant_access_creator_ok_also_with_manage() -> None:
 
 
 def test_applicant_access_manager_not_creator_403() -> None:
-    """`application.manage` edits the data, but it does not act as the applicant."""
+    """`org.application.edit` edits the data, but it does not act as the applicant."""
     app_id = uuid4()
-    for perm in ("application.manage", "application.edit_any"):
+    for perm in ("org.application.edit", "org.application.edit_locked"):
         with pytest.raises(ForbiddenError, match="applicant"):
             asyncio.run(
                 require_app_applicant(
@@ -184,6 +184,6 @@ def test_applicant_access_manager_not_creator_403() -> None:
 
 
 def test_principal_reads_all() -> None:
-    assert principal_reads_all(_principal("application.read"))
-    assert principal_reads_all(_principal("application.read_all"))
-    assert not principal_reads_all(_principal("application.transition"))
+    assert principal_reads_all(_principal("org.application.view"))
+    assert principal_reads_all(_principal("org.application.view_all"))
+    assert not principal_reads_all(_principal("org.application.status.change"))

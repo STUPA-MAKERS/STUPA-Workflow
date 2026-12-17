@@ -1,7 +1,7 @@
 """Application-types service (DB layer).
 
 The public list holds the offerable types only. A type is offerable when it has
-an active form version. `form.configure` also reveals the inactive types and the
+an active form version. `org.admin.form.manage` also reveals the inactive types and the
 admin fields. The list is in the order of step 1: by group, then by the position in
 the group, the types without a group last (spec 001181, 001182, 001183).
 """

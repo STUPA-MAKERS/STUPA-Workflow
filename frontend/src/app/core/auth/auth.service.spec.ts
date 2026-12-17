@@ -19,7 +19,7 @@ const PRINCIPAL: Principal = {
   display_name: 'Mia',
   email: 'mia@stupa',
   roles: ['member'],
-  permissions: ['vote.cast'],
+  permissions: ['team.vote.cast'],
   groups: [],
 };
 
@@ -56,9 +56,9 @@ describe('AuthService', () => {
     http.expectOne('/api/auth/me').flush(PRINCIPAL);
 
     expect(auth.isAuthenticated()).toBe(true);
-    expect(auth.can('vote.cast')).toBe(true);
+    expect(auth.can('team.vote.cast')).toBe(true);
     expect(auth.can('admin.config')).toBe(false);
-    expect(auth.canAny('admin.config', 'vote.cast')).toBe(true);
+    expect(auth.canAny('admin.config', 'team.vote.cast')).toBe(true);
     expect(auth.canAny('admin.config')).toBe(false);
     expect(auth.displayName()).toBe('Mia');
     expect(auth.roles()).toEqual(['member']);
@@ -85,7 +85,7 @@ describe('AuthService', () => {
     auth.ensureLoaded().subscribe();
     http.expectOne('/api/auth/me').flush(null, { status: 401, statusText: 'Unauthorized' });
     expect(auth.isAuthenticated()).toBe(false);
-    expect(auth.can('vote.cast')).toBe(false);
+    expect(auth.can('team.vote.cast')).toBe(false);
     expect(auth.displayName()).toBe('—');
   });
 
@@ -201,22 +201,22 @@ describe('AuthService', () => {
     auth.ensureLoaded().subscribe();
     http.expectOne('/api/auth/me').flush({
       ...PRINCIPAL,
-      team_permissions: { g1: ['session.manage', 'protocol.write'], g2: ['vote.cast'] },
+      team_permissions: { g1: ['team.meeting.run', 'team.protocol.edit'], g2: ['team.vote.cast'] },
     });
     expect(auth.isAdmin()).toBe(false);
-    expect(auth.canInTeam('g1', 'session.manage')).toBe(true);
-    expect(auth.canInTeam('g2', 'session.manage')).toBe(false);
-    expect(auth.canInTeam('g9', 'vote.cast')).toBe(false);
-    expect(auth.canInAnyTeam('protocol.write')).toBe(true);
-    expect(auth.canInAnyTeam('protocol.finalize')).toBe(false);
+    expect(auth.canInTeam('g1', 'team.meeting.run')).toBe(true);
+    expect(auth.canInTeam('g2', 'team.meeting.run')).toBe(false);
+    expect(auth.canInTeam('g9', 'team.vote.cast')).toBe(false);
+    expect(auth.canInAnyTeam('team.protocol.edit')).toBe(true);
+    expect(auth.canInAnyTeam('team.protocol.finalize')).toBe(false);
   });
 
   it('lets the admin pass every team permission check', () => {
     auth.ensureLoaded().subscribe();
     http.expectOne('/api/auth/me').flush({ ...PRINCIPAL, roles: ['admin'] });
     expect(auth.isAdmin()).toBe(true);
-    expect(auth.canInTeam('g1', 'session.manage')).toBe(true);
-    expect(auth.canInAnyTeam('protocol.finalize')).toBe(true);
+    expect(auth.canInTeam('g1', 'team.meeting.run')).toBe(true);
+    expect(auth.canInAnyTeam('team.protocol.finalize')).toBe(true);
   });
 
   /**

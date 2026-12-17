@@ -28,12 +28,12 @@ DB = fake_session()
 
 @pytest.fixture(autouse=True)
 def roles(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """Every principal holds ``session.manage`` in GID; the list records the reads."""
+    """Every principal holds ``team.meeting.run`` in GID; the list records the reads."""
     reads: list[str] = []
 
     async def _ids(_s: Any, _sub: str, perm: str, _now: object = None) -> set[UUID]:
         reads.append(perm)
-        return {GID} if perm == "session.manage" else set()
+        return {GID} if perm == "team.meeting.run" else set()
 
     monkeypatch.setattr(held_roles, "team_ids_with_permission", _ids)
 
@@ -64,49 +64,49 @@ def test_expand_turns_the_bypass_into_the_given_ids() -> None:
 
 
 async def test_held_team_ids_reads_the_own_role(roles: list[str]) -> None:
-    assert await policy.held_team_ids(DB, Principal(sub="m"), "session.manage") == {GID}
-    assert roles == ["session.manage"]
+    assert await policy.held_team_ids(DB, Principal(sub="m"), "team.meeting.run") == {GID}
+    assert roles == ["team.meeting.run"]
 
 
 async def test_held_team_ids_caps_by_scope_without_a_read(roles: list[str]) -> None:
-    assert await policy.held_team_ids(DB, _token("read"), "session.manage") == set()
+    assert await policy.held_team_ids(DB, _token("read"), "team.meeting.run") == set()
     assert roles == []
 
 
 async def test_held_team_ids_skips_the_admin_bypass() -> None:
     admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
-    assert await policy.held_team_ids(DB, admin, "vote.manage") == set()
-    assert not await holds_team_permission(DB, admin, "vote.manage", GID)
+    assert await policy.held_team_ids(DB, admin, "team.vote.run") == set()
+    assert not await holds_team_permission(DB, admin, "team.vote.run", GID)
 
 
 async def test_team_ids_with_gives_all_teams_to_the_admin(roles: list[str]) -> None:
     admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
-    assert await team_scope_with(DB, admin, "vote.manage") is ALL_TEAMS
+    assert await team_scope_with(DB, admin, "team.vote.run") is ALL_TEAMS
     assert roles == []
 
 
 async def test_team_ids_with_caps_the_admin_token() -> None:
     token = _token("read", roles=["admin"])
-    assert await team_scope_with(DB, token, "session.manage") == set()
+    assert await team_scope_with(DB, token, "team.meeting.run") == set()
     meetings = _token("meetings:write", roles=["admin"])
-    assert await team_scope_with(DB, meetings, "session.manage") is ALL_TEAMS
+    assert await team_scope_with(DB, meetings, "team.meeting.run") is ALL_TEAMS
 
 
 async def test_has_team_permission_per_team() -> None:
     member = Principal(sub="m")
-    assert await has_team_permission(DB, member, "session.manage", GID)
-    assert not await has_team_permission(DB, member, "session.manage", OTHER)
-    assert await holds_team_permission(DB, member, "session.manage", GID)
+    assert await has_team_permission(DB, member, "team.meeting.run", GID)
+    assert not await has_team_permission(DB, member, "team.meeting.run", OTHER)
+    assert await holds_team_permission(DB, member, "team.meeting.run", GID)
     admin = Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
-    assert await has_team_permission(DB, admin, "vote.manage", OTHER)
+    assert await has_team_permission(DB, admin, "team.vote.run", OTHER)
 
 
 def test_admin_bypass_needs_the_role_and_the_scope() -> None:
     assert policy.admin_bypass(
-        Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)), "vote.manage"
+        Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)), "team.vote.run"
     )
-    assert not policy.admin_bypass(_token("read", roles=["admin"]), "vote.manage")
-    assert not policy.admin_bypass(Principal(sub="m"), "vote.manage")
+    assert not policy.admin_bypass(_token("read", roles=["admin"]), "team.vote.run")
+    assert not policy.admin_bypass(Principal(sub="m"), "team.vote.run")
 
 
 async def test_team_view_scope_per_principal(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -7,7 +7,7 @@ import { MeetingPeriodsSettingsComponent } from './meeting-periods/meeting-perio
 import { MeetingWindowSettingsComponent } from './meeting-window/meeting-window.component';
 
 /**
- * The admin page "Fristen & Fenster" (`admin.deadlines`).
+ * The admin page "Fristen & Fenster" (`org.admin.deadline.manage`).
  *
  * `app-meeting-window-settings` holds the open window of meetings (the earliest open and
  * the early open that asks first). `app-guest-settings` holds the settings for

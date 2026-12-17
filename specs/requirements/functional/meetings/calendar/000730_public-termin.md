@@ -4,7 +4,7 @@ title: A Termin can be public
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 implementation:
   - backend/app/modules/calendar/appointments.py
   - backend/app/modules/calendar/public.py
@@ -16,7 +16,7 @@ scope:
 
 # A Termin can be public
 
-A Termin must have the switch `Öffentlich` (`Public`). Only a person with the permission `calendar.publish` must be able to set the switch. A public Termin must also be readable by each signed-in person, as with the switch `Für alle`.
+A Termin must have the switch `Öffentlich` (`Public`). Only a person with the permission `org.calendar.publish` must be able to set the switch. A public Termin must also be readable by each signed-in person, as with the switch `Für alle`.
 
 A read without a sign-in must give only the title, the start, the end, the place and the description of a public Termin. It must never give the creator, the invited teams and persons or the answers.
 

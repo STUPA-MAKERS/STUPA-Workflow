@@ -3,7 +3,7 @@
  *
  * A team can have sub-teams (`parentId`); the root team has none (`isRoot`). The list
  * shows the teams that the caller reads, with the role of the caller (`isMember`,
- * `roleKey`). Create, change, archive and delete are admin work (`admin.teams`); the
+ * `roleKey`). Create, change, archive and delete are admin work (`org.admin.team.manage`); the
  * server stays authoritative for every right.
  */
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -102,12 +102,12 @@ export class TeamsApiService {
     return this.http.get<TeamDetail>(`${this.base}/${teamId}`, { context: skipLoading() });
   }
 
-  /** A new team (`admin.teams`). */
+  /** A new team (`org.admin.team.manage`). */
   create(body: TeamCreate): Observable<TeamDetail> {
     return this.http.post<TeamDetail>(this.base, body);
   }
 
-  /** Rename or move a team, or change its features (`admin.teams`). */
+  /** Rename or move a team, or change its features (`org.admin.team.manage`). */
   patch(teamId: Uuid, body: TeamPatch): Observable<TeamDetail> {
     return this.http.patch<TeamDetail>(`${this.base}/${teamId}`, body);
   }

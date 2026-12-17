@@ -1,9 +1,9 @@
 """Routes of the teams under ``/api/teams`` (F/collaboration/teams/003074).
 
 Every route needs a signed-in person. A team reads for ``team.view`` in it and for
-``admin.teams`` (spec 003574). Only ``admin.teams`` makes, changes, archives and deletes
-a team (spec 003565, 003583, 003566, 003567, 003569); ``TeamService`` checks it. The
-Info tab saves with ``info.write`` in the team (spec 001011). The router commits.
+``org.admin.team.manage`` (spec 003574). Only ``org.admin.team.manage`` makes, changes, archives and
+deletes a team (spec 003565, 003583, 003566, 003567, 003569); ``TeamService`` checks it. The
+Info tab saves with ``team.info.edit`` in the team (spec 001011). The router commits.
 """
 
 from __future__ import annotations
@@ -135,7 +135,7 @@ async def save_team_info(
 ) -> TeamInfoOut:
     """Save the text and the links of the Info tab of a team together.
 
-    Only a holder of ``info.write`` in the team saves (403). ``version`` is the version
+    Only a holder of ``team.info.edit`` in the team saves (403). ``version`` is the version
     that the editor read: another version gives 409 ``team_info_version_conflict``. The
     save writes a ``team_info_update`` audit entry.
     """

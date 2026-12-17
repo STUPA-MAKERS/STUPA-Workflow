@@ -26,9 +26,9 @@ of its own module:
   budget pages (``has_budget_read``), so only a budget reader links one;
 * plan_version (a Haushaltsplan) — the read of its Haushalt: the full budget read or a
   Team that views the cost centre (spec 000890, 003317);
-* document — ``document.view`` or the read of its source element (spec 003304);
+* document — ``org.document.view`` or the read of its source element (spec 003304);
 * todo — the board read rule (``BoardAccess``);
-* paperless (a Paperless document) — ``paperless.use`` (spec 002764).
+* paperless (a Paperless document) — ``org.integration.paperless.use`` (spec 002764).
   The title, the type and the date come from the row of the document, never from a call
   to Paperless (spec 002765). The url is the address of the document in Paperless.
 * nextcloud (a Nextcloud file) — the cloud itself, asked with the token of the reader
@@ -309,9 +309,9 @@ def _event_target(event: Event) -> Resolved:
 #: The kind of a document (spec 003303).
 DOCUMENT = "document"
 #: The right that reads every document (spec 003304).
-DOCUMENT_VIEW = "document.view"
+DOCUMENT_VIEW = "org.document.view"
 #: The right that changes documents; its holder reads each document (spec 003304).
-DOCUMENT_MANAGE = "document.manage"
+DOCUMENT_MANAGE = "org.document.manage"
 
 
 def _document_target_of(doc: Document, type_title: str | None = None) -> Resolved:
@@ -570,7 +570,8 @@ class LinkResolver:
         """Store the Paperless documents of new links, with their values of now (spec 002765).
 
         A ref of another kind, a document that Paperless does not have and a person
-        without ``paperless.use`` change nothing: the read rule then refuses the link.
+        without ``org.integration.paperless.use`` change nothing: the read rule then refuses the
+        link.
 
         Raises:
             ServiceUnavailableError: ``paperless_unavailable`` (HTTP 503).
@@ -597,7 +598,7 @@ class LinkResolver:
         principal: Principal,
         open_ids: frozenset[uuid.UUID] = NONE,
     ) -> dict[uuid.UUID, Resolved]:
-        """Resolve Paperless documents from their rows, only with ``paperless.use``."""
+        """Resolve Paperless documents, only with ``org.integration.paperless.use``."""
         if not principal.has(PAPERLESS_USE):
             return {}
         stored = await DocumentLinks(self.session).stored(ids)
@@ -1022,7 +1023,7 @@ class LinkResolver:
         principal: Principal,
         open_ids: frozenset[uuid.UUID] = NONE,
     ) -> dict[uuid.UUID, Resolved]:
-        """Resolve the documents: ``document.view`` or the read of the source (spec 003304)."""
+        """Resolve the documents: ``org.document.view`` or the read of the source (spec 003304)."""
         docs = (await self.session.scalars(select(Document).where(Document.id.in_(ids)))).all()
         type_ids = {doc.type_id for doc in docs if doc.type_id is not None}
         titles: dict[uuid.UUID, str | None] = (

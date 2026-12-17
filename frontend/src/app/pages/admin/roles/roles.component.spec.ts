@@ -9,15 +9,15 @@ import { AdminRolesComponent } from './roles.component';
 import { toastMock } from '../../../../testing/toast';
 
 const ROLES: Role[] = [
-  { id: 'r-admin', key: 'admin', label: { de: 'administrator', en: 'administrator' }, permissions: ['admin.roles'] },
-  { id: 'r-member', key: 'member', label: { de: 'mitglied', en: 'member' }, permissions: ['application.read'] },
+  { id: 'r-admin', key: 'admin', label: { de: 'administrator', en: 'administrator' }, permissions: ['org.admin.role.manage'] },
+  { id: 'r-member', key: 'member', label: { de: 'mitglied', en: 'member' }, permissions: ['org.application.view'] },
   { id: 'r-ref', key: 'referent', label: { en: 'officer' }, permissions: [] },
 ];
 
 function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
   return {
     listRoles: jest.fn(() => of(ROLES.map((r) => ({ ...r, permissions: [...r.permissions] })))),
-    listPermissions: jest.fn(() => of(['admin.roles', 'application.read', 'flow.configure'])),
+    listPermissions: jest.fn(() => of(['org.admin.role.manage', 'org.application.view', 'org.admin.flow.manage'])),
     saveRolePermissions: jest.fn((id: string, perms: string[]) => of({ ...ROLES[1], id, permissions: perms })),
     renameRole: jest.fn((id: string, label: Record<string, string>) => of({ ...ROLES[1], id, label })),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -50,7 +50,7 @@ describe('AdminRolesComponent', () => {
     const { inst } = await setup();
     expect(screen.getAllByText('Administrator').length).toBeGreaterThan(0);
     expect(screen.getByText('admin · 3 / 3')).toBeInTheDocument();
-    expect(inst.permissions()).toEqual(['admin.roles', 'application.read', 'flow.configure']);
+    expect(inst.permissions()).toEqual(['org.admin.role.manage', 'org.application.view', 'org.admin.flow.manage']);
   });
 
   /** Without a de label the fallback is the key; the en label is not a fallback. */
@@ -91,7 +91,7 @@ describe('AdminRolesComponent', () => {
 
   it('breaks a permission key only after a dot or an underscore', async () => {
     const { inst } = await setup();
-    expect(inst.permParts('application.force_status')).toEqual(['application.', 'force_', 'status']);
+    expect(inst.permParts('org.application.edit_locked')).toEqual(['org.', 'application.', 'edit_', 'locked']);
   });
 
   it('opens and closes a row with its toggle', async () => {
@@ -110,10 +110,10 @@ describe('AdminRolesComponent', () => {
   it('shows the rights of the API catalogue in sections, and only those', async () => {
     const api = makeApi({
       listPermissions: jest.fn(() =>
-        of(['application.read', 'budget.view', 'meeting.view', 'admin.roles', 'audit.read', 'x.new']),
+        of(['org.application.view', 'org.finance.budget.view', 'team.meeting.view', 'org.admin.role.manage', 'org.audit.view', 'x.new']),
       ),
       listRoles: jest.fn(() =>
-        of([{ id: 'r-ref', key: 'referent', label: { de: 'Referent' }, permissions: ['budget.view', 'vote.cast'] }]),
+        of([{ id: 'r-ref', key: 'referent', label: { de: 'Referent' }, permissions: ['org.finance.budget.view', 'team.vote.cast'] }]),
       ),
     });
     const { fixture } = await setup(api);
@@ -125,7 +125,7 @@ describe('AdminRolesComponent', () => {
       expect(screen.getByRole('group', { name })).toBeInTheDocument();
     }
     expect(within(screen.getByRole('group', { name: 'Weitere' })).getByRole('checkbox', { name: 'x.new' })).toBeInTheDocument();
-    expect(screen.queryByText('vote.cast')).toBeNull();
+    expect(screen.queryByText('team.vote.cast')).toBeNull();
     expect(screen.getByRole('checkbox', { name: 'Haushalt lesen' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Anträge lesen' })).not.toBeChecked();
   });
@@ -134,7 +134,7 @@ describe('AdminRolesComponent', () => {
   describe('permission names', () => {
     async function openReferent(locale: string) {
       localStorage.setItem('ap.locale', locale);
-      const api = makeApi({ listPermissions: jest.fn(() => of(['budget.plan.set_state', 'x.new'])) });
+      const api = makeApi({ listPermissions: jest.fn(() => of(['org.finance.plan.manage', 'x.new'])) });
       const { fixture, inst } = await setup(api);
       await userEvent.click(screen.getByRole('button', { name: /^Referent|^Officer/ }));
       await fixture.whenStable();
@@ -145,12 +145,12 @@ describe('AdminRolesComponent', () => {
     it('labels a box with the name and describes it with the key', async () => {
       await openReferent('de');
       const box = screen.getByRole('checkbox', { name: 'Status des Haushaltsplans setzen' });
-      expect(box).toHaveAccessibleDescription('budget.plan.set_state');
+      expect(box).toHaveAccessibleDescription('org.finance.plan.manage');
     });
 
     it('uses the name of the UI language', async () => {
       const inst = await openReferent('en');
-      expect(inst.permName('budget.plan.set_state')).toBe('Set the budget plan status');
+      expect(inst.permName('org.finance.plan.manage')).toBe('Set the budget plan status');
       expect(screen.getByRole('checkbox', { name: 'Set the budget plan status' })).toBeInTheDocument();
     });
 
@@ -178,9 +178,9 @@ describe('AdminRolesComponent', () => {
   it('saves only keys of the catalogue', async () => {
     const { inst, api } = await setup();
     inst.togglePerm(ROLES[2], 'removed.key', true);
-    inst.togglePerm(inst.roles().find((r: Role) => r.id === 'r-ref'), 'flow.configure', true);
+    inst.togglePerm(inst.roles().find((r: Role) => r.id === 'r-ref'), 'org.admin.flow.manage', true);
     inst.saveRoles();
-    expect(api.saveRolePermissions).toHaveBeenCalledWith('r-ref', ['flow.configure']);
+    expect(api.saveRolePermissions).toHaveBeenCalledWith('r-ref', ['org.admin.flow.manage']);
   });
 
   it('opens the new role after the create, so its rights are next', async () => {
@@ -218,25 +218,25 @@ describe('AdminRolesComponent', () => {
 
   it('togglePerm adds and removes a permission on the local role', async () => {
     const { inst } = await setup();
-    inst.togglePerm(ROLES[1], 'flow.configure', true);
+    inst.togglePerm(ROLES[1], 'org.admin.flow.manage', true);
     let role = inst.roles().find((r: Role) => r.id === 'r-member');
-    expect(role.permissions).toContain('flow.configure');
-    inst.togglePerm(role, 'application.read', false);
+    expect(role.permissions).toContain('org.admin.flow.manage');
+    inst.togglePerm(role, 'org.application.view', false);
     role = inst.roles().find((r: Role) => r.id === 'r-member');
-    expect(role.permissions).not.toContain('application.read');
-    expect(role.permissions).toContain('flow.configure');
+    expect(role.permissions).not.toContain('org.application.view');
+    expect(role.permissions).toContain('org.admin.flow.manage');
   });
 
   it('"Speichern" replaces "Rolle anlegen" while a role has changes, and saves them', async () => {
     const { fixture, inst, api, toast } = await setup();
     expect(screen.getByRole('button', { name: 'Rolle anlegen' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
-    inst.togglePerm(ROLES[1], 'flow.configure', true);
-    inst.togglePerm(inst.roles().find((r: Role) => r.id === 'r-member'), 'application.read', false);
+    inst.togglePerm(ROLES[1], 'org.admin.flow.manage', true);
+    inst.togglePerm(inst.roles().find((r: Role) => r.id === 'r-member'), 'org.application.view', false);
     fixture.detectChanges();
     expect(screen.queryByRole('button', { name: 'Rolle anlegen' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-    expect(api.saveRolePermissions).toHaveBeenCalledWith('r-member', ['flow.configure']);
+    expect(api.saveRolePermissions).toHaveBeenCalledWith('r-member', ['org.admin.flow.manage']);
     expect(api.renameRole).not.toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledTimes(1);
     fixture.detectChanges();
@@ -248,7 +248,7 @@ describe('AdminRolesComponent', () => {
   it('"Verwerfen" sets the rights back and hides with "Speichern"', async () => {
     const { fixture, inst, api } = await setup();
     const before = inst.roles().find((r: Role) => r.id === 'r-member').permissions;
-    inst.togglePerm(ROLES[1], 'flow.configure', true);
+    inst.togglePerm(ROLES[1], 'org.admin.flow.manage', true);
     fixture.detectChanges();
     expect(screen.getByRole('button', { name: 'Speichern' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));
@@ -261,15 +261,15 @@ describe('AdminRolesComponent', () => {
 
   it('a right switched on and off again is no change', async () => {
     const { inst } = await setup();
-    inst.togglePerm(ROLES[1], 'flow.configure', true);
-    inst.togglePerm(inst.roles().find((r: Role) => r.id === 'r-member'), 'flow.configure', false);
+    inst.togglePerm(ROLES[1], 'org.admin.flow.manage', true);
+    inst.togglePerm(inst.roles().find((r: Role) => r.id === 'r-member'), 'org.admin.flow.manage', false);
     expect(inst.rolesDirty()).toBe(false);
   });
 
   it('a failed save of the rights shows an error toast and keeps the change', async () => {
     const api = makeApi({ saveRolePermissions: jest.fn(() => throwError(() => new Error('x'))) });
     const { inst, toast } = await setup(api);
-    inst.togglePerm(ROLES[1], 'flow.configure', true);
+    inst.togglePerm(ROLES[1], 'org.admin.flow.manage', true);
     inst.saveRoles();
     expect(toast.error).toHaveBeenCalled();
     expect(inst.rolesDirty()).toBe(true);
@@ -303,10 +303,10 @@ describe('AdminRolesComponent', () => {
 
   it('saves the rights before the name of the same role', async () => {
     const { inst, api } = await setup();
-    inst.togglePerm(ROLES[1], 'flow.configure', true);
+    inst.togglePerm(ROLES[1], 'org.admin.flow.manage', true);
     inst.patchName(ROLES[1], { ...inst.nameDraft(ROLES[1]), de: 'Mitglied' });
     inst.saveRoles();
-    expect(api.saveRolePermissions).toHaveBeenCalledWith('r-member', ['application.read', 'flow.configure']);
+    expect(api.saveRolePermissions).toHaveBeenCalledWith('r-member', ['org.application.view', 'org.admin.flow.manage']);
     expect(api.renameRole).toHaveBeenCalledWith('r-member', { de: 'Mitglied', en: 'member' });
     expect(api.saveRolePermissions.mock.invocationCallOrder[0]).toBeLessThan(
       api.renameRole.mock.invocationCallOrder[0],

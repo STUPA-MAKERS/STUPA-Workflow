@@ -374,7 +374,7 @@ export interface BudgetTreeNode {
   /** Display color for the pie and the tree. `null` means automatic. */
   readonly color: string | null;
   /** Visibility team: its members see this subtree in the budget tab as a root.
-   *  They need no global budget.* permissions. */
+   *  They need no global org.finance.* permissions. */
   readonly viewTeamId: Uuid | null;
   /** The team that decides on spending from this node (its OWN value). */
   readonly decisionTeamId?: Uuid | null;
@@ -544,7 +544,7 @@ export interface BudgetApplication {
 }
 
 /**
- * Client for the cost-center tree (P(`budget.view`/`manage`)). It calls the tree
+ * Client for the cost-center tree (P(`org.finance.budget.view`/`manage`)). It calls the tree
  * endpoints `/api/budgets`, fiscal-years and allocations. Money stays a string
  * (Decimal). The UI formats it with `Number`.
  */
@@ -646,19 +646,19 @@ export class BudgetTreeApi {
     return this.http.post<FiscalYear>(`${this.base}/budgets/${topId}/fiscal-years`, body);
   }
 
-  /** Correct the year or the active flag. Needs P(`budget.structure`). A year that
+  /** Correct the year or the active flag. Needs P(`org.finance.budget.configure`). A year that
    *  already exists in the same top budget answers 422. */
   updateFiscalYear(topId: Uuid, fyId: Uuid, body: FiscalYearUpdate): Observable<FiscalYear> {
     return this.http.patch<FiscalYear>(`${this.base}/budgets/${topId}/fiscal-years/${fyId}`, body);
   }
 
-  /** Delete a fiscal year. Needs P(`budget.structure`). The route answers 409 while
+  /** Delete a fiscal year. Needs P(`org.finance.budget.configure`). The route answers 409 while
    *  bookings, allocations or applications still reference the year. */
   deleteFiscalYear(topId: Uuid, fyId: Uuid): Observable<void> {
     return this.http.delete<void>(`${this.base}/budgets/${topId}/fiscal-years/${fyId}`);
   }
 
-  /** What the close of a fiscal year leaves open. Needs P(`budget.structure`). */
+  /** What the close of a fiscal year leaves open. Needs P(`org.finance.budget.configure`). */
   fiscalYearCloseCheck(topId: Uuid, fyId: Uuid): Observable<FiscalYearCloseCheck> {
     return this.http.get<FiscalYearCloseCheck>(
       `${this.base}/budgets/${topId}/fiscal-years/${fyId}/close-check`,
@@ -666,7 +666,7 @@ export class BudgetTreeApi {
     );
   }
 
-  /** Close a fiscal year, or reopen it. Needs P(`budget.structure`). */
+  /** Close a fiscal year, or reopen it. Needs P(`org.finance.budget.configure`). */
   setFiscalYearClosed(topId: Uuid, fyId: Uuid, closed: boolean): Observable<FiscalYear> {
     const action = closed ? 'close' : 'reopen';
     return this.http.post<FiscalYear>(`${this.base}/budgets/${topId}/fiscal-years/${fyId}/${action}`, {});
@@ -802,7 +802,7 @@ export class BudgetTreeApi {
     return this.http.get(`${this.base}/invoices/${id}/file`, { responseType: 'blob' });
   }
 
-  /** Filtered bookings as ``.xlsx`` (P(``finance.export``)). The content matches the
+  /** Filtered bookings as ``.xlsx`` (P(``org.finance.export``)). The content matches the
    *  list. Optional ``ids`` exports exactly the selected bookings
    *  (#expenses-ux: bulk export). */
   exportExpensesXlsx(
@@ -824,7 +824,7 @@ export class BudgetTreeApi {
     return this.http.get(`${this.base}/expenses/export.xlsx`, { params, responseType: 'blob' });
   }
 
-  /** Budget tree as ``.xlsx`` (P(``finance.export``)), filtered like the dashboard. */
+  /** Budget tree as ``.xlsx`` (P(``org.finance.export``)), filtered like the dashboard. */
   exportXlsx(
     opts: { node?: string; fiscalYear?: string; team?: string } = {},
   ): Observable<Blob> {

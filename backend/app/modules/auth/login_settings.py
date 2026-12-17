@@ -7,7 +7,7 @@ One row (`login_settings`, id=1) holds two values:
 
 A session ends after that many days without use. Each check at the IdP
 (`session_renewal`) moves the end, so a change applies to every session at its next
-check. `GET/PUT /admin/login-settings` (`admin.users`) reads and writes the row. The
+check. `GET/PUT /admin/login-settings` (`org.admin.user.manage`) reads and writes the row. The
 PUT writes a `config_change` audit entry without a revision, so the audit log cannot
 revert it.
 """

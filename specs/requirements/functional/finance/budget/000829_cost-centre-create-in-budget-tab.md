@@ -4,7 +4,7 @@ title: A Kostenstelle is created in the Haushalt tab
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-17
 tests:
   - "frontend/src/app/pages/budget/cost-centre/cost-centre-create.component.spec.ts:CostCentreCreateComponent"
   - "frontend/src/app/pages/budget/budget-dashboard.component.spec.ts:BudgetDashboardComponent"
@@ -21,7 +21,7 @@ scope:
 
 # A Kostenstelle is created in the Haushalt tab
 
-The Haushalt tab must offer the action "Kostenstelle anlegen" to a person with `budget.structure`, as the main action of the page (spec github.com/STUPA-MAKERS/ui-kit:000198). The form must take the parent (the budget or a Kostenstelle below it), the key and the name. The form of the view Bewirtschaftung must take no side, because a node holds none (spec 000853). The view Bewirtschaftung must offer the action for a fiscal year without a version in force. The view Planung must offer it only while the shown version is a draft, and the form must then also take the Ansatz and, for a Titel, the side (spec 000830).
+The Haushalt tab must offer the action "Kostenstelle anlegen" to a person with `org.finance.budget.configure`, as the main action of the page (spec github.com/STUPA-MAKERS/ui-kit:000198). The form must take the parent (the budget or a Kostenstelle below it), the key and the name. The form of the view Bewirtschaftung must take no side, because a node holds none (spec 000853). The view Bewirtschaftung must offer the action for a fiscal year without a version in force. The view Planung must offer it only while the shown version is a draft, and the form must then also take the Ansatz and, for a Titel, the side (spec 000830).
 
 Reason: The people who plan and manage a budget add its Kostenstellen where they see the budget.
 

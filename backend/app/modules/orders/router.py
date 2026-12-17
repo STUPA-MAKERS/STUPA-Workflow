@@ -4,16 +4,17 @@
   reads the Antrag. An applicant and an observer get the short view
   (F/finance/orders/002864).
 - ``POST /applications/{id}/orders``, ``PATCH /orders/{id}``, ``POST /orders/{id}/status``
-  and ``DELETE /orders/{id}`` need ``order.manage`` and the read of the Bestellung.
-- ``POST /orders`` creates a Bestellung without an Antrag and needs ``order.manage``
-  (F/finance/orders/003014). The persons with ``order.manage`` read such a Bestellung,
+  and ``DELETE /orders/{id}`` need ``org.finance.order.manage`` and the read of the Bestellung.
+- ``POST /orders`` creates a Bestellung without an Antrag and needs ``org.finance.order.manage``
+  (F/finance/orders/003014). The persons with ``org.finance.order.manage`` read such a Bestellung,
   because no Antrag gives a read rule.
-- A person with ``budget.view``, ``budget.structure`` or ``budget.book`` reads every
+- A person with ``org.finance.budget.view``, ``org.finance.budget.configure`` or
+  ``org.finance.booking.manage`` reads every
   Bestellung, because these permissions read the bookings and the invoices that name it
   (F/finance/orders/002863).
 - ``GET /orders/{id}/attachments`` lists the files of a Bestellung for a member who reads
   its Antrag. ``POST /orders/{id}/attachments`` and
-  ``DELETE /orders/{id}/attachments/{attachment_id}`` need ``order.manage``
+  ``DELETE /orders/{id}/attachments/{attachment_id}`` need ``org.finance.order.manage``
   (F/finance/orders/002871). The download is ``GET /attachments/{id}/download``.
 - ``GET /orders/{id}/bookings`` lists the bookings that name a Bestellung, for a member who
   reads its Antrag and holds a budget read permission (F/finance/orders/002889).
@@ -353,7 +354,7 @@ async def put_order_invoice(
 ) -> OrderOut:
     """Set or remove the invoice of a Bestellung (F/finance/orders/002873).
 
-    The caller needs ``order.manage`` and the read of the invoices. The gross amount of
+    The caller needs ``org.finance.order.manage`` and the read of the invoices. The gross amount of
     the invoice fills an empty real price when no other Bestellung names the invoice.
     """
     await _readable(db, service, order_id, principal, None, observers=False)

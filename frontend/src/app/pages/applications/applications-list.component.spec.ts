@@ -108,12 +108,12 @@ const TREE: BudgetTreeNode[] = [
 ];
 
 const ALL = [
-  'application.read',
-  'application.transition',
-  'application.export',
-  'application.archive',
-  'application.force_status',
-  'application.delete',
+  'org.application.view',
+  'org.application.status.change',
+  'org.application.export',
+  'org.application.archive',
+  'org.application.status.force',
+  'org.application.delete',
 ];
 
 const LIST = (r: { url: string; method: string }) => r.method === 'GET' && r.url === '/api/applications';
@@ -391,7 +391,7 @@ describe('ApplicationsListComponent', () => {
   });
 
   describe('multiple selection (spec 001700, 001701, github.com/STUPA-MAKERS/ui-kit:001703)', () => {
-    const MANAGE = [...ALL, 'application.manage'];
+    const MANAGE = [...ALL, 'org.application.edit'];
 
     it('toggles rows, guards the bulk limit and starts from the row menu', async () => {
       const { cmp } = await start('/applications', { perms: MANAGE });
@@ -444,7 +444,7 @@ describe('ApplicationsListComponent', () => {
       expect(router.url).toBe('/applications');
     });
 
-    it('starts no selection with a long press without application.manage', async () => {
+    it('starts no selection with a long press without org.application.edit', async () => {
       const { cmp, settle } = await start();
       cmp.selectWith({ id: 'app-1' } as never);
       fireEvent.contextMenu(screen.getByText('Trikots').closest('app-list-item')!);
@@ -452,7 +452,7 @@ describe('ApplicationsListComponent', () => {
       expect(cmp.selecting()).toBe(false);
     });
 
-    it('offers no selection without application.manage', async () => {
+    it('offers no selection without org.application.edit', async () => {
       await start();
       expect(screen.queryByTestId('apps-select')).toBeNull();
     });
@@ -977,7 +977,7 @@ describe('ApplicationsListComponent', () => {
     });
 
     it('hides the export without the right', async () => {
-      const { cmp } = await start('/applications', { perms: ['application.read'] });
+      const { cmp } = await start('/applications', { perms: ['org.application.view'] });
       expect(cmp.moreSections()).toEqual([]);
       expect(screen.queryByTestId('apps-more')).not.toBeInTheDocument();
     });
@@ -1036,7 +1036,7 @@ describe('ApplicationsListComponent', () => {
     });
 
     it('shows Antrag erfassen alone with the icon form and the accent surface', async () => {
-      const { cmp, harness } = await start('/applications', { perms: [...ALL, 'application.create_on_behalf'] });
+      const { cmp, harness } = await start('/applications', { perms: [...ALL, 'org.application.create_on_behalf'] });
       const fabs = Array.from(document.querySelectorAll('app-fab'));
       expect(fabs.map((f) => f.textContent?.trim())).toEqual(['Antrag erfassen']);
       expect(fabs[0]).not.toHaveClass('fab--neutral');
@@ -1048,7 +1048,7 @@ describe('ApplicationsListComponent', () => {
   });
 
   describe('Antrag erfassen', () => {
-    const CAPTURE = [...ALL, 'application.create_on_behalf'];
+    const CAPTURE = [...ALL, 'org.application.create_on_behalf'];
 
     it('hides the action without the permission', async () => {
       const { cmp } = await start();
@@ -1125,7 +1125,7 @@ describe('ApplicationsListComponent', () => {
     });
 
     /** The server lists only the own applications, and the page asks the same way. */
-    it('opens the deep link of an owner without application.read', async () => {
+    it('opens the deep link of an owner without org.application.view', async () => {
       const { cmp } = await start('/applications/app-1', { perms: [] });
       expect(cmp.selectedId()).toBe('app-1');
       expect(screen.getByText('detail')).toBeInTheDocument();
@@ -1334,7 +1334,7 @@ describe('ApplicationsListComponent', () => {
     /** (spec github.com/STUPA-MAKERS/ui-kit:001981): no ⋮ without an action of the menu. */
     /** (spec 003433): every row opens its PDF, so a reader without rights still has the ⋮. */
     it('gives a reader without rights a row menu with the PDF', async () => {
-      const { cmp } = await start('/applications', { perms: ['application.read'] });
+      const { cmp } = await start('/applications', { perms: ['org.application.view'] });
       expect(screen.getAllByRole('button', { name: /^Aktionen für/ }).length).toBe(3);
       const open = jest.spyOn(TestBed.inject(FileOpenService), 'open').mockImplementation(() => undefined);
       cmp.onRowAction(cmp.items()[1], { kind: 'pdf' });
@@ -1494,7 +1494,7 @@ describe('ApplicationsListComponent', () => {
     });
 
     it('has no side without its permission', async () => {
-      const { cmp } = await start('/applications', { perms: ['application.read'] });
+      const { cmp } = await start('/applications', { perms: ['org.application.view'] });
       expect(cmp.rows()[0].swipeRight).toBeNull();
       expect(cmp.rows()[0].swipeLeft).toBeNull();
     });

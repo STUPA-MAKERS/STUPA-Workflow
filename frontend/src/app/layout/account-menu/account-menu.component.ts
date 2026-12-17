@@ -14,7 +14,7 @@ import { LocaleSwitchService } from '../locale-switch.service';
 /**
  * The account menu of the kit (`app-account-menu`), filled from the session of the app: the
  * name and the avatar of the principal, the account pages ("Profil", "Benachrichtigungen" and, with
- * `mcp.use`, "API-Zugriff"), the languages (DE, EN and the active extra languages of the
+ * `org.integration.mcp.use`, "API-Zugriff"), the languages (DE, EN and the active extra languages of the
  * admin page), the dark design and sign-out.
  *
  * A language choice goes through `LocaleSwitchService`, which reloads the view. The dark
@@ -45,7 +45,7 @@ import { LocaleSwitchService } from '../locale-switch.service';
         <a class="am__item" routerLink="/account/notifications">
           <app-icon name="bell" [size]="19" />{{ 'account.menu.notifications' | t }}
         </a>
-        @if (auth.canAny('mcp.use')) {
+        @if (auth.canAny('org.integration.mcp.use')) {
           <a class="am__item" routerLink="/account/grants">
             <app-icon name="webhook" [size]="19" />{{ 'account.menu.apiAccess' | t }}
           </a>

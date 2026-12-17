@@ -60,11 +60,11 @@ async def _people(maker: Maker) -> tuple[uuid.UUID, Principal, Principal]:
     gid, board = await add_team(maker, "Kultur")
     user, uid = await add_person(maker, "Ada")
     reader, _rid = await add_person(maker, "Bea")
-    await add_member(maker, gid, uid, "todo.write")
+    await add_member(maker, gid, uid, "team.board.edit")
     return (
         board,
-        replace(user, permissions={"graph.view"}),
-        replace(reader, permissions={"graph.view", "todo.read"}),
+        replace(user, permissions={"org.graph.view"}),
+        replace(reader, permissions={"org.graph.view", "team.board.view"}),
     )
 
 
@@ -234,7 +234,7 @@ async def test_the_graph_shows_the_address_beside_a_read_element(
         assert kinds["url"]["title"] == "Wiki"
         assert len(page["edges"]) == 1
     stranger, _sid = await add_person(maker, "Cem")
-    api.login(replace(stranger, permissions={"graph.view"}))
+    api.login(replace(stranger, permissions={"org.graph.view"}))
     with TestClient(api.app) as client:
         for params in (
             {"relations": "links", "noAccess": True},
@@ -270,7 +270,9 @@ async def test_the_page_link_hosts_needs_its_permission(api: Api, maker: Maker) 
     with TestClient(api.app) as client:
         assert client.get("/api/admin/link-hosts").status_code == 403
         assert client.put("/api/admin/link-hosts", json={"hosts": []}).status_code == 403
-    admin = replace(user, permissions={"admin.integrations", "audit.read", "audit.revert"})
+    admin = replace(
+        user, permissions={"org.admin.integration.manage", "org.audit.view", "org.audit.revert"}
+    )
     api.login(admin)
     with TestClient(api.app) as client:
         assert _ok(client.get("/api/admin/link-hosts")) == {"hosts": []}

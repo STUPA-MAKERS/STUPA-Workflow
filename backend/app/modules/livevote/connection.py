@@ -6,7 +6,7 @@ is the broker fan-out from the server to the client.
 
 Authentication at the handshake: the session cookie resolves to a principal.
 Without a valid cookie the handler closes with `4401`. The voter channel needs
-Team membership. The beamer channel needs `session.manage` in the Team
+Team membership. The beamer channel needs `team.meeting.run` in the Team
 of the meeting, or the admin role. On a violation the handler sends
 `not_eligible` and closes with `4403`.
 
@@ -304,9 +304,9 @@ class LiveVoteConnection:
 
         The check reads the meeting row for every draft, so the old protokollant
         loses the right with the commit of a handover. A deactivated or merged
-        account does not pass. The scope cap of ``protocol.write`` applies.
+        account does not pass. The scope cap of ``team.protocol.edit`` applies.
         """
-        if not self.principal.scope_allows("protocol.write"):
+        if not self.principal.scope_allows("team.protocol.edit"):
             return False
         count = await self.voting.session.scalar(
             select(func.count())

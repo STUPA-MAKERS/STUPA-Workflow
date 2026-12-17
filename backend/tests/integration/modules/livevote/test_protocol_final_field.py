@@ -27,7 +27,7 @@ async def _reader(maker: async_sessionmaker[AsyncSession], api: FastAPI) -> None
         session.add(PrincipalRow(sub=sub, display_name="R", email=f"{sub}@x.de"))
         await session.commit()
     api.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub=sub, permissions={"agenda.write"}
+        sub=sub, permissions={"team.meeting.edit"}
     )
 
 

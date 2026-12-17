@@ -1,7 +1,7 @@
 """Haushaltsplan API router, principal-only and fail-closed.
 
 A read follows the read rule of the cost center: the full budget view or the team
-scope of the top-level node. Each write needs ``budget.structure``. A write in a
+scope of the top-level node. Each write needs ``org.finance.budget.configure``. A write in a
 closed fiscal year gives 409 ``fiscal_year_closed``. The service methods do not
 commit, so each write route commits after the method returns.
 """
@@ -51,8 +51,8 @@ from app.shared.xlsx import XLSX_MEDIA_TYPE, build_table_workbook
 
 router = APIRouter(tags=["budget"])
 
-_STRUCTURE = [Depends(require_principal("budget.structure"))]
-_SET_STATE = [Depends(require_principal("budget.plan.set_state"))]
+_STRUCTURE = [Depends(require_principal("org.finance.budget.configure"))]
+_SET_STATE = [Depends(require_principal("org.finance.plan.manage"))]
 
 
 @router.put(

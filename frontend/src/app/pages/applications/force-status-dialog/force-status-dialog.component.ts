@@ -33,7 +33,7 @@ export const MIN_OTHER_NOTE = 10;
 
 /**
  * "Status setzen": put an application straight into a state of its flow
- * (`application.force_status`). The server bypasses the guards. A reason from the list
+ * (`org.application.status.force`). The server bypasses the guards. A reason from the list
  * is mandatory (spec 001650); the note is optional, except for `other`, which needs a
  * note of at least 10 characters. A move into an approved state from one that is not
  * approved asks for the approved amount (spec 001653), as a manual approval does.

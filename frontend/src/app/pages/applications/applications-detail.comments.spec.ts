@@ -88,7 +88,7 @@ function splitPage(): ApplicationsPageService {
  * section shows at once, with no tabs.
  */
 async function setup(
-  permissions: string[] = ['application.read', 'application.manage'],
+  permissions: string[] = ['org.application.view', 'org.application.edit'],
   paramMap$ = new BehaviorSubject(convertToParamMap({ id: 'app-1' })),
   fragment$ = new BehaviorSubject<string | null>(null),
 ) {
@@ -253,7 +253,7 @@ describe('ApplicationsDetailComponent — comments in app-chat', () => {
     expect(screen.getByText('Noch keine Nachrichten.')).toBeInTheDocument();
   });
 
-  /** The visibility segment stays with application.manage. */
+  /** The visibility segment stays with org.application.edit. */
   it('keeps the thread out of the page and opens it in a sheet from the header action', async () => {
     const { http, detectChanges } = await setup();
     flushTypes(http);
@@ -339,8 +339,8 @@ describe('ApplicationsDetailComponent — comments in app-chat', () => {
   });
 
   /** A foreign comment offers no edit. */
-  it('posts a public comment without application.manage, at once and without a toast', async () => {
-    const { http, toast, type, detectChanges } = await loaded(['application.read']);
+  it('posts a public comment without org.application.edit, at once and without a toast', async () => {
+    const { http, toast, type, detectChanges } = await loaded(['org.application.view']);
     const success = jest.spyOn(kindSpies(toast), 'success');
     expect(screen.queryByRole('radiogroup', { name: 'Sichtbarkeit' })).not.toBeInTheDocument();
     expect(screen.getByText('Bitte Kostenplan ergänzen.')).toBeInTheDocument();
@@ -365,7 +365,7 @@ describe('ApplicationsDetailComponent — comments in app-chat', () => {
       { principalId: 'p-2', displayName: 'Selin Yıldız' },
     ];
     const { http, input, detectChanges } = await loaded(
-      ['application.read', 'application.manage'],
+      ['org.application.view', 'org.application.edit'],
       COMMENTS,
       people,
     );
@@ -410,7 +410,7 @@ describe('ApplicationsDetailComponent — comments in app-chat', () => {
 
   /** Closing and opening again reads the list no second time. */
   it('offers no "@" list when the server refuses it', async () => {
-    const ctx = await setup(['application.read']);
+    const ctx = await setup(['org.application.view']);
     flushTypes(ctx.http);
     ctx.http.expectOne(url('')).flush(appWire());
     ctx.http.expectOne(url('/versions')).flush(VERSIONS);
@@ -604,7 +604,7 @@ describe('ApplicationsDetailComponent — comments in app-chat', () => {
     http.verify();
   });
 
-  it('lets a holder of application.manage edit and delete a comment of another person', async () => {
+  it('lets a holder of org.application.edit edit and delete a comment of another person', async () => {
     const { http, detectChanges, cmp } = await loaded(undefined, [COMMENTS[0]]);
     fireEvent.click(screen.getByRole('button', { name: 'Nachricht bearbeiten' }));
     const box = screen.getByRole('textbox', { name: 'Nachricht bearbeiten' });
@@ -632,8 +632,8 @@ describe('ApplicationsDetailComponent — comments in app-chat', () => {
     expect(document.querySelector('app-todo-linked-list[kind="application"]')).not.toBeNull();
   });
 
-  it('offers no edit or delete on a comment of another person without application.manage', async () => {
-    await loaded(['application.read'], [COMMENTS[0], OWN]);
+  it('offers no edit or delete on a comment of another person without org.application.edit', async () => {
+    await loaded(['org.application.view'], [COMMENTS[0], OWN]);
     expect(screen.getAllByRole('button', { name: 'Nachricht bearbeiten' })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Nachricht löschen' })).toHaveLength(1);
   });

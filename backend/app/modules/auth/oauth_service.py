@@ -255,7 +255,7 @@ async def load_grant(db: AsyncSession, grant_id: str | UUID) -> OAuthToken | Non
     """Load one grant row by id, whoever owns it.
 
     The caller decides who may see or revoke the row. The self-service route compares
-    the owner. The admin route checks `admin.users` instead.
+    the owner. The admin route checks `org.admin.user.manage` instead.
     """
     return (
         await db.execute(select(OAuthToken).where(OAuthToken.id == grant_id))

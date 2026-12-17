@@ -48,18 +48,18 @@ def _request(
 
 def test_require_principal_no_session_unauthorized() -> None:
     with pytest.raises(UnauthorizedError):
-        require_principal("application.read")(principal=None)
+        require_principal("org.application.view")(principal=None)
 
 
 def test_require_principal_missing_perm_forbidden() -> None:
-    p = Principal(sub="u", permissions={"application.read"})
+    p = Principal(sub="u", permissions={"org.application.view"})
     with pytest.raises(ForbiddenError):
         require_principal("admin.config")(principal=p)
 
 
 def test_require_principal_ok() -> None:
-    p = Principal(sub="u", permissions={"application.read"})
-    assert require_principal("application.read")(principal=p) is p
+    p = Principal(sub="u", permissions={"org.application.view"})
+    assert require_principal("org.application.view")(principal=p) is p
 
 
 def test_require_group_no_session_unauthorized() -> None:
@@ -229,7 +229,7 @@ async def test_get_current_principal_ok(monkeypatch: pytest.MonkeyPatch) -> None
         return AuthSession(sid="s", principal_id="pid", revalidated_at=datetime.now(UTC))
 
     async def _resolve(*a: object, **k: object) -> Principal:
-        return Principal(sub="u1", permissions={"application.read"})
+        return Principal(sub="u1", permissions={"org.application.view"})
 
     monkeypatch.setattr(deps.sessions, "load_principal_session", _sess)
     monkeypatch.setattr(deps.rbac, "resolve_principal", _resolve)

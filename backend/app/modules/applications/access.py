@@ -10,7 +10,7 @@ without an identity and 403 without sufficient rights.
 principal that reads as a member gets it. The magic-link applicant and the
 logged-in creator who is no member see ``public`` comments only. A creator is a
 member when the creator reads through the Team read scope, or holds
-``application.manage``, ``application.transition`` or ``application.edit_any``.
+``org.application.edit``, ``org.application.status.change`` or ``org.application.edit_locked``.
 
 `Access.via` records the path that granted the access. The applicant view and the PII
 rule (`can_read_pii`) read it.
@@ -35,22 +35,22 @@ from app.modules.applications.models import Application, ApplicationObserver
 from app.modules.auth.principal import Applicant, Principal
 from app.shared.errors import ForbiddenError, UnauthorizedError
 
-READ_PERMISSION = "application.read"
-MANAGE_PERMISSION = "application.manage"
+READ_PERMISSION = "org.application.view"
+MANAGE_PERMISSION = "org.application.edit"
 #: Global right to read any application. `EDIT_ANY_PERMISSION` edits an application in
 #: any flow state and also lifts the state edit lock in the service.
-READ_ALL_PERMISSION = "application.read_all"
-EDIT_ANY_PERMISSION = "application.edit_any"
+READ_ALL_PERMISSION = "org.application.view_all"
+EDIT_ANY_PERMISSION = "org.application.edit_locked"
 #: Delete an application permanently. This is a separate, destructive right. An admin
 #: holds it through the role bypass in `Principal.has`. Any other role holds it only
 #: through an explicit grant.
-DELETE_PERMISSION = "application.delete"
+DELETE_PERMISSION = "org.application.delete"
 #: Move an application out of the working list and back. It is reversible, so it is not
 #: the delete permission. It decides what everyone else sees by default, so it is not
-#: part of `application.manage` either.
-ARCHIVE_PERMISSION = "application.archive"
+#: part of `org.application.edit` either.
+ARCHIVE_PERMISSION = "org.application.archive"
 #: Fire transitions. A creator with this right works on applications as a member.
-TRANSITION_PERMISSION = "application.transition"
+TRANSITION_PERMISSION = "org.application.status.change"
 #: The rights that make a creator read the own application as a member and not as the
 #: applicant. None of them grants read access alone.
 _MEMBER_PERMISSIONS = (MANAGE_PERMISSION, TRANSITION_PERMISSION, EDIT_ANY_PERMISSION)
@@ -374,9 +374,9 @@ async def resolve_app_read(
 ) -> Access:
     """Resolve read access to one application.
 
-    Four identities pass: a principal with ``application.read``, the magic-link
+    Four identities pass: a principal with ``org.application.view``, the magic-link
     applicant of the application, a member in the Team read scope, and the logged-in
-    creator. ``application.read_all`` grants global read access. That permission
+    creator. ``org.application.view_all`` grants global read access. That permission
     ignores the Team and the ownership.
 
     The Team read scope comes before the creator. A member who submitted for
@@ -459,12 +459,12 @@ async def require_app_edit(
 ) -> Access:
     """Grant write access to one application.
 
-    Three identities pass: a principal with ``application.manage``, the magic-link
+    Three identities pass: a principal with ``org.application.edit``, the magic-link
     applicant of the application, and the logged-in creator of the own application.
 
     The service also checks the edit lock (``state.editAllowed``) for every
     identity and answers 409 when the state locks the application.
-    ``application.edit_any`` grants write access and lifts that lock.
+    ``org.application.edit_locked`` grants write access and lifts that lock.
     """
     if principal is not None and principal.has(EDIT_ANY_PERMISSION):
         return Access(application_id, principal, None)
@@ -482,8 +482,8 @@ async def require_app_applicant(
     """Grant the applicant-transition access to one application.
 
     Only two identities pass: the magic-link applicant of the application, and the
-    logged-in creator of the application. A principal with ``application.manage`` or
-    ``application.edit_any`` edits the data, but does not act as the applicant. That
+    logged-in creator of the application. A principal with ``org.application.edit`` or
+    ``org.application.edit_locked`` edits the data, but does not act as the applicant. That
     principal gets 403 here, so nobody fires an applicant decision for the applicant.
 
     Raises:
@@ -501,7 +501,7 @@ async def require_app_applicant(
 def principal_reads_all(principal: Principal) -> bool:
     """Tell whether a principal reads every application without a scope.
 
-    The rights are ``application.read`` and ``application.read_all``. An admin holds
+    The rights are ``org.application.view`` and ``org.application.view_all``. An admin holds
     both through `Principal.has`, which also applies the OAuth scope cap. Every other
     principal reads only the own applications and the Team read scope. The list,
     the detail and the tasks use this one rule.
@@ -512,7 +512,7 @@ def principal_reads_all(principal: Principal) -> bool:
 def principal_reads_pii(principal: Principal) -> bool:
     """Tell whether a principal reads the ``isPII`` fields of every application.
 
-    The rights are ``application.read`` and ``application.read_all``. An admin holds
+    The rights are ``org.application.view`` and ``org.application.view_all``. An admin holds
     both through `Principal.has`, which also applies the OAuth scope cap.
     """
     return principal_reads_all(principal)
@@ -523,7 +523,7 @@ async def can_read_pii(db: AsyncSession, access: Access) -> bool:
 
     The applicant reads the own data: through the magic link and as the logged-in
     creator. A principal reads them with `principal_reads_pii`. A member who reads
-    only through the Team read scope, or who edits with ``application.manage``
+    only through the Team read scope, or who edits with ``org.application.edit``
     alone, gets ``data`` without the ``isPII`` fields and without the applicant
     block.
     """

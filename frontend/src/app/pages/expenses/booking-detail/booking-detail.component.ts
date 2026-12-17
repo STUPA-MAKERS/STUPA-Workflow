@@ -90,9 +90,9 @@ export class BookingDetailComponent {
   readonly application = input<Application | null>(null);
   readonly subRows = input<readonly Expense[]>([]);
   readonly subLoading = input(false);
-  /** `budget.book`: edit, delete and the sub-bookings. */
+  /** `org.finance.booking.manage`: edit, delete and the sub-bookings. */
   readonly canManage = input(false);
-  /** `budget.book`: "Duplizieren", also for a booking of a closed fiscal year. */
+  /** `org.finance.booking.manage`: "Duplizieren", also for a booking of a closed fiscal year. */
   readonly canDuplicate = input(false);
   /** Side by side: the sheet look. */
   readonly split = input(false);

@@ -37,13 +37,17 @@ pytestmark = pytest.mark.integration
 _CHANGER = Principal(
     sub="changer-sub",
     roles=["member"],
-    permissions={"application.read_all", "application.transition", "application.change_type"},
+    permissions={
+        "org.application.view_all",
+        "org.application.status.change",
+        "org.application.type.change",
+    },
     email="changer@example.org",
 )
 _READER = Principal(
     sub="reader-sub",
     roles=["member"],
-    permissions={"application.read_all", "application.transition"},
+    permissions={"org.application.view_all", "org.application.status.change"},
     email="reader@example.org",
 )
 _OWNER = Principal(sub="owner-sub", roles=["member"], email="owner@example.org")

@@ -4,7 +4,7 @@ title: A new team gets the roles Leitung and Mitglied
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 structures:
   - "003513"
 implementation: null
@@ -19,8 +19,8 @@ The platform must make two roles with a new team: "Leitung" (EN "Lead") and "Mit
 
 | Role | Permissions |
 | --- | --- |
-| "Mitglied" | `team.view`, `todo.read`, `todo.write` |
-| "Leitung" | `team.view`, `todo.read`, `todo.write`, `team.roles`, `todo.configure`, `info.write` |
+| "Mitglied" | `team.view`, `team.board.view`, `team.board.edit` |
+| "Leitung" | `team.view`, `team.board.view`, `team.board.edit`, `team.role.manage`, `team.board.configure`, `team.info.edit` |
 
 A new team must have no member: the person who makes the team must get no membership of a role of the team. A person with the right of spec 003506 gives the first membership. The two roles must be roles like each other role: a person with the right of spec 003546 can change, rename and delete them.
 

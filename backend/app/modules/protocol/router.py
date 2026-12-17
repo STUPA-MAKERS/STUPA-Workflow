@@ -150,7 +150,7 @@ async def get_protocol(
 
     This is the reload and poll path. The read scope is the meeting view
     (`assert_can_read`): team members, pool substitutes, delegation
-    recipients, plus the global `meeting.view` and admin.
+    recipients, plus the global `team.meeting.view` and admin.
     """
     await service.authorize_read_meeting(meeting_id, principal)
     return await service.get_by_meeting(meeting_id)
@@ -225,7 +225,7 @@ async def delete_protocol(
     answers 409. A protocol under render is frozen and answers 409 too.
 
     The gate is `authorize_write`, the same scope as the PATCH, and NOT
-    `protocol.finalize`. That permission gates publishing, not discarding: the
+    `team.protocol.finalize`. That permission gates publishing, not discarding: the
     same caller can already empty the body through the PATCH, so a stricter
     gate here would protect nothing.
     """
@@ -263,7 +263,7 @@ async def finalize_protocol(
 ) -> ProtocolOut:
     """Start the finalization: set `status=rendering` and enqueue `render_protocol`.
 
-    The caller needs write access AND the team permission `protocol.finalize`
+    The caller needs write access AND the team permission `team.protocol.finalize`
     in the team of the meeting (or the admin role). This is stricter than a
     write to the draft.
 
@@ -315,7 +315,7 @@ async def send_protocol(
 ) -> ProtocolSendOut:
     """Mail the stored PDF of a final protocol to its mailing list (spec 003019).
 
-    The caller needs ``protocol.finalize`` in the Team. A protocol that is not final
+    The caller needs ``team.protocol.finalize`` in the Team. A protocol that is not final
     answers 409 ``protocol_not_final``, a Team without a recipient 409
     ``protocol_no_recipients``, and a platform without a mail queue 503. A repeat sends
     again. The send sets ``sentAt`` and writes ``protocol_send`` with the number of
@@ -394,7 +394,7 @@ async def reopen_protocol(
 ) -> ProtocolOut:
     """Set a final protocol back to draft (spec 000983).
 
-    The caller needs ``protocol.finalize`` in the Team. A protocol that is not final
+    The caller needs ``team.protocol.finalize`` in the Team. A protocol that is not final
     answers 409 ``protocol_not_final``, a protocol with an approval mark 409
     ``protocol_approved``. The protocol leaves the public pages until its next
     finalization, which sends the PDF again. Writes ``protocol_reopen``.
@@ -418,7 +418,7 @@ async def approve_protocol(
 ) -> ProtocolOut:
     """Mark a final protocol as approved and name the meeting that approved it.
 
-    The caller needs ``protocol.finalize`` in the Team. A protocol that is not final
+    The caller needs ``team.protocol.finalize`` in the Team. A protocol that is not final
     answers 409 ``protocol_not_final``. The meeting must be another meeting of the same
     Team (422 ``invalid_approval_meeting``). The mark writes ``protocol_approval``.
     """
@@ -438,7 +438,7 @@ async def approve_protocol(
 async def unapprove_protocol(
     protocol_id: UUID, service: ServiceDep, principal: PrincipalDep
 ) -> ProtocolOut:
-    """Remove the approval mark of a protocol (``protocol.finalize``)."""
+    """Remove the approval mark of a protocol (``team.protocol.finalize``)."""
     await service.authorize_finalize(protocol_id, principal)
     out = await service.set_approval(protocol_id, None, now=datetime.now(UTC), actor=principal.sub)
     await service.session.commit()

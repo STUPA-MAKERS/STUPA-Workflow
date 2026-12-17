@@ -1,7 +1,7 @@
 """New versions of an Antrag on a real Postgres (spec 001720, 001721).
 
 (spec 001720) an Antrag in a terminal state offers "Erneut beantragen" to its applicant
-and to ``application.manage``; the new draft gets the answers. (spec 001721) both
+and to ``org.application.edit``; the new draft gets the answers. (spec 001721) both
 Anträge show the link.
 """
 
@@ -33,7 +33,7 @@ _OTHER = Principal(sub="other-sub", roles=["member"], email="other@example.org")
 _MANAGER = Principal(
     sub="manager-sub",
     roles=["member"],
-    permissions={"application.read", "application.manage"},
+    permissions={"org.application.view", "org.application.edit"},
     email="manager@example.org",
 )
 
@@ -165,7 +165,7 @@ async def test_a_manager_may_and_another_member_may_not(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """(spec 001720): the applicant and ``application.manage`` only; the owner stays the owner."""
+    """(spec 001720): the applicant and ``org.application.edit`` only; the owner stays the owner."""
     denied = await _state(maker, seed, "abgelehnt", is_terminal=True, is_denied=True)
     old = await _create(maker, seed)
     await _move(maker, old, denied)

@@ -9,7 +9,6 @@ replaced_by:
   - "003586"
 tests:
   - "frontend/src/app/pages/todos/board-picker/todo-board-picker.component.spec.ts:TodoBoardPickerComponent"
-  - "frontend/src/app/pages/todos/new-board-dialog/todo-new-board-dialog.component.spec.ts:TodoNewBoardDialogComponent"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/pages/todos

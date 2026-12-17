@@ -28,10 +28,10 @@ class AuditAction(StrEnum):
             magic-link redeem is not a login: it opens an applicant session for one
             application and has no principal.
         CONFIG_REVERT: Revert of a config change from the audit log, gated by
-            ``audit.revert``. ``data`` carries the new revisionId. That new revision
+            ``org.audit.revert``. ``data`` carries the new revisionId. That new revision
             is itself revertable.
         MEETING_DELETE: Meeting deleted. A finalized meeting needs
-            ``meeting.delete_finalized``.
+            ``team.meeting.delete_final``.
         MEETING_UPDATE: A status change or a change of the date, the times or the
             protokollant, each as ``{"from": ..., "to": ...}``. The current agenda
             item and the beamer focus change many times in a meeting and are not
@@ -225,15 +225,15 @@ class AuditAction(StrEnum):
         BUDGET_PLAN_VERSION_CREATE: The ``BUDGET_PLAN_*`` entries cover the
             Haushaltsplan: a new version, a state change of a version and a change of a
             line. ``data`` names the plan, the version and the amounts.
-        BACKUP_CREATE: The ``BACKUP_*`` entries are gated by ``backup.manage``.
+        BACKUP_CREATE: The ``BACKUP_*`` entries are gated by ``org.backup.manage``.
             ``data`` carries the backup id, the kind and size metadata, never archive
             contents. A restore replaces the database, so the BACKUP_RESTORE entry
             lands in the chain of the restored state, after the safety backup that the
             restore takes first.
-        TEAM_INFO_UPDATE: A save of the Info tab of a team (``info.write``). ``data``
+        TEAM_INFO_UPDATE: A save of the Info tab of a team (``team.info.edit``). ``data``
             carries the team id, the new version, the length of the text and the number
             of links, never the text or a link.
-        TEAM_NOTIFY: A message of a Team to its members (``members.notify``).
+        TEAM_NOTIFY: A message of a Team to its members (``team.member.notify``).
             ``data`` carries the team id, the subject and the number of recipients,
             never an address or the text.
     """

@@ -401,7 +401,7 @@ async def test_the_connections_save_test_and_never_return_the_token(
 
 async def test_link_sales_refresh_and_one_booking_per_order(world: World, maker: Maker) -> None:
     parent, income, fees = await _cost_centres(maker)
-    person, team = await _person(maker, "pretix.use", "budget.book")
+    person, team = await _person(maker, "org.integration.pretix.use", "org.finance.booking.manage")
     world.login(_ADMIN)
     with TestClient(world.app) as client:
         _connect_pretix(client)
@@ -493,7 +493,7 @@ async def test_mollie_books_fees_per_event_and_money_without_an_event(
     world: World, maker: Maker
 ) -> None:
     _parent, income, fees = await _cost_centres(maker)
-    person, team = await _person(maker, "pretix.use", "budget.book")
+    person, team = await _person(maker, "org.integration.pretix.use", "org.finance.booking.manage")
     world.login(_ADMIN)
     with TestClient(world.app) as client:
         _connect_pretix(client)
@@ -560,7 +560,7 @@ async def test_mollie_books_fees_per_event_and_money_without_an_event(
 
 
 async def test_a_second_run_during_a_run_gets_409(world: World, maker: Maker) -> None:
-    person, _team = await _person(maker, "budget.book")
+    person, _team = await _person(maker, "org.finance.booking.manage")
     world.login(_ADMIN)
     with TestClient(world.app) as client:
         _connect_pretix(client)
@@ -577,7 +577,7 @@ async def test_a_second_run_during_a_run_gets_409(world: World, maker: Maker) ->
 async def test_without_a_connection_the_sync_and_the_picker_are_off(
     world: World, maker: Maker
 ) -> None:
-    person, team = await _person(maker, "pretix.use", "budget.book")
+    person, team = await _person(maker, "org.integration.pretix.use", "org.finance.booking.manage")
     world.login(person)
     with TestClient(world.app) as client:
         assert _ok(client.get("/api/sales-sync")) == {"pretix": False, "mollie": False}
@@ -615,7 +615,7 @@ async def test_the_worker_reads_the_active_links(
     from worker.event_sales import read_mollie_money, read_pretix_sales
 
     _parent, income, _fees = await _cost_centres(maker)
-    person, team = await _person(maker, "pretix.use", "budget.book")
+    person, team = await _person(maker, "org.integration.pretix.use", "org.finance.booking.manage")
     world.login(_ADMIN)
     with TestClient(world.app) as client:
         _connect_pretix(client)
@@ -649,7 +649,7 @@ async def test_the_worker_reads_the_active_links(
 async def test_a_token_reads_the_sums_and_never_calls_pretix_or_mollie(
     world: World, maker: Maker
 ) -> None:
-    person, team = await _person(maker, "pretix.use", "budget.book")
+    person, team = await _person(maker, "org.integration.pretix.use", "org.finance.booking.manage")
     world.login(_ADMIN)
     with TestClient(world.app) as client:
         _connect_pretix(client)
@@ -658,8 +658,10 @@ async def test_a_token_reads_the_sums_and_never_calls_pretix_or_mollie(
         token = Principal(
             sub=person.sub,
             email=person.email,
-            permissions={"pretix.use", "budget.book"},
-            scope_permissions=frozenset({"pretix.use", "budget.book", "todo.write"}),
+            permissions={"org.integration.pretix.use", "org.finance.booking.manage"},
+            scope_permissions=frozenset(
+                {"org.integration.pretix.use", "org.finance.booking.manage", "team.board.edit"}
+            ),
         )
         world.login(token)
         assert _ok(client.get(f"/api/events/{event['id']}/sales"))["connected"] is True
@@ -675,7 +677,7 @@ async def test_a_token_reads_the_sums_and_never_calls_pretix_or_mollie(
         admin_token = Principal(
             sub="sales-admin",
             roles=["admin"],
-            scope_permissions=frozenset({"admin.integrations"}),
+            scope_permissions=frozenset({"org.admin.integration.manage"}),
             permissions=set(ROOT_TEAM_PERMISSIONS),
         )
         world.login(admin_token)
@@ -688,7 +690,7 @@ async def _linked_event(
     world: World, maker: Maker, client: TestClient, budget: uuid.UUID | None
 ) -> tuple[Principal, dict[str, Any]]:
     """An Event linked to the pretix event `party`, with its income cost centre."""
-    person, team = await _person(maker, "pretix.use", "budget.book")
+    person, team = await _person(maker, "org.integration.pretix.use", "org.finance.booking.manage")
     world.login(_ADMIN)
     _connect_pretix(client)
     world.login(person)
@@ -860,7 +862,7 @@ async def test_a_settlement_waits_while_its_fees_are_not_read(world: World, make
 
 
 async def test_a_second_manual_run_within_a_minute_gets_429(world: World, maker: Maker) -> None:
-    person, _team = await _person(maker, "budget.book")
+    person, _team = await _person(maker, "org.finance.booking.manage")
     world.login(_ADMIN)
     with TestClient(world.app) as client:
         _connect_pretix(client)
@@ -919,7 +921,7 @@ async def test_without_a_complete_pretix_connection_mollie_books_nothing(
     world: World, maker: Maker
 ) -> None:
     _parent, income, fees = await _cost_centres(maker)
-    person, _team = await _person(maker, "budget.book")
+    person, _team = await _person(maker, "org.finance.booking.manage")
     world.login(_ADMIN)
     with TestClient(world.app) as client:
         _ok(client.put("/api/admin/pretix", json={"showSales": True, "bookIncome": True}))
@@ -997,12 +999,14 @@ async def test_the_cost_centres_of_the_page_mollie_need_budget_book(
 ) -> None:
     _parent, income, fees = await _cost_centres(maker)
     keeper = Principal(
-        sub="mollie-keeper", email="keeper@example.org", permissions={"admin.integrations"}
+        sub="mollie-keeper",
+        email="keeper@example.org",
+        permissions={"org.admin.integration.manage"},
     )
     booker = Principal(
         sub="mollie-booker",
         email="booker@example.org",
-        permissions={"admin.integrations", "budget.book"},
+        permissions={"org.admin.integration.manage", "org.finance.booking.manage"},
     )
     with TestClient(world.app) as client:
         world.login(keeper)
@@ -1042,7 +1046,7 @@ async def test_an_old_event_gets_its_orders_booked_once_after_the_field_is_set(
     from app.modules.events.models import Event
 
     _parent, income, _fees = await _cost_centres(maker)
-    person, team = await _person(maker, "pretix.use", "budget.book")
+    person, team = await _person(maker, "org.integration.pretix.use", "org.finance.booking.manage")
     world.login(_ADMIN)
     with TestClient(world.app) as client:
         _connect_pretix(client)
@@ -1139,7 +1143,7 @@ async def test_two_dates_of_a_series_link_two_events_and_split_the_money(
     world: World, maker: Maker
 ) -> None:
     _parent, income, fees = await _cost_centres(maker)
-    person, team = await _person(maker, "pretix.use", "budget.book")
+    person, team = await _person(maker, "org.integration.pretix.use", "org.finance.booking.manage")
     _add_series(world)
     world.login(_ADMIN)
     with TestClient(world.app) as client:
@@ -1229,7 +1233,7 @@ async def test_a_change_from_the_whole_series_to_a_date_books_nothing_twice(
     world: World, maker: Maker
 ) -> None:
     _parent, income, _fees = await _cost_centres(maker)
-    person, team = await _person(maker, "pretix.use", "budget.book")
+    person, team = await _person(maker, "org.integration.pretix.use", "org.finance.booking.manage")
     _add_series(world)
     world.login(_ADMIN)
     with TestClient(world.app) as client:

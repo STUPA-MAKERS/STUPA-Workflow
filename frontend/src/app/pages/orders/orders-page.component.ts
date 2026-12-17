@@ -65,7 +65,7 @@ export function orderQuery(query: ListQuery): OrderQuery {
  * 003441). No chip shows a count. The other chips filter by Haushaltsjahr, Kostenstelle,
  * Team, kind and the own purchases, and the search reads the number, the Bezeichnung,
  * the Händler and the Bestellnummer. The search and the chips live in the URL. A row opens
- * its Bestellung in the pane. A person with `order.manage` selects several Bestellungen to
+ * its Bestellung in the pane. A person with `org.finance.order.manage` selects several Bestellungen to
  * set one status or to delete them (spec 003284).
  */
 @Component({
@@ -92,9 +92,9 @@ export class OrdersPageComponent {
   private readonly router = inject(Router);
   private readonly refresh = inject(OrdersRefresh);
 
-  protected readonly canManage = computed(() => this.auth.can('order.manage'));
-  /** `finance.export`: the XLSX file of the list (spec 002886). */
-  protected readonly canExport = computed(() => this.auth.can('finance.export'));
+  protected readonly canManage = computed(() => this.auth.can('org.finance.order.manage'));
+  /** `org.finance.export`: the XLSX file of the list (spec 002886). */
+  protected readonly canExport = computed(() => this.auth.can('org.finance.export'));
 
   private readonly orders = signal<readonly Order[]>([]);
   private readonly total = signal(0);
@@ -212,7 +212,7 @@ export class OrdersPageComponent {
     return { ...this.filter(), status: wantedKeys(this.picked(), this.statusList()) };
   }
 
-  /** The multiple selection for a person with `order.manage` (spec 003284). */
+  /** The multiple selection for a person with `org.finance.order.manage` (spec 003284). */
   protected readonly selection = computed<ScreenSelection | null>(() =>
     this.canManage() ? { actions: bulkActions((key) => this.i18n.translate(key)) } : null,
   );
@@ -232,7 +232,7 @@ export class OrdersPageComponent {
   private readonly rights = computed(() => ({
     manage: this.canManage(),
     budget: this.auth.canAny(...BUDGET_PERMISSIONS),
-    book: this.auth.can('budget.book'),
+    book: this.auth.can('org.finance.booking.manage'),
   }));
 
   protected onAction({ key, ids }: ScreenAction): void {

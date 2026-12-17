@@ -4,7 +4,7 @@ title: The page Teams lists the teams and each team has one page
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 replaces:
   - "003072"
 structures:
@@ -21,4 +21,4 @@ The navigation must have one entry "Teams" (EN "Teams") that opens `/teams`. The
 
 Reason: One list and one page for each team replace the lists and the pages of the old model.
 
-Test: A UI test opens a team with `meetings` on and finds the tab Sitzungen, and a team without it and finds no such tab. The list shows a child below its parent. `/committees` lands on `/teams`. A person with `admin.teams` finds no action "Neues Team", "Umbenennen", "Archivieren" or "Team löschen" on `/teams`, on the page of a team and in its tab "Sub-Teams".
+Test: A UI test opens a team with `meetings` on and finds the tab Sitzungen, and a team without it and finds no such tab. The list shows a child below its parent. `/committees` lands on `/teams`. A person with `org.admin.team.manage` finds no action "Neues Team", "Umbenennen", "Archivieren" or "Team löschen" on `/teams`, on the page of a team and in its tab "Sub-Teams".

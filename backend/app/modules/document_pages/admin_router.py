@@ -12,8 +12,8 @@ The rules: (spec 003311, 003338, 003339, 003340, 003341, 003348, 003349, 003350,
   and the two assignments of the feature Personal (spec 003623).
 - ``PUT /admin/documents/assignments/{type_id}`` saves one assignment.
 
-Each route needs ``admin.documents``. The switch ``documents`` closes the routes of the
-forms and leaves the assignments open (spec 003300).
+Each route needs ``org.admin.doc_template.manage``. The switch ``documents`` closes the routes of
+the forms and leaves the assignments open (spec 003300).
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ from app.shared.errors import NotFoundError, ProblemDetail, ValidationProblem
 from app.shared.i18n import resolve_i18n
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
-ADMIN_DOCUMENTS = "admin.documents"
+ADMIN_DOCUMENTS = "org.admin.doc_template.manage"
 
 Admin = Annotated[Principal, Depends(require_principal(ADMIN_DOCUMENTS))]
 

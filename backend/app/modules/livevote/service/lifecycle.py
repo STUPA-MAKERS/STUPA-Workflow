@@ -114,8 +114,8 @@ class LifecycleOps(HandoverOps):
     async def create(self, payload: MeetingCreate, principal: Principal) -> MeetingOut:
         """Create a meeting in status ``planned``.
 
-        Only a meeting manager (``session.manage``) or the holder of the global
-        ``agenda.write`` may create a meeting (spec 003576).
+        Only a meeting manager (``team.meeting.run``) or the holder of the global
+        ``team.meeting.edit`` may create a meeting (spec 003576).
 
         A public meeting gets its join link at once, so the link can go into the invitation.
         """
@@ -174,10 +174,10 @@ class LifecycleOps(HandoverOps):
     async def _resolve_protokollant(
         self, team_id: UUID, protokollant_id: UUID | None
     ) -> UUID | None:
-        """Validate the protokollant: an active member with ``protocol.write``.
+        """Validate the protokollant: an active member with ``team.protocol.edit``.
 
         The rule applies to a new assignment only. A protokollant who lost
-        ``protocol.write`` after the assignment can still start the meeting.
+        ``team.protocol.edit`` after the assignment can still start the meeting.
         """
         if protokollant_id is None:
             return None
@@ -209,7 +209,7 @@ class LifecycleOps(HandoverOps):
         new protokollant of a live meeting is a handover ``now``. Each handover writes
         ``protokollant_handover`` instead of a protokollant change in
         ``meeting_update``. The same protokollant again is a no-op. A new
-        protokollant needs ``protocol.write`` in the team (422).
+        protokollant needs ``team.protocol.edit`` in the team (422).
 
         Public participation and the guest mode are planning values of the lead. A status
         change locks the meeting row. The open of a vote takes the same lock, so the
@@ -239,7 +239,7 @@ class LifecycleOps(HandoverOps):
         The schema checks the order of the start and end time only on create. The service
         checks it only on a patch that touches a time, so a pure status or protokollant
         patch never fails on it. The same protokollant again is a no-op, so the settings
-        dialog can send the value with every save; it also skips the ``protocol.write``
+        dialog can send the value with every save; it also skips the ``team.protocol.edit``
         check of a new assignment. After the finalization the protokollant is part of the
         signed document, so the assignment is locked. A live meeting always keeps a
         protokollant.
@@ -755,7 +755,7 @@ class LifecycleOps(HandoverOps):
     async def delete(self, meeting_id: UUID, principal: Principal) -> None:
         """Delete a meeting.
 
-        Only a meeting manager (``session.manage``) or an admin may delete a
+        Only a meeting manager (``team.meeting.run``) or an admin may delete a
         meeting. The delete locks the meeting row, as the close and the vote open
         do, and then applies the rules of ``delete_locked``. The service audits
         every delete.
@@ -765,7 +765,7 @@ class LifecycleOps(HandoverOps):
 
         Raises:
             ForbiddenError: The caller does not manage the meeting, or the protocol
-                is final and the caller does not hold ``meeting.delete_finalized``
+                is final and the caller does not hold ``team.meeting.delete_final``
                 (``meeting_finalized``).
             ConflictError: The meeting still has an open vote (``open_vote``).
         """
@@ -793,7 +793,7 @@ class LifecycleOps(HandoverOps):
 
         Raises:
             ForbiddenError: The protocol is final and the caller does not hold
-                ``meeting.delete_finalized`` (``meeting_finalized``).
+                ``team.meeting.delete_final`` (``meeting_finalized``).
             ConflictError: The meeting still has an open vote (``open_vote``).
         """
         finalized = await self.check_deletable(meeting, principal)
@@ -809,7 +809,7 @@ class LifecycleOps(HandoverOps):
     async def check_deletable(self, meeting: Meeting, principal: Principal) -> bool:
         """Apply the refusal rules that every meeting delete shares, without a write.
 
-        A meeting with a final protocol needs the global ``meeting.delete_finalized``
+        A meeting with a final protocol needs the global ``team.meeting.delete_final``
         permission, because the protocol is a signed and mailed document. A meeting
         with an open vote does not delete: the lead closes or cancels the vote
         first. The Team delete runs this check for all its meetings before its
@@ -824,14 +824,14 @@ class LifecycleOps(HandoverOps):
 
         Raises:
             ForbiddenError: The protocol is final and the caller does not hold
-                ``meeting.delete_finalized`` (``meeting_finalized``).
+                ``team.meeting.delete_final`` (``meeting_finalized``).
             ConflictError: The meeting still has an open vote (``open_vote``).
         """
         finalized = await self._protocol_final(meeting.id)
-        if finalized and not principal.has("meeting.delete_finalized"):
+        if finalized and not principal.has("team.meeting.delete_final"):
             raise ForbiddenError(
                 "this meeting has a finalized protocol — deleting it requires "
-                "the meeting.delete_finalized permission",
+                "the team.meeting.delete_final permission",
                 code="meeting_finalized",
             )
         if await self.open_vote(meeting.id) is not None:

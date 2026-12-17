@@ -4,7 +4,7 @@ import type { Observable } from 'rxjs';
 import { API_BASE_URL } from '@core/api/api.config';
 import { skipLoading } from '@stupa-makers/ui-kit';
 
-/** An extra UI language as the admin page lists it (P admin.translations). */
+/** An extra UI language as the admin page lists it (P org.admin.translation.manage). */
 export interface AdminUiLanguage {
   readonly code: string;
   readonly name: string;
@@ -19,7 +19,7 @@ export interface LocaleTexts {
 }
 
 /**
- * The admin routes of the UI texts (`/admin/translations`, P admin.translations). A save
+ * The admin routes of the UI texts (`/admin/translations`, P org.admin.translation.manage). A save
  * sends only the changed keys: a text sets the override, `null` restores the built-in text.
  */
 @Injectable({ providedIn: 'root' })

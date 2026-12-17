@@ -55,14 +55,14 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         branch of the application.
 
         When neither names a team, no team can decide on the application. Then
-        only the admin role (``admin_bypass`` with ``vote.manage``) creates the vote.
+        only the admin role (``admin_bypass`` with ``team.vote.run``) creates the vote.
         Otherwise a vote manager of any team could fire the branch.
 
         The caller must also pass ``assert_can_manage_group`` for ``eligibleGroup``.
         This method does not do that check.
 
         The server sets ``eligible_count`` from the roster of the team (members
-        with ``vote.cast``). The client cannot send it. The vote is always secret
+        with ``team.vote.cast``). The client cannot send it. The vote is always secret
         (``secret_only``): ``config.secret`` false gives 422. A tie always rejects a
         motion (spec 000026), so ``tieBreak`` other than ``rejected``
         gives 422.
@@ -111,7 +111,7 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
             )
         application = await self._get_application(application_id, confirmed_only=True)
         expected = await self._application_team_id(application)
-        if expected is None and not admin_bypass(principal, "vote.manage"):
+        if expected is None and not admin_bypass(principal, "team.vote.run"):
             raise ForbiddenError(
                 "the application has no team; only the admin role can create a vote"
             )

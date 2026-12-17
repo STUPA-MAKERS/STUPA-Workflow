@@ -3,7 +3,7 @@
 A hostile or misconfigured IdP can emit a group name that equals a team UUID string.
 `resolve_principal` puts both raw OIDC group claims and team membership keys into
 `Principal.groups`. The cast gate of a team-scoped vote needs the namespaced
-`vote:<team_id>` key from `rbac.vote_group_key`. Only a real `vote.cast` Team
+`vote:<team_id>` key from `rbac.vote_group_key`. Only a real `team.vote.cast` Team
 membership sets that key, so such a claim cannot reach the cast roster.
 """
 
@@ -39,5 +39,5 @@ def test_bare_uuid_oidc_claim_does_not_satisfy_eligibility() -> None:
 
 def test_non_uuid_eligible_group_admits_nobody() -> None:
     """A free (non-UUID) group key is an old row: no group or permission casts in it."""
-    p = Principal(sub="u", roles=["admin"], permissions={"vote.cast"}, groups={"stupa"})
+    p = Principal(sub="u", roles=["admin"], permissions={"team.vote.cast"}, groups={"stupa"})
     assert VotingService._may_cast(p, "stupa") is False

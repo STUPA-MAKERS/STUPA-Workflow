@@ -112,7 +112,7 @@ class _FakeMeetingService:
         return "admin" in principal.roles or principal.in_group(str(team_id))
 
     async def can_manage(self, team_id: UUID, principal: Principal) -> bool:
-        """Mirror `session.manage` in the team through the group `manage:<team id>`."""
+        """Mirror `team.meeting.run` in the team through the group `manage:<team id>`."""
         return "admin" in principal.roles or principal.in_group(f"manage:{team_id}")
 
     async def is_participant(self, _meeting_id: UUID, team_id: UUID, principal: Principal) -> bool:
@@ -175,7 +175,7 @@ def _build(
 
 def _voter(groups: set[str] | None = None) -> Principal:
     members = {str(_TEAM)} if groups is None else groups
-    return Principal(sub="p", permissions={"vote.cast"}, groups=members)
+    return Principal(sub="p", permissions={"team.vote.cast"}, groups=members)
 
 
 def _recv(ws) -> dict[str, Any]:
@@ -360,7 +360,7 @@ def test_beamer_refuses_a_member_without_session_manage() -> None:
 
 
 def test_beamer_refuses_session_manage_of_another_team() -> None:
-    """`session.manage` counts only in the team of the meeting (4403 otherwise)."""
+    """`team.meeting.run` counts only in the team of the meeting (4403 otherwise)."""
     meeting = _meeting()
     other = Principal(sub="chair", groups={f"manage:{uuid4()}"})
     app, _, _ = _build(meeting=meeting, principal=other)
@@ -419,7 +419,7 @@ def _auth_db():
             result(principal_row),
             result(uuid4()),
             result(),
-            result("vote.cast"),
+            result("team.vote.cast"),
             result("member"),
         )
 

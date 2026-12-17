@@ -181,15 +181,15 @@ def test_every_route_requires_authentication(client: TestClient, method: str, pa
 def test_another_admin_permission_is_not_enough(
     app: FastAPI, client: TestClient, method: str, path: str
 ) -> None:
-    """`backup.manage` is deliberately separate from every admin.* page permission."""
-    _principal(app, "admin.site", "privacy.erase")
+    """`org.backup.manage` is deliberately separate from every admin.* page permission."""
+    _principal(app, "org.admin.site.manage", "org.privacy.erase")
     assert client.request(method.upper(), path, json={}).status_code == 403
 
 
 def test_list_returns_the_catalogue_and_the_capability_flags(
     app: FastAPI, client: TestClient
 ) -> None:
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     body = client.get("/api/admin/backups").json()
     assert body["enabled"] is True
     assert body["restoreEnabled"] is True
@@ -201,7 +201,7 @@ def test_list_reports_the_feature_as_off_without_a_recipient(
     app: FastAPI, client: TestClient, service: _FakeService
 ) -> None:
     service.settings = _settings(backup_age_recipient=None)
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     body = client.get("/api/admin/backups").json()
     assert body["enabled"] is False
     assert body["restoreEnabled"] is False
@@ -212,21 +212,21 @@ def test_list_reports_restore_off_without_an_identity(
 ) -> None:
     """Without the private key the platform cannot read its own archives."""
     service.settings = _settings(backup_age_identity_file=None)
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     body = client.get("/api/admin/backups").json()
     assert body["enabled"] is True
     assert body["restoreEnabled"] is False
 
 
 def test_get_returns_404_for_an_unknown_backup(app: FastAPI, client: TestClient) -> None:
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     assert client.get(f"/api/admin/backups/{MISSING_ID}").status_code == 404
 
 
 def test_create_answers_202_with_a_pending_row(
     app: FastAPI, client: TestClient, service: _FakeService
 ) -> None:
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     response = client.post("/api/admin/backups", json={"note": "before the vote"})
     assert response.status_code == 202
     body = response.json()
@@ -242,12 +242,12 @@ def test_create_refuses_with_503_when_the_feature_is_off(
     app: FastAPI, client: TestClient, service: _FakeService
 ) -> None:
     service.settings = _settings(backup_age_recipient=None)
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     assert client.post("/api/admin/backups", json={}).status_code == 503
 
 
 def test_create_rejects_an_over_long_note(app: FastAPI, client: TestClient) -> None:
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     response = client.post("/api/admin/backups", json={"note": "x" * 501})
     assert response.status_code == 422
 
@@ -259,7 +259,7 @@ def test_export_streams_the_archive_through_the_api(app: FastAPI, client: TestCl
     browser cannot resolve. The bytes therefore come through this route, and nothing in
     the response may point a client at the object store.
     """
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     response = client.get(f"/api/admin/backups/{BACKUP_ID}/export")
     assert response.status_code == 200
     assert response.content == b"cipher"
@@ -272,7 +272,7 @@ def test_export_refuses_a_backup_that_is_not_finished(
     app: FastAPI, client: TestClient, service: _FakeService
 ) -> None:
     service.row = _row(status="running")
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     response = client.get(f"/api/admin/backups/{BACKUP_ID}/export")
     assert response.status_code == 409
     assert response.json()["code"] == "backup_not_ready"
@@ -280,7 +280,7 @@ def test_export_refuses_a_backup_that_is_not_finished(
 
 def test_restore_needs_the_literal_confirmation(app: FastAPI, client: TestClient) -> None:
     """A stray call from a REST client must not replace the whole database."""
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     response = client.post(
         f"/api/admin/backups/{BACKUP_ID}/restore", json={"confirm": "yes please"}
     )
@@ -292,7 +292,7 @@ def test_restore_refuses_with_503_without_an_identity(
     app: FastAPI, client: TestClient, service: _FakeService
 ) -> None:
     service.settings = _settings(backup_age_identity_file=None)
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     response = client.post(f"/api/admin/backups/{BACKUP_ID}/restore", json={"confirm": "RESTORE"})
     assert response.status_code == 503
 
@@ -301,7 +301,7 @@ def test_restore_refuses_a_backup_that_is_not_finished(
     app: FastAPI, client: TestClient, service: _FakeService
 ) -> None:
     service.row = _row(status="failed")
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     response = client.post(f"/api/admin/backups/{BACKUP_ID}/restore", json={"confirm": "RESTORE"})
     assert response.status_code == 409
     assert response.json()["code"] == "backup_not_ready"
@@ -309,13 +309,13 @@ def test_restore_refuses_a_backup_that_is_not_finished(
 
 def test_restore_refuses_without_a_job_queue(app: FastAPI, client: TestClient) -> None:
     """Without Redis nothing would ever run the restore, so say so instead of lying."""
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     response = client.post(f"/api/admin/backups/{BACKUP_ID}/restore", json={"confirm": "RESTORE"})
     assert response.status_code == 503
 
 
 def test_delete_removes_the_backup(app: FastAPI, client: TestClient, service: _FakeService) -> None:
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     assert client.delete(f"/api/admin/backups/{BACKUP_ID}").status_code == 204
     assert service.deleted == [BACKUP_ID]
 
@@ -325,7 +325,7 @@ def test_delete_refuses_a_pinned_backup(
 ) -> None:
     """A deliberate keep must not be undone by one stray click."""
     service.row = _row(status="done", storage_key="k", pinned=True)
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     response = client.delete(f"/api/admin/backups/{BACKUP_ID}")
     assert response.status_code == 409
     assert response.json()["code"] == "backup_pinned"
@@ -333,7 +333,7 @@ def test_delete_refuses_a_pinned_backup(
 
 
 def test_delete_returns_404_for_an_unknown_backup(app: FastAPI, client: TestClient) -> None:
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     assert client.delete(f"/api/admin/backups/{MISSING_ID}").status_code == 404
 
 
@@ -362,7 +362,7 @@ def test_create_enqueues_the_build_when_a_job_queue_exists(
 ) -> None:
     pool = _FakePool()
     app.state.arq_pool = pool
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     assert client.post("/api/admin/backups", json={}).status_code == 202
     assert [name for name, _ in pool.jobs] == ["create_backup"]
 
@@ -371,7 +371,7 @@ def test_patch_without_fields_changes_nothing(
     app: FastAPI, client: TestClient, service: _FakeService
 ) -> None:
     service.row = _row(status="done", storage_key="k", note="keep", pinned=True)
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     response = client.patch(f"/api/admin/backups/{BACKUP_ID}", json={})
     assert response.status_code == 200
     assert service.row.note == "keep"
@@ -383,7 +383,7 @@ def test_export_answers_503_when_the_archive_cannot_be_read(
 ) -> None:
     """A finished row without a stored object is a storage fault, not a missing row."""
     service.row = _row(status="done", storage_key=None)
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     assert client.get(f"/api/admin/backups/{BACKUP_ID}/export").status_code == 503
 
 
@@ -391,7 +391,7 @@ def test_export_sends_the_length_when_the_size_is_known(
     app: FastAPI, client: TestClient, service: _FakeService
 ) -> None:
     service.row = _row(status="done", storage_key="k", size_bytes=6)
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     response = client.get(f"/api/admin/backups/{BACKUP_ID}/export")
     assert response.status_code == 200
     assert response.headers["content-length"] == "6"
@@ -400,7 +400,7 @@ def test_export_sends_the_length_when_the_size_is_known(
 def test_restore_enqueues_the_job_with_the_actor(app: FastAPI, client: TestClient) -> None:
     pool = _FakePool()
     app.state.arq_pool = pool
-    _principal(app, "backup.manage")
+    _principal(app, "org.backup.manage")
     response = client.post(f"/api/admin/backups/{BACKUP_ID}/restore", json={"confirm": "RESTORE"})
     assert response.status_code == 202
     assert response.json()["status"] == "running"

@@ -233,7 +233,7 @@ class TeamInfoIn(_TeamsOut, frozen=True):
 class TeamInfoOut(_TeamsOut, frozen=True):
     """The Info tab of a Team. An unsaved Info is empty with version 0.
 
-    ``canEdit`` tells if the caller holds ``info.write`` in the Team.
+    ``canEdit`` tells if the caller holds ``team.info.edit`` in the Team.
     """
 
     body_md: str

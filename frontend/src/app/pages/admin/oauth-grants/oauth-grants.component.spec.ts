@@ -59,7 +59,7 @@ function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
 }
 
 function makeAuth(canManage = true) {
-  return { can: (p: string) => canManage && p === 'admin.users' } as unknown as AuthService;
+  return { can: (p: string) => canManage && p === 'org.admin.user.manage' } as unknown as AuthService;
 }
 
 async function setup(api = makeApi(), auth = makeAuth()) {
@@ -365,14 +365,14 @@ describe('AdminOAuthGrantsComponent', () => {
   });
 
   /** The list itself stays readable. */
-  it('hides the revoke column and control without admin.users', async () => {
+  it('hides the revoke column and control without org.admin.user.manage', async () => {
     const { inst } = await setup(makeApi(), makeAuth(false));
     expect(inst.canRevoke()).toBe(false);
     expect(screen.queryByRole('button', { name: /^Widerrufen/ })).not.toBeInTheDocument();
     expect(screen.getByText('Alex Admin')).toBeInTheDocument();
   });
 
-  it('shows the revoke column with admin.users', async () => {
+  it('shows the revoke column with org.admin.user.manage', async () => {
     const { inst } = await setup();
     expect(inst.canRevoke()).toBe(true);
     expect(screen.getAllByRole('button', { name: /^Widerrufen:/ })).toHaveLength(2);

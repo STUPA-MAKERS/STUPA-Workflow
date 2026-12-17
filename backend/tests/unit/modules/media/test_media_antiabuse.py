@@ -51,7 +51,7 @@ async def test_upload_limit_applies_to_the_logged_in_mcp() -> None:
     """Share the budget of the person with the token."""
     settings = get_settings().model_copy(update={"rl_media_images_per_hour": 1})
     limiter = InMemoryRateLimiter()
-    mcp = Principal(sub="mcp", permissions=set(), scope_permissions=frozenset({"todo.write"}))
+    mcp = Principal(sub="mcp", permissions=set(), scope_permissions=frozenset({"team.board.edit"}))
     await antiabuse.rate_limit_media_images(settings, limiter, mcp)
     with pytest.raises(RateLimitedError):
         await antiabuse.rate_limit_media_images(settings, limiter, mcp)

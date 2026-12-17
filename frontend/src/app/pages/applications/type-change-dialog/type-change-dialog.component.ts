@@ -47,7 +47,7 @@ function previewErrorKey(err: FailedRequest): TranslationKey {
 }
 
 /**
- * "Antragsart ändern" (`application.change_type`, specs 001660-001663).
+ * "Antragsart ändern" (`org.application.type.change`, specs 001660-001663).
  *
  * The person picks the new Antragsart. The dialog then loads the preview: the fields that
  * move, the required fields that stay empty and the values that only the old version keeps.

@@ -192,7 +192,7 @@ describe('GraphComponent', () => {
   it('does not offer the kinds of a feature that is off', async () => {
     localStorage.setItem('ap.features.off', JSON.stringify(['invoices']));
     const { cmp } = await start();
-    // A Paperless document is a kind only with `paperless.use` and its switch (spec 002768),
+    // A Paperless document is a kind only with `org.integration.paperless.use` and its switch (spec 002768),
     // a Nextcloud file only with an allowed cloud (spec 003264), a web link only with an
     // entry on the page Link-Hosts (spec 003399).
     expect(cmp.kinds()).toEqual(

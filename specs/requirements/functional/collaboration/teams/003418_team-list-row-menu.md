@@ -4,7 +4,7 @@ title: Each row of the Teams has the menu of its detail
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 implementation:
   - frontend/src/app/features/teams
   - backend/app/modules/team_pages
@@ -19,7 +19,7 @@ Each row of a team on the page Teams (`/teams`) must have a ⋮ menu (spec githu
 
 | Entry | Shown when | What it does |
 | --- | --- | --- |
-| Mitglieder benachrichtigen | The person holds `members.notify` in the team | Opens the dialog of the detail that writes to the members. |
+| Mitglieder benachrichtigen | The person holds `team.member.notify` in the team | Opens the dialog of the detail that writes to the members. |
 | Board öffnen | `To-Dos` is on and the team has a board that the person reads | Opens the board. |
 | In „Sitzungen“ öffnen | `Sitzungen` is on and the team has `meetings` on | Opens `/meetings?team=<id>` (spec 001871). |
 | In „Abstimmungen“ öffnen | `Abstimmungen` is on and the team has `meetings` on | Opens `/voting?team=<id>`. |
@@ -30,4 +30,4 @@ So that a row knows the board of a team, each team of the list `GET /api/teams` 
 
 Reason: The rule of the ui-kit puts the actions of the detail that act on the whole element on its row. The owner chose the three links for the Teams. The owner decided on 2026-12-16 that the page Teams only shows a team, so the rename and the delete left the two menus.
 
-Test: A unit test of the list compares the entries of a row with the menu of the detail, for a team with and without `members.notify`, a board and `meetings`. It finds no entry "Umbenennen", "Archivieren" or "Team löschen" for a person with `admin.teams`. A backend test checks `boardId` for a person who reads the board and for one who does not.
+Test: A unit test of the list compares the entries of a row with the menu of the detail, for a team with and without `team.member.notify`, a board and `meetings`. It finds no entry "Umbenennen", "Archivieren" or "Team löschen" for a person with `org.admin.team.manage`. A backend test checks `boardId` for a person who reads the board and for one who does not.

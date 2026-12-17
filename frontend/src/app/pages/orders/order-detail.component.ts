@@ -72,8 +72,8 @@ const HEAD_FACTS: readonly TranslationKey[] = [
  * The detail of one Bestellung in the pane of the page "Bestellungen".
  *
  * The head holds the Bezeichnung, the number, the marks of the invoice and of the bookings,
- * and the status chip only for a person without `order.manage`, because the field "Status"
- * shows it to the others. Below it, for a person with `order.manage`, the field "Status" is a
+ * and the status chip only for a person without `org.finance.order.manage`, because the field "Status"
+ * shows it to the others. Below it, for a person with `org.finance.order.manage`, the field "Status" is a
  * dropdown of the status list `order` that saves a pick at once (spec 002870), and the other
  * actions are in the ⋮ menu. The body shows the fields with the
  * planned price, the real price and their signed difference, the positions of the Antrag
@@ -140,7 +140,7 @@ export class OrderDetailComponent {
   private id = '';
 
   protected readonly canManage = computed(
-    () => this.list()?.canManage ?? this.auth.can('order.manage'),
+    () => this.list()?.canManage ?? this.auth.can('org.finance.order.manage'),
   );
   protected readonly currency = computed(() => this.application()?.currency ?? null);
 
@@ -190,7 +190,7 @@ export class OrderDetailComponent {
     const rights = {
       manage: this.canManage(),
       budget: this.auth.canAny(...BUDGET_PERMISSIONS),
-      book: this.auth.can('budget.book'),
+      book: this.auth.can('org.finance.booking.manage'),
     };
     return orderActions(order, rights, (key) => this.i18n.translate(key));
   });

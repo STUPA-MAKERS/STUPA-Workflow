@@ -401,11 +401,11 @@ def _create_body(**over: Any) -> PollCreate:
 
 @pytest.fixture
 def manage(monkeypatch: pytest.MonkeyPatch) -> set[UUID]:
-    """Stub the team ids where the principal holds ``vote.manage``."""
+    """Stub the team ids where the principal holds ``team.vote.run``."""
     ids: set[UUID] = {GID}
 
     async def _ids_for(_s: Any, _p: Principal, perm: str, _now: object = None) -> set[UUID]:
-        assert perm == "vote.manage"
+        assert perm == "team.vote.run"
         return ids
 
     monkeypatch.setattr(policy, "held_team_ids", _ids_for)

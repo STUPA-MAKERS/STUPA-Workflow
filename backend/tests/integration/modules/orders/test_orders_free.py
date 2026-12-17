@@ -1,7 +1,8 @@
 """Bestellungen without an Antrag on a real Postgres.
 
 (spec 003014) a Bestellung can have no Antrag: no positions, no sum and no
-timeline entry. (spec 002863) the persons with ``order.manage`` or ``budget.view`` read it.
+timeline entry. (spec 002863) the persons with ``org.finance.order.manage`` or
+``org.finance.budget.view`` read it.
 (spec 002885) the filters read the Kostenstelle and the Haushaltsjahr of its bookings.
 (spec 002878) a booking gets and loses its Bestellung at the create and at the change.
 """
@@ -45,9 +46,11 @@ from tests.integration.modules.orders.test_orders import (
 pytestmark = pytest.mark.integration
 
 _OWNER = Principal(
-    sub="free-orders-sub", roles=["member"], permissions={"application.read", "order.manage"}
+    sub="free-orders-sub",
+    roles=["member"],
+    permissions={"org.application.view", "org.finance.order.manage"},
 )
-_BOOK_ONLY = Principal(sub="book-sub", roles=["member"], permissions={"budget.book"})
+_BOOK_ONLY = Principal(sub="book-sub", roles=["member"], permissions={"org.finance.booking.manage"})
 
 
 async def _centre(maker: async_sessionmaker[AsyncSession]) -> tuple[uuid.UUID, uuid.UUID]:  # noqa: F811

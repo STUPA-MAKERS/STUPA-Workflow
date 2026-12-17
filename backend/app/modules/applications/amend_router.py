@@ -1,6 +1,6 @@
 """Route of a later change of the approval (spec 001620).
 
-`POST /applications/{id}/approved-amount` needs `application.amend_decision` and the
+`POST /applications/{id}/approved-amount` needs `org.application.decision.amend` and the
 read right on the application (`resolve_app_read`), as the flow routes do. The route
 commits the new decision and then mails the applicant in the background.
 """
@@ -25,7 +25,7 @@ from app.shared.errors import ProblemDetail
 router = APIRouter(tags=["applications"])
 
 #: Change the approval of an approved application.
-AMEND_PERMISSION = "application.amend_decision"
+AMEND_PERMISSION = "org.application.decision.amend"
 
 _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 
@@ -35,7 +35,7 @@ async def require_amend_principal(
     db: DbSession,
     principal: Annotated[Principal, Depends(require_principal(AMEND_PERMISSION))],
 ) -> Principal:
-    """Admit a principal with `application.amend_decision` who can read the application."""
+    """Admit a principal with `org.application.decision.amend` who can read the application."""
     await resolve_app_read(db, application_id, principal, None)
     return principal
 

@@ -1,8 +1,8 @@
 """Integration test: finalizing a protocol needs the team permission.
 
-The global `protocol.finalize` is gone. A principal finalizes when it has the write
-access to the meeting AND its team role holds `protocol.finalize`. The forced roles
-`vorstand` and `manager` carry the key by default. A custom role with `session.manage`
+The global `team.protocol.finalize` is gone. A principal finalizes when it has the write
+access to the meeting AND its team role holds `team.protocol.finalize`. The forced roles
+`vorstand` and `manager` carry the key by default. A custom role with `team.meeting.run`
 but without the key can run the meeting and write the minutes, but gets 403 on
 finalize. The `canFinalize` flag of the meeting tells the frontend the same.
 """
@@ -69,7 +69,7 @@ async def _member(session: AsyncSession, team: Team, role: uuid.UUID) -> Princip
 #: The roles of the old forced Team roles: all team rights, or a vote and the board.
 _ROLE_PERMS: dict[str, tuple[str, ...]] = {
     "manager": tuple(k for k, scope in PERMISSION_SCOPE.items() if scope == "team"),
-    "member": ("vote.cast", "todo.write"),
+    "member": ("team.vote.cast", "team.board.edit"),
     "vorstand": tuple(k for k, scope in PERMISSION_SCOPE.items() if scope == "team"),
 }
 
@@ -101,14 +101,14 @@ async def test_custom_session_manage_role_without_finalize_gets_403(
 ) -> None:
     team, meeting, protocol = await _setup(session)
     role = await meeting_team_role(
-        session, team.id, "sitzungsleitung", ("session.manage", "protocol.write")
+        session, team.id, "sitzungsleitung", ("team.meeting.run", "team.protocol.edit")
     )
     chair = await _member(session, team, role)
     out = await MeetingService(session).get(meeting.id, chair)
     assert (out.can_manage, out.can_write, out.can_finalize) == (True, True, False)
     svc = ProtocolService(session)
     await svc.authorize_write(protocol.id, chair)
-    with pytest.raises(ForbiddenError, match="protocol.finalize"):
+    with pytest.raises(ForbiddenError, match="team.protocol.finalize"):
         await svc.authorize_finalize(protocol.id, chair)
 
 

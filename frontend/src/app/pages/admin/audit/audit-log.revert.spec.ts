@@ -69,7 +69,7 @@ async function setup(
     revertAuditEntry,
   };
   const toast = toastMock();
-  const auth = { can: jest.fn((p: string) => (opts.canRevert ?? true) && p === 'audit.revert') };
+  const auth = { can: jest.fn((p: string) => (opts.canRevert ?? true) && p === 'org.audit.revert') };
   const view = await render(AuditLogComponent, {
     providers: [
       provideRouter([]),
@@ -145,12 +145,12 @@ describe('AuditLogComponent — config diff + revert', () => {
     expect(screen.getByText('Keine Änderungen')).toBeInTheDocument();
   });
 
-  it('offers revert with the audit.revert permission', async () => {
+  it('offers revert with the org.audit.revert permission', async () => {
     const { c } = await setup({ canRevert: true });
     expect(c.isRevertable(c.entries()[0])).toBe(true);
   });
 
-  it('hides revert without the audit.revert permission', async () => {
+  it('hides revert without the org.audit.revert permission', async () => {
     const { c } = await setup({ canRevert: false });
     expect(c.isRevertable(c.entries()[0])).toBe(false);
   });

@@ -81,7 +81,7 @@ export interface AgendaTodoOption {
  * that decides the plan of a Haushalt in a step (spec 000876). The to-do list is the team
  * board of the meeting (`GET /todos/boards?teamId=` and the board read): its cards
  * outside the done column that are not on this agenda yet. It loads on the first switch
- * to "To-Do", and the kind shows only with `todo.write` in the team. The server makes
+ * to "To-Do", and the kind shows only with `team.board.edit` in the team. The server makes
  * the item from the card title and links the card to the item. The new item goes to the
  * end of the agenda. "Nicht öffentlich" marks it at once, so the public protocol leaves
  * it out. A free-text item takes an optional description; the server puts it at the
@@ -163,7 +163,7 @@ export class AgendaItemDialogComponent {
   /** The person may read and write the team board of the meeting. */
   readonly canTodo = computed(() => {
     const teamId = this.meeting().teamId;
-    return !!teamId && this.auth.canInTeam(teamId, 'todo.write');
+    return !!teamId && this.auth.canInTeam(teamId, 'team.board.edit');
   });
 
   readonly kindOptions = computed<SegmentedOption[]>(() => {

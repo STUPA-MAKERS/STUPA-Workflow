@@ -31,10 +31,10 @@ const TRANSITIONS: TransitionOutWire[] = [
 ];
 
 const ALL = [
-  'application.transition',
-  'application.archive',
-  'application.force_status',
-  'application.delete',
+  'org.application.status.change',
+  'org.application.archive',
+  'org.application.status.force',
+  'org.application.delete',
 ];
 
 async function setup(perms: string[] = ALL, item: ApplicationListItem = ITEM) {
@@ -158,13 +158,13 @@ describe('RowTransitionsMenuComponent', () => {
     [
       'Erneut beantragen',
       'newVersion',
-      ['application.manage'],
+      ['org.application.edit'],
       { ...ITEM, state: { ...ITEM.state!, editAllowed: false, isTerminal: true } },
     ],
     [
       'Beschluss erfassen',
       'outside',
-      ['application.record_decision'],
+      ['org.application.decision.record'],
       { ...ITEM, state: { ...ITEM.state!, kind: 'vote' } },
     ],
   ])('offers "%s" with its right and emits %s', async (label, kind, perms, item) => {

@@ -128,7 +128,7 @@ class Settings(BaseSettings):
         `bootstrap_admin_subjects` and `bootstrap_admin_emails` hold comma-separated
         OIDC `sub` values and emails. On OIDC login and at startup the app grants the
         matched principals the `admin` role idempotently. This prevents a lockout on
-        a fresh OIDC install, where nobody holds `admin.*` and thus nobody could
+        a fresh OIDC install, where nobody holds `org.admin.*` and thus nobody could
         assign a role. An empty value turns the bootstrap off.
 
     Sessions and cookies:

@@ -1,9 +1,9 @@
 """The `isPII` fields reach only a reader with the PII right (real Postgres).
 
-The right is `application.read`, `application.read_all` or admin. The applicant
+The right is `org.application.view`, `org.application.view_all` or admin. The applicant
 (magic link) and the logged-in creator read the own data. A member who reads only
 through the Team read scope gets the detail and the version history without the
-`isPII` fields and without the applicant block. An editor with `application.manage`
+`isPII` fields and without the applicant block. An editor with `org.application.edit`
 alone cannot see them either, so the patch keeps their stored values. The XLSX export
 holds no form field value at all. The search finds no application by a hidden value.
 The attachments of an `isPII` field stay out of the list and the downloads too.
@@ -88,8 +88,8 @@ def _versions(api: FastAPI, app_id: uuid.UUID) -> list[Any]:
 @pytest.mark.parametrize(
     "principal",
     [
-        Principal(sub="reader", permissions={"application.read"}),
-        Principal(sub="global", permissions={"application.read_all"}),
+        Principal(sub="reader", permissions={"org.application.view"}),
+        Principal(sub="global", permissions={"org.application.view_all"}),
         Principal(sub="root", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)),
     ],
     ids=["read", "read_all", "admin"],
@@ -173,7 +173,7 @@ async def test_reader_with_the_right_gets_an_unanswered_pii_field_as_editable(
     app_id = await create_app(maker, seed, actor=seed.owner_sub)
     await patch(maker, app_id, {"title": "Antrag", "note": "ohne"}, changed_by=seed.owner_sub)
     api = build_read_api(migrated[1], monkeypatch)
-    as_principal(api, Principal(sub="reader", permissions={"application.read"}))
+    as_principal(api, Principal(sub="reader", permissions={"org.application.view"}))
 
     detail = _detail(api, app_id)
     assert "iban" not in detail["data"]
@@ -187,7 +187,7 @@ async def test_editor_without_read_keeps_the_stored_pii(
 ) -> None:
     """Keep the stored PII when an editor without read sends the form.
 
-    With `application.manage` but without `application.read` the editor reads no IBAN and
+    With `org.application.edit` but without `org.application.view` the editor reads no IBAN and
     sends the form back without it, or with a value it never saw.
     """
     seed, app_id = await _world(maker)
@@ -221,7 +221,7 @@ async def test_archive_response_strips_pii_without_read(
 ) -> None:
     _, app_id = await _world(maker)
     api = build_read_api(migrated[1], monkeypatch)
-    as_principal(api, Principal(sub="archivar", permissions={"application.archive"}))
+    as_principal(api, Principal(sub="archivar", permissions={"org.application.archive"}))
     with TestClient(api) as client:
         archived = client.post(f"/api/applications/{app_id}/archive")
         restored = client.delete(f"/api/applications/{app_id}/archive")
@@ -238,7 +238,7 @@ async def test_idempotent_archive_strips_pii_without_read(
     """The no-op path of archive and unarchive applies the PII strip too."""
     _, app_id = await _world(maker)
     api = build_read_api(migrated[1], monkeypatch)
-    as_principal(api, Principal(sub="archivar", permissions={"application.archive"}))
+    as_principal(api, Principal(sub="archivar", permissions={"org.application.archive"}))
     with TestClient(api) as client:
         unarchived_noop = client.delete(f"/api/applications/{app_id}/archive")
         first = client.post(f"/api/applications/{app_id}/archive")
@@ -273,7 +273,7 @@ async def test_search_finds_no_application_by_a_hidden_pii_value(
     assert _search_total(api, "Antrag") == 1
     assert _search_total(api, _NEW_IBAN) == 0
 
-    as_principal(api, Principal(sub="reader", permissions={"application.read"}))
+    as_principal(api, Principal(sub="reader", permissions={"org.application.view"}))
     assert _search_total(api, _NEW_IBAN) == 1
 
     as_principal(api, Principal(sub=seed.owner_sub, display_name=OWNER_NAME))
@@ -312,7 +312,7 @@ async def test_creator_without_read_gets_no_internal_comment(
         )
     assert resp.status_code == 403, resp.text
 
-    as_principal(api, Principal(sub="reader", permissions={"application.read"}))
+    as_principal(api, Principal(sub="reader", permissions={"org.application.view"}))
     comments = get_json(api, f"/api/applications/{app_id}/comments")
     assert isinstance(comments, list)
     assert sorted(c["body"] for c in comments) == ["internal note", "public note"]
@@ -353,7 +353,7 @@ async def test_editor_without_read_is_not_blocked_by_a_missing_required_pii_fiel
     assert blind.status_code == 200, blind.text
 
     as_principal(
-        api, Principal(sub="editor", permissions={"application.read", "application.manage"})
+        api, Principal(sub="editor", permissions={"org.application.view", "org.application.edit"})
     )
     with TestClient(api) as client:
         full = client.patch(
@@ -370,7 +370,7 @@ async def test_xlsx_export_holds_no_pii(
 ) -> None:
     _, app_id = await _world(maker)
     api = build_read_api(migrated[1], monkeypatch)
-    as_principal(api, Principal(sub="export", permissions={"application.export"}))
+    as_principal(api, Principal(sub="export", permissions={"org.application.export"}))
     with TestClient(api) as client:
         resp = client.get("/api/applications/export.xlsx")
     assert resp.status_code == 200, resp.text
@@ -469,7 +469,7 @@ async def test_pii_readers_get_every_attachment(
     ids = await _attachments(maker, app_id)
     api = build_read_api(migrated[1], monkeypatch)
     if who == "reader":
-        as_principal(api, Principal(sub="reader", permissions={"application.read"}))
+        as_principal(api, Principal(sub="reader", permissions={"org.application.view"}))
     elif who == "creator":
         as_principal(api, Principal(sub=seed.owner_sub, display_name=OWNER_NAME))
     else:

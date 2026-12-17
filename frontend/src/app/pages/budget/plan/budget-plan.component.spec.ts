@@ -69,7 +69,7 @@ async function setup(opts: Opts = {}) {
   TestBed.resetTestingModule();
   setViewport(opts.wide ?? true, opts.phone, (opts.wide ?? true) && !opts.tight);
   const plans = opts.plans ?? { 'fy-26': plan() };
-  const perms = opts.perms ?? ['budget.view', 'budget.structure'];
+  const perms = opts.perms ?? ['org.finance.budget.view', 'org.finance.budget.configure'];
   const answer = (p: BudgetPlan = plans['fy-26'] ?? plan()) => of(p);
   const api = {
     plan: jest.fn((_top: string, fyId: string) => (plans[fyId] ? of(plans[fyId]) : throwError(() => problem(404, 'plan_not_found')))),
@@ -709,7 +709,7 @@ describe('BudgetPlanComponent', () => {
 
     it('offers no create to a reader and in a closed year', async () => {
       const before = plan([version({ state: 'in_force' })], 'fy-25');
-      await setup({ plans: { 'fy-25': before }, perms: ['budget.view'] });
+      await setup({ plans: { 'fy-25': before }, perms: ['org.finance.budget.view'] });
       expect(screen.getByText('Kein Haushaltsplan')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Haushaltsplan anlegen' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Aus Vorjahr übernehmen' })).toBeNull();
@@ -1009,7 +1009,7 @@ describe('BudgetPlanComponent', () => {
       expect(input(decided, 'line-note-grants')).toBeDisabled();
       expect(screen.getByRole('switch', { name: 'Übertragbar' })).toBeDisabled();
       expect(screen.queryByRole('button', { name: /^(Titel|Kostenstelle) anlegen$/ })).toBeNull();
-      const reader = await setup({ perms: ['budget.view'] });
+      const reader = await setup({ perms: ['org.finance.budget.view'] });
       expect(screen.queryByTestId('bp-primary')).toBeNull();
       expect(await openMenu()).toEqual(FILES);
       expect(input(reader, 'amount-grants')).toBeNull();
@@ -1332,7 +1332,7 @@ describe('BudgetPlanComponent', () => {
     });
 
     it('(spec 000875) (spec github.com/STUPA-MAKERS/ui-kit:001080): a reader opens the PDF in the viewer and loads the XLSX', async () => {
-      const view = await setup({ perms: ['budget.view'] });
+      const view = await setup({ perms: ['org.finance.budget.view'] });
       const open = jest.spyOn(TestBed.inject(FileOpenService), 'open').mockImplementation(() => undefined);
       await choose('Als PDF öffnen');
       expect(open).toHaveBeenCalledWith({ name: 'Haushaltsplan.pdf', url: '/api/budget-plan-versions/v0/export.pdf', kind: 'pdf' });
@@ -1420,18 +1420,18 @@ describe('BudgetPlanComponent', () => {
     });
 
     it('(spec 000838): a reader finds the vote of the step in the head, not alone in the menu', async () => {
-      const view = await setup({ plans: { 'fy-26': withVote('open') }, perms: ['budget.view'] });
+      const view = await setup({ plans: { 'fy-26': withVote('open') }, perms: ['org.finance.budget.view'] });
       expect(primary()).toHaveAccessibleName('Zur Abstimmung');
       await userEvent.click(primary());
       expect(view.navigate).toHaveBeenCalledWith(['/voting', 'vote-1']);
     });
 
     it('(spec 000838): a reader gets no action that moves the version', async () => {
-      await setup({ plans: { 'fy-26': withVote('open') }, perms: ['budget.view'] });
+      await setup({ plans: { 'fy-26': withVote('open') }, perms: ['org.finance.budget.view'] });
       expect(await openMenu()).toEqual(FILES);
-      await setup({ plans: { 'fy-26': waiting() }, perms: ['budget.view'] });
+      await setup({ plans: { 'fy-26': waiting() }, perms: ['org.finance.budget.view'] });
       expect(await openMenu()).toEqual(FILES);
-      await setup({ plans: { 'fy-26': withVote('open') }, perms: ['budget.view'], wide: false, phone: true });
+      await setup({ plans: { 'fy-26': withVote('open') }, perms: ['org.finance.budget.view'], wide: false, phone: true });
       expect(await openMenu()).toEqual(['Zur Abstimmung', ...FILES]);
     });
 
@@ -1817,7 +1817,7 @@ describe('BudgetPlanComponent', () => {
   });
 
   describe('state by hand', () => {
-    const PERMS = ['budget.view', 'budget.structure', 'budget.plan.set_state'];
+    const PERMS = ['org.finance.budget.view', 'org.finance.budget.configure', 'org.finance.plan.manage'];
     const stepped = (over: Parameters<typeof version>[0] = {}) => plan([version({ steps: STEPS, ...over })]);
     const dialog = () => screen.findByRole('dialog', { name: 'Zustand setzen' });
     async function pickState(scope: HTMLElement, option: string): Promise<void> {

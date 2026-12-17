@@ -45,7 +45,7 @@ def _voter(*, token: bool = False, eligible: bool = True) -> Principal:
     return Principal(
         sub="me",
         groups={vote_group_key(GID)} if eligible else set(),
-        scope_permissions=frozenset({"application.read"}) if token else None,
+        scope_permissions=frozenset({"org.application.view"}) if token else None,
     )
 
 

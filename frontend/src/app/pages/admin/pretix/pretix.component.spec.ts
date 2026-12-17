@@ -35,7 +35,7 @@ interface Page {
 async function setup(opts: { api?: ReturnType<typeof makeApi>; perms?: string[] } = {}) {
   localStorage.setItem('ap.locale', 'de');
   const api = opts.api ?? makeApi();
-  const perms = new Set(opts.perms ?? ['admin.integrations']);
+  const perms = new Set(opts.perms ?? ['org.admin.integration.manage']);
   const toast = { success: jest.fn(), error: jest.fn() };
   const view = await render(PretixComponent, {
     providers: [

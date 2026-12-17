@@ -2,8 +2,8 @@
 
 The service decides every right itself (``BoardAccess``): a board, a card or a
 sub-resource that the caller cannot read answers 404, a card write on a board that
-the caller reads but cannot write (``todo.read``) answers 403
-``todo_write_required``, and a configuration change without ``todo.configure``
+the caller reads but cannot write (``team.board.view``) answers 403
+``todo_write_required``, and a configuration change without ``team.board.configure``
 answers 403 ``todo_configure_required``.
 
 Writes that order cards (create, move, column delete) lock the board row first, so

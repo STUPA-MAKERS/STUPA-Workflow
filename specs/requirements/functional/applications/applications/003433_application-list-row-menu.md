@@ -4,7 +4,7 @@ title: Each row of the Anträge has the menu of its detail
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-13
+updated: 2026-12-17
 implementation:
   - frontend/src/app/pages/applications
 scope:
@@ -17,13 +17,13 @@ Each row of an Antrag on the page Anträge must have a ⋮ menu (spec github.com
 
 | Entry | Shown when | What it does |
 | --- | --- | --- |
-| The transitions of the Antrag | The person has `application.transition` and does not only observe the Antrag | Fires the transition, as the button in the detail does. |
-| Erneut beantragen | The person has `application.manage`, does not only observe the Antrag, and the Antrag is in a terminal state (spec 001720) | Makes the new draft and opens it, as in the detail. |
-| Beschluss erfassen | The person has `application.record_decision`, does not only observe the Antrag, and the Antrag is in a state of the kind vote | Opens the dialog of the detail. |
-| Status setzen | The person has `application.force_status` | Opens the dialog of the detail. |
-| Archivieren or Aus Archiv holen | The person has `application.archive` | Archives the Antrag or takes it out of the archive. |
+| The transitions of the Antrag | The person has `org.application.status.change` and does not only observe the Antrag | Fires the transition, as the button in the detail does. |
+| Erneut beantragen | The person has `org.application.edit`, does not only observe the Antrag, and the Antrag is in a terminal state (spec 001720) | Makes the new draft and opens it, as in the detail. |
+| Beschluss erfassen | The person has `org.application.decision.record`, does not only observe the Antrag, and the Antrag is in a state of the kind vote | Opens the dialog of the detail. |
+| Status setzen | The person has `org.application.status.force` | Opens the dialog of the detail. |
+| Archivieren or Aus Archiv holen | The person has `org.application.archive` | Archives the Antrag or takes it out of the archive. |
 | Als PDF öffnen | Always | Opens the PDF of the Antrag, as in the detail. |
-| Löschen | The person has `application.delete` | Asks with the question of the detail, then deletes the Antrag. |
+| Löschen | The person has `org.application.delete` | Asks with the question of the detail, then deletes the Antrag. |
 
 The row loads its transitions when its menu opens. The detail shows the same transitions as buttons in its head. `Erneut beantragen` is no button there. The two take their labels and their conditions from the same function.
 

@@ -24,12 +24,12 @@ The MCP server must not have a tool for these functions:
 - the run of a privacy erasure: the erasure of an e-mail address, of a principal and the run of an erasure request, because it cannot be undone
 - the change of the login lifetime, because the server refuses it to every agent token
 - the Paperless connection and its actions, because no OAuth scope carries the permission
-  `admin.integrations` (spec 003581)
+  `org.admin.integration.manage` (spec 003581)
 - the insert from Paperless, its search, the copy of a document into a protocol text, because a token does not copy documents (spec 002921)
 - the login, logout, OAuth and consent routes, the MCP package download and the ALTCHA challenge
 - the WebSocket channels with the tile read of a live ping, the ICS feeds with their token and the public pages without a login
 - the removal of the event data of a card, because the route always refuses it
-- the status change of a Haushaltsplan version by hand, because only a person with `budget.plan.set_state` sets it (spec 000855)
+- the status change of a Haushaltsplan version by hand, because only a person with `org.finance.plan.manage` sets it (spec 000855)
 - the branding images, the manifest, the page head, the avatars and the health check
 - the decision on a request, the sign-off and the return of a month, the staff data of a different person and the settings of the feature `staff`, because no OAuth scope carries their permissions (spec 003631)
 - the web push routes of a browser: the public key, the subscription of a device and the action of a push button, because only a browser and its service worker use them

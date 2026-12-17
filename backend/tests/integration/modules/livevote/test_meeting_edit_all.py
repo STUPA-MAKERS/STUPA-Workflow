@@ -1,4 +1,4 @@
-"""The global right ``agenda.write`` (spec 003576).
+"""The global right ``team.meeting.edit`` (spec 003576).
 
 The holder has no role in the Team. It reads every meeting, creates one, changes its
 settings and its agenda items, and gets 403 for the start of the meeting and the done
@@ -36,7 +36,7 @@ async def test_edit_all_edits_every_meeting(
 ) -> None:
     """(spec 003576): read, create, settings and agenda items without a Team role."""
     s = await seed(maker, status="planned", items=2)
-    await _editor(maker, api, {"agenda.write"})
+    await _editor(maker, api, {"team.meeting.edit"})
     meeting = f"/api/meetings/{s.meeting_id}"
     agenda = f"{meeting}/agenda"
     with TestClient(api) as client:

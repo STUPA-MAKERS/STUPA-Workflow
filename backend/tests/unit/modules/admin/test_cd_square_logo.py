@@ -536,7 +536,7 @@ def test_team_logo_requires_a_login(client: TestClient) -> None:
 
 
 def test_admin_square_logo_streams_inline(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin", "admin.cd_variants")
+    _as(app, "admin", "org.admin.cd_variant.manage")
     response = client.get(f"/api/admin/cd-variant-logos/{LOGO_ID}/square")
     assert response.status_code == 200 and response.content == IMG
     assert response.headers["content-type"] == "image/webp"
@@ -544,19 +544,19 @@ def test_admin_square_logo_streams_inline(app: FastAPI, client: TestClient) -> N
 
 
 def test_admin_square_logo_404_for_another_logo(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin", "admin.cd_variants")
+    _as(app, "admin", "org.admin.cd_variant.manage")
     response = client.get(f"/api/admin/cd-variant-logos/{uuid.uuid4()}/square")
     assert response.status_code == 404
 
 
 def test_admin_square_logo_needs_the_permission(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin", "admin.teams")
+    _as(app, "admin", "org.admin.team.manage")
     response = client.get(f"/api/admin/cd-variant-logos/{LOGO_ID}/square")
     assert response.status_code == 403
 
 
 def test_vendored_logo_refuses_the_square_slot(app: FastAPI, client: TestClient) -> None:
-    _as(app, "admin", "admin.cd_variants")
+    _as(app, "admin", "org.admin.cd_variant.manage")
     response = client.post(
         f"/api/admin/cd-variants/{uuid.uuid4()}/logos/vendored",
         json={"slot": "square", "vendoredName": "STUPA"},

@@ -166,7 +166,7 @@ function withMember(set: ReadonlySet<string>, id: string, on: boolean): Readonly
  * menu with delete. A press on the row opens the edit. The chevron opens the body:
  * "Zustellstatus" (state, HTTP code, attempts, last attempt, failure
  * class and the dead-letter note). An inactive webhook carries "Inaktiv" beside its name.
- * Without P(`webhook.manage`) a press on the row opens the body, because there is no edit.
+ * Without P(`org.admin.webhook.manage`) a press on the row opens the body, because there is no edit.
  *
  * Create and edit run in a dialog. The client validation asks for a valid http or https
  * URL. The dialog lists the events of the catalog by group ((spec 002410),
@@ -175,7 +175,7 @@ function withMember(set: ReadonlySet<string>, id: string, on: boolean): Readonly
  * Teams, Antragsarten and (with a subscribed status change) Ziel-Status narrow the events
  * (spec 002414). The preview shows the body of each subscribed event with example values (spec 002415).
  * The ⋮ menu sends a test delivery (spec 002416) and deletes through a confirm dialog. Every
- * change needs P(`webhook.manage`), which the backend enforces.
+ * change needs P(`org.admin.webhook.manage`), which the backend enforces.
  */
 @Component({
   selector: 'app-webhooks',
@@ -265,9 +265,9 @@ export class WebhooksComponent {
   /** Delivery state per webhook id, from `GET /admin/webhooks/delivery-status`. */
   protected readonly delivery = signal<ReadonlyMap<string, WebhookDeliveryStatus>>(new Map());
 
-  /** `webhook.manage` as a front-end gate. The backend stays authoritative. The value
+  /** `org.admin.webhook.manage` as a front-end gate. The backend stays authoritative. The value
    *  is reactive, because the principal loads asynchronously. */
-  protected readonly canManage = computed(() => this.auth.can('webhook.manage'));
+  protected readonly canManage = computed(() => this.auth.can('org.admin.webhook.manage'));
   /** The ⋮ menu of a webhook: the test delivery, then delete. */
   protected readonly rowMenu = computed<readonly RowMenuSection[]>(() => [
     { items: [{ id: 'test', label: this.i18n.translate('admin.webhook.test'), icon: 'send' }] },
@@ -319,7 +319,7 @@ export class WebhooksComponent {
         : [];
     });
   });
-  /** "Webhook hinzufügen" as the FAB, with `webhook.manage`. */
+  /** "Webhook hinzufügen" as the FAB, with `org.admin.webhook.manage`. */
   protected readonly actions = computed<readonly Action[]>(() =>
     this.canManage()
       ? [{ key: 'add', label: this.i18n.translate('fab.webhook'), priority: 'fab' }]
@@ -351,7 +351,7 @@ export class WebhooksComponent {
   });
 
   /**
-   * The diagnosis route needs webhook.manage, so it is requested only once the principal shows the
+   * The diagnosis route needs org.admin.webhook.manage, so it is requested only once the principal shows the
    * permission and a user without it never triggers a 403.
    */
   constructor() {

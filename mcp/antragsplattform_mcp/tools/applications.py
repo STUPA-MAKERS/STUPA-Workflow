@@ -84,7 +84,7 @@ async def get_application_timeline(application_id: str) -> dict:
 async def list_application_versions(application_id: str) -> dict:
     """Get the version history of the form data of an application, with diffs.
 
-    Each version lists its `changedKeys`. Without `application.read` the fields
+    Each version lists its `changedKeys`. Without `org.application.view` the fields
     marked as personal data (isPII) are left out of `data` and `diff`.
     """
     return await api().get(f"/applications/{application_id}/versions")
@@ -134,7 +134,7 @@ async def search_on_behalf_applicants(q: str) -> list[dict[str, Any]]:
 
     The search matches the name and the e-mail of the active accounts. It needs at
     least two characters and returns at most 20 accounts (`id`, `displayName`,
-    `email`). It needs the permission `application.create_on_behalf`.
+    `email`). It needs the permission `org.application.create_on_behalf`.
     """
     return await api().get("/applications/on-behalf/applicants", params=params(q=q))
 
@@ -157,7 +157,7 @@ async def create_application_on_behalf(
     submitted it, and enters the normal flow at once. You show only in the history and
     in the audit log. The applicant gets a mail with a link (an account: the normal
     link; a guest: a personal access link). It needs the permission
-    `application.create_on_behalf`.
+    `org.application.create_on_behalf`.
 
     Args:
         data: The form-field values. The server validates them against the effective
@@ -317,7 +317,7 @@ async def edit_application_comment(
 ) -> dict:
     """Replace the text of a comment on an application.
 
-    Only the author or a holder of `application.manage` may do this; the audit log
+    Only the author or a holder of `org.application.edit` may do this; the audit log
     records the change. `mentions` None keeps the stored mentions, a list replaces them
     (the persons of `list_application_mentionable`).
     """
@@ -331,7 +331,7 @@ async def edit_application_comment(
 async def delete_application_comment(application_id: str, comment_id: str) -> dict:
     """Delete a comment on an application and its files, for good.
 
-    Only the author or a holder of `application.manage` may do this; the audit log
+    Only the author or a holder of `org.application.edit` may do this; the audit log
     records it. Ask the user before you call this.
     """
     await api().delete(f"/applications/{application_id}/comments/{comment_id}")
@@ -603,7 +603,7 @@ async def create_application_new_version(application_id: str) -> dict:
 
     The new draft has the type, the applicant and the answers of the old application
     (no files) and names it. The old application keeps its state. Only the applicant
-    and a holder of `application.manage` may; a state that is not terminal answers 409
+    and a holder of `org.application.edit` may; a state that is not terminal answers 409
     `new_version_not_allowed`. Returns `applicationId`.
     """
     return await api().post(f"/applications/{application_id}/new-version")
@@ -613,7 +613,7 @@ async def create_application_new_version(application_id: str) -> dict:
 async def list_bulk_transitions(application_ids: list[str]) -> list[dict]:
     """List the target states that at least one given application reaches.
 
-    Needs `application.manage` and `application.transition`, at most 100 ids. Each
+    Needs `org.application.edit` and `org.application.status.change`, at most 100 ids. Each
     target lists in `applicationIds` the applications that reach it; the bulk fire skips
     the others. A target with `approves` lists the requested amount of each of these
     applications, which the bulk fire approves. A transition onto an agenda is not

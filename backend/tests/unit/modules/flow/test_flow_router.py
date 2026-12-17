@@ -185,7 +185,7 @@ def test_list_transitions_requires_auth_401(client: TestClient) -> None:
 
 def test_list_transitions_missing_perm_403(app: FastAPI, client: TestClient) -> None:
     """Answer 403 for a principal with read but not the transition permission."""
-    _as_principal(app, "application.read")
+    _as_principal(app, "org.application.view")
     r = client.get(f"/api/applications/{uuid4()}/transitions")
     assert r.status_code == 403
     assert r.headers["content-type"] == "application/problem+json"
@@ -193,7 +193,7 @@ def test_list_transitions_missing_perm_403(app: FastAPI, client: TestClient) -> 
 
 def test_list_transitions_ok(app: FastAPI, client: TestClient, fake_service: _FakeService) -> None:
     """List the transitions and hide an unconfirmed guest application."""
-    _as_principal(app, "application.transition")
+    _as_principal(app, "org.application.status.change")
     r = client.get(f"/api/applications/{uuid4()}/transitions")
     assert r.status_code == 200
     assert len(r.json()) == 1
@@ -207,7 +207,7 @@ def test_list_transitions_keeps_the_offered_ones(
 
     Any key of the configured list passes (spec 003035); a key that no list can hold is 422.
     """
-    _as_principal(app, "application.transition")
+    _as_principal(app, "org.application.status.change")
     url = f"/api/applications/{uuid4()}/transitions"
     assert client.get(url, params={"orderStatus": "delivered"}).json() == []
     assert client.get(url, params={"orderStatus": "paid"}).json() == []
@@ -241,7 +241,7 @@ def test_fire_requires_auth_401(client: TestClient) -> None:
 
 
 def test_fire_ok_passes_note(app: FastAPI, client: TestClient, fake_service: _FakeService) -> None:
-    _as_principal(app, "application.transition")
+    _as_principal(app, "org.application.status.change")
     app_id, transition_id = uuid4(), uuid4()
     r = client.post(
         f"/api/applications/{app_id}/transition",
@@ -259,7 +259,7 @@ def test_fire_ok_passes_note(app: FastAPI, client: TestClient, fake_service: _Fa
 def test_fire_passes_meeting_and_visibility(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    _as_principal(app, "application.transition")
+    _as_principal(app, "org.application.status.change")
     meeting_id = uuid4()
     r = client.post(
         f"/api/applications/{uuid4()}/transition",
@@ -278,7 +278,7 @@ def test_fire_passes_meeting_and_visibility(
 def test_fire_without_meeting_defaults(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    _as_principal(app, "application.transition")
+    _as_principal(app, "org.application.status.change")
     r = client.post(
         f"/api/applications/{uuid4()}/transition",
         json={"transitionId": str(uuid4())},
@@ -293,7 +293,7 @@ def test_fire_passes_the_decision(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
     """The route hands the decision of the body to the engine."""
-    _as_principal(app, "application.transition")
+    _as_principal(app, "org.application.status.change")
     r = client.post(
         f"/api/applications/{uuid4()}/transition",
         json={
@@ -310,7 +310,7 @@ def test_fire_passes_the_decision(
 
 def test_fire_refuses_a_bad_decision_422(app: FastAPI, client: TestClient) -> None:
     """An empty condition or an unknown key is a 422 before the engine runs."""
-    _as_principal(app, "application.transition")
+    _as_principal(app, "org.application.status.change")
     for decision in ({"conditions": ["  "]}, {"approvedAmount": "1", "extra": 1}):
         r = client.post(
             f"/api/applications/{uuid4()}/transition",
@@ -320,7 +320,7 @@ def test_fire_refuses_a_bad_decision_422(app: FastAPI, client: TestClient) -> No
 
 
 def test_fire_rejects_bad_body_422(app: FastAPI, client: TestClient) -> None:
-    _as_principal(app, "application.transition")
+    _as_principal(app, "org.application.status.change")
     r = client.post(f"/api/applications/{uuid4()}/transition", json={"transitionId": "not-a-uuid"})
     assert r.status_code == 422
 
@@ -372,7 +372,7 @@ def test_force_routes_hide_unconfirmed(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
     """The force-status picker and the force call pass `allow_unconfirmed=False`."""
-    _as_principal(app, "application.force_status")
+    _as_principal(app, "org.application.status.force")
     app_id = uuid4()
     assert client.get(f"/api/applications/{app_id}/flow-states").status_code == 200
     r = client.post(
@@ -388,7 +388,7 @@ def test_force_route_passes_the_decision(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
     """(spec 001653): the force call carries the approved amount to the service."""
-    _as_principal(app, "application.force_status")
+    _as_principal(app, "org.application.status.force")
     r = client.post(
         f"/api/applications/{uuid4()}/force-status",
         json={
@@ -429,8 +429,8 @@ def test_openapi_declares_flow_error_responses(client: TestClient) -> None:
 def test_transition_routes_check_read_access(
     app: FastAPI, client: TestClient, fake_service: _FakeService, read_gate: _ReadGate
 ) -> None:
-    """A holder of `application.transition` lists and fires only on a readable application."""
-    _as_principal(app, "application.transition")
+    """A holder of the status change key lists and fires only on a readable application."""
+    _as_principal(app, "org.application.status.change")
     app_id = uuid4()
     assert client.get(f"/api/applications/{app_id}/transitions").status_code == 200
     assert read_gate.checked == [app_id]
@@ -447,7 +447,7 @@ def test_transition_routes_check_read_access(
 def test_force_routes_check_read_access(
     app: FastAPI, client: TestClient, fake_service: _FakeService, read_gate: _ReadGate
 ) -> None:
-    _as_principal(app, "application.force_status")
+    _as_principal(app, "org.application.status.force")
     read_gate.deny = True
     app_id = uuid4()
     assert client.get(f"/api/applications/{app_id}/flow-states").status_code == 403
@@ -463,7 +463,7 @@ def test_force_status_needs_a_reason(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
     """(spec 001650): a reason is required, and `other` needs a note of 10 characters."""
-    _as_principal(app, "application.force_status")
+    _as_principal(app, "org.application.status.force")
     url = f"/api/applications/{uuid4()}/force-status"
     state = str(uuid4())
     assert client.post(url, json={"stateId": state, "note": "Korrektur"}).status_code == 422

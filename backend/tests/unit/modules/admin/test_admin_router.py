@@ -2,7 +2,8 @@
 
 These tests prove four things.
 
-1. Each area keeps its own permission gate: admin.config, admin.roles, webhook.manage.
+1. Each area keeps its own permission gate: admin.config, org.admin.role.manage,
+   org.admin.webhook.manage.
 2. The DTOs serialize to camelCase.
 3. The site-config read returns ``{version, branding}`` for the frontend, a save bumps
    the version, and the public read needs no auth.
@@ -34,15 +35,15 @@ from app.modules.site_config.branding import Branding, PublicBranding
 from app.shared.errors import ConflictError, NotFoundError
 
 _ALL_PERMS = {
-    "admin.site",
-    "admin.teams",
-    "admin.types",
-    "admin.types_delete",
-    "admin.roles",
-    "admin.users",
-    "admin.offices",
-    "admin.deadlines",
-    "webhook.manage",
+    "org.admin.site.manage",
+    "org.admin.team.manage",
+    "org.admin.type.manage",
+    "org.admin.type.delete",
+    "org.admin.role.manage",
+    "org.admin.user.manage",
+    "org.admin.office.assign",
+    "org.admin.deadline.manage",
+    "org.admin.webhook.manage",
 }
 
 
@@ -91,7 +92,7 @@ class _FakeConfig:
                 id=uuid4(),
                 key="admin",
                 label={"de": "Admin"},
-                permissions=["admin.teams"],
+                permissions=["org.admin.team.manage"],
             )
         ]
 
@@ -144,7 +145,7 @@ class _FakeConfig:
         ]
 
     def list_permissions(self):
-        return ["flow.configure", "admin.roles"]
+        return ["org.admin.flow.manage", "org.admin.role.manage"]
 
     async def list_webhooks(self):
         return [
@@ -253,7 +254,15 @@ def test_forbidden_without_permission(app: FastAPI, client: TestClient) -> None:
 
 
 def test_webhooks_need_webhook_manage(app: FastAPI, client: TestClient) -> None:
-    _as(app, {"admin.site", "admin.teams", "admin.types", "admin.roles"})
+    _as(
+        app,
+        {
+            "org.admin.site.manage",
+            "org.admin.team.manage",
+            "org.admin.type.manage",
+            "org.admin.role.manage",
+        },
+    )
     assert client.get("/api/admin/webhooks").status_code == 403
 
 
@@ -278,15 +287,15 @@ def test_application_types_crud(app: FastAPI, client: TestClient) -> None:
 
 
 def test_application_type_delete_requires_own_permission(app: FastAPI, client: TestClient) -> None:
-    """The delete needs the separate permission admin.types_delete, not admin.types.
+    """The delete needs the separate permission org.admin.type.delete, not org.admin.type.manage.
 
-    admin.types alone covers create and update, but not the delete. With the separate
+    org.admin.type.manage alone covers create and update, but not the delete. With the separate
     delete permission the call returns 204.
     """
     type_id = uuid4()
-    _as(app, {"admin.types"})
+    _as(app, {"org.admin.type.manage"})
     assert client.delete(f"/api/admin/application-types/{type_id}").status_code == 403
-    _as(app, {"admin.types_delete"})
+    _as(app, {"org.admin.type.delete"})
     assert client.delete(f"/api/admin/application-types/{type_id}").status_code == 204
 
 
@@ -303,20 +312,20 @@ def test_list_principals_camelcase(app: FastAPI, client: TestClient) -> None:
 
 def test_list_principals_needs_admin_roles(app: FastAPI, client: TestClient) -> None:
     """Refuse the principal list to an area admin without teams or roles."""
-    _as(app, {"admin.types"})
+    _as(app, {"org.admin.type.manage"})
     assert client.get("/api/admin/principals").status_code == 403
 
 
 def test_flow_editor_can_read_its_sources_without_admin_types(
     app: FastAPI, client: TestClient
 ) -> None:
-    """The flow editor runs under flow.configure.
+    """The flow editor runs under org.admin.flow.manage.
 
     The editor reads the global flow and the webhooks as option sources. These reads
-    must work without admin.types and webhook.manage. Otherwise the editor starts empty.
-    The roles come from ``GET /api/roles``, which every account reads.
+    must work without org.admin.type.manage and org.admin.webhook.manage. Otherwise the editor
+    starts empty. The roles come from ``GET /api/roles``, which every account reads.
     """
-    _as(app, {"flow.configure"})
+    _as(app, {"org.admin.flow.manage"})
     assert client.get("/api/admin/flow-versions/global").status_code == 200
     assert client.get("/api/admin/webhooks").status_code == 200
 
@@ -325,26 +334,26 @@ _FLOW_GRAPH = {"graph": {"states": [], "transitions": [], "layout": None}}
 
 
 def test_flow_save_accepts_flow_configure(app: FastAPI, client: TestClient) -> None:
-    """Let `flow.configure` open the editor and save it.
+    """Let `org.admin.flow.manage` open the editor and save it.
 
     The route gate and the save gate must agree. Otherwise the editor opens on
-    `flow.configure` and the save answers 403 without `admin.types`.
+    `org.admin.flow.manage` and the save answers 403 without `org.admin.type.manage`.
     """
-    _as(app, {"flow.configure"})
+    _as(app, {"org.admin.flow.manage"})
     r = client.post("/api/admin/flow-versions/global", json=_FLOW_GRAPH)
     assert r.status_code == 201
 
 
 def test_flow_save_still_accepts_admin_types(app: FastAPI, client: TestClient) -> None:
-    """Keep the save for an `admin.types` holder, because the gate is any-of."""
-    _as(app, {"admin.types"})
+    """Keep the save for an `org.admin.type.manage` holder, because the gate is any-of."""
+    _as(app, {"org.admin.type.manage"})
     r = client.post("/api/admin/flow-versions/global", json=_FLOW_GRAPH)
     assert r.status_code == 201
 
 
 def test_flow_save_forbidden_without_either(app: FastAPI, client: TestClient) -> None:
     """Answer 403 as problem+json without either key; a read-only key is not enough."""
-    _as(app, {"budget.structure"})
+    _as(app, {"org.finance.budget.configure"})
     r = client.post("/api/admin/flow-versions/global", json=_FLOW_GRAPH)
     assert r.status_code == 403
     assert r.headers["content-type"].startswith("application/problem+json")
@@ -352,25 +361,25 @@ def test_flow_save_forbidden_without_either(app: FastAPI, client: TestClient) ->
 
 
 def test_global_flow_readable_by_budget_structure(app: FastAPI, client: TestClient) -> None:
-    """The budget tree (budget.structure) reads the global flow.
+    """The budget tree (org.finance.budget.configure) reads the global flow.
 
     The tree needs the flow for the status dropdowns (accepted and denied).
     """
-    _as(app, {"budget.structure"})
+    _as(app, {"org.finance.budget.configure"})
     assert client.get("/api/admin/flow-versions/global").status_code == 200
 
 
 def test_application_types_readable_by_form_configure(app: FastAPI, client: TestClient) -> None:
-    """The form editor (form.configure) reads the application-type list."""
-    _as(app, {"form.configure"})
+    """The form editor (org.admin.form.manage) reads the application-type list."""
+    _as(app, {"org.admin.form.manage"})
     assert client.get("/api/admin/application-types").status_code == 200
 
 
 def test_editor_source_reads_still_gated_for_unrelated_area(
     app: FastAPI, client: TestClient
 ) -> None:
-    """admin.notifications covers none of these areas, so each read stays 403."""
-    _as(app, {"admin.notifications"})
+    """org.admin.notification.manage covers none of these areas, so each read stays 403."""
+    _as(app, {"org.admin.notification.manage"})
     assert client.get("/api/admin/flow-versions/global").status_code == 403
     assert client.get("/api/admin/webhooks").status_code == 403
     assert client.get("/api/admin/application-types").status_code == 403
@@ -380,11 +389,11 @@ def test_list_permissions_catalogue(app: FastAPI, client: TestClient) -> None:
     _as_admin(app)
     r = client.get("/api/admin/permissions")
     assert r.status_code == 200
-    assert "flow.configure" in r.json()
+    assert "org.admin.flow.manage" in r.json()
 
 
 def test_permissions_need_admin_roles(app: FastAPI, client: TestClient) -> None:
-    _as(app, {"admin.types"})
+    _as(app, {"org.admin.type.manage"})
     assert client.get("/api/admin/permissions").status_code == 403
 
 
@@ -436,7 +445,7 @@ def test_webhook_delete_204_404_and_gate(app: FastAPI, client: TestClient) -> No
     assert client.delete(f"/api/admin/webhooks/{uuid4()}").status_code == 204
     missing = "00000000-0000-0000-0000-000000000000"
     assert client.delete(f"/api/admin/webhooks/{missing}").status_code == 404
-    _as(app, {"admin.teams"})
+    _as(app, {"org.admin.team.manage"})
     assert client.delete(f"/api/admin/webhooks/{uuid4()}").status_code == 403
 
 
@@ -515,10 +524,10 @@ def test_privacy_admin_reads_principals_for_the_erasure_picker(
 ) -> None:
     """The account erasure on the privacy page picks a person by name or e-mail.
 
-    `privacy.erase` alone must read the principal search, and nothing else of the
+    `org.privacy.erase` alone must read the principal search, and nothing else of the
     user administration.
     """
-    _as(app, {"privacy.erase"})
+    _as(app, {"org.privacy.erase"})
     assert client.get("/api/admin/principals?q=max").status_code == 200
     patched = client.patch(f"/api/admin/principals/{uuid4()}", json={"active": False})
     assert patched.status_code == 403
@@ -526,10 +535,10 @@ def test_privacy_admin_reads_principals_for_the_erasure_picker(
 
 def test_help_page_read_and_save_need_admin_site(app: FastAPI, client: TestClient) -> None:
     assert client.get("/api/admin/help").status_code == 401
-    _as(app, {"admin.teams"})
+    _as(app, {"org.admin.team.manage"})
     assert client.get("/api/admin/help").status_code == 403
     assert client.put("/api/admin/help", json={}).status_code == 403
-    _as(app, {"admin.site"})
+    _as(app, {"org.admin.site.manage"})
     assert client.get("/api/admin/help").json()["reportUrl"] == ""
     body = {"wikiUrl": "https://w.example.org", "reportUrl": "mailto:it@example.org"}
     saved = client.put("/api/admin/help", json=body)

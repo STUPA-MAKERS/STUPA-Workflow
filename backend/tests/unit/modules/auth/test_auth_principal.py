@@ -8,7 +8,7 @@ from app.modules.auth.principal import Applicant, Principal
 def test_principal_has_permission() -> None:
     p = Principal(sub="u1", permissions={"admin.config"})
     assert p.has("admin.config")
-    assert not p.has("vote.cast")
+    assert not p.has("team.vote.cast")
 
 
 def test_admin_role_has_the_organisation_permissions() -> None:
@@ -17,15 +17,26 @@ def test_admin_role_has_the_organisation_permissions() -> None:
     A permission of the scope team and an unknown key need a role that holds them.
     """
     p = Principal(sub="root", roles=["admin"], permissions=set())
-    assert p.has("admin.teams")
-    assert p.has("budget.book")
-    assert not p.has("vote.cast")
+    assert p.has("org.admin.team.manage")
+    assert p.has("org.finance.booking.manage")
+    assert not p.has("team.vote.cast")
     assert not p.has("anything.at.all")
 
 
+def test_admin_role_holds_a_staff_key_only_by_a_row() -> None:
+    """The role admin holds the three ``org.staff`` keys only when given (spec 003539)."""
+    p = Principal(sub="root", roles=["admin"], permissions=set())
+    assert p.has("org.admin.staff.manage")
+    assert not p.has("org.staff.manage")
+    assert not p.has("org.staff.approve")
+    assert not p.has("org.staff.absence.view")
+    given = Principal(sub="root", roles=["admin"], permissions={"org.staff.manage"})
+    assert given.has("org.staff.manage")
+
+
 def test_non_admin_role_does_not_grant_extra() -> None:
-    p = Principal(sub="u2", roles=["member"], permissions={"vote.cast"})
-    assert p.has("vote.cast")
+    p = Principal(sub="u2", roles=["member"], permissions={"team.vote.cast"})
+    assert p.has("team.vote.cast")
     assert not p.has("admin.config")
 
 

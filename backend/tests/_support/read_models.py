@@ -194,7 +194,7 @@ def staff(seed: ReadSeed) -> Principal:
         sub=seed.member_sub,
         display_name=MEMBER_NAME,
         roles=["reviewer"],
-        permissions={"application.transition", "application.manage"},
+        permissions={"org.application.status.change", "org.application.edit"},
     )
 
 

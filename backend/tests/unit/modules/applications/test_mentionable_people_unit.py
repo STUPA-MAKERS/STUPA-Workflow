@@ -56,9 +56,9 @@ def _teams(monkeypatch: pytest.MonkeyPatch, ids: set[uuid.UUID]) -> None:
 async def test_readers_members_and_a_member_creator_sorted_by_name(
     monkeypatch: pytest.MonkeyPatch, holders: dict[tuple[str, uuid.UUID | None], list[Any]]
 ) -> None:
-    holders[("application.read", None)] = [(BOB, "bob", None), (GONE, None, None)]
-    holders[("application.read_all", None)] = [(ADA, None, "Ada@example.org")]
-    holders[("application.transition", ZED)] = [(ZED, "Zed", None)]
+    holders[("org.application.view", None)] = [(BOB, "bob", None), (GONE, None, None)]
+    holders[("org.application.view_all", None)] = [(ADA, None, "Ada@example.org")]
+    holders[("org.application.status.change", ZED)] = [(ZED, "Zed", None)]
     _teams(monkeypatch, {TEAM})
     session = _Session(
         scalar=["creator-sub", ZED],
@@ -88,7 +88,7 @@ async def test_no_creator_or_no_account(
     holders: dict[tuple[str, uuid.UUID | None], list[Any]],
     answers: list[Any],
 ) -> None:
-    holders[("application.read", None)] = [(ADA, "Ada", None)]
+    holders[("org.application.view", None)] = [(ADA, "Ada", None)]
     _teams(monkeypatch, set())
     session = _Session(scalar=answers)
     assert await mod.mentionable_ids(session, APP) == {ADA}  # type: ignore[arg-type]

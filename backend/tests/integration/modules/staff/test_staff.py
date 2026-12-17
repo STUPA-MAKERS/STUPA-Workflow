@@ -442,7 +442,7 @@ async def test_a_token_without_the_mark_has_no_own_data(
     capped = Principal(
         sub=world.employee.sub,
         account_id=world.employee.account_id,
-        scope_permissions=frozenset({"application.read"}),
+        scope_permissions=frozenset({"org.application.view"}),
     )
     with pytest.raises(NotFoundError):
         await _staff(session, capped).me()

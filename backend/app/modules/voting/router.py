@@ -14,9 +14,9 @@
 * ``POST /api/votes``                   - create the poll of a Team (no meeting).
 * ``PATCH /api/votes/{id}``             - change a poll while it holds no ballot.
 
-The manage right is the admin role or the team permission ``vote.manage`` or
-``session.manage`` in the team of the vote (``VotingService.can_manage_group``). The
-cast right is the team permission ``vote.cast``. No global permission grants a vote
+The manage right is the admin role or the team permission ``team.vote.run`` or
+``team.meeting.run`` in the team of the vote (``VotingService.can_manage_group``). The
+cast right is the team permission ``team.vote.cast``. No global permission grants a vote
 right.
 
 RBAC is fail-closed: 401 without a session, 403 without the right. The team lives on
@@ -88,7 +88,7 @@ PublisherDep = Annotated[MeetingPublisher, Depends(get_meeting_publisher)]
 #: The lifecycle routes (create/open/close/cancel/delete) have no permission gate of
 #: their own. The router gate requires only a session. The service then runs the
 #: fail-closed team-scoped check (``assert_can_manage*``), which admits the admin role
-#: or a team role with ``vote.manage`` or ``session.manage`` in the team of the
+#: or a team role with ``team.vote.run`` or ``team.meeting.run`` in the team of the
 #: vote. This is symmetric with the scoped read (``get_scoped``).
 ReaderDep = Annotated[Principal, Depends(require_principal())]
 
@@ -127,9 +127,9 @@ async def create_poll(
     Umlaufverfahren is a motion with the majority of the members; ``closesAt`` lies at
     least ``circularMinDays`` days ahead (422 ``circular_window_too_short``). The rest
     describes the poll. The caller needs the team permission
-    ``vote.manage`` in ``eligibleGroup`` (or the admin role), else 403. ``closesAt`` lies
+    ``team.vote.run`` in ``eligibleGroup`` (or the admin role), else 403. ``closesAt`` lies
     at least one hour ahead (422 ``closes_at_too_soon``); the deadline cron closes the poll then.
-    Without ``draft`` the poll opens at once, and the eligible members (``vote.cast``)
+    Without ``draft`` the poll opens at once, and the eligible members (``team.vote.cast``)
     get the mail ``poll_started``. An Umlaufverfahren that opens sends ``circular_open``
     to them, and ``circular_reminder`` goes one day before its end to each member
     without a ballot.
@@ -184,8 +184,8 @@ async def create_vote(
     name no team, only the admin role can create the vote (403). The server counts
     the eligible voters from the roster of the team.
 
-    Team-scoped: the admin role, or a team role with ``vote.manage`` or
-    ``session.manage`` in the ``eligibleGroup`` team. A caller cannot create a vote
+    Team-scoped: the admin role, or a team role with ``team.vote.run`` or
+    ``team.meeting.run`` in the ``eligibleGroup`` team. A caller cannot create a vote
     in another team.
     """
     await service.assert_can_manage_group(str(payload.eligible_group), None, principal)
@@ -329,7 +329,7 @@ async def object_to_circular(
 ) -> VoteOut:
     """Object to an open Umlaufverfahren.
 
-    Each eligible member (``vote.cast`` in the Team, a human session) can object.
+    Each eligible member (``team.vote.cast`` in the Team, a human session) can object.
     The first objection cancels the vote with ``cancelReason: objection``, and the
     audit entry ``vote_cancel`` names the member. A vote of another kind answers 409
     ``not_circular``, a vote that is not open 409 ``vote_not_open``.
@@ -427,7 +427,7 @@ async def list_votes(
 
     The read rule is the rule of ``GET /votes/{id}``: the meeting votes of the meetings
     the caller can read, and the votes without a meeting for a holder of
-    ``application.read``, an eligible voter or a manager of the vote. ``status`` repeats
+    ``org.application.view``, an eligible voter or a manager of the vote. ``status`` repeats
     (``?status=open&status=closed``). Without it the list leaves out the drafts.
     ``teamId`` keeps the votes of one team, and ``q`` searches the question and
     the meeting title. ``kind`` keeps the motions, the elections or the polls.
@@ -461,7 +461,7 @@ async def get_vote(
 
     A secret vote exposes only ``counts`` and never the voters. The service scopes the
     read to the read audience of the vote: meeting members, meeting participants, the
-    eligible voters, a holder of ``application.read``, or a manager of the vote. Other
+    eligible voters, a holder of ``org.application.view``, or a manager of the vote. Other
     teams get 403, so there is no cross-tenant read. ``canManage`` and ``canCast``
     tell what the caller may do with the vote. ``myBallot`` holds the own ballot of the
     caller (a secret vote gives only ``cast``), and ``representedCast`` tells whether

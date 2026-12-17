@@ -22,7 +22,7 @@ BUILTIN_MEETING_BODY = {
     "{% if meetingTime %}, {{ meetingTime }}{% endif %}\n",
 }
 
-#: The mail to the persons with ``session.manage`` when the unexcused absences of a
+#: The mail to the persons with ``team.meeting.run`` when the unexcused absences of a
 #: member reach the limit of a term, or the limit minus 1.
 BUILTIN_ABSENCE_LIMIT_SUBJECT = {
     "de": "Unentschuldigtes Fehlen: {{ memberName }}{% if teamName %} ({{ teamName }}){% endif %}",
@@ -45,7 +45,7 @@ BUILTIN_ABSENCE_LIMIT_BODY = {
     "The member is to be warned.{% endif %}\n",
 }
 
-#: The mail to the persons with ``session.manage`` when a member hands in a late
+#: The mail to the persons with ``team.meeting.run`` when a member hands in a late
 #: excuse for a closed meeting (spec 000943).
 BUILTIN_LATE_EXCUSE_SUBJECT = {
     "de": "Nachträgliche Entschuldigung: {{ memberName }}{% if teamName %} "

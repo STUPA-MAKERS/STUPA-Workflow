@@ -27,9 +27,9 @@ TeamsRead = Callable[[AsyncSession, "Principal"], Awaitable[frozenset[UUID]]]
 #: A holder of one of these permissions reads every Antragsart in the list, each with
 #: ``usable`` (spec 003451).
 SEE_ALL_PERMISSIONS: tuple[str, ...] = (
-    "form.configure",
-    "application.read",
-    "application.create_on_behalf",
+    "org.admin.form.manage",
+    "org.application.view",
+    "org.application.create_on_behalf",
 )
 
 

@@ -1,4 +1,4 @@
-"""Revert an audited operation from the audit log (``audit.revert``).
+"""Revert an audited operation from the audit log (``org.audit.revert``).
 
 ``RevertService`` dispatches on the audit entry. A config change carries
 ``data.revisionId``. The service replays the predecessor snapshot, but only while the
@@ -43,34 +43,34 @@ if TYPE_CHECKING:
 
 #: Permission per entity that the original config change needed. This is the same gate
 #: as the sidebar restore. A revert is an equally strong mutation, so it must require
-#: the same granular permission, not only the global ``audit.revert``.
+#: the same granular permission, not only the global ``org.audit.revert``.
 _CONFIG_REVERT_PERM: dict[str, str] = {
-    ENTITY_FORM: "form.configure",
-    ENTITY_FLOW: "flow.configure",
-    ENTITY_SITE_CONFIG: "admin.site",
-    ENTITY_DOCUMENT_TYPE: "admin.documents",
+    ENTITY_FORM: "org.admin.form.manage",
+    ENTITY_FLOW: "org.admin.flow.manage",
+    ENTITY_SITE_CONFIG: "org.admin.site.manage",
+    ENTITY_DOCUMENT_TYPE: "org.admin.doc_template.manage",
 }
 
 #: Budget mutations need the same permission as the original mutation. Structure work
-#: on nodes and allocations needs ``budget.structure``. Bookings and transfers move
-#: money and need ``budget.book``.
+#: on nodes and allocations needs ``org.finance.budget.configure``. Bookings and transfers move
+#: money and need ``org.finance.booking.manage``.
 _BUDGET_REVERT_PERM: dict[AuditAction, str] = {
-    AuditAction.BUDGET_NODE_CREATE: "budget.structure",
-    AuditAction.BUDGET_NODE_UPDATE: "budget.structure",
-    AuditAction.BUDGET_ALLOCATION_SET: "budget.structure",
-    AuditAction.BUDGET_TRANSFER_CREATE: "budget.book",
-    AuditAction.BUDGET_EXPENSE_CREATE: "budget.book",
-    AuditAction.BUDGET_EXPENSE_UPDATE: "budget.book",
+    AuditAction.BUDGET_NODE_CREATE: "org.finance.budget.configure",
+    AuditAction.BUDGET_NODE_UPDATE: "org.finance.budget.configure",
+    AuditAction.BUDGET_ALLOCATION_SET: "org.finance.budget.configure",
+    AuditAction.BUDGET_TRANSFER_CREATE: "org.finance.booking.manage",
+    AuditAction.BUDGET_EXPENSE_CREATE: "org.finance.booking.manage",
+    AuditAction.BUDGET_EXPENSE_UPDATE: "org.finance.booking.manage",
 }
 
 
-#: A save of the feature switches needs ``admin.features``, not ``admin.site``, and so
-#: does its revert.
-FEATURES_REVERT_PERM = "admin.features"
+#: A save of the feature switches needs ``org.admin.feature.manage``, not ``org.admin.site.manage``,
+#: and so does its revert.
+FEATURES_REVERT_PERM = "org.admin.feature.manage"
 #: The permission of each page that saves one part of the site config, and of its revert.
 SECTION_REVERT_PERM: dict[str, str] = {
     "features": FEATURES_REVERT_PERM,
-    "linkHosts": "admin.integrations",
+    "linkHosts": "org.admin.integration.manage",
 }
 
 
@@ -121,7 +121,7 @@ class RevertService:
         """Revert the operation described by ``audit_entry_id``.
 
         The service checks the granular permission of the original operation again, on
-        top of the ``audit.revert`` gate of the router. A delegated ``audit.revert``
+        top of the ``org.audit.revert`` gate of the router. A delegated ``org.audit.revert``
         role therefore gets no config or money authority.
 
         ``actor`` is the OIDC ``sub`` to record on the new audit entry. ``principal``
@@ -159,7 +159,7 @@ class RevertService:
 
     @staticmethod
     def _require(principal: Principal | None, perm: str, what: str) -> None:
-        """Check the permission of the original operation, on top of ``audit.revert``.
+        """Check the permission of the original operation, on top of ``org.audit.revert``.
 
         ``principal`` is the caller. ``None`` skips the check, for an internal caller
         or a test. ``what`` names the reverted operation for the error message.
@@ -234,14 +234,14 @@ class RevertService:
 
         The application leaves its current state, so the flow cancels the votes of
         that state and the publisher sends ``vote_cancelled``. The revert needs
-        ``application.transition``, because a status reset is a state transition like
+        ``org.application.status.change``, because a status reset is a state transition like
         one that a user fires by hand. The decision that the change wrote gives way to
         the one before it. A reverted revert that swapped decisions swaps them back.
         """
         from app.modules.applications.decision import DecisionSwap
         from app.modules.flow.service import FlowService
 
-        self._require(principal, "application.transition", "an application status change")
+        self._require(principal, "org.application.status.change", "an application status change")
 
         data = entry.data or {}
         app_id = entry.target_id
@@ -276,7 +276,7 @@ class RevertService:
     async def _revert_order(
         self, entry: AuditEntry, actor: str, principal: Principal | None
     ) -> RevertResult:
-        """Take back a change or a status change of a Bestellung (needs ``order.manage``)."""
+        """Take back a change of a Bestellung (needs ``org.finance.order.manage``)."""
         from app.modules.orders.service import MANAGE_PERMISSION, OrderService
 
         self._require(principal, MANAGE_PERMISSION, "a change of a Bestellung")

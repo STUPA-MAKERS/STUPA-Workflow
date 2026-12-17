@@ -110,7 +110,7 @@ describe('DocumentCheckDialogComponent', () => {
     expect(cmp.workflow()[1].link).toBeUndefined();
   });
 
-  /** (spec 003479): the upload is the main action for document.manage, off when it is not possible. */
+  /** (spec 003479): the upload is the main action for org.document.manage, off when it is not possible. */
   it('offers the upload only with the right and when it is possible', async () => {
     const { cmp, fixture } = await setup(check({ possible: false }));
     expect(cmp.actions().map((a: { key: string; disabled?: boolean }) => [a.key, !!a.disabled])).toEqual([

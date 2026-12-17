@@ -3,7 +3,7 @@
 * Add, reorder and remove need a planned or live meeting (409 otherwise).
 * Remove answers 409 while the item has an open or closed vote. It deletes the
   draft and cancelled votes of the item first, each with ``vote_delete``. To delete
-  them the caller needs ``canManageVotes``: ``protocol.write`` alone gives 403.
+  them the caller needs ``canManageVotes``: ``team.protocol.edit`` alone gives 403.
 * The body and the title need a planned or live meeting, or a closed meeting with
   a draft protocol.
 """
@@ -186,11 +186,11 @@ async def test_body_after_close_with_locked_protocol_is_refused(
 
 
 async def _protocol_writer(maker: async_sessionmaker[AsyncSession], team_id: uuid.UUID) -> str:
-    """Write a member whose team role holds only ``protocol.write``. Return its sub."""
+    """Write a member whose team role holds only ``team.protocol.edit``. Return its sub."""
     sub = f"pw-{uuid.uuid4().hex[:8]}"
     async with maker() as session:
         row = PrincipalRow(sub=sub, display_name="PW", email=f"{sub}@x.de")
-        role = await meeting_team_role(session, team_id, f"pw-{sub}", ["protocol.write"])
+        role = await meeting_team_role(session, team_id, f"pw-{sub}", ["team.protocol.edit"])
         session.add_all([row])
         await session.flush()
         await add_membership(session, row.id, role)
@@ -201,7 +201,7 @@ async def _protocol_writer(maker: async_sessionmaker[AsyncSession], team_id: uui
 async def test_protocol_writer_cannot_remove_an_item_with_votes(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
-    """``protocol.write`` edits the agenda, but deleting a vote needs ``canManageVotes``.
+    """``team.protocol.edit`` edits the agenda, but deleting a vote needs ``canManageVotes``.
 
     A cancelled vote can hold ballots. Without this gate the agenda right alone would
     delete the vote and its ballots, past the gate of the vote delete route.

@@ -451,11 +451,6 @@ export class TodosApiService {
     });
   }
 
-  /** A new free board with its entries; needs `team.create` (spec 003586). */
-  createBoard(name: string, entries: readonly TodoBoardEntryIn[]): Observable<TodoBoard> {
-    return this.http.post<TodoBoard>(`${this.base}/todos/boards`, { name, entries }, { context: skipLoading() });
-  }
-
   /** Delete an archived free board; admins only (spec 003585). */
   deleteBoard(boardId: Uuid): Observable<void> {
     return this.http.delete<void>(`${this.base}/todos/boards/${boardId}`, { context: skipLoading() });

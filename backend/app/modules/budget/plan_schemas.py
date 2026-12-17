@@ -172,7 +172,7 @@ class PlanStepOut(FrozenCamelModel, frozen=True):
     #: The time a person asked for the decision of the Team. The step then waits
     #: for a meeting of that Team.
     requested_at: datetime | None = Field(default=None, alias="requestedAt")
-    #: A person with `budget.plan.set_state` recorded the step, without a decision.
+    #: A person with `org.finance.plan.manage` recorded the step, without a decision.
     by_hand: bool = Field(default=False, alias="byHand")
     #: The vote of the Team on this step, and its status and result. A deleted
     #: vote leaves the id without a status.

@@ -42,7 +42,7 @@ async def set_global_flow(graph: dict[str, Any], activate: bool = True) -> dict:
     `teamId`, the recipient kinds `voteTeam` / `budgetTeam`, the guards
     `isInVoteTeam` / `budgetHasDecisionTeam` and the actions
     `assignBudgetFromApplicantTeam` / `assignBudgetFromMap`.
-    Requires admin.types.
+    Requires org.admin.type.manage.
     """
     return await api().post(
         "/admin/flow-versions/global", json={"graph": graph, "activate": activate}
@@ -73,7 +73,7 @@ async def flow_add_state(state: S.StateDef, x: int | None = None, y: int | None 
     """ATOMIC: add one state to the global flow and activate the result.
 
     You can also give an editor position. A vote state takes exactly one of
-    `config.teamId` or `config.teamsource: "budget"`. Requires admin.types.
+    `config.teamId` or `config.teamsource: "budget"`. Requires org.admin.type.manage.
     """
     graph = graphops.add_state(await _flow_graph(), dump_create(state), x, y)
     return await _save_flow(graph)
@@ -84,7 +84,7 @@ async def flow_update_state(key: str, patch: S.StateDefPatch) -> dict:
     """ATOMIC: patch one state of the global flow.
 
     Only the keys you give change. A rename through `patch.key` cascades to the
-    transitions, the layout and the groups. Requires admin.types.
+    transitions, the layout and the groups. Requires org.admin.type.manage.
     """
     graph = graphops.update_state(await _flow_graph(), key, dump_patch(patch))
     return await _save_flow(graph)
@@ -95,7 +95,7 @@ async def flow_remove_state(key: str) -> dict:
     """ATOMIC: remove one state from the global flow.
 
     The call also removes the transitions, the position and the group membership of the
-    state. Requires admin.types.
+    state. Requires org.admin.type.manage.
     """
     graph = graphops.remove_state(await _flow_graph(), key)
     return await _save_flow(graph)
@@ -103,7 +103,7 @@ async def flow_remove_state(key: str) -> dict:
 
 @group.tool
 async def flow_add_transition(transition: S.TransitionDef) -> dict:
-    """ATOMIC: append one transition to the global flow. Requires admin.types."""
+    """ATOMIC: append one transition to the global flow. Requires org.admin.type.manage."""
     graph = graphops.add_transition(await _flow_graph(), dump_create(transition))
     return await _save_flow(graph)
 
@@ -115,7 +115,7 @@ async def flow_update_transition(index: int, patch: S.TransitionDefPatch) -> dic
     The `index` is the position of the transition in the `transitions` array of
     `get_global_flow`. Only the keys you give change. An explicit null REMOVES a key.
     For example, `guard=null` drops the guard. Read the flow first, because the indices
-    shift after an add or a remove. Requires admin.types.
+    shift after an add or a remove. Requires org.admin.type.manage.
     """
     raw = patch.model_dump(by_alias=True, exclude_unset=True)
     graph = graphops.update_transition(await _flow_graph(), index, raw)
@@ -126,7 +126,7 @@ async def flow_update_transition(index: int, patch: S.TransitionDefPatch) -> dic
 async def flow_remove_transition(index: int) -> dict:
     """ATOMIC: remove the transition at `index`.
 
-    The `index` is the position in the `transitions` array. Requires admin.types.
+    The `index` is the position in the `transitions` array. Requires org.admin.type.manage.
     """
     graph = graphops.remove_transition(await _flow_graph(), index)
     return await _save_flow(graph)
@@ -136,7 +136,7 @@ async def flow_remove_transition(index: int) -> dict:
 async def flow_set_positions(positions: dict[str, dict[str, int]]) -> dict:
     """ATOMIC: merge editor positions into the flow layout.
 
-    The shape is `{stateKey: {x, y}, ...}`. Requires admin.types.
+    The shape is `{stateKey: {x, y}, ...}`. Requires org.admin.type.manage.
     """
     graph = graphops.merge_positions(await _flow_graph(), positions)
     return await _save_flow(graph)
@@ -150,7 +150,7 @@ async def flow_set_group(group: S.FlowGroupDef) -> dict:
     box, and its content opens by drill-down. The flow engine ignores a group. Groups
     NEST through `groupIds`, and the server rejects a cycle. A state or a sub-group
     belongs to at most one parent. Adding it here removes it from the others.
-    Requires admin.types.
+    Requires org.admin.type.manage.
     """
     graph = graphops.upsert_group(await _flow_graph(), dump_create(group))
     return await _save_flow(graph)
@@ -161,7 +161,7 @@ async def flow_delete_group(group_id: str) -> dict:
     """ATOMIC: delete a visual node group.
 
     The states stay untouched. The sub-groups of the group move up one level.
-    Requires admin.types.
+    Requires org.admin.type.manage.
     """
     graph = graphops.delete_group(await _flow_graph(), group_id)
     return await _save_flow(graph)
@@ -201,7 +201,7 @@ async def create_form_version(
     operations. `rules` are the rules across fields: each has `logic` (JsonLogic over
     the answers by key, `amount` and `costTotal`; true when the answers meet the rule),
     `message` (`de` and `en`) and `severity` (`block` stops the submit, `warn` only
-    shows the message). Requires form.configure.
+    shows the message). Requires org.admin.form.manage.
     """
     body: dict[str, Any] = {
         "fields": [dump_create(f) for f in fields],
@@ -217,7 +217,7 @@ async def set_active_form(type_id: str, active: bool) -> dict:
     """Activate or deactivate the form of an application type.
 
     An activation uses the latest version. A deactivated type is closed for a new
-    application. Requires form.configure.
+    application. Requires org.admin.form.manage.
     """
     return await api().patch(
         f"/admin/application-types/{type_id}/form-active", json={"active": active}
@@ -245,7 +245,7 @@ async def _save_form(type_id: str, fields: list[dict[str, Any]], kept: dict[str,
 async def form_add_field(type_id: str, field: S.FormFieldDef, index: int | None = None) -> dict:
     """ATOMIC: add one field to the form of a type and activate the new version.
 
-    The field goes to `index`. The default appends the field. Requires form.configure.
+    The field goes to `index`. The default appends the field. Requires org.admin.form.manage.
     """
     fields, kept = await _form_state(type_id)
     return await _save_form(type_id, graphops.add_field(fields, dump_create(field), index), kept)
@@ -256,7 +256,7 @@ async def form_update_field(type_id: str, key: str, patch: S.FormFieldPatch) -> 
     """ATOMIC: patch one form field and activate the new version.
 
     The `key` addresses the field. Only the keys you give change.
-    Requires form.configure.
+    Requires org.admin.form.manage.
     """
     fields, kept = await _form_state(type_id)
     return await _save_form(type_id, graphops.update_field(fields, key, dump_patch(patch)), kept)
@@ -266,7 +266,7 @@ async def form_update_field(type_id: str, key: str, patch: S.FormFieldPatch) -> 
 async def form_remove_field(type_id: str, key: str) -> dict:
     """ATOMIC: remove one form field by `key` and activate the new version.
 
-    Requires form.configure.
+    Requires org.admin.form.manage.
     """
     fields, kept = await _form_state(type_id)
     return await _save_form(type_id, graphops.remove_field(fields, key), kept)
@@ -276,7 +276,7 @@ async def form_remove_field(type_id: str, key: str) -> dict:
 async def form_move_field(type_id: str, key: str, index: int) -> dict:
     """ATOMIC: move one form field to position `index` and activate the new version.
 
-    Requires form.configure.
+    Requires org.admin.form.manage.
     """
     fields, kept = await _form_state(type_id)
     return await _save_form(type_id, graphops.move_field(fields, key, index), kept)

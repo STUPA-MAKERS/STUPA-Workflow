@@ -4,27 +4,29 @@ A person adds or removes a link when the person reads both ends and may change a
 one of them. The change right of an end is the right that changes the element itself:
 
 * application — the edit right of the Antrag (``require_app_edit``);
-* meeting, agenda_item, protocol — ``session.manage`` in the Team of the meeting
+* meeting, agenda_item, protocol — ``team.meeting.run`` in the Team of the meeting
   (spec 003317);
-* vote — ``vote.manage`` or ``session.manage`` in the Team of the vote (its meeting,
+* vote — ``team.vote.run`` or ``team.meeting.run`` in the Team of the vote (its meeting,
   else its eligible group);
-* appointment — the creator of the Termin or ``calendar.manage`` (``rules.can_edit``);
-* team — ``admin.teams``;
-* invoice — ``budget.book`` or ``invoice.manage`` (F/finance/invoices/003015);
-* expense — ``budget.book``;
-* order (a Bestellung) — ``order.manage`` (F/finance/orders/002887);
+* appointment — the creator of the Termin or ``org.calendar.manage`` (``rules.can_edit``);
+* team — ``org.admin.team.manage``;
+* invoice — ``org.finance.booking.manage`` or ``org.finance.invoice.manage``
+  (F/finance/invoices/003015);
+* expense — ``org.finance.booking.manage``;
+* order (a Bestellung) — ``org.finance.order.manage`` (F/finance/orders/002887);
 * event (a Veranstaltung) — a member of its team (F/collaboration/events/003026);
-* budget — ``budget.structure``;
-* plan_version (a Haushaltsplan) — ``budget.structure`` (spec 003317);
-* document — ``document.manage`` (spec 003304);
+* budget — ``org.finance.budget.configure``;
+* plan_version (a Haushaltsplan) — ``org.finance.budget.configure`` (spec 003317);
+* document — ``org.document.manage`` (spec 003304);
 * todo — the write right on the board of the card, or an own assignment with the role
   ``read`` (``BoardAccess.can_edit_card``, spec 003294);
 * paperless — no person changes a Paperless document, so the other end gives the right;
 * url — no person changes a web address, so the other end gives the right (spec 003396).
 
-A link with a cost centre end also needs ``budget.book`` or ``budget.structure``, whatever
+A link with a cost centre end also needs ``org.finance.booking.manage`` or
+``org.finance.budget.configure``, whatever
 the other end is (``may_touch``, spec 001410). A link with a Paperless end also needs
-``paperless.use`` (spec 002764).
+``org.integration.paperless.use`` (spec 002764).
 """
 
 from __future__ import annotations
@@ -52,21 +54,21 @@ from app.shared.errors import ForbiddenError, NotFoundError, UnauthorizedError
 
 #: The global rights of which one changes an element of the kind.
 GLOBAL_RIGHT: dict[str, tuple[str, ...]] = {
-    "team": ("admin.teams",),
+    "team": ("org.admin.team.manage",),
     "invoice": INVOICE_WRITE_PERMISSIONS,
-    "expense": ("budget.book",),
-    "order": ("order.manage",),
-    "budget": ("budget.structure",),
-    "document": ("document.manage",),
-    "plan_version": ("budget.structure",),
+    "expense": ("org.finance.booking.manage",),
+    "order": ("org.finance.order.manage",),
+    "budget": ("org.finance.budget.configure",),
+    "document": ("org.document.manage",),
+    "plan_version": ("org.finance.budget.configure",),
 }
 #: The rights of which one is needed for any link with an end of the kind (spec 001410).
 GATE_RIGHTS: dict[str, tuple[str, ...]] = {
-    "budget": ("budget.book", "budget.structure"),
-    "paperless": ("paperless.use",),
+    "budget": ("org.finance.booking.manage", "org.finance.budget.configure"),
+    "paperless": ("org.integration.paperless.use",),
 }
 #: The team rights that change a vote.
-VOTE_RIGHTS: tuple[str, ...] = ("vote.manage", "session.manage")
+VOTE_RIGHTS: tuple[str, ...] = ("team.vote.run", "team.meeting.run")
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,7 +133,7 @@ class LinkRights:
     async def _meeting(self, meeting_id: uuid.UUID, principal: Principal) -> bool:
         meeting = await self.session.get(Meeting, meeting_id)
         return meeting is not None and await self._in_team(
-            meeting.team_id, principal, "session.manage"
+            meeting.team_id, principal, "team.meeting.run"
         )
 
     async def _vote(self, vote_id: uuid.UUID, principal: Principal) -> bool:

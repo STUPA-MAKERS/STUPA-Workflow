@@ -153,12 +153,12 @@ async def add_member(
 ) -> None:
     """Give an account a membership with a role of ``permissions`` in the team.
 
-    A to-do permission brings ``team.view`` and ``todo.read`` with it, because a board
+    A to-do permission brings ``team.view`` and ``team.board.view`` with it, because a board
     without the read right answers 404 (spec 003587).
     """
     perms = set(permissions)
-    if any(p.startswith("todo.") for p in perms):
-        perms |= {"team.view", "todo.read"}
+    if any(p.startswith("team.board.") for p in perms):
+        perms |= {"team.view", "team.board.view"}
     async with maker() as session:
         await teams_db.add_member(
             session, team_id, person_id, sorted(perms), key=f"r-{uuid.uuid4().hex[:8]}"

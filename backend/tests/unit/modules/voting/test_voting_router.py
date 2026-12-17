@@ -29,7 +29,7 @@ from app.shared.errors import ForbiddenError
 
 GID = UUID("00000000-0000-0000-0000-00000000b0c8")
 #: The fake gate admits this group marker. It stands for the team-scoped manage right
-#: (admin, team `vote.manage` or `session.manage`), which the service unit tests cover.
+#: (admin, team `team.vote.run` or `team.meeting.run`), which the service unit tests cover.
 _MANAGER = "fake:manager"
 _CONFIG = VoteConfig.model_validate({"options": ["yes", "no"], "majorityRule": "simple"})
 _TALLY = TallyOut(counts={"yes": 0, "no": 0}, eligible=0, quorumMet=True)

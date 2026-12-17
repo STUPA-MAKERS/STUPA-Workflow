@@ -63,9 +63,9 @@ const SAVE_ERRORS: Readonly<Record<string, TranslationKey>> = {
  *
  * A Termin has a title, a start and an end, all-day or with times, and can have a place
  * and a description. It invites teams (the teams of the person, every team with
- * `calendar.manage`, spec 003069) and persons (a search over the names of the active accounts), both in the one search
+ * `org.calendar.manage`, spec 003069) and persons (a search over the names of the active accounts), both in the one search
  * field of the shared picker, with the hits in a popover. The switch "Für alle
- * sichtbar" shows only with the permission `calendar.publish`. The server checks every
+ * sichtbar" shows only with the permission `org.calendar.publish`. The server checks every
  * rule again.
  */
 @Component({
@@ -113,14 +113,14 @@ export class AppointmentDialogComponent {
   readonly persons = signal<readonly CalendarPerson[]>([]);
   readonly saving = signal(false);
 
-  /** The teams that the person can invite: the own ones, every team with `calendar.manage`. */
+  /** The teams that the person can invite: the own ones, every team with `org.calendar.manage`. */
   readonly known = signal<readonly PickerTeam[]>([]);
   /** The invited teams and persons: they leave the hits of the picker. */
   readonly taken = computed(() => [...this.teams().map((g) => g.id), ...this.persons().map((p) => p.id)]);
   /** The search of the persons of the picker: the names of the active accounts. */
   readonly findPeople = (q: string): Observable<readonly CalendarPerson[]> => this.api.people(q);
 
-  readonly canPublish = computed(() => this.auth.can('calendar.publish'));
+  readonly canPublish = computed(() => this.auth.can('org.calendar.publish'));
   readonly editing = computed(() => this.appointment() !== null);
   readonly valid = computed(() => formError(this.form()) === null);
 
@@ -196,7 +196,7 @@ export class AppointmentDialogComponent {
   }
 
   private loadTeams(): void {
-    const all = this.auth.can('calendar.manage');
+    const all = this.auth.can('org.calendar.manage');
     forkJoin([this.todos.entryOptions(), this.teamsApi.list()]).subscribe({
       next: ([options, teams]) => {
         const own = new Set(teams.filter((t) => t.isMember).map((t) => t.id));

@@ -25,7 +25,7 @@ from app.modules.auth.principal import Applicant, Principal
 _APP = uuid.uuid4()
 _SECRET = "magic-link-secret-for-the-tests"
 _MEMBER = Principal(sub="m", roles=["member"], email="m@example.org")
-_MANAGER = Principal(sub="x", roles=["member"], permissions={"application.manage"})
+_MANAGER = Principal(sub="x", roles=["member"], permissions={"org.application.edit"})
 
 
 @pytest.mark.parametrize(

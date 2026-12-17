@@ -1,7 +1,7 @@
 """Guest application settings: `GET/PUT /admin/guest-settings` and the public TTL.
 
 * The defaults are 12 hours to confirm and links without an expiry.
-* The PUT needs `admin.deadlines`, validates the ranges and writes a `config_change`
+* The PUT needs `org.admin.deadline.manage`, validates the ranges and writes a `config_change`
   audit entry that the audit log cannot revert.
 * `GET /site-config` returns `confirmTtlHours`, `linkTtlDays` and the upload limits.
 * A new magic link gets `link_ttl_days`. NULL gives a link without an expiry.
@@ -32,8 +32,8 @@ from tests._support.guest_apps import (
 
 pytestmark = pytest.mark.integration
 
-_ADMIN = Principal(sub="deadline-admin", roles=[], permissions={"admin.deadlines"})
-_OTHER = Principal(sub="site-admin", roles=[], permissions={"admin.site"})
+_ADMIN = Principal(sub="deadline-admin", roles=[], permissions={"org.admin.deadline.manage"})
+_OTHER = Principal(sub="site-admin", roles=[], permissions={"org.admin.site.manage"})
 
 
 @pytest.fixture
@@ -175,7 +175,7 @@ async def test_routes_need_admin_deadlines(
     settings: Settings,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Gate the routes by admin.deadlines; the public site config needs no login."""
+    """Gate the routes by org.admin.deadline.manage; the public site config needs no login."""
     with _client(migrated, settings, monkeypatch, _OTHER) as client:
         assert client.get("/api/admin/guest-settings").status_code == 403
         put = client.put(

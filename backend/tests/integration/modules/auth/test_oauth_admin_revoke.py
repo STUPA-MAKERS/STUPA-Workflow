@@ -69,7 +69,7 @@ def _challenge(verifier: str) -> str:
 
 
 async def _agent_owner(session: AsyncSession) -> PrincipalRow:
-    """Create a principal that holds `mcp.use`, so a token of it authenticates."""
+    """Create a principal that holds `org.integration.mcp.use`, so a token of it authenticates."""
     row = PrincipalRow(
         sub=f"sub-{uuid.uuid4()}",
         email="owner@example.de",
@@ -78,7 +78,12 @@ async def _agent_owner(session: AsyncSession) -> PrincipalRow:
     )
     session.add(row)
     await session.flush()
-    await give_root_role(session, row.id, f"agent-{uuid.uuid4()}", ("mcp.use", "application.read"))
+    await give_root_role(
+        session,
+        row.id,
+        f"agent-{uuid.uuid4()}",
+        ("org.integration.mcp.use", "org.application.view"),
+    )
     return row
 
 
@@ -126,7 +131,7 @@ def _admin_principal() -> Principal:
         sub="admin-int",
         email="admin@example.de",
         roles=["member"],
-        permissions={"admin.users"},
+        permissions={"org.admin.user.manage"},
     )
 
 

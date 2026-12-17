@@ -92,7 +92,7 @@ async def test_keeper_reads_the_known_names_and_a_member_does_not(
                 requested_at=datetime.now(UTC),
             )
         )
-        keeper = await _member(session, seed.team_id, ["protocol.write"])
+        keeper = await _member(session, seed.team_id, ["team.protocol.edit"])
         reader = await _member(session, seed.team_id, [])
         await session.commit()
         meeting_id = meeting.id

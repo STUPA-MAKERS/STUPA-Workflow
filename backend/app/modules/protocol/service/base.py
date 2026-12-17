@@ -66,7 +66,7 @@ class ProtocolServiceBase:
         """Return the meeting service that authorizes the per-item bodies.
 
         The live stack authorizes the per-item bodies per team: the assigned
-        protokollant plus the team roles with `session.manage` or `protocol.write`.
+        protokollant plus the team roles with `team.meeting.run` or `team.protocol.edit`.
         The protocol assembles these bodies, so it delegates to `MeetingService` and
         applies the same scope rules as `/api/meetings/…`.
         """

@@ -13,7 +13,7 @@ that references a principal, and one new principal. They prove:
 * the displays (timeline, versions, comments, audit list, budget) follow the merge,
 * the audit log keeps its rows and gets one `principal_merge` entry,
 * a failure inside the merge rolls back everything,
-* the routes need `admin.users.merge`.
+* the routes need `org.admin.user.merge`.
 """
 
 from __future__ import annotations
@@ -1098,7 +1098,12 @@ def _api(
 _MERGE_ADMIN = Principal(
     sub=ADMIN_SUB,
     roles=[],
-    permissions={"admin.users", "admin.users.merge", "audit.read", "application.read_all"},
+    permissions={
+        "org.admin.user.manage",
+        "org.admin.user.merge",
+        "org.audit.view",
+        "org.application.view_all",
+    },
 )
 
 
@@ -1192,7 +1197,9 @@ async def test_routes_and_display_follow_the_merge(
         assert {"sub": w.old_sub, "name": NEW_NAME} in actors
 
 
-@pytest.mark.parametrize("permissions", [set(), {"admin.users"}, {"admin.users", "audit.read"}])
+@pytest.mark.parametrize(
+    "permissions", [set(), {"org.admin.user.manage"}, {"org.admin.user.manage", "org.audit.view"}]
+)
 async def test_routes_need_the_merge_permission(
     migrated: tuple[str, str],
     maker: async_sessionmaker[AsyncSession],
@@ -1220,7 +1227,7 @@ async def test_an_agent_token_cannot_merge(
     maker: async_sessionmaker[AsyncSession],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """No OAuth scope carries `admin.users.merge`, also not for an admin."""
+    """No OAuth scope carries `org.admin.user.merge`, also not for an admin."""
     from app.modules.auth.oauth import SCOPES, scope_permissions
 
     w = await _seed(maker)
@@ -1322,12 +1329,12 @@ async def test_extra_rights_of_the_source_block_a_merge_by_a_weaker_actor(
     With the admin role the old account holds every right, and one entry says so.
     """
     w = await _seed(maker)
-    actor = await _plain_actor(maker, {"admin.users", "admin.users.merge"})
+    actor = await _plain_actor(maker, {"org.admin.user.manage", "org.admin.user.merge"})
     async with maker() as session:
         preview = await PrincipalMergeService(session).preview(w.old_id, w.new_id, actor=actor)
     assert preview.can_merge is False
     assert preview.actor_holds_extra is False
-    assert ("vote.cast", "StuPa") in {(p.key, p.team) for p in preview.extra_permissions}
+    assert ("team.vote.cast", "StuPa") in {(p.key, p.team) for p in preview.extra_permissions}
     await _give_old_admin(maker, w)
     async with maker() as session:
         preview = await PrincipalMergeService(session).preview(w.old_id, w.new_id, actor=actor)

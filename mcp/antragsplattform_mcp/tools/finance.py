@@ -44,7 +44,7 @@ async def list_expenses(
 ) -> dict:
     """List the bookings of all cost centers as a flat, filtered, offset-paged list.
 
-    Requires budget.view.
+    Requires org.finance.budget.view.
 
     Args:
         budget: A cost center id. The list also covers its subtree.
@@ -89,7 +89,8 @@ async def list_invoices(
 ) -> dict:
     """List the invoices, offset-paged, with the newest issue date first.
 
-    Filter by status, by gross range and by date. Requires budget.view or budget.book.
+    Filter by status, by gross range and by date. Requires org.finance.budget.view or
+    org.finance.booking.manage.
     The response carries ``counts`` with the size of each list segment (all, inbox,
     booked, paid) under the other filters.
 
@@ -127,7 +128,8 @@ async def create_invoice(invoice: S.InvoiceCreate) -> dict:
     """Create an invoice.
 
     The field `grossAmount` is required. A `fileToken` from `parse_invoice` or
-    `upload_invoice_file` links the stored original PDF. Requires invoice.manage or budget.book.
+    `upload_invoice_file` links the stored original PDF. Requires org.finance.invoice.manage or
+    org.finance.booking.manage.
     """
     return await api().post("/invoices", json=dump_create(invoice))
 
@@ -136,14 +138,14 @@ async def create_invoice(invoice: S.InvoiceCreate) -> dict:
 async def update_invoice(invoice_id: str, patch: S.InvoiceUpdate) -> dict:
     """Patch the amount, status, dates, supplier or note of an invoice.
 
-    Requires invoice.manage or budget.book.
+    Requires org.finance.invoice.manage or org.finance.booking.manage.
     """
     return await api().patch(f"/invoices/{invoice_id}", json=dump_patch(patch))
 
 
 @group.tool
 async def delete_invoice(invoice_id: str) -> dict:
-    """Delete an invoice. Requires invoice.manage or budget.book."""
+    """Delete an invoice. Requires org.finance.invoice.manage or org.finance.booking.manage."""
     return await api().delete(f"/invoices/{invoice_id}")
 
 
@@ -151,7 +153,8 @@ async def delete_invoice(invoice_id: str) -> dict:
 async def parse_invoice(file_path: str) -> dict:
     """Parse a local ZUGFeRD or Factur-X PDF and store the original.
 
-    The call reads the header fields out of the file. Requires invoice.manage or budget.book.
+    The call reads the header fields out of the file. Requires org.finance.invoice.manage or
+    org.finance.booking.manage.
 
     Returns:
         The parsed fields and a `fileToken` to pass to `create_invoice`.
@@ -163,7 +166,8 @@ async def parse_invoice(file_path: str) -> dict:
 async def upload_invoice_file(file_path: str) -> dict:
     """Upload a local invoice document.
 
-    The document does not have to be a ZUGFeRD file. Requires invoice.manage or budget.book.
+    The document does not have to be a ZUGFeRD file. Requires org.finance.invoice.manage or
+    org.finance.booking.manage.
 
     Returns:
         A `fileToken` to pass to `create_invoice`.
@@ -178,7 +182,7 @@ async def list_sub_bookings(expense_id: str) -> dict:
     A booking can break down into sub-bookings with the same schema. A sub-booking
     inherits the cost center, the fiscal year and the kind of the parent. The
     amount of the parent equals the sum of the sub-bookings.
-    Requires budget.view or budget.book.
+    Requires org.finance.budget.view or org.finance.booking.manage.
     """
     return await api().get(f"/budget-expenses/{expense_id}/sub-bookings")
 

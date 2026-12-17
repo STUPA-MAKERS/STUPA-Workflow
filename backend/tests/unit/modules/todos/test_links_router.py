@@ -24,7 +24,7 @@ from app.modules.todos.schemas import (
     TodoLinkView,
 )
 
-USER = Principal(sub="me-sub", permissions={"todo.write"})
+USER = Principal(sub="me-sub", permissions={"team.board.edit"})
 AID = uuid.uuid4()
 BID = uuid.uuid4()
 LID = uuid.uuid4()
@@ -139,7 +139,7 @@ def test_targets_pass_the_excluded_element(fake: tuple[TestClient, _FakeLinks]) 
 def test_targets_without_the_scope_are_empty(fake: tuple[TestClient, _FakeLinks]) -> None:
     client, links = fake
     client.app.dependency_overrides[get_current_principal] = lambda: Principal(  # type: ignore[attr-defined]
-        sub="t", scope_permissions=frozenset({"vote.cast"})
+        sub="t", scope_permissions=frozenset({"team.vote.cast"})
     )
     assert client.get("/api/links/targets?q=ab").json() == []
     assert links.calls == []

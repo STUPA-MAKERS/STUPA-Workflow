@@ -761,7 +761,7 @@ async def test_resolve_email_strips_and_adds() -> None:
 async def test_resolve_permission() -> None:
     session = FakeSession(scalars=[["perm@x.de"]])
     out = await RecipientResolver(cast(AsyncSession, session)).resolve(
-        [{"kind": "permission", "ref": "privacy.erase"}]
+        [{"kind": "permission", "ref": "org.privacy.erase"}]
     )
     assert out == ["perm@x.de"]
 
@@ -771,7 +771,7 @@ async def test_resolve_permission_then_loop_continues() -> None:
     session = FakeSession(scalars=[["perm@x.de"]])
     out = await RecipientResolver(cast(AsyncSession, session)).resolve(
         [
-            {"kind": "permission", "ref": "privacy.erase"},
+            {"kind": "permission", "ref": "org.privacy.erase"},
             {"kind": "email", "ref": "fix@x.de"},
         ]
     )

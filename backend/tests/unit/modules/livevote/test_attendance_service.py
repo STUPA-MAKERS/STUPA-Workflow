@@ -334,7 +334,7 @@ async def test_roster_marks_the_vote_and_the_keeper_right() -> None:
         (both.id, plain),
         (both.id, minutes),
     )
-    perms = result((vote, "vote.cast"), (minutes, "protocol.write"))
+    perms = result((vote, "team.vote.cast"), (minutes, "team.protocol.edit"))
     db = fake_session(
         result(meeting), result(voter, keeper, both, former), result(), memberships, perms
     )

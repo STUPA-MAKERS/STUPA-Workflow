@@ -319,7 +319,7 @@ class SearchService:
         only an administrator may open, so anyone else would get a label with nowhere to
         go, and a gate after the query would pay for a scan nobody may see.
         """
-        if not (principal.has("admin.teams") or principal.has("admin.users")):
+        if not (principal.has("org.admin.team.manage") or principal.has("org.admin.user.manage")):
             return []
         where, rank = trigram_rank(q, [Team.name], dialect=dialect_of(self.session))
         rows = (
@@ -347,7 +347,7 @@ class SearchService:
 
         The gate is the permission pair of `GET /api/admin/principals`.
         """
-        if not (principal.has("admin.users") or principal.has("admin.teams")):
+        if not (principal.has("org.admin.user.manage") or principal.has("org.admin.team.manage")):
             return []
         from app.modules.admin.service.service import ConfigService
 

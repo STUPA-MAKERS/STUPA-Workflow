@@ -116,7 +116,7 @@ export function documentRow(doc: DocumentItem, locale: string, t: Translate): Li
 
 /**
  * The actions of a document, for its detail and for its row (spec github.com/STUPA-MAKERS/ui-kit:003405):
- * Öffnen, Herunterladen, Umbenennen for `document.manage`, Löschen when the person can delete it.
+ * Öffnen, Herunterladen, Umbenennen for `org.document.manage`, Löschen when the person can delete it.
  */
 export function documentActions(doc: DocumentItem, t: Translate, pdfUrl: string): readonly Action[] {
   const read: readonly Action[] = [

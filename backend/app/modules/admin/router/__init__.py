@@ -6,9 +6,10 @@ variants, config-schemas and site-config/branding, plus a public auth-free
 branding read.
 
 RBAC is server-side authoritative. ``require_principal`` answers 401 or 403.
-The frontend is only a UX gate. Per-area permissions: ``admin.teams``,
-``admin.types``, ``admin.site``, ``admin.roles``, ``admin.cd_variants``,
-``admin.deadlines`` (guest settings, meeting settings), ``webhook.manage``.
+The frontend is only a UX gate. Per-area permissions: ``org.admin.team.manage``,
+``org.admin.type.manage``, ``org.admin.site.manage``, ``org.admin.role.manage``,
+``org.admin.cd_variant.manage``,
+``org.admin.deadline.manage`` (guest settings, meeting settings), ``org.admin.webhook.manage``.
 
 ``notification-rules`` and ``mail-templates`` live in the notifications module.
 ``/admin/audit`` lives in audit and the form versions live in forms. This

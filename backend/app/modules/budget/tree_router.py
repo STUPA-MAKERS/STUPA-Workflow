@@ -2,14 +2,14 @@
 
 Permission scope:
 
-1. A tree read needs ``budget.view`` or the team scope.
+1. A tree read needs ``org.finance.budget.view`` or the team scope.
 2. A structure change (node, fiscal year, allocation) needs
-   ``budget.structure``.
-3. A booking or a transfer moves money and needs ``budget.book``.
-4. A write of an invoice needs ``invoice.manage`` or ``budget.book``
+   ``org.finance.budget.configure``.
+3. A booking or a transfer moves money and needs ``org.finance.booking.manage``.
+4. A write of an invoice needs ``org.finance.invoice.manage`` or ``org.finance.booking.manage``
    (F/finance/invoices/003015).
-5. A file export needs ``finance.export`` (F/finance/budget/003016).
-6. Assign-budget and move-fiscal-year need ``application.manage``.
+5. A file export needs ``org.finance.export`` (F/finance/budget/003016).
+6. Assign-budget and move-fiscal-year need ``org.application.edit``.
 
 A constraint violation gives 422. The checked constraints are children <=
 parent and fiscal-year disjointness. A delete of a node that still has children
@@ -168,9 +168,9 @@ async def list_budget_tree(
 ) -> list[BudgetTreeNodeOut]:
     """Cost-center tree with allocated, committed and available per fiscal year.
 
-    Each node also carries its ``pathKey``. ``budget.view``,
-    ``budget.structure`` or ``budget.book`` give the full view. Without one of
-    them the team scope applies. The response then holds only the subtrees
+    Each node also carries its ``pathKey``. ``org.finance.budget.view``,
+    ``org.finance.budget.configure`` or ``org.finance.booking.manage`` give the full view. Without
+    one of them the team scope applies. The response then holds only the subtrees
     whose ``viewTeamId`` matches a member Team, and it returns them as
     roots. A principal with neither gets an empty list.
     """
@@ -234,7 +234,7 @@ async def export_budget_xlsx(
     "/budgets",
     response_model=BudgetNodeOut,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_principal("budget.structure"))],
+    dependencies=[Depends(require_principal("org.finance.budget.configure"))],
     responses=_errors(400, 401, 403, 404, 409, 422),
 )
 async def create_budget_node(payload: BudgetNodeCreate, service: ServiceDep) -> BudgetNodeOut:
@@ -245,7 +245,7 @@ async def create_budget_node(payload: BudgetNodeCreate, service: ServiceDep) -> 
 @router.patch(
     "/budgets/{budget_id}",
     response_model=BudgetNodeOut,
-    dependencies=[Depends(require_principal("budget.structure"))],
+    dependencies=[Depends(require_principal("org.finance.budget.configure"))],
     responses=_errors(400, 401, 403, 404, 422),
 )
 async def update_budget_node(
@@ -258,7 +258,7 @@ async def update_budget_node(
 @router.delete(
     "/budgets/{budget_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(require_principal("budget.structure"))],
+    dependencies=[Depends(require_principal("org.finance.budget.configure"))],
     responses=_errors(401, 403, 404, 409),
 )
 async def delete_budget_node(budget_id: UUID, service: ServiceDep) -> None:
@@ -283,7 +283,9 @@ def _stored_out(use: StoredUse) -> StoredCostCentreOut:
 @router.get(
     "/stored-cost-centres",
     response_model=StoredCostCentresOut,
-    dependencies=[Depends(require_any_permission(*BUDGET_READ_PERMISSIONS, "flow.configure"))],
+    dependencies=[
+        Depends(require_any_permission(*BUDGET_READ_PERMISSIONS, "org.admin.flow.manage"))
+    ],
     responses=_errors(401, 403),
 )
 async def stored_cost_centres(
@@ -356,7 +358,7 @@ async def create_budget_expense(
     budget_id: UUID,
     payload: ExpenseCreate,
     service: ServiceDep,
-    principal: Annotated[Principal, Depends(require_principal("budget.book"))],
+    principal: Annotated[Principal, Depends(require_principal("org.finance.booking.manage"))],
 ) -> ExpenseOut:
     """Book an expense without an application against a cost center and fiscal year."""
     return await service.create_expense(budget_id, payload, actor=principal.sub)
@@ -365,7 +367,7 @@ async def create_budget_expense(
 @router.delete(
     "/budget-expenses/{expense_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(require_principal("budget.book"))],
+    dependencies=[Depends(require_principal("org.finance.booking.manage"))],
     responses=_errors(401, 403, 404, 409),
 )
 async def delete_budget_expense(expense_id: UUID, service: ServiceDep) -> None:
@@ -394,7 +396,7 @@ async def create_sub_booking(
     expense_id: UUID,
     payload: SubBookingCreate,
     service: ServiceDep,
-    principal: Annotated[Principal, Depends(require_principal("budget.book"))],
+    principal: Annotated[Principal, Depends(require_principal("org.finance.booking.manage"))],
 ) -> ExpenseOut:
     """Create a sub-booking by hand.
 
@@ -413,7 +415,7 @@ async def create_sub_booking(
 async def book_expense(
     payload: ExpenseCreate,
     service: ServiceDep,
-    principal: Annotated[Principal, Depends(require_principal("budget.book"))],
+    principal: Annotated[Principal, Depends(require_principal("org.finance.booking.manage"))],
 ) -> ExpenseOut:
     """Book an expense or an income.
 
@@ -543,7 +545,7 @@ async def update_budget_expense(
     expense_id: UUID,
     payload: ExpenseUpdate,
     service: ServiceDep,
-    principal: Annotated[Principal, Depends(require_principal("budget.book"))],
+    principal: Annotated[Principal, Depends(require_principal("org.finance.booking.manage"))],
 ) -> ExpenseOut:
     """Update the amount or the description of a booking."""
     return await service.update_expense(expense_id, payload)
@@ -558,7 +560,7 @@ async def update_budget_expense(
 async def create_transfer(
     payload: TransferCreate,
     service: ServiceDep,
-    principal: Annotated[Principal, Depends(require_principal("budget.book"))],
+    principal: Annotated[Principal, Depends(require_principal("org.finance.booking.manage"))],
 ) -> TransferOut:
     """Transfer from one cost center to another.
 
@@ -570,7 +572,7 @@ async def create_transfer(
 @router.get(
     "/budget-transfers",
     response_model=Page[TransferRowOut],
-    dependencies=[Depends(require_principal("budget.book"))],
+    dependencies=[Depends(require_principal("org.finance.booking.manage"))],
     responses=_errors(401, 403, 404),
 )
 async def list_transfers(
@@ -615,7 +617,7 @@ async def list_transfers(
 @router.patch(
     "/budget-transfers/{transfer_id}",
     response_model=TransferRowOut,
-    dependencies=[Depends(require_principal("budget.book"))],
+    dependencies=[Depends(require_principal("org.finance.booking.manage"))],
     responses=_errors(400, 401, 403, 404, 409, 422),
 )
 async def update_transfer(
@@ -634,7 +636,7 @@ async def update_transfer(
 @router.delete(
     "/budget-transfers/{transfer_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(require_principal("budget.book"))],
+    dependencies=[Depends(require_principal("org.finance.booking.manage"))],
     responses=_errors(401, 403, 404, 409),
 )
 async def delete_transfer(transfer_id: UUID, service: ServiceDep) -> None:
@@ -646,7 +648,7 @@ async def delete_transfer(transfer_id: UUID, service: ServiceDep) -> None:
     await service.delete_transfer(transfer_id)
 
 
-#: A write of an invoice needs ``invoice.manage`` or ``budget.book``.
+#: A write of an invoice needs ``org.finance.invoice.manage`` or ``org.finance.booking.manage``.
 _INVOICE_WRITE = Depends(require_any_permission(*INVOICE_WRITE_PERMISSIONS))
 #: Every budget role may read an invoice.
 _INVOICE_READ = Depends(require_any_permission(*BUDGET_READ_PERMISSIONS))
@@ -888,7 +890,7 @@ async def list_fiscal_years(
     "/budgets/{budget_id}/fiscal-years",
     response_model=FiscalYearOut,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_principal("budget.structure"))],
+    dependencies=[Depends(require_principal("org.finance.budget.configure"))],
     responses=_errors(400, 401, 403, 404, 422),
 )
 async def create_fiscal_year(
@@ -904,7 +906,7 @@ async def create_fiscal_year(
 @router.patch(
     "/budgets/{budget_id}/fiscal-years/{fiscal_year_id}",
     response_model=FiscalYearOut,
-    dependencies=[Depends(require_principal("budget.structure"))],
+    dependencies=[Depends(require_principal("org.finance.budget.configure"))],
     responses=_errors(400, 401, 403, 404, 409, 422),
 )
 async def update_fiscal_year(
@@ -926,7 +928,7 @@ async def check_fiscal_year_close(
     budget_id: UUID,
     fiscal_year_id: UUID,
     service: ServiceDep,
-    principal: Annotated[Principal, Depends(require_principal("budget.structure"))],
+    principal: Annotated[Principal, Depends(require_principal("org.finance.budget.configure"))],
 ) -> FiscalYearCloseCheck:
     """Say what the close of a fiscal year leaves open.
 
@@ -945,7 +947,7 @@ async def close_fiscal_year(
     budget_id: UUID,
     fiscal_year_id: UUID,
     service: ServiceDep,
-    principal: Annotated[Principal, Depends(require_principal("budget.structure"))],
+    principal: Annotated[Principal, Depends(require_principal("org.finance.budget.configure"))],
 ) -> FiscalYearOut:
     """Close a fiscal year ("abschließen").
 
@@ -965,7 +967,7 @@ async def reopen_fiscal_year(
     budget_id: UUID,
     fiscal_year_id: UUID,
     service: ServiceDep,
-    principal: Annotated[Principal, Depends(require_principal("budget.structure"))],
+    principal: Annotated[Principal, Depends(require_principal("org.finance.budget.configure"))],
 ) -> FiscalYearOut:
     """Reopen a closed fiscal year. Its money data can change again."""
     return await service.set_fiscal_year_closed(budget_id, fiscal_year_id, closed=False)
@@ -974,7 +976,7 @@ async def reopen_fiscal_year(
 @router.delete(
     "/budgets/{budget_id}/fiscal-years/{fiscal_year_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(require_principal("budget.structure"))],
+    dependencies=[Depends(require_principal("org.finance.budget.configure"))],
     responses=_errors(401, 403, 404, 409, 422),
 )
 async def delete_fiscal_year(budget_id: UUID, fiscal_year_id: UUID, service: ServiceDep) -> None:
@@ -990,7 +992,7 @@ async def delete_fiscal_year(budget_id: UUID, fiscal_year_id: UUID, service: Ser
 @router.put(
     "/budgets/{budget_id}/allocations/{fiscal_year_id}",
     response_model=AllocationOut,
-    dependencies=[Depends(require_principal("budget.structure"))],
+    dependencies=[Depends(require_principal("org.finance.budget.configure"))],
     responses=_errors(400, 401, 403, 404, 409, 422),
 )
 async def set_allocation(
@@ -1006,7 +1008,7 @@ async def set_allocation(
 @router.post(
     "/applications/{application_id}/assign-budget",
     response_model=AssignBudgetOut,
-    dependencies=[Depends(require_principal("application.manage"))],
+    dependencies=[Depends(require_principal("org.application.edit"))],
     responses=_errors(400, 401, 403, 404, 409, 422),
 )
 async def assign_budget(
@@ -1022,7 +1024,7 @@ async def assign_budget(
 @router.post(
     "/applications/{application_id}/move-fiscal-year",
     response_model=AssignBudgetOut,
-    dependencies=[Depends(require_principal("application.manage"))],
+    dependencies=[Depends(require_principal("org.application.edit"))],
     responses=_errors(400, 401, 403, 404, 409, 422),
 )
 async def move_fiscal_year(

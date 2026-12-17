@@ -67,10 +67,10 @@ def _clerk() -> Principal:
         sub="clerk-1",
         roles=["finanzreferent"],
         permissions={
-            "application.record_decision",
-            "application.amend_decision",
-            "application.force_status",
-            "application.read_all",
+            "org.application.decision.record",
+            "org.application.decision.amend",
+            "org.application.status.force",
+            "org.application.view_all",
         },
     )
 
@@ -303,7 +303,7 @@ async def test_manual_approval_needs_the_amount_once(session: AsyncSession) -> N
     world = await _seed(session)
     app_id = (await _app(session, world, "draft")).id
     flow = FlowService(session)
-    principal = Principal(sub="m", roles=[], permissions={"application.transition"})
+    principal = Principal(sub="m", roles=[], permissions={"org.application.status.change"})
     to_approved = await session.scalar(
         select(Transition.id).where(
             Transition.to_state_id == world.states["approved"].id,

@@ -6,7 +6,7 @@ One row (`guest_application_settings`, id=1) holds two values:
   discards an unconfirmed application after it.
 - `link_ttl_days`: the lifetime of a new magic link. NULL means no expiry.
 
-`GET/PUT /admin/guest-settings` (`admin.deadlines`) reads and writes the row. The PUT
+`GET/PUT /admin/guest-settings` (`org.admin.deadline.manage`) reads and writes the row. The PUT
 writes a `config_change` audit entry without a revision, so the audit log cannot revert
 it. The public `GET /site-config` returns `confirmTtlHours` for the confirmation page.
 """

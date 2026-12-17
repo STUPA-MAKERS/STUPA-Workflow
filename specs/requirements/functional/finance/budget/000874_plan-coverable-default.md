@@ -4,7 +4,7 @@ title: A budget says if its new plan lines start deckungsfähig
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-13
+updated: 2026-12-17
 tests:
   - "backend/tests/integration/modules/budget/test_budget_plan.py:test_a_new_expense_line_starts_deckungsfaehig_when_the_budget_says_so"
   - "backend/tests/integration/modules/budget/test_budget_plan.py:test_the_lines_of_a_titel_start_deckungsfaehig_when_it_becomes_expense"
@@ -23,7 +23,7 @@ scope:
 
 # A budget says if its new plan lines start deckungsfähig
 
-A top-level budget must hold the setting "Ausgaben standardmäßig deckungsfähig" (`planCoverableDefault`, yes or no, no at the start). A person with `budget.structure` sets it where the plan switch of the budget is set. With the setting on, the platform must set the Vermerk "deckungsfähig" (spec 000816) on a plan line of a draft at the moment the line becomes an expense line:
+A top-level budget must hold the setting "Ausgaben standardmäßig deckungsfähig" (`planCoverableDefault`, yes or no, no at the start). A person with `org.finance.budget.configure` sets it where the plan switch of the budget is set. With the setting on, the platform must set the Vermerk "deckungsfähig" (spec 000816) on a plan line of a draft at the moment the line becomes an expense line:
 
 - a new line below a Titel with the side expense, and
 - the line of a Titel and each line below it, when the Titel gets the side expense and did not have it before (spec 000853).

@@ -132,7 +132,7 @@ export class TopSheetComponent {
 
   /**
    * The slash menu of the text has the command `Paperless` only for a person with
-   * `paperless.use` and while the part is on (spec 002527).
+   * `org.integration.paperless.use` and while the part is on (spec 002527).
    */
   readonly paperlessOn = toSignal(inject(PaperlessService).insertOn(), { initialValue: false });
   protected readonly extraCommands = computed<readonly SlashCommand[]>(() =>

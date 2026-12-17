@@ -987,15 +987,15 @@ async def test_list_webhook_delivery_status_per_hook() -> None:
 def test_role_create_rejects_unknown_permission() -> None:
     """Refuse a permission key that is not on the whitelist."""
     with pytest.raises(ValueError, match="unknown permission"):
-        RoleCreate(key="r", permissions=["application.read", "bogus.key"])
+        RoleCreate(key="r", permissions=["org.application.view", "bogus.key"])
 
 
 def test_role_create_accepts_known_and_dedups() -> None:
     role = RoleCreate(
         key="r",
-        permissions=["application.read", "application.read", "application.archive"],
+        permissions=["org.application.view", "org.application.view", "org.application.archive"],
     )
-    assert role.permissions == ["application.read", "application.archive"]
+    assert role.permissions == ["org.application.view", "org.application.archive"]
 
 
 def test_role_update_rejects_unknown_permission() -> None:

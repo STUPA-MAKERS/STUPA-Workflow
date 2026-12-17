@@ -67,7 +67,7 @@ class VoteCastOps(VoteAccessOps):
         The row lock serializes this call against ``close``. The status check and the
         ballot inserts share one transaction, so no ballot lands after the tally.
 
-        Voting stays human, so a principal with a scope cap gets 403. ``vote.cast`` sits
+        Voting stays human, so a principal with a scope cap gets 403. ``team.vote.cast`` sits
         in FORBIDDEN_PERMISSIONS, so no OAuth scope carries it. The group keys carry no
         scope cap, and the delegated ballot reads no permission at all, so the rule
         stands here for both ballots.
@@ -242,7 +242,7 @@ class VoteCastOps(VoteAccessOps):
         """Cast the ballot of an admitted guest of a public meeting.
 
         This is the second, separate eligibility path of ``cast``. A guest is not a
-        principal: no ``vote.cast``, no team role and no delegation. The caller (the
+        principal: no ``team.vote.cast``, no team role and no delegation. The caller (the
         public guest service) checks that the guest is admitted, that the meeting lets
         guests vote, and that the vote belongs to a public agenda item of the meeting
         of the guest. This method checks the vote itself: open, in its window, and
@@ -287,7 +287,7 @@ class VoteCastOps(VoteAccessOps):
 
         The rule mirrors the gate of `cast` without a write: the vote is open and its
         window has not ended, the session is human (no OAuth token), and either the
-        own ballot (``vote.cast`` in the team of the vote, the right not delegated
+        own ballot (``team.vote.cast`` in the team of the vote, the right not delegated
         away) or the represented ballot (a voting delegation for the meeting, or a free
         pool seat that ``cast`` would claim) is still missing. A ballot that is already
         in counts as done, because `cast` answers 409 for it. The task list

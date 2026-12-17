@@ -14,22 +14,22 @@ const SECTIONS: readonly {
   readonly title: TranslationKey;
   readonly prefixes: readonly string[];
 }[] = [
-  { key: 'applications', title: 'admin.roles.section.applications', prefixes: ['application.'] },
-  { key: 'budget', title: 'admin.roles.section.budget', prefixes: ['budget.', 'order.', 'invoice.', 'finance.'] },
+  { key: 'applications', title: 'admin.roles.section.applications', prefixes: ['org.application.'] },
+  { key: 'budget', title: 'admin.roles.section.budget', prefixes: ['org.finance.'] },
   {
     key: 'meetings',
     title: 'admin.roles.section.meetings',
-    prefixes: ['meeting.', 'team.view', 'agenda.', 'vote.', 'protocol.', 'session.'],
+    prefixes: ['team.meeting.', 'team.view', 'team.vote.', 'team.protocol.'],
   },
   {
     key: 'admin',
     title: 'admin.roles.section.admin',
-    prefixes: ['admin.', 'form.', 'flow.', 'webhook.'],
+    prefixes: ['org.admin.'],
   },
   {
     key: 'security',
     title: 'admin.roles.section.security',
-    prefixes: ['audit.', 'privacy.', 'backup.', 'mcp.'],
+    prefixes: ['org.audit.', 'org.privacy.', 'org.backup.', 'org.integration.mcp.'],
   },
 ];
 

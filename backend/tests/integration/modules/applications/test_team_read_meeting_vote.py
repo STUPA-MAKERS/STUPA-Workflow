@@ -91,7 +91,7 @@ async def _seed(session: AsyncSession) -> _Scenario:
     await session.flush()
 
     principal = PrincipalRow(sub=sc.member_sub, display_name="Mitglied")
-    role = await meeting_team_role(session, g_member.id, "member", ["vote.cast"])
+    role = await meeting_team_role(session, g_member.id, "member", ["team.vote.cast"])
     session.add_all([principal])
     await session.flush()
     await add_membership(session, principal.id, role)
@@ -177,7 +177,7 @@ async def test_list_includes_historical_meeting_vote(session: AsyncSession) -> N
 
 
 async def test_detail_and_list_agree_on_meeting_vote(session: AsyncSession) -> None:
-    """Allow the detail of the voted application without application.read, and deny the others."""
+    """Allow the detail of the voted application without org.application.view, deny the rest."""
     sc = await _seed(session)
     member = Principal(sub=sc.member_sub, permissions=set())
 

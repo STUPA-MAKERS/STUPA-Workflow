@@ -63,7 +63,7 @@ async def test_a_token_does_not_insert_or_file() -> None:
 
 
 async def test_a_person_without_the_permission_still_gets_the_plain_refusal() -> None:
-    """A principal without `paperless.use` gets the 403 of the missing permission."""
+    """A principal without the Paperless key gets the 403 of the missing permission."""
     stub: Any = _Untouched()
     person = Principal(sub="p")
     with pytest.raises(ForbiddenError) as copy:
@@ -81,7 +81,7 @@ async def test_a_person_without_the_permission_still_gets_the_plain_refusal() ->
 
 def test_a_session_cookie_passes_the_token_refusal() -> None:
     """`refuse_agent_token` lets a session cookie through and stops a token."""
-    refuse_agent_token(Principal(sub="p", permissions={"paperless.use"}), "x")
+    refuse_agent_token(Principal(sub="p", permissions={"org.integration.paperless.use"}), "x")
     with pytest.raises(ForbiddenError) as exc:
         refuse_agent_token(_TOKEN, "x")
     _refused(exc)

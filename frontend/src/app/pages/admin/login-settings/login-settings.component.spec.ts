@@ -24,7 +24,7 @@ function makeApi(initial: LoginSettings = STORED) {
 /** ngModel writes the stored values into the fields after a tick. */
 async function setup(opts: { api?: ReturnType<typeof makeApi> | Record<string, jest.Mock>; perms?: string[] } = {}) {
   const api = opts.api ?? makeApi();
-  const perms = new Set(opts.perms ?? ['admin.users']);
+  const perms = new Set(opts.perms ?? ['org.admin.user.manage']);
   const toast = { success: jest.fn(), error: jest.fn() };
   const view = await render(LoginSettingsComponent, {
     providers: [
@@ -137,7 +137,7 @@ describe('LoginSettingsComponent', () => {
   });
 
   /** Without stored values there is nothing to save. */
-  it('asks nothing and shows no form without admin.users', async () => {
+  it('asks nothing and shows no form without org.admin.user.manage', async () => {
     const { api, c } = await setup({ perms: [] });
     expect(api.getLoginSettings).not.toHaveBeenCalled();
     expect(c.canSave()).toBe(false);

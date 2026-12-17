@@ -240,7 +240,7 @@ async def create_application(
 
 
 #: The permission of the capture on behalf of an applicant.
-CREATE_ON_BEHALF_PERMISSION = "application.create_on_behalf"
+CREATE_ON_BEHALF_PERMISSION = "org.application.create_on_behalf"
 
 OnBehalfCapturer = Annotated[Principal, Depends(require_principal(CREATE_ON_BEHALF_PERMISSION))]
 
@@ -302,7 +302,7 @@ async def create_application_on_behalf(
     normal link, a guest a magic link.
 
     The body cap applies. The rate limit and ALTCHA do not, because the route needs a
-    session with ``application.create_on_behalf``. When a guest e-mail turned the
+    session with ``org.application.create_on_behalf``. When a guest e-mail turned the
     application into an account application, the owner decides the link of the mail, not the
     request.
     """
@@ -339,7 +339,7 @@ async def search_on_behalf_applicants(
 
     The search matches the name and the e-mail of the active accounts. It needs at
     least two characters and returns at most 20 accounts. The route needs
-    ``application.create_on_behalf``, because it discloses e-mail addresses, and it
+    ``org.application.create_on_behalf``, because it discloses e-mail addresses, and it
     has a limit per principal (``rl_applicant_search_per_hour``, 429).
     """
     return await service.search_applicants(q)
@@ -390,7 +390,7 @@ async def list_applications(
 ) -> Page[ApplicationListItem]:
     """List applications with filters, sorting and paging.
 
-    A principal without ``application.read`` and without the admin role sees the
+    A principal without ``org.application.view`` and without the admin role sees the
     own applications (``created_by``) plus the team read scope.
     ``mine=true`` forces the pure owner filter, also for an authorized reader.
 
@@ -403,7 +403,7 @@ async def list_applications(
     that time, so a list that shows the date of the last status change is in the order
     of that date.
 
-    ``mine=true`` exists because a principal with ``application.read`` otherwise sees every
+    ``mine=true`` exists because a principal with ``org.application.view`` otherwise sees every
     application. The read check goes through ``Principal.has``, the single RBAC chokepoint:
     it grants every right to the admin role AND applies the OAuth scope cap. A direct read
     of ``principal.roles`` skips the cap, so a narrowly scoped agent token would read as a
@@ -441,7 +441,7 @@ async def list_applications(
 )
 async def export_applications_xlsx(
     service: ServiceDep,
-    principal: Annotated[Principal, Depends(require_principal("application.export"))],
+    principal: Annotated[Principal, Depends(require_principal("org.application.export"))],
     state_ids: Annotated[list[UUID] | None, Query(alias="state")] = None,
     team_id: Annotated[UUID | None, Query(alias="teamId")] = None,
     type_id: Annotated[UUID | None, Query(alias="type")] = None,
@@ -519,13 +519,13 @@ async def get_application(
     """Read an application.
 
     Only a principal gets the applicant block and the internal view. A reader
-    without the PII right (``application.read``, ``application.read_all``, admin,
+    without the PII right (``org.application.view``, ``org.application.view_all``, admin,
     or the own application) gets ``data`` without the ``isPII`` fields and no
     applicant block. ``stateSince`` is the time of the last status change.
 
     The applicant block goes to a principal with the PII right, also to the logged-in
     creator. The magic-link applicant gets none. ``canEditLocked`` is true for a
-    holder of ``application.edit_any``, whose edit the state lock does not stop.
+    holder of ``org.application.edit_locked``, whose edit the state lock does not stop.
 
     An observer gets ``observer: true``, ``submittedBy`` with the applicant name, no
     edit flag, no applicant block and no ``isPII`` field.
@@ -536,7 +536,7 @@ async def get_application(
         access.application_id,
         include_pii=principal is not None and pii,
         requester_sub=principal.sub if principal is not None else None,
-        requester_can_manage=principal.has("application.manage")
+        requester_can_manage=principal.has("org.application.edit")
         if principal is not None
         else False,
         requester_edits_any=principal is not None and principal.has(EDIT_ANY_PERMISSION),
@@ -579,7 +579,7 @@ async def patch_application(
 ) -> ApplicationOut:
     """Update the application data as a new version.
 
-    A locked state answers 409, unless the caller holds ``application.edit_any``.
+    A locked state answers 409, unless the caller holds ``org.application.edit_locked``.
 
     An editor without the PII right cannot see the ``isPII`` fields. The
     patch keeps their stored values, so a form that was read without them does
@@ -609,9 +609,9 @@ async def delete_application(
 ) -> None:
     """Delete an application.
 
-    The route gates on ``application.delete``. An admin holds that permission
+    The route gates on ``org.application.delete``. An admin holds that permission
     through the role bypass, and any other role holds it through an explicit
-    grant. ``application.manage`` alone is not enough, and the creator may not
+    grant. ``org.application.edit`` alone is not enough, and the creator may not
     delete either. The delete is irreversible. The documents of the Antrag leave with it
     (spec 003364).
     """
@@ -670,7 +670,7 @@ async def unarchive_application(
 
 
 #: Change the Antragsart of a submitted application (spec 001660).
-CHANGE_TYPE_PERMISSION = "application.change_type"
+CHANGE_TYPE_PERMISSION = "org.application.type.change"
 
 TypeChanger = Annotated[Principal, Depends(require_principal(CHANGE_TYPE_PERMISSION))]
 
@@ -888,7 +888,7 @@ async def list_mentionable(
     """List the persons whom a comment on this application may mention.
 
     These are the principals who read the internal comments of the application: the
-    holders of ``application.read`` or ``application.read_all``, the active members
+    holders of ``org.application.view`` or ``org.application.view_all``, the active members
     of the team Teams of the application (budget view Teams, vote Team,
     the Teams of the meetings that voted on it) and the creator while the creator
     holds a member right. Sorted by display name, then id. A caller who does not read
@@ -1021,7 +1021,7 @@ async def update_comment(
 ) -> CommentOut:
     """Replace the body of a comment.
 
-    Only the AUTHOR of the comment or a principal with ``application.manage``
+    Only the AUTHOR of the comment or a principal with ``org.application.edit``
     may do this. The author comes from the session, never from the body. A
     comment keeps no version history, so the new text replaces the old one and
     the audit log records the change.
@@ -1070,7 +1070,7 @@ async def delete_comment(
 ) -> None:
     """Delete a comment.
 
-    Only the AUTHOR of the comment or a principal with ``application.manage``
+    Only the AUTHOR of the comment or a principal with ``org.application.edit``
     may do this. The delete is final and the audit log records it. Before this
     route existed, a comment posted with the wrong visibility could only be
     removed by anonymizing the whole application. The files of the comment go

@@ -59,7 +59,7 @@ interface Fact {
  * a document of an element as a link, its versions with their PDFs in the file viewer of
  * the kit (spec 003309) and its links (spec 003360). Each version shows the edition of its
  * revision (spec 003373), an upload also the source of the read. The fields of the current
- * version show in a section of their own (spec 003332, 003345, 003388). A person with `document.manage` changes the title (spec 003324), makes
+ * version show in a section of their own (spec 003332, 003345, 003388). A person with `org.document.manage` changes the title (spec 003324), makes
  * an earlier version current again and deletes a document without an element
  * (spec 003359).
  */

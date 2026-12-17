@@ -30,13 +30,13 @@ pytestmark = pytest.mark.integration
 _MANAGER = Principal(
     sub="manager-sub",
     roles=["member"],
-    permissions={"application.read", "application.manage", "application.transition"},
+    permissions={"org.application.view", "org.application.edit", "org.application.status.change"},
     email="manager@example.org",
 )
 _MEMBER = Principal(
     sub="member-sub",
     roles=["member"],
-    permissions={"application.read", "application.transition"},
+    permissions={"org.application.view", "org.application.status.change"},
     email="member@example.org",
 )
 
@@ -181,7 +181,7 @@ async def test_bulk_actions_need_application_manage(
     maker: async_sessionmaker[AsyncSession],
     seed: GuestSeed,
 ) -> None:
-    """(spec 001700): without ``application.manage`` the routes answer 403."""
+    """(spec 001700): without ``org.application.edit`` the routes answer 403."""
     app_id = await _create(maker, seed, 0)
     client = _client(migrated, settings, monkeypatch, _MEMBER)
     body = {"applicationIds": [str(app_id)]}

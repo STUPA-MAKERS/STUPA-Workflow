@@ -306,7 +306,7 @@ export class ApiClient {
       );
   }
 
-  /** GET /applications/export.xlsx — filtered list as Excel (P(`application.export`)). */
+  /** GET /applications/export.xlsx — filtered list as Excel (P(`org.application.export`)). */
   exportApplicationsXlsx(query: ApplicationListQuery = {}): Observable<Blob> {
     const params = listParams(query, true);
     return this.http.get(`${this.base}/applications/export.xlsx`, {
@@ -371,7 +371,7 @@ export class ApiClient {
 
   /**
    * POST /applications/on-behalf — capture and submit an application for an applicant.
-   * Needs `application.create_on_behalf`. The response is `{ applicationId }`.
+   * Needs `org.application.create_on_behalf`. The response is `{ applicationId }`.
    */
   createApplicationOnBehalf(input: OnBehalfApplication): Observable<ApplicationCreated> {
     return this.http
@@ -552,7 +552,7 @@ export class ApiClient {
    * PATCH /applications/{id}/comments/{commentId} — replace the body.
    *
    * The visibility is deliberately not patchable. Allowed for the author of the
-   * comment and for a holder of `application.manage`. The server decides. `mentions`
+   * comment and for a holder of `org.application.edit`. The server decides. `mentions`
    * replaces the people the comment mentions; without it they stay.
    */
   updateComment(
@@ -579,7 +579,7 @@ export class ApiClient {
     });
   }
 
-  /** DELETE /applications/{id}/comments/{commentId} — author or `application.manage`. */
+  /** DELETE /applications/{id}/comments/{commentId} — author or `org.application.edit`. */
   deleteComment(id: Uuid, commentId: Uuid): Observable<void> {
     return this.http.delete<void>(`${this.base}/applications/${id}/comments/${commentId}`);
   }
@@ -606,7 +606,7 @@ export class ApiClient {
   }
 
   /** GET /applications/{id}/flow-states — all states of the application flow.
-   *  They fill the force-status picker. Needs `application.force_status`. */
+   *  They fill the force-status picker. Needs `org.application.status.force`. */
   flowStates(id: Uuid): Observable<ApplicationState[]> {
     const lang = this.i18n.uiLocale();
     return this.http
@@ -621,13 +621,13 @@ export class ApiClient {
   }
 
   /** POST /applications/{id}/force-status — set a status directly. This privileged
-   *  override bypasses guards and transitions. Needs `application.force_status`. */
+   *  override bypasses guards and transitions. Needs `org.application.status.force`. */
   forceStatus(id: Uuid, req: ForceStatusBody): Observable<TransitionResult> {
     return this.http.post<TransitionResult>(`${this.base}/applications/${id}/force-status`, req);
   }
 
   /** POST /applications/{id}/outside-decision — record a decision that a Team made in
-   *  a meeting without a vote on the platform. Needs `application.record_decision`. */
+   *  a meeting without a vote on the platform. Needs `org.application.decision.record`. */
   recordOutsideDecision(id: Uuid, req: OutsideDecisionBody): Observable<TransitionResult> {
     return this.http.post<TransitionResult>(
       `${this.base}/applications/${id}/outside-decision`,
@@ -636,7 +636,7 @@ export class ApiClient {
   }
 
   /** POST /applications/{id}/approved-amount — change the approved amount of an
-   *  approved application. Needs `application.amend_decision`. */
+   *  approved application. Needs `org.application.decision.amend`. */
   amendApprovedAmount(id: Uuid, req: AmendAmountBody): Observable<AmendAmountResult> {
     return this.http.post<AmendAmountResult>(
       `${this.base}/applications/${id}/approved-amount`,
@@ -679,7 +679,7 @@ export class ApiClient {
     });
   }
 
-  /** Change the Antragsart of an application (`application.change_type`, spec 001660). */
+  /** Change the Antragsart of an application (`org.application.type.change`, spec 001660). */
   changeType(id: Uuid, body: TypeChangeBody): Observable<Application> {
     const lang = this.i18n.uiLocale();
     return this.http
@@ -840,7 +840,7 @@ export class ApiClient {
   }
 
   /**
-   * POST /votes — create a poll of a Team, without a meeting (team `vote.manage`).
+   * POST /votes — create a poll of a Team, without a meeting (team `team.vote.run`).
    * Without `draft` it opens at once and the members get the mail `poll_started`.
    */
   createPoll(body: PollCreateBody): Observable<Vote> {
@@ -848,7 +848,7 @@ export class ApiClient {
   }
 
   /**
-   * POST /votes — create an Umlaufverfahren of a Team (team `vote.manage`). Its end
+   * POST /votes — create an Umlaufverfahren of a Team (team `team.vote.run`). Its end
    * lies at least `circularMinDays` days ahead (422 `circular_window_too_short`).
    */
   createCircular(body: CircularCreateBody): Observable<Vote> {
@@ -867,12 +867,12 @@ export class ApiClient {
     return this.http.post<Vote>(`${this.base}/votes/${voteId}/objection`, {});
   }
 
-  /** POST /meetings — create a meeting (team `session.manage`, or admin). */
+  /** POST /meetings — create a meeting (team `team.meeting.run`, or admin). */
   createMeeting(body: MeetingCreateBody): Observable<Meeting> {
     return this.http.post<MeetingOutWire>(`${this.base}/meetings`, body).pipe(map(mapMeeting));
   }
 
-  /** GET /teams/{id}/meeting-members — protokollant candidates (P(session.manage)). */
+  /** GET /teams/{id}/meeting-members — protokollant candidates (P(team.meeting.run)). */
   listMeetingMembers(teamId: Uuid): Observable<MeetingMember[]> {
     return this.http.get<MeetingMember[]>(`${this.base}/teams/${teamId}/meeting-members`, {
       context: skipLoading(),
@@ -993,7 +993,7 @@ export class ApiClient {
       .pipe(map(mapMeeting));
   }
 
-  /** DELETE /meetings/{id} — delete a meeting (P(session.manage)/admin). */
+  /** DELETE /meetings/{id} — delete a meeting (P(team.meeting.run)/admin). */
   deleteMeeting(id: Uuid): Observable<void> {
     return this.http.delete<void>(`${this.base}/meetings/${id}`);
   }
@@ -1255,7 +1255,7 @@ export class ApiClient {
       .pipe(map(mapMeeting));
   }
 
-  /** GET /meetings/{id}/guests — the join requests and guests (`session.manage`). */
+  /** GET /meetings/{id}/guests — the join requests and guests (`team.meeting.run`). */
   listMeetingGuests(meetingId: Uuid): Observable<MeetingGuest[]> {
     return this.http.get<MeetingGuest[]>(`${this.base}/meetings/${meetingId}/guests`, {
       context: skipLoading(),
@@ -1291,14 +1291,14 @@ export class ApiClient {
     );
   }
 
-  /** GET /teams/{id}/meeting-defaults — the defaults of a new meeting (`session.manage`). */
+  /** GET /teams/{id}/meeting-defaults — the defaults of a new meeting (`team.meeting.run`). */
   meetingDefaults(teamId: Uuid): Observable<MeetingDefaults> {
     return this.http.get<MeetingDefaults>(`${this.base}/teams/${teamId}/meeting-defaults`, {
       context: skipLoading(),
     });
   }
 
-  /** GET /meetings/{id}/join-link — the join code, URL and QR matrix (`session.manage`). */
+  /** GET /meetings/{id}/join-link — the join code, URL and QR matrix (`team.meeting.run`). */
   getJoinLink(meetingId: Uuid): Observable<JoinLink> {
     return this.http.get<JoinLink>(`${this.base}/meetings/${meetingId}/join-link`, {
       context: skipLoading(),
@@ -1370,8 +1370,8 @@ export class ApiClient {
       .pipe(map(mapMeeting));
   }
 
-  /** POST /votes/{id}/open — open a vote, a live one too (team `vote.manage` or
-   *  `session.manage`). */
+  /** POST /votes/{id}/open — open a vote, a live one too (team `team.vote.run` or
+   *  `team.meeting.run`). */
   openVote(voteId: Uuid): Observable<void> {
     return this.http.post<void>(`${this.base}/votes/${voteId}/open`, {});
   }
@@ -1625,12 +1625,12 @@ export class ApiClient {
     return this.http.post<{ redirect: string }>(`${this.base}/oauth/consent`, body);
   }
 
-  /** GET /mcp/config — ready-made mcpServers snippet for this platform (P(`mcp.use`)). */
+  /** GET /mcp/config — ready-made mcpServers snippet for this platform (P(`org.integration.mcp.use`)). */
   mcpConfig(): Observable<McpSetup> {
     return this.http.get<McpSetup>(`${this.base}/mcp/config`);
   }
 
-  /** GET /mcp/package — MCP source package as .tar.gz (P(`mcp.use`)). */
+  /** GET /mcp/package — MCP source package as .tar.gz (P(`org.integration.mcp.use`)). */
   downloadMcpPackage(): Observable<Blob> {
     return this.http.get(`${this.base}/mcp/package`, { responseType: 'blob' });
   }

@@ -353,7 +353,7 @@ export class BudgetPlanComponent {
   });
   readonly nachtrag = computed(() => this.base() !== null);
 
-  readonly canWrite = computed(() => this.auth.can('budget.structure'));
+  readonly canWrite = computed(() => this.auth.can('org.finance.budget.configure'));
   readonly editable = computed(
     () => this.canWrite() && this.version()?.state === 'draft' && !this.year()?.closedAt,
   );
@@ -715,7 +715,7 @@ export class BudgetPlanComponent {
   readonly canSetState = computed(() => {
     const version = this.version();
     return (
-      this.auth.can('budget.plan.set_state') &&
+      this.auth.can('org.finance.plan.manage') &&
       !this.year()?.closedAt &&
       !!version &&
       version.number === Math.max(...this.versions().map((v) => v.number))

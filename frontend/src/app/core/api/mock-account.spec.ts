@@ -41,7 +41,7 @@ describe('mockAccount (demo data)', () => {
     expect(list()).toEqual([]);
   });
 
-  it('serves a consent request with all eight scopes, and without mcp.use on request', () => {
+  it('serves a consent request with all eight scopes, and without org.integration.mcp.use on request', () => {
     const req = mockAccount('GET', '/api/oauth/consent-request', null)!.body as ConsentRequest;
     expect(req.canUseMcp).toBe(true);
     expect(req.requestedScopes).toHaveLength(8);
@@ -51,7 +51,7 @@ describe('mockAccount (demo data)', () => {
     expect((mockAccount('GET', '/api/oauth/consent-request', null)!.body as ConsentRequest).canUseMcp).toBe(false);
   });
 
-  it('plays the storage of a private window as a person with mcp.use', () => {
+  it('plays the storage of a private window as a person with org.integration.mcp.use', () => {
     const spy = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked');
     });
@@ -113,8 +113,8 @@ describe('mockApiInterceptor: account routes', () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
-  it('gives the mock principal mcp.use', async () => {
+  it('gives the mock principal org.integration.mcp.use', async () => {
     const me = await firstValueFrom(http.get<{ permissions: string[] }>('/api/auth/me'));
-    expect(me.permissions).toContain('mcp.use');
+    expect(me.permissions).toContain('org.integration.mcp.use');
   });
 });

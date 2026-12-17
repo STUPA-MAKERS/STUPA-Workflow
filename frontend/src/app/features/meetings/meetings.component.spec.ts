@@ -196,7 +196,7 @@ async function setup(
     team?: string;
   } = {},
 ) {
-  const perms = opts.perms ?? ['admin', 'protocol.write'];
+  const perms = opts.perms ?? ['admin', 'team.protocol.edit'];
   const userId = opts.userId === undefined ? 'pr-1' : opts.userId;
   const id = opts.id === undefined ? 'm-1' : opts.id;
   const ws = new FakeWs();
@@ -747,7 +747,7 @@ describe('MeetingsComponent', () => {
       protokollantId: 'someone-else',
       protokollantName: 'Other P',
     };
-    const { http } = await setup({ perms: ['vote.cast'], userId: 'pr-1' });
+    const { http } = await setup({ perms: ['team.vote.cast'], userId: 'pr-1' });
     http.expectOne('/api/meetings/m-1').flush(assigned);
     http.expectOne('/api/meetings/m-1/attendance').flush([]);
     http.expectOne('/api/meetings/m-1/agenda').flush([]);
@@ -769,7 +769,7 @@ describe('MeetingsComponent', () => {
       protokollantId: null,
       protokollantName: null,
     };
-    const { http } = await setup({ perms: ['vote.cast'], userId: 'pr-1' });
+    const { http } = await setup({ perms: ['team.vote.cast'], userId: 'pr-1' });
     http.expectOne('/api/meetings/m-1').flush(member);
     http.expectOne('/api/meetings/m-1/attendance').flush([]);
     http.expectOne('/api/meetings/m-1/agenda').flush([]);
@@ -1929,12 +1929,12 @@ describe('MeetingsComponent — methods', () => {
     });
 
     /**
-     * Viewer B is a member with protocol.write in the team, not the keeper yet. A hands the
+     * Viewer B is a member with team.protocol.edit in the team, not the keeper yet. A hands the
      * minutes over to B, and the event carries no rights. After the read B can write, so the editor
      * loads the protocol.
      */
     it('reads the meeting again on meeting_state, so a handover reaches the new keeper', async () => {
-      const { http, ws, fixture } = await setup({ perms: ['protocol.write'] });
+      const { http, ws, fixture } = await setup({ perms: ['team.protocol.edit'] });
       const cmp = fixture.componentInstance as Cmp;
       http.expectOne('/api/meetings/m-1').flush({
         ...MEETING,
@@ -2083,16 +2083,16 @@ describe('MeetingsComponent — methods', () => {
       expect(cmp.showOverview()).toBe(false);
     });
 
-    it('shows the overview to a meeting.view reader without a team', async () => {
-      const { fixture } = await setup({ id: null, perms: ['meeting.view'], meetings: [] });
+    it('shows the overview to a team.meeting.view reader without a team', async () => {
+      const { fixture } = await setup({ id: null, perms: ['team.meeting.view'], meetings: [] });
       const cmp = fixture.componentInstance as Cmp;
       expect(cmp.showOverview()).toBe(true);
       expect(cmp.showForbidden()).toBe(false);
     });
 
     /** The page and loadList() share one predicate, so the overview of this reader is not empty. */
-    it('loads and renders the timeline for a meeting.view reader without a team', async () => {
-      const { http } = await setup({ id: null, perms: ['meeting.view'], skipTimelineFlush: true });
+    it('loads and renders the timeline for a team.meeting.view reader without a team', async () => {
+      const { http } = await setup({ id: null, perms: ['team.meeting.view'], skipTimelineFlush: true });
       const reqs = http.match((r) => r.url.endsWith('/meetings/timeline') && r.method === 'GET');
       expect(reqs.map((r) => r.request.params.get('direction')).sort()).toEqual(['past', 'upcoming']);
       for (const req of reqs) {
@@ -2149,8 +2149,8 @@ describe('MeetingsComponent — methods', () => {
     });
 
     /** A reader still may not type into the minutes. */
-    it('gives a meeting.view reader the full view read-only, like a member', async () => {
-      const { cmp } = await loaded({ perms: ['meeting.view'] });
+    it('gives a team.meeting.view reader the full view read-only, like a member', async () => {
+      const { cmp } = await loaded({ perms: ['team.meeting.view'] });
       cmp.meeting.set({
         ...cmp.meeting()!,
         canWrite: false,
@@ -2497,7 +2497,7 @@ describe('MeetingsComponent — methods', () => {
           provideHttpClient(),
           provideHttpClientTesting(),
           { provide: USE_MOCK_API, useValue: true },
-          { provide: AuthService, useValue: fakeAuth(['admin', 'protocol.write']) },
+          { provide: AuthService, useValue: fakeAuth(['admin', 'team.protocol.edit']) },
           { provide: WsService, useValue: ws },
           { provide: Router, useValue: routerStub() },
           { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'm-1' })), queryParamMap: of(convertToParamMap({})) } },

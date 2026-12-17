@@ -137,7 +137,7 @@ async def graph_read(
     An edge has the ``source`` ``link`` (a link that a person made) or ``builtin`` (a
     relation of the data, for example a meeting and its TOP). The answer holds each
     edge between a node of the page and a node of this page or of an earlier page.
-    Needs the permission ``graph.view``.
+    Needs the permission ``org.graph.view``.
 
     Args:
         kinds: Limit the hits to ``application``, ``meeting``, ``agenda_item``, ``vote``,

@@ -56,8 +56,8 @@ export const MAX_STATUSES = 30;
 
 /** The permission of the page of each list (spec 003035). */
 export const STATUS_LIST_PERMISSION: Readonly<Record<StatusListKind, string>> = {
-  order: 'admin.statuses',
-  event: 'admin.statuses',
+  order: 'org.admin.status.manage',
+  event: 'org.admin.status.manage',
 };
 
 /** The route data that names the list of the page. */

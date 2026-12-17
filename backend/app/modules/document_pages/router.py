@@ -15,7 +15,7 @@ The rules: (spec 003299, 003300, 003301, 003302, 003303, 003304, 003307, 003309,
 - ``PATCH /documents/{id}`` changes the title; ``DELETE /documents/{id}`` deletes a
   document without an element (spec 003359).
 - ``DELETE /privacy/documents/{id}`` deletes the document of an anonymized Antrag for
-  ``privacy.erase`` (spec 003367).
+  ``org.privacy.erase`` (spec 003367).
 
 No route makes a document with ``from`` (spec 003335). A document that the caller does
 not read answers 404. A route that makes a PDF answers 503 ``documents_not_configured``
@@ -99,7 +99,7 @@ def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
 
 Member = Annotated[Principal, Depends(require_principal())]
 Manager = Annotated[Principal, Depends(require_principal(DOCUMENT_MANAGE))]
-PrivacyManager = Annotated[Principal, Depends(require_principal("privacy.erase"))]
+PrivacyManager = Annotated[Principal, Depends(require_principal("org.privacy.erase"))]
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 privacy_router = APIRouter(prefix="/privacy/documents", tags=["documents"])
@@ -309,7 +309,7 @@ async def _managed(
 
     A document of the feature Personal follows the rule of the feature: 404 without its
     read and 403 without ``org.staff.manage`` for a different person. Each other
-    document needs ``document.manage`` (403), then the read (404).
+    document needs ``org.document.manage`` (403), then the read (404).
     """
     found = await store.session.get(Document, document_id)
     staff = found is not None and is_staff_document(found)

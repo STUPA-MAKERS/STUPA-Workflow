@@ -354,8 +354,8 @@ export class VotingComponent implements OnDestroy {
       (this.kindFilter() ? 1 : 0),
   );
 
-  /** "Neue Umfrage": the person holds `vote.manage` in at least one Team. */
-  readonly canCreatePoll = computed(() => this.auth.canInAnyTeam('vote.manage'));
+  /** "Neue Umfrage": the person holds `team.vote.run` in at least one Team. */
+  readonly canCreatePoll = computed(() => this.auth.canInAnyTeam('team.vote.run'));
   /** The dialog "Neue Umfrage" is open. */
   readonly pollDialog = signal(false);
 
@@ -375,8 +375,8 @@ export class VotingComponent implements OnDestroy {
   private readonly canManage = computed(
     () =>
       this.auth.isAdmin() ||
-      this.auth.canInAnyTeam('vote.manage') ||
-      this.auth.canInAnyTeam('session.manage'),
+      this.auth.canInAnyTeam('team.vote.run') ||
+      this.auth.canInAnyTeam('team.meeting.run'),
   );
 
   readonly statusOptions = computed<readonly FilterSelectOption[]>(() => [

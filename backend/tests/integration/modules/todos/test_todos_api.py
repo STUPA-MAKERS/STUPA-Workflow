@@ -179,8 +179,8 @@ async def test_team_boards_follow_the_team_roles(
     writer, writer_id = await add_person(maker, "Wera")
     lead, lead_id = await add_person(maker, "Lena")
     outsider, _ = await add_person(maker, "Olaf")
-    await add_member(maker, gid, writer_id, "todo.write")
-    await add_member(maker, gid, lead_id, "todo.write", "todo.configure", "team.manage")
+    await add_member(maker, gid, writer_id, "team.board.edit")
+    await add_member(maker, gid, lead_id, "team.board.edit", "team.board.configure", "team.manage")
     with TestClient(api.app) as client:
         api.login(outsider)
         assert client.get(f"/api/todos/boards/{bid}").status_code == 404
@@ -209,7 +209,7 @@ async def test_team_boards_follow_the_team_roles(
         )
         mine = _ok(client.get("/api/todos/mine"))
         assert [i["id"] for i in mine["items"]] == [card["id"]]
-        api.login(Principal(sub=lead.sub, scope_permissions=frozenset({"vote.cast"})))
+        api.login(Principal(sub=lead.sub, scope_permissions=frozenset({"team.vote.cast"})))
         assert client.get("/api/todos/boards").status_code == 403
         assert client.get(f"/api/todos/cards/{card['id']}").status_code == 404
 
@@ -222,7 +222,7 @@ async def test_many_cards_in_one_read(api: Api, maker: async_sessionmaker[AsyncS
     gid, bid = await add_team(maker)
     writer, writer_id = await add_person(maker, "Wera")
     outsider, _ = await add_person(maker, "Olaf")
-    await add_member(maker, gid, writer_id, "todo.write")
+    await add_member(maker, gid, writer_id, "team.board.edit")
     with TestClient(api.app) as client:
         api.login(writer)
         a = _card(client, str(bid), "A")
@@ -318,7 +318,7 @@ async def test_votes_teams_invoices_and_bookings_as_link_targets(
 
     gid, bid = await add_team(maker, "Finanzer")
     lead, lead_id = await add_person(maker, "Lena")
-    await add_member(maker, gid, lead_id, "todo.write", "vote.manage")
+    await add_member(maker, gid, lead_id, "team.board.edit", "team.vote.run")
     async with maker() as session:
         key = f"T{uuid.uuid4().hex[:6]}"
         node = Budget(key=key, path_key=key, name="Kultur")
@@ -348,7 +348,7 @@ async def test_votes_teams_invoices_and_bookings_as_link_targets(
         await session.commit()
         ids = {"vote": vote.id, "team": gid, "invoice": invoice.id, "expense": booking.id}
 
-    booker = Principal(sub=lead.sub, permissions={"budget.view"})
+    booker = Principal(sub=lead.sub, permissions={"org.finance.budget.view"})
     api.login(booker)
     with TestClient(api.app) as client:
         links = [{"kind": k, "targetId": str(v)} for k, v in ids.items()]

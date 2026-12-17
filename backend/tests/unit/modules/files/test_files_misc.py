@@ -74,7 +74,7 @@ class _FakeRequest:
 
 
 def _principal() -> Principal:
-    return Principal(sub="alice", permissions={"application.manage"})
+    return Principal(sub="alice", permissions={"org.application.edit"})
 
 
 def _applicant() -> Applicant:

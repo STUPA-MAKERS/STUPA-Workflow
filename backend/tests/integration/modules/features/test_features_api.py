@@ -6,7 +6,7 @@
 (spec 000759): a switch keeps the data.
 (spec 000760): `Rechnungen` needs `Budget`.
 (spec 000761): a feature in use cannot go off.
-(spec 000762): the page needs ``admin.features``, and a save is a
+(spec 000762): the page needs ``org.admin.feature.manage``, and a save is a
 version with an audit entry that a revert sets back.
 """
 
@@ -31,9 +31,13 @@ from tests.integration.app_support import ADMIN, Api, add_principal
 pytestmark = pytest.mark.integration
 
 ALL_ON = {feature.value: True for feature in Feature}
-SITE_ONLY = Principal(sub="site-sub", email="site@example.org", permissions={"admin.site"})
+SITE_ONLY = Principal(
+    sub="site-sub", email="site@example.org", permissions={"org.admin.site.manage"}
+)
 REVERT_ONLY = Principal(
-    sub="rev-sub", email="rev@example.org", permissions={"audit.revert", "admin.site"}
+    sub="rev-sub",
+    email="rev@example.org",
+    permissions={"org.audit.revert", "org.admin.site.manage"},
 )
 
 #: One read route and one write route of each feature.
@@ -281,7 +285,7 @@ async def test_a_save_writes_a_version_and_an_audit_entry_that_a_revert_sets_bac
         api.login(REVERT_ONLY)
         refused = client.post(f"/api/admin/audit/{entry.id}/revert")
         assert refused.status_code == 403
-        assert "admin.features" in refused.json()["detail"]
+        assert "org.admin.feature.manage" in refused.json()["detail"]
 
         api.login(ADMIN)
         assert client.post(f"/api/admin/audit/{entry.id}/revert").status_code == 200

@@ -1,6 +1,6 @@
 """Router tests for the protocol endpoints.
 
-The tests cover the endpoint wiring and the RBAC gate (protocol.write). The service is
+The tests cover the endpoint wiring and the RBAC gate (team.protocol.edit). The service is
 a fake.
 """
 
@@ -324,7 +324,7 @@ def test_finalize_protocol_refused_while_rendering(
 def test_send_protocol_mails_behind_the_finalize_gate(
     app: FastAPI, client: TestClient, fake_service: _FakeService
 ) -> None:
-    """(spec 003019): the send needs ``protocol.finalize`` and commits."""
+    """(spec 003019): the send needs ``team.protocol.finalize`` and commits."""
     _writer(app)
     r = client.post(f"/api/protocols/{PROTOCOL_ID}/send")
     assert r.status_code == 200, r.text
@@ -368,7 +368,7 @@ def test_delete_draft_protocol_204(
 def test_delete_protocol_without_finalize_permission_still_works(
     app: FastAPI, client: TestClient
 ) -> None:
-    """Discarding a draft needs no `protocol.finalize`.
+    """Discarding a draft needs no `team.protocol.finalize`.
 
     That permission gates publishing. The same caller can already empty the body
     through the PATCH, so a stricter gate here would protect nothing.

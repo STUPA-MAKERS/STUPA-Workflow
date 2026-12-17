@@ -186,7 +186,7 @@ describe('InvoiceDetailComponent', () => {
     expect(remove).toHaveBeenCalled();
   });
 
-  /** (spec 003582): without `budget.book` the detail offers no booking. */
+  /** (spec 003582): without `org.finance.booking.manage` the detail offers no booking. */
   it('keeps the invoice actions and hides "Buchung anlegen" without the booking right', async () => {
     const { user } = await setup({ canBook: false });
     expect(screen.getByRole('button', { name: 'Rechnung bearbeiten' })).toBeInTheDocument();

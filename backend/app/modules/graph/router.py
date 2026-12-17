@@ -2,7 +2,7 @@
 
 * ``GET /api/graph`` — one page of the graph of the caller.
 
-The route needs the global permission ``graph.view`` (spec 001421). The permission opens
+The route needs the global permission ``org.graph.view`` (spec 001421). The permission opens
 the page only: each node passes the read rule of its kind inside the service (spec
 001422).
 """
@@ -23,7 +23,7 @@ from app.modules.todos.schemas import TodoLinkKind
 from app.shared.errors import ProblemDetail
 
 #: The permission of the page "Graph".
-GRAPH_VIEW = "graph.view"
+GRAPH_VIEW = "org.graph.view"
 
 router = APIRouter(tags=["graph"])
 

@@ -65,7 +65,7 @@ const SEARCH_LIMIT = 8;
  * persons on the server. The page loads the members of the team for "Vertritt" and the
  * names of the rows. The last crumb shows the name of the team once it loads.
  *
- * The server checks the rights: `admin.offices` or `session.manage` in the team.
+ * The server checks the rights: `org.admin.office.assign` or `team.meeting.run` in the team.
  */
 @Component({
   selector: 'app-substitute-pool',

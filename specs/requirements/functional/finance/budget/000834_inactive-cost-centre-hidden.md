@@ -4,7 +4,7 @@ title: An inactive Kostenstelle is hidden in the Haushalt tab
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-11-16
+updated: 2026-12-17
 tests:
   - "frontend/src/app/pages/budget/budget-dashboard.component.spec.ts:BudgetDashboardComponent"
   - "frontend/src/app/pages/budget/cost-centre/cost-centre.util.spec.ts:CostCentreUtil"
@@ -24,8 +24,8 @@ scope:
 
 # An inactive Kostenstelle is hidden in the Haushalt tab
 
-The Haushalt tab and each Kostenstelle picker must not show a Kostenstelle that is not active, and none below it. The Kostenstelle options of the application form and the global search must follow the same rule. A person with `budget.structure` must still see it in the Haushalt tab, marked "inaktiv", so that the person can set it active again. A Kostenstelle must have no separate flag that hides it in the Haushalt tab: the platform must not keep `hiddenInBudget`.
+The Haushalt tab and each Kostenstelle picker must not show a Kostenstelle that is not active, and none below it. The Kostenstelle options of the application form and the global search must follow the same rule. A person with `org.finance.budget.configure` must still see it in the Haushalt tab, marked "inaktiv", so that the person can set it active again. A Kostenstelle must have no separate flag that hides it in the Haushalt tab: the platform must not keep `hiddenInBudget`.
 
 Reason: Two switches with the same effect make a person choose between them without a difference.
 
-Test: The dashboard test reads the tree with and without `budget.structure`. The backend test sets a Kostenstelle inactive and reads the form options and the search.
+Test: The dashboard test reads the tree with and without `org.finance.budget.configure`. The backend test sets a Kostenstelle inactive and reads the form options and the search.

@@ -1,6 +1,6 @@
 """The meeting lead enters a substitution for a missing member while live.
 
-* Only the lead (`session.manage` in the team) may send `delegatorId`, and
+* Only the lead (`team.meeting.run` in the team) may send `delegatorId`, and
   only while the meeting is live (not planned, not closed).
 * The member is missing: no attendance record, `excused` or `absent`.
 * The delegate is in the substitute pool for the member: a personal entry for
@@ -69,7 +69,7 @@ class _Setup:
 async def _setup(maker: async_sessionmaker[AsyncSession], *, status: str = "live") -> _Setup:
     s = _Setup()
     s.team_id = await team(maker)
-    s.lead, _ = await member(maker, s.team_id, "Lead", ("session.manage", "vote.cast"))
+    s.lead, _ = await member(maker, s.team_id, "Lead", ("team.meeting.run", "team.vote.cast"))
     s.a_sub, s.a = await member(maker, s.team_id, "Anna")
     s.b_sub, s.b = await person(maker, "Bert")
     await pool_entry(maker, s.team_id, s.b, for_member=s.a)
@@ -191,7 +191,7 @@ async def test_only_the_lead_and_only_while_live(
     maker: async_sessionmaker[AsyncSession], api: FastAPI
 ) -> None:
     s = await _setup(maker, status="planned")
-    other_lead, _ = await member(maker, await team(maker), "Other", ("session.manage",))
+    other_lead, _ = await member(maker, await team(maker), "Other", ("team.meeting.run",))
     with TestClient(api) as client:
         act(api, s.lead)
         planned = client.post("/api/delegations", json=_body(s))
@@ -199,7 +199,7 @@ async def test_only_the_lead_and_only_while_live(
         by_member = client.post("/api/delegations", json=_body(s))
         act(api, other_lead)
         by_foreign_lead = client.post("/api/delegations", json=_body(s))
-        act(api, s.lead, scope=frozenset({"meeting.view"}))
+        act(api, s.lead, scope=frozenset({"team.meeting.view"}))
         scoped = client.post("/api/delegations", json=_body(s))
     assert planned.status_code == 422, planned.text
     assert by_member.status_code == 403, by_member.text

@@ -5,43 +5,44 @@ intersection of the RBAC permissions of the user and the permission set of the s
 `Principal.scope_permissions`. This also applies to an admin. The admin bypass in
 `Principal.has` works only for in-scope permissions.
 
-The cap applies to the team permissions too (`session.manage`, `protocol.write`,
-`protocol.finalize`, `vote.manage`). A team role grants such a permission to a token
+The cap applies to the team permissions too (`team.meeting.run`, `team.protocol.edit`,
+`team.protocol.finalize`, `team.vote.run`). A team role grants such a permission to a token
 only when the scope of the token contains the key. See `Principal.scope_allows` and
 `app.modules.auth.policy`.
 
 ``FORBIDDEN_PERMISSIONS`` go to no agent, whatever the scope or the admin status says.
-Every scope resolution removes them, so ``scope_allows("vote.cast")`` is False for every
-token. A ballot (``vote.cast``) stays strictly human. ``backup.manage`` stays human,
+Every scope resolution removes them, so ``scope_allows("team.vote.cast")`` is False for every
+token. A ballot (``team.vote.cast``) stays strictly human. ``org.backup.manage`` stays human,
 because a backup holds the whole database in readable form and a restore replaces it.
-``admin.users.merge`` stays human, because a merge rewrites the history of two people and
-cannot be undone. ``admin.users.revoke_groups`` stays human, because it changes the
+``org.admin.user.merge`` stays human, because a merge rewrites the history of two people and
+cannot be undone. ``org.admin.user.revoke_groups`` stays human, because it changes the
 identity data of a person (SSO groups, pool, delegations) and is a web-only action.
 
 ``SCOPES`` maps a scope key to the allowed permission keys. ``read`` covers every reading
 endpoint, and the ``*:write`` scopes add the mutations. ``votes:write`` covers vote
-management (create, open, close), never ``vote.cast``. ``vote.manage``,
-``session.manage``, ``protocol.write`` and ``protocol.finalize`` are team permissions:
+management (create, open, close), never ``team.vote.cast``. ``team.vote.run``,
+``team.meeting.run``, ``team.protocol.edit`` and ``team.protocol.finalize`` are team permissions:
 a team role grants them, and the scope only lets them through. The meeting lead
-(``session.manage``) includes the votes of the team, so a ``meetings:write`` token of a
+(``team.meeting.run``) includes the votes of the team, so a ``meetings:write`` token of a
 lead can manage those votes without ``votes:write``. ``read`` holds the global read keys
-``meeting.view``, ``team.view`` and ``todo.read``, so an admin token keeps
-the view over every team. ``read`` also holds ``graph.view``, the page "Graph", and
-``document.view``, the page "Dokumente". ``applications:write`` holds ``document.manage``,
-the writes of the documents, and ``admin:write`` holds ``admin.documents``, their mappings.
-``admin:write`` also holds ``admin.features``, the page "Funktionen" (spec 003431).
-``todos:write`` holds ``todo.write``, the global write key of
-the to-do cards. The to-dos read with any of ``todo.write``, ``todo.write`` and
-``todo.read`` in the scope and write with ``todo.write`` or ``todo.write``.
-``teams:write`` lets the team permissions ``info.write`` and ``members.notify``
+``team.meeting.view``, ``team.view`` and ``team.board.view``, so an admin token keeps
+the view over every team. ``read`` also holds ``org.graph.view``, the page "Graph", and
+``org.document.view``, the page "Dokumente". ``applications:write`` holds ``org.document.manage``,
+the writes of the documents, and ``admin:write`` holds ``org.admin.doc_template.manage``, their
+mappings.
+``admin:write`` also holds ``org.admin.feature.manage``, the page "Funktionen" (spec 003431).
+``todos:write`` holds ``team.board.edit``, the global write key of
+the to-do cards. The to-dos read with any of ``team.board.edit``, ``team.board.edit`` and
+``team.board.view`` in the scope and write with ``team.board.edit`` or ``team.board.edit``.
+``teams:write`` lets the team permissions ``team.info.edit`` and ``team.member.notify``
 through: the edit of the Info tab of a team and the message to its members.
-``paperless:use`` holds exactly ``paperless.use``: the links with a Paperless end and
-their search (spec 002920). It is part of
+``paperless:use`` holds exactly ``org.integration.paperless.use``: the links with a Paperless end
+and their search (spec 002920). It is part of
 ``DEFAULT_SCOPE``, so the MCP asks for it without a setting, but it is an opt-in scope: the
-consent page offers it only to a holder of ``paperless.use`` and shows it unticked, so the
-person gives it on purpose. No scope holds ``admin.integrations``.
-``nextcloud:use`` holds the mark ``nextcloud.use``, which no role holds: it lets a token act
-with the linked Nextcloud accounts of its owner (spec 003263). Each person may give it, so
+consent page offers it only to a holder of ``org.integration.paperless.use`` and shows it unticked,
+so the person gives it on purpose. No scope holds ``org.admin.integration.manage``.
+``nextcloud:use`` holds the mark ``org.integration.nextcloud.use``, which no role holds: it lets a
+token act with the linked Nextcloud accounts of its owner (spec 003263). Each person may give it, so
 it is an open scope: the consent page offers it to every person, unticked.
 ``staff:use`` holds the mark ``org.staff.own.use``, which no role holds, and
 ``org.staff.absence.view``: a token acts as its person on the own data of the feature
@@ -59,62 +60,66 @@ import hmac
 import secrets
 
 FORBIDDEN_PERMISSIONS: frozenset[str] = frozenset(
-    {"vote.cast", "backup.manage", "admin.users.merge", "admin.users.revoke_groups"}
+    {"team.vote.cast", "org.backup.manage", "org.admin.user.merge", "org.admin.user.revoke_groups"}
 )
 
 SCOPES: dict[str, frozenset[str]] = {
     "read": frozenset(
         {
-            "application.read",
-            "application.export",
-            "budget.view",
-            "finance.export",
-            "audit.read",
-            "audit.verify",
+            "org.application.view",
+            "org.application.export",
+            "org.finance.budget.view",
+            "org.finance.export",
+            "org.audit.view",
             "team.view",
-            "meeting.view",
-            "todo.read",
-            "graph.view",
-            "document.view",
+            "team.meeting.view",
+            "team.board.view",
+            "org.graph.view",
+            "org.document.view",
         }
     ),
     "applications:write": frozenset(
         {
-            "application.transition",
-            "application.manage",
-            "application.create_on_behalf",
-            "application.change_type",
-            "document.manage",
+            "org.application.status.change",
+            "org.application.edit",
+            "org.application.create_on_behalf",
+            "org.application.type.change",
+            "org.document.manage",
         }
     ),
-    "votes:write": frozenset({"vote.manage"}),
+    "votes:write": frozenset({"team.vote.run"}),
     "budget:write": frozenset(
-        {"budget.structure", "budget.book", "order.manage", "invoice.manage"}
+        {
+            "org.finance.budget.configure",
+            "org.finance.booking.manage",
+            "org.finance.order.manage",
+            "org.finance.invoice.manage",
+        }
     ),
     "meetings:write": frozenset(
-        {"agenda.write", "session.manage", "protocol.write", "protocol.finalize"}
+        {"team.meeting.edit", "team.meeting.run", "team.protocol.edit", "team.protocol.finalize"}
     ),
-    "todos:write": frozenset({"todo.write", "todo.configure"}),
-    "teams:write": frozenset({"info.write", "members.notify"}),
-    "paperless:use": frozenset({"paperless.use"}),
-    "nextcloud:use": frozenset({"nextcloud.use"}),
+    "todos:write": frozenset({"team.board.edit", "team.board.configure"}),
+    "teams:write": frozenset({"team.info.edit", "team.member.notify"}),
+    "paperless:use": frozenset({"org.integration.paperless.use"}),
+    "nextcloud:use": frozenset({"org.integration.nextcloud.use"}),
     "staff:use": frozenset({"org.staff.own.use", "org.staff.absence.view"}),
-    "forms:write": frozenset({"form.configure"}),
-    "flows:write": frozenset({"flow.configure"}),
+    "forms:write": frozenset({"org.admin.form.manage"}),
+    "flows:write": frozenset({"org.admin.flow.manage"}),
     "admin:write": frozenset(
         {
-            "admin.site",
-            "admin.teams",
-            "admin.types",
-            "admin.roles",
-            "admin.users",
-            "admin.cd_variants",
-            "admin.deadlines",
-            "admin.translations",
-            "admin.statuses",
-            "admin.documents",
-            "admin.features",
-            "webhook.manage",
+            "org.admin.site.manage",
+            "org.admin.team.manage",
+            "org.admin.type.manage",
+            "org.admin.role.manage",
+            "org.admin.user.manage",
+            "org.admin.cd_variant.manage",
+            "org.admin.deadline.manage",
+            "org.admin.translation.manage",
+            "org.admin.status.manage",
+            "org.admin.doc_template.manage",
+            "org.admin.feature.manage",
+            "org.admin.webhook.manage",
         }
     ),
 }
@@ -223,8 +228,8 @@ def parse_scope(raw: str | None) -> list[str]:
 def scope_permissions(scopes: list[str]) -> frozenset[str]:
     """Return the union of the permission sets of the scopes, minus the forbidden ones.
 
-    The function subtracts `FORBIDDEN_PERMISSIONS`, so it always removes `vote.cast`,
-    `backup.manage` and `admin.users.merge`. The removal holds even when a scope ever
+    The function subtracts `FORBIDDEN_PERMISSIONS`, so it always removes `team.vote.cast`,
+    `org.backup.manage` and `org.admin.user.merge`. The removal holds even when a scope ever
     contains one of them, and it holds for an admin. The scope cap in `Principal.has`
     stops the admin bypass.
     """

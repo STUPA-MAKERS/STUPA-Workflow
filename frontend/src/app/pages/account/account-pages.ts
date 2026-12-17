@@ -10,7 +10,7 @@ export const ACCOUNT_GROUPS: readonly FrameGroup[] = [{ key: 'account', title: n
  *
  * - An empty `permissions` list: every signed-in person sees the entry.
  * - "Nextcloud" shows while the feature is on and at least one cloud is allowed (spec 003254).
- * - "API-Zugang" needs `mcp.use`, the same as its entry in the account menu. The route
+ * - "API-Zugang" needs `org.integration.mcp.use`, the same as its entry in the account menu. The route
  *   itself has no gate, so a person who lost the permission can still revoke old grants
  *   through a direct link.
  *
@@ -41,7 +41,7 @@ export const ACCOUNT_PAGES: readonly FramePage[] = [
     desc: 'account.nav.grantsDesc',
     icon: 'webhook',
     group: 'account',
-    permissions: ['mcp.use'],
+    permissions: ['org.integration.mcp.use'],
   },
   {
     link: 'nextcloud',

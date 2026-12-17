@@ -13,7 +13,7 @@ const OWN: TeamRole = {
   key: 'protokoll',
   name: { de: 'Protokoll', en: 'Minutes' },
   forced: false,
-  permissions: ['vote.cast', 'protocol.write'],
+  permissions: ['team.vote.cast', 'team.protocol.edit'],
 };
 const FORCED: TeamRole = {
   ...OWN,
@@ -21,7 +21,7 @@ const FORCED: TeamRole = {
   key: 'member',
   name: { de: 'Mitglied' },
   forced: true,
-  permissions: ['vote.cast'],
+  permissions: ['team.vote.cast'],
 };
 
 function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
@@ -92,7 +92,7 @@ describe('TeamRoleDialogComponent', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     expect(api.updateTeamRole).toHaveBeenCalledWith('gr-p', {
       name: { de: 'Protokoll', en: 'Minutes' },
-      permissions: ['vote.cast', 'protocol.write', 'protocol.finalize'],
+      permissions: ['team.vote.cast', 'team.protocol.edit', 'team.protocol.finalize'],
     });
     expect(saved).toHaveBeenCalled();
   });
@@ -129,7 +129,7 @@ describe('TeamRoleDialogComponent', () => {
     expect(api.createTeamRole).toHaveBeenCalledWith('g-1', {
       key: 'kasse',
       name: { de: 'Kasse', en: 'Kasse' },
-      permissions: ['vote.cast'],
+      permissions: ['team.vote.cast'],
     });
     expect(saved).toHaveBeenCalled();
   });
@@ -186,7 +186,7 @@ describe('TeamRoleDialogComponent', () => {
     const c = fixture.componentInstance as any;
     c.askDelete();
     expect(deleteRequested).not.toHaveBeenCalled();
-    c.togglePerm('vote.cast', false);
+    c.togglePerm('team.vote.cast', false);
     expect(c.draft().permissions).toEqual([]);
     c.saving.set(true);
     c.save();

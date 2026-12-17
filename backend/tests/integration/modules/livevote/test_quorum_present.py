@@ -62,7 +62,7 @@ async def _world(
     """
     s = await seed(maker, status="live")
     async with maker() as session:
-        role = await meeting_team_role(session, s.team_id, "member", ["vote.cast"])
+        role = await meeting_team_role(session, s.team_id, "member", ["team.vote.cast"])
         await session.flush()
         for n in range(MEMBERS):
             tag = uuid.uuid4().hex[:8]

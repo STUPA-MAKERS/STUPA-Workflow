@@ -190,7 +190,7 @@ async def _make_vote(
 
 
 def _voter(sub: str, vote: Vote) -> Principal:
-    """A voter with the team `vote.cast` in the team of ``vote``."""
+    """A voter with the team `team.vote.cast` in the team of ``vote``."""
     return Principal(sub=sub, groups={vote_group_key(vote.eligible_group)})
 
 
@@ -276,7 +276,7 @@ async def test_percent_quorum_denominator_is_roster_not_voters(
     app, _ = await _seed(session)
     assert app.team_id is not None
     for _n in range(20):
-        await _add_member(session, app.team_id, ["vote.cast"])
+        await _add_member(session, app.team_id, ["team.vote.cast"])
     vote = await _make_vote(session, app, eligible_count=3, quorum={"type": "percent", "value": 50})
     svc = VotingService(session)
     await svc.open(vote.id, now=NOW)
@@ -370,7 +370,7 @@ async def test_concurrent_cast_same_voter_exactly_one_wins(
 
 
 async def _team_member_with_vote_manage(session: AsyncSession, team_id: uuid.UUID) -> Principal:
-    """Build a principal that holds `vote.manage` through a Team role, not globally.
+    """Build a principal that holds `team.vote.run` through a Team role, not globally.
 
     The principal has no groups and no global permission. The Team role alone grants
     the right.
@@ -378,7 +378,7 @@ async def _team_member_with_vote_manage(session: AsyncSession, team_id: uuid.UUI
     row = PrincipalRow(sub=f"gm-{uuid.uuid4()}", display_name="GM", email="gm@x.de")
     session.add(row)
     await session.flush()
-    role = await meeting_team_role(session, team_id, f"r-{uuid.uuid4()}", ["vote.manage"])
+    role = await meeting_team_role(session, team_id, f"r-{uuid.uuid4()}", ["team.vote.run"])
     await session.flush()
     await add_membership(session, row.id, role)
     await session.commit()
@@ -390,7 +390,7 @@ async def test_assert_can_manage_admin_and_root_vote_manage_pass(
 ) -> None:
     """An admin passes for any Team.
 
-    `vote.manage` in a role of the root team acts in each team (spec 003575); `vote.cast`
+    `team.vote.run` in a role of the root team acts in each team (spec 003575); `team.vote.cast`
     there manages nothing.
     """
     app, _ = await _seed(session)
@@ -401,13 +401,13 @@ async def test_assert_can_manage_admin_and_root_vote_manage_pass(
     await svc.assert_can_manage(
         vote_row, Principal(sub="adm", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     )
-    await svc.assert_can_manage(vote_row, Principal(sub="m", permissions={"vote.manage"}))
+    await svc.assert_can_manage(vote_row, Principal(sub="m", permissions={"team.vote.run"}))
     with pytest.raises(ForbiddenError):
-        await svc.assert_can_manage(vote_row, Principal(sub="c", permissions={"vote.cast"}))
+        await svc.assert_can_manage(vote_row, Principal(sub="c", permissions={"team.vote.cast"}))
 
 
 async def test_assert_can_manage_per_team_role(session: AsyncSession) -> None:
-    """Let a per-Team `vote.manage` holder manage a vote of the own Team.
+    """Let a per-Team `team.vote.run` holder manage a vote of the own Team.
 
     The holder still may not manage a vote of another Team.
 
@@ -497,15 +497,15 @@ async def test_create_counts_the_roster_and_binds_the_team(
 ) -> None:
     """The eligible count and the team check against the real schema.
 
-    The server stores the number of members with `vote.cast` as `eligible_count`. A
+    The server stores the number of members with `team.vote.cast` as `eligible_count`. A
     vote of another team than the one of the application gives 422.
     """
     app, _ = await _seed(session)
     assert app.team_id is not None
     team_id = app.team_id
-    await _add_member(session, team_id, ["vote.cast"])
-    await _add_member(session, team_id, ["vote.cast", "session.manage"])
-    await _add_member(session, team_id, ["protocol.write"])
+    await _add_member(session, team_id, ["team.vote.cast"])
+    await _add_member(session, team_id, ["team.vote.cast", "team.meeting.run"])
+    await _add_member(session, team_id, ["team.protocol.edit"])
     svc = VotingService(session)
     body = VoteCreate.model_validate(
         {

@@ -4,7 +4,7 @@ title: The own page of a team in the Verwaltung changes each setting of the team
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 implementation: null
 scope:
   - frontend/src/app/pages/admin
@@ -13,7 +13,7 @@ scope:
 
 # The own page of a team in the Verwaltung changes each setting of the team
 
-Each team must have its own page in the Verwaltung at `/admin/teams/<team id>`, under the page Teams (spec 003597). Only a person with `admin.teams` must be able to open it. The page must have a way back to the list. The page must show and change these settings of the team:
+Each team must have its own page in the Verwaltung at `/admin/teams/<team id>`, under the page Teams (spec 003597). Only a person with `org.admin.team.manage` must be able to open it. The page must have a way back to the list. The page must show and change these settings of the team:
 
 | Setting | For which team |
 | --- | --- |
@@ -28,6 +28,6 @@ Each team must have its own page in the Verwaltung at `/admin/teams/<team id>`, 
 
 An unknown team id must show the page "not found". The page must show the cause when the API refuses a save, and must keep the typed values. The page must not change a setting of an archived team (spec 003568).
 
-Reason: A person with `admin.teams` can change each of these settings (spec 003526). One page per team shows them together, so the person does not search for them on more than one page, and the list stays short.
+Reason: A person with `org.admin.team.manage` can change each of these settings (spec 003526). One page per team shows them together, so the person does not search for them on more than one page, and the list stays short.
 
 Test: A frontend unit test opens `/admin/teams/<id>` of a team with `meetings` on and finds each setting of the table. It opens the page of a team with `meetings` off and finds only the settings of each team. A save sends the changed values to the routes of `/api/teams`, and a 409 shows its cause. An unknown id shows "not found".

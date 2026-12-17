@@ -63,10 +63,10 @@ class AttendanceOut(FrozenCamelModel, frozen=True):
     note: str | None = None
     #: True when the requesting principal is this member, which allows self-marking.
     is_self: bool = Field(default=False, alias="isSelf")
-    #: The member holds the team permission ``protocol.write`` and can keep
+    #: The member holds the team permission ``team.protocol.edit`` and can keep
     #: the minutes. The keeper pickers offer only these members.
     can_keep_protocol: bool = Field(default=False, alias="canKeepProtocol")
-    #: The member has an own vote now (team permission ``vote.cast``). Only such a
+    #: The member has an own vote now (team permission ``team.vote.cast``). Only such a
     #: member can delegate, so the lead offers "Vertretung eintragen" only for them.
     can_vote: bool = Field(default=False, alias="canVote")
     #: Until this moment the member can still change the own ``absent`` to ``excused``
@@ -88,7 +88,7 @@ class MeetingMemberOut(FrozenCamelModel, frozen=True):
     principal_id: UUID = Field(alias="principalId")
     display_name: str | None = Field(default=None, alias="displayName")
     email: str | None = None
-    #: Only a member with the team permission ``protocol.write`` can keep the
+    #: Only a member with the team permission ``team.protocol.edit`` can keep the
     #: minutes. Another member gives 422 ``protokollant_needs_protocol_write``.
     can_keep_protocol: bool = Field(default=False, alias="canKeepProtocol")
 

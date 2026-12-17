@@ -95,7 +95,7 @@ class ConnectionTestOut(FrozenCamelModel, frozen=True):
 
 
 class InsertStateOut(FrozenCamelModel, frozen=True):
-    """Whether the parts that a person with `paperless.use` uses are on.
+    """Whether the parts that a person with `org.integration.paperless.use` uses are on.
 
     ``enabled`` is the insert `Aus Paperless einfügen` (spec 002512). ``linkEnabled``
     tells whether the links with a Paperless end are on (spec 002762).

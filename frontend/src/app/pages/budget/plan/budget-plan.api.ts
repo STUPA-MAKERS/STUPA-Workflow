@@ -14,7 +14,7 @@ export type PlanState = 'draft' | 'in_progress' | 'in_force' | 'replaced';
 /** A state a person asks for: into force, or back to the draft. */
 export type PlanTarget = 'draft' | 'in_force';
 
-/** A state that a person with `budget.plan.set_state` sets by hand. */
+/** A state that a person with `org.finance.plan.manage` sets by hand. */
 export type ManualState = 'draft' | 'in_progress' | 'in_force';
 
 /** The body of a state set by hand. `step` is the place of the step that the version waits for. */
@@ -150,7 +150,7 @@ export function dispositionName(header: string | null, fallback: string): string
 /** The problem code of a plan read for a year without a plan (404). */
 export const PLAN_NOT_FOUND = 'plan_not_found';
 
-/** The routes of the Haushaltsplan. A write needs `budget.structure`. */
+/** The routes of the Haushaltsplan. A write needs `org.finance.budget.configure`. */
 @Injectable({ providedIn: 'root' })
 export class BudgetPlanApi {
   private readonly http = inject(HttpClient);
@@ -220,7 +220,7 @@ export class BudgetPlanApi {
     return this.http.post<BudgetPlan>(`${this.versionUrl(versionId)}/state`, { state });
   }
 
-  /** Set the state of the newest version by hand. Needs `budget.plan.set_state`. */
+  /** Set the state of the newest version by hand. Needs `org.finance.plan.manage`. */
   setStateByHand(versionId: Uuid, body: PlanStateByHand): Observable<BudgetPlan> {
     return this.http.put<BudgetPlan>(`${this.versionUrl(versionId)}/state`, body);
   }

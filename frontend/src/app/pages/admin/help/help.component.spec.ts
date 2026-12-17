@@ -19,7 +19,7 @@ function makeApi(initial: HelpSettings = STORED) {
 
 async function setup(opts: { api?: ReturnType<typeof makeApi> | Record<string, jest.Mock>; perms?: string[] } = {}) {
   const api = opts.api ?? makeApi();
-  const perms = new Set(opts.perms ?? ['admin.site']);
+  const perms = new Set(opts.perms ?? ['org.admin.site.manage']);
   const toast = { success: jest.fn(), error: jest.fn() };
   const view = await render(HelpComponent, {
     providers: [
@@ -95,7 +95,7 @@ describe('HelpComponent', () => {
     expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
   });
 
-  it('shows no form without admin.site', async () => {
+  it('shows no form without org.admin.site.manage', async () => {
     const { api } = await setup({ perms: [] });
     expect(api.getHelp).not.toHaveBeenCalled();
     expect(screen.queryByLabelText('Adresse für Problem melden')).toBeNull();

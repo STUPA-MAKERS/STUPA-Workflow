@@ -59,8 +59,8 @@ def _db(
 
 
 def _voters(*ids: UUID, perms: list[str] | None = None) -> Any:
-    """The roster query selects the members whose role holds `vote.cast`."""
-    holds = perms is None or "vote.cast" in perms
+    """The roster query selects the members whose role holds `team.vote.cast`."""
+    holds = perms is None or "team.vote.cast" in perms
     return result(*ids) if holds else result()
 
 

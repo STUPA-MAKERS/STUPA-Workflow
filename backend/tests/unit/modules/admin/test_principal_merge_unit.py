@@ -358,7 +358,7 @@ def _as(app: FastAPI, perms: set[str]) -> None:
 
 def test_routes_call_the_service_in_camel_case(api: tuple[FastAPI, _FakeMerge]) -> None:
     app, fake = api
-    _as(app, {"admin.users.merge"})
+    _as(app, {"org.admin.user.merge"})
     client = TestClient(app)
     got = client.get(f"/api/admin/principals/{OLD}/merge-preview?targetId={NEW}")
     assert got.status_code == 200, got.text
@@ -372,7 +372,9 @@ def test_routes_call_the_service_in_camel_case(api: tuple[FastAPI, _FakeMerge]) 
     assert fake.calls == [("preview", OLD, NEW, "boss"), ("merge", OLD, NEW, "boss")]
 
 
-@pytest.mark.parametrize("perms", [set(), {"admin.users"}, {"admin.users", "audit.read"}])
+@pytest.mark.parametrize(
+    "perms", [set(), {"org.admin.user.manage"}, {"org.admin.user.manage", "org.audit.view"}]
+)
 def test_routes_need_the_merge_permission(api: tuple[FastAPI, _FakeMerge], perms: set[str]) -> None:
     app, fake = api
     _as(app, perms)
@@ -388,7 +390,7 @@ def test_routes_need_the_merge_permission(api: tuple[FastAPI, _FakeMerge], perms
 
 def test_merge_body_needs_a_target(api: tuple[FastAPI, _FakeMerge]) -> None:
     app, _ = api
-    _as(app, {"admin.users.merge"})
+    _as(app, {"org.admin.user.merge"})
     client = TestClient(app)
     assert client.post(f"/api/admin/principals/{OLD}/merge", json={}).status_code == 422
     assert client.get(f"/api/admin/principals/{OLD}/merge-preview").status_code == 422
@@ -402,12 +404,12 @@ def test_merge_permission_is_in_no_oauth_scope() -> None:
     from app.modules.auth.oauth import SCOPES
     from app.shared.permissions import PERMISSION_CATALOGUE
 
-    assert "admin.users.merge" in PERMISSION_CATALOGUE
-    assert all("admin.users.merge" not in perms for perms in SCOPES.values())
+    assert "org.admin.user.merge" in PERMISSION_CATALOGUE
+    assert all("org.admin.user.merge" not in perms for perms in SCOPES.values())
     from app.modules.auth.oauth import FORBIDDEN_PERMISSIONS, scope_permissions
 
-    assert "admin.users.merge" in FORBIDDEN_PERMISSIONS
-    assert "admin.users.merge" not in scope_permissions(list(SCOPES))
+    assert "org.admin.user.merge" in FORBIDDEN_PERMISSIONS
+    assert "org.admin.user.merge" not in scope_permissions(list(SCOPES))
 
 
 async def test_merge_into_a_deactivated_target_is_refused() -> None:
@@ -480,8 +482,8 @@ async def test_effective_rights(monkeypatch: pytest.MonkeyPatch) -> None:
             return Principal(sub="boss", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
         return Principal(
             sub=row.sub,
-            permissions={"budget.view"},
-            team_permissions={gid: frozenset({"vote.cast", "session.manage"})},
+            permissions={"org.finance.budget.view"},
+            team_permissions={gid: frozenset({"team.vote.cast", "team.meeting.run"})},
         )
 
     monkeypatch.setattr(merge_mod, "resolve_principal", resolve)
@@ -490,7 +492,7 @@ async def test_effective_rights(monkeypatch: pytest.MonkeyPatch) -> None:
     assert await svc._effective(None, now) == frozenset()
     assert await svc._effective(_any(_Row(OLD, "boss")), now) == frozenset({"*"})
     assert await svc._effective(_any(_Row(OLD, "old")), now) == frozenset(
-        {"budget.view", f"vote.cast@{gid}", f"session.manage@{gid}"}
+        {"org.finance.budget.view", f"team.vote.cast@{gid}", f"team.meeting.run@{gid}"}
     )
 
 
@@ -521,26 +523,32 @@ async def test_privileges_extra_rights_and_actor_cover(monkeypatch: pytest.Monke
     monkeypatch.setattr(
         PrincipalMergeService,
         "_effective",
-        _rights({"old": {"*", f"vote.manage@{gid}"}, "new": set(), "act": {"b"}}),
+        _rights({"old": {"*", f"team.vote.run@{gid}"}, "new": set(), "act": {"b"}}),
     )
     session = _TeamRows([[(gid, "StuPa")]], actor=_Row(uuid4(), "act"))
     extra, covered = await _svc(session)._privileges(source, target, "act")
     assert covered is False
-    assert [(p.key, p.team) for p in extra] == [("admin", None), ("vote.manage", "StuPa")]
+    assert [(p.key, p.team) for p in extra] == [("admin", None), ("team.vote.run", "StuPa")]
     monkeypatch.setattr(
         PrincipalMergeService,
         "_effective",
-        _rights({"old": {"budget.book"}, "new": set(), "act": {"*"}}),
+        _rights({"old": {"org.finance.booking.manage"}, "new": set(), "act": {"*"}}),
     )
     extra, covered = await _svc(_TeamRows([], actor=_Row(uuid4(), "act")))._privileges(
         source, target, "act"
     )
     assert covered is True
-    assert [p.key for p in extra] == ["budget.book"]
+    assert [p.key for p in extra] == ["org.finance.booking.manage"]
     monkeypatch.setattr(
         PrincipalMergeService,
         "_effective",
-        _rights({"old": {"budget.book"}, "new": set(), "act": {"budget.book"}}),
+        _rights(
+            {
+                "old": {"org.finance.booking.manage"},
+                "new": set(),
+                "act": {"org.finance.booking.manage"},
+            }
+        ),
     )
     _, covered = await _svc(_TeamRows([], actor=_Row(uuid4(), "act")))._privileges(
         source, target, "act"
@@ -558,7 +566,7 @@ async def test_preview_and_merge_refuse_uncovered_rights(
     async def extra(_self: object, *_a: object) -> tuple[list[MergePermissionOut], bool]:
         rights = [
             MergePermissionOut(key="admin"),
-            MergePermissionOut(key="vote.cast", team="StuPa"),
+            MergePermissionOut(key="team.vote.cast", team="StuPa"),
         ]
         return rights, False
 
@@ -567,13 +575,13 @@ async def test_preview_and_merge_refuse_uncovered_rights(
     out = await _svc(_Session(_pair())).preview(OLD, NEW, actor="admin")
     assert out.can_merge is False
     assert out.actor_holds_extra is False
-    assert [p.key for p in out.extra_permissions] == ["admin", "vote.cast"]
+    assert [p.key for p in out.extra_permissions] == ["admin", "team.vote.cast"]
     session = _Session(_pair())
     with pytest.raises(ConflictError) as exc:
         await _svc(session).merge(OLD, NEW, actor="admin")
     assert exc.value.code == "merge_privileges"
     assert exc.value.errors is not None
-    assert [e.msg for e in exc.value.errors] == ["admin", "vote.cast (StuPa)"]
+    assert [e.msg for e in exc.value.errors] == ["admin", "team.vote.cast (StuPa)"]
     assert session.dml == 0
     assert recorded == []
 
@@ -586,12 +594,12 @@ async def test_merge_with_covered_extra_rights_records_them(
         return False
 
     async def extra(_self: object, *_a: object) -> tuple[list[MergePermissionOut], bool]:
-        return [MergePermissionOut(key="budget.book")], True
+        return [MergePermissionOut(key="org.finance.booking.manage")], True
 
     monkeypatch.setattr(PrincipalMergeService, "_erased", not_erased)
     monkeypatch.setattr(PrincipalMergeService, "_privileges", extra)
     await _svc(_Session(_pair())).merge(OLD, NEW, actor="admin")
-    assert recorded[0]["data"]["extraPermissions"] == ["budget.book"]
+    assert recorded[0]["data"]["extraPermissions"] == ["org.finance.booking.manage"]
 
 
 class _PgError(Exception):

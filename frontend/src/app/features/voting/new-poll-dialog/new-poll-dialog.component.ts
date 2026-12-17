@@ -50,11 +50,11 @@ type NewKind = 'poll' | 'circular';
  * Ja/Nein/Enthaltung and the majority of the members, and the end lies at least
  * `minDays` days ahead (`GET /votes/circular-rules`).
  *
- * The person picks the Team (one where they hold `vote.manage`; the admin any), the
+ * The person picks the Team (one where they hold `team.vote.run`; the admin any), the
  * question, the mode and the options (`app-poll-editor`), the end (date and time, at
  * least one hour ahead). Every poll is secret, so the dialog has no secrecy switch.
  * "Als Entwurf speichern" keeps it a draft, "Starten" opens it at once; the members with
- * `vote.cast` then get a mail.
+ * `team.vote.cast` then get a mail.
  */
 @Component({
   selector: 'app-new-poll-dialog',
@@ -155,12 +155,12 @@ export class NewPollDialogComponent {
     else this.loadOptions();
   }
 
-  /** The Teams where the person may create a poll: `vote.manage`, or the admin. */
+  /** The Teams where the person may create a poll: `team.vote.run`, or the admin. */
   private loadOptions(): void {
     this.options.teamOptions().subscribe({
       next: (opts) => {
         this.teamOptions.set(
-          opts.filter((o) => this.auth.canInTeam(String(o.value), 'vote.manage')),
+          opts.filter((o) => this.auth.canInTeam(String(o.value), 'team.vote.run')),
         );
         this.optionsLoaded = true;
         this.keepKnownTeam();

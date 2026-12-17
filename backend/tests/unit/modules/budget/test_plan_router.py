@@ -204,7 +204,7 @@ def fake() -> _FakePlans:
 
 @pytest.fixture
 def client(fake: _FakePlans) -> TestClient:
-    return _client(fake, "budget.structure")
+    return _client(fake, "org.finance.budget.configure")
 
 
 _WRITES: tuple[tuple[str, str, dict[str, Any] | None, tuple[str, Any]], ...] = (
@@ -279,9 +279,11 @@ def test_write_route_calls_the_service_and_commits(
 def test_write_route_needs_budget_structure(
     method: str, url: str, body: dict[str, Any] | None, call: tuple[str, Any]
 ) -> None:
-    """(spec 000800): each plan write needs budget.structure."""
+    """(spec 000800): each plan write needs org.finance.budget.configure."""
     fake = _FakePlans()
-    resp = _client(fake, "budget.view", "budget.book").request(method, url, json=body)
+    resp = _client(fake, "org.finance.budget.view", "org.finance.booking.manage").request(
+        method, url, json=body
+    )
     assert resp.status_code == 403
     assert resp.headers["content-type"].startswith("application/problem+json")
     assert fake.calls == []
@@ -300,14 +302,16 @@ def test_the_side_and_the_preview_routes_are_gone(client: TestClient, fake: _Fak
 
 
 def test_state_by_hand_needs_its_own_permission(fake: _FakePlans) -> None:
-    """(spec 000855): only `budget.plan.set_state` sets a state by hand."""
+    """(spec 000855): only `org.finance.plan.manage` sets a state by hand."""
     url = f"/api/budget-plan-versions/{_VERSION}/state"
     body = {"state": "in_progress", "step": 1, "reason": " Beschluss vom 3. März "}
-    denied = _client(fake, "budget.structure", "budget.book").put(url, json=body)
+    denied = _client(fake, "org.finance.budget.configure", "org.finance.booking.manage").put(
+        url, json=body
+    )
     assert denied.status_code == 403
     assert denied.headers["content-type"].startswith("application/problem+json")
     assert fake.calls == []
-    allowed = _client(fake, "budget.plan.set_state").put(url, json=body)
+    allowed = _client(fake, "org.finance.plan.manage").put(url, json=body)
     assert allowed.status_code == 200, allowed.text
     assert fake.calls == [("by_hand", ("in_progress", 1, "Beschluss vom 3. März"))]
     assert fake.session.commits == 1
@@ -325,7 +329,7 @@ def test_state_by_hand_needs_its_own_permission(fake: _FakePlans) -> None:
 )
 def test_state_by_hand_refuses_a_wrong_body(fake: _FakePlans, body: dict[str, Any]) -> None:
     """(spec 000855): the state by hand needs a state and a reason."""
-    resp = _client(fake, "budget.plan.set_state").put(
+    resp = _client(fake, "org.finance.plan.manage").put(
         f"/api/budget-plan-versions/{_VERSION}/state", json=body
     )
     assert resp.status_code == 422
@@ -364,7 +368,9 @@ def test_a_line_amount_has_two_decimal_places(client: TestClient, fake: _FakePla
 
 def test_get_plan_with_the_full_view() -> None:
     fake = _FakePlans(visible=False)
-    resp = _client(fake, "budget.view").get(f"/api/budgets/{_TOP}/fiscal-years/{_FY}/plan")
+    resp = _client(fake, "org.finance.budget.view").get(
+        f"/api/budgets/{_TOP}/fiscal-years/{_FY}/plan"
+    )
     assert resp.status_code == 200
     body = resp.json()
     assert body["fiscalYearId"] == str(_FY)
@@ -388,7 +394,7 @@ def test_get_plan_with_the_full_view() -> None:
 
 def test_get_plan_steps() -> None:
     fake = _FakePlans()
-    resp = _client(fake, "budget.view").get(f"/api/budgets/{_TOP}/plan-steps")
+    resp = _client(fake, "org.finance.budget.view").get(f"/api/budgets/{_TOP}/plan-steps")
     assert resp.status_code == 200
     assert resp.json() == {"budgetId": str(_TOP), "steps": []}
     assert fake.calls == [("steps", _TOP)]

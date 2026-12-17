@@ -196,8 +196,8 @@ async def test_a_reader_sees_only_what_the_kind_or_a_card_opens(
     _admin_principal, admin_id = await _admin(maker)
     team_id, board_id = await add_team(maker, "Kultur")
     person, person_id = await add_person(maker, "Ada")
-    await add_member(maker, team_id, person_id, "todo.write")
-    ada = await resolve(maker, Principal(sub=person.sub, permissions={"graph.view"}))
+    await add_member(maker, team_id, person_id, "team.board.edit")
+    ada = await resolve(maker, Principal(sub=person.sub, permissions={"org.graph.view"}))
     card: Ref = ("todo", await _card(maker, board_id, admin_id, "Abrechnung"))
     income: Ref = ("expense", ids["income"])
     budget: Ref = ("budget", ids["budget"])
@@ -229,7 +229,7 @@ async def test_a_reader_sees_only_what_the_kind_or_a_card_opens(
     assert ("application", ids["app"]) not in _refs(grey)
 
     stranger_row, _stranger_id = await add_person(maker, "Bo")
-    stranger = Principal(sub=stranger_row.sub, permissions={"graph.view"})
+    stranger = Principal(sub=stranger_row.sub, permissions={"org.graph.view"})
     assert (await _page(maker, stranger)).nodes == ()
     assert (await _page(maker, stranger, Filters(no_access=True, single=True))).nodes == ()
 
@@ -325,7 +325,7 @@ async def test_the_route_reads_the_graph_of_the_caller(
     admin, _admin_id = await _admin(maker)
     person, _person_id = await add_person(maker, "Ada")
 
-    api.login(Principal(sub=person.sub, permissions={"application.read_all"}))
+    api.login(Principal(sub=person.sub, permissions={"org.application.view_all"}))
     with TestClient(api.app) as client:
         assert client.get("/api/graph").status_code == 403
 

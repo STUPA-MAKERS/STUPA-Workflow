@@ -44,7 +44,7 @@ async def create_budget(node: S.BudgetNodeCreate) -> dict:
 
     Set `teamId` on a top-level node only. After creation, `parentId` and
     `teamId` stay fixed. `decisionTeamId` names the Team that decides on
-    spending from the node and its subtree. Requires budget.structure.
+    spending from the node and its subtree. Requires org.finance.budget.configure.
     """
     return await api().post("/budgets", json=dump_create(node))
 
@@ -61,7 +61,7 @@ async def update_budget(budget_id: str, patch: S.BudgetNodeUpdate) -> dict:
     `view_team_invalid`. A key that a sibling has gives 409 `budget_key_exists`.
     In a budget with a plan, a new `key` or `name` of a cost center below the top
     level gives 409 `plan_draft_only`: use `rename_plan_line` in a draft.
-    Requires budget.structure.
+    Requires org.finance.budget.configure.
     """
     return await api().patch(f"/budgets/{budget_id}", json=dump_patch(patch))
 
@@ -72,7 +72,7 @@ async def delete_budget(budget_id: str) -> dict:
 
     The call fails with a conflict when the node has children, and with 409
     `budget_in_plan` when a decided version of a Haushaltsplan has a line for it.
-    Requires budget.structure.
+    Requires org.finance.budget.configure.
     """
     return await api().delete(f"/budgets/{budget_id}")
 
@@ -88,7 +88,7 @@ async def create_fiscal_year(budget_id: str, year: int, active: bool = True) -> 
     """Create a fiscal year on a top-level budget.
 
     The bounds come from the fiscal start day and month of the budget. A year that
-    overlaps another year gives a 422. Requires budget.structure.
+    overlaps another year gives a 422. Requires org.finance.budget.configure.
     """
     return await api().post(
         f"/budgets/{budget_id}/fiscal-years", json={"year": year, "active": active}
@@ -103,7 +103,7 @@ async def update_fiscal_year(
 
     A new year gives 409 `fiscal_year_closed` for a closed year and 409
     `fiscal_year_has_plan` while the Haushaltsplan of the year has a version that
-    left the draft. Requires budget.structure.
+    left the draft. Requires org.finance.budget.configure.
     """
     return await api().patch(
         f"/budgets/{budget_id}/fiscal-years/{fiscal_year_id}",
@@ -116,14 +116,14 @@ async def close_fiscal_year(budget_id: str, fiscal_year_id: str) -> dict:
     """Close a fiscal year, so no money or plan write changes it.
 
     The call gives 409 `plan_in_progress` while a version of its Haushaltsplan waits
-    for a step. Requires budget.structure.
+    for a step. Requires org.finance.budget.configure.
     """
     return await api().post(f"/budgets/{budget_id}/fiscal-years/{fiscal_year_id}/close")
 
 
 @group.tool
 async def reopen_fiscal_year(budget_id: str, fiscal_year_id: str) -> dict:
-    """Open a closed fiscal year again. Requires budget.structure."""
+    """Open a closed fiscal year again. Requires org.finance.budget.configure."""
     return await api().post(f"/budgets/{budget_id}/fiscal-years/{fiscal_year_id}/reopen")
 
 
@@ -134,7 +134,7 @@ async def delete_fiscal_year(budget_id: str, fiscal_year_id: str) -> dict:
     A Haushaltsplan that is only a draft goes with the year. The call gives 409
     `fiscal_year_has_plan` for a plan with a version that left the draft, 409
     `fiscal_year_closed` for a closed year and 409 `fiscal_year_has_...` while
-    allocations, bookings or applications use the year. Requires budget.structure.
+    allocations, bookings or applications use the year. Requires org.finance.budget.configure.
     """
     return await api().delete(f"/budgets/{budget_id}/fiscal-years/{fiscal_year_id}")
 
@@ -145,7 +145,7 @@ async def set_allocation(budget_id: str, fiscal_year_id: str, allocated: str) ->
 
     The call gives a 422 when the sum of the children is more than the parent, and
     409 `allocation_from_plan` for a fiscal year with a Haushaltsplan: there the plan
-    in force sets the allocations. Requires budget.structure.
+    in force sets the allocations. Requires org.finance.budget.configure.
 
     Args:
         allocated: The allocated amount as a decimal string.
@@ -178,7 +178,7 @@ async def book_expense(
 
     You can link the booking to an application and to an invoice. You can also give a
     correspondent, a note, a reference number, a payment method, a category and the
-    invoice and payment dates. Requires budget.book.
+    invoice and payment dates. Requires org.finance.booking.manage.
 
     `order_id` names the Bestellung that the expense paid. It needs the
     `application_id` of that Bestellung (422 `order_application_mismatch`), and an
@@ -218,13 +218,13 @@ async def list_budget_expenses(budget_id: str) -> dict:
 
 @group.tool
 async def update_expense(expense_id: str, patch: S.ExpenseUpdate) -> dict:
-    """Patch the amount or the description of a booking. Requires budget.book."""
+    """Patch the amount or the description of a booking. Requires org.finance.booking.manage."""
     return await api().patch(f"/budget-expenses/{expense_id}", json=dump_patch(patch))
 
 
 @group.tool
 async def delete_expense(expense_id: str) -> dict:
-    """Delete a booking. Requires budget.book."""
+    """Delete a booking. Requires org.finance.booking.manage."""
     return await api().delete(f"/budget-expenses/{expense_id}")
 
 
@@ -232,7 +232,7 @@ async def delete_expense(expense_id: str) -> dict:
 async def create_budget_transfer(transfer: S.TransferCreate) -> dict:
     """Transfer budget between two cost centers inside one fiscal year.
 
-    Requires budget.book.
+    Requires org.finance.booking.manage.
     """
     return await api().post("/budget-transfers", json=dump_create(transfer))
 
@@ -245,7 +245,7 @@ async def assign_application_budget(application_id: str, budget_id: str | None) 
     node: its only active open year, else the active open year that holds today. While
     the application sits in a vote state whose Team comes from the cost center, the
     server refuses the change with 409
-    `budget_locked_by_vote`. Requires application.manage.
+    `budget_locked_by_vote`. Requires org.application.edit.
     """
     return await api().post(
         f"/applications/{application_id}/assign-budget", json={"budgetId": budget_id}
@@ -256,7 +256,7 @@ async def assign_application_budget(application_id: str, budget_id: str | None) 
 async def move_application_fiscal_year(application_id: str, fiscal_year_id: str) -> dict:
     """Move the budget binding of an application to another fiscal year.
 
-    Requires application.manage.
+    Requires org.application.edit.
     """
     return await api().post(
         f"/applications/{application_id}/move-fiscal-year",
@@ -282,7 +282,7 @@ async def book_application_expense(
     """Book an expense or an income on an application.
 
     The booking takes the cost center and the fiscal year of the application. Requires
-    budget.book.
+    org.finance.booking.manage.
     """
     return await api().post(
         "/expenses",
@@ -317,7 +317,7 @@ async def create_sub_booking(
     category: str | None = None,
 ) -> dict:
     """Create a sub-booking of a booking by hand; it takes the cost center, the year and
-    the kind of the parent. Requires budget.book.
+    the kind of the parent. Requires org.finance.booking.manage.
     """
     return await api().post(
         f"/budget-expenses/{expense_id}/sub-bookings",
@@ -374,7 +374,8 @@ async def update_budget_transfer(
     invoice_date: str | None = None,
     payment_date: str | None = None,
 ) -> dict:
-    """Change both legs of a transfer at once; the two cost centers stay. Requires budget.book."""
+    """Change both legs of a transfer at once; the two cost centers stay. Requires
+    org.finance.booking.manage."""
     return await api().patch(
         f"/budget-transfers/{transfer_id}",
         json=params(
@@ -389,7 +390,7 @@ async def update_budget_transfer(
 
 @group.tool
 async def delete_budget_transfer(transfer_id: str) -> dict:
-    """Delete a transfer, that is both of its bookings. Requires budget.book."""
+    """Delete a transfer, that is both of its bookings. Requires org.finance.booking.manage."""
     await api().delete(f"/budget-transfers/{transfer_id}")
     return {"deleted": True}
 
@@ -409,7 +410,7 @@ async def stored_cost_centres(budget_ids: list[str]) -> dict:
     Each item has `state`: `asIs` (used as it is), `successor` (the cost centre of the plan
     that follows it, with `successorKey`/`successorName`), `none` (the use fails) or `noYear`.
     `years` names the fiscal year of today of each top-level budget. Needs a budget read
-    permission or flow.configure.
+    permission or org.admin.flow.manage.
     """
     return await api().get("/stored-cost-centres", params={"id": budget_ids})
 

@@ -4,7 +4,7 @@ title: A webhook can send a test delivery
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 tests:
   - "backend/tests/unit/modules/admin/test_admin_service_cov.py:test_send_test_delivery"
   - "backend/tests/unit/protocols/test_webhook_delivery.py:test_test_delivery_matches_schema"
@@ -22,7 +22,7 @@ scope:
 
 # A webhook can send a test delivery
 
-A holder of `webhook.manage` must be able to send a test delivery from the ⋮ menu of a webhook.
+A holder of `org.admin.webhook.manage` must be able to send a test delivery from the ⋮ menu of a webhook.
 The test delivery must have the event `webhook.test`, must hold example values for every chosen field of every subscribed event and must go through the same signature, SSRF guard and retry rules as every other delivery. The delivery status of the webhook must show its result.
 
 Reason: The admin can check the receiver and its signature check without a real event.

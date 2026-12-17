@@ -203,7 +203,7 @@ async def test_rate_limit_bypassed_for_oauth_principal() -> None:
     settings = _settings(rl_attachments_per_hour=0)
     limiter = InMemoryRateLimiter(now=lambda: 0.0)
     req = SimpleNamespace(client=SimpleNamespace(host="1.2.3.4"), headers={})
-    mcp = Principal(sub="u-mcp", scope_permissions=frozenset({"application.manage"}))
+    mcp = Principal(sub="u-mcp", scope_permissions=frozenset({"org.application.edit"}))
     await rate_limit_attachments(req, settings, limiter, mcp, None)  # type: ignore[arg-type]
     session = Principal(sub="u-web")
     with pytest.raises(RateLimitedError):
@@ -375,7 +375,7 @@ async def test_rate_limit_pdf_render_keys_on_the_session() -> None:
         await rate_limit_pdf_render(settings, limiter, Principal(sub="a"), None)
     with pytest.raises(RateLimitedError):
         await rate_limit_pdf_render(settings, limiter, None, applicant)  # type: ignore[arg-type]
-    mcp = Principal(sub="mcp", scope_permissions=frozenset({"application.read"}))
+    mcp = Principal(sub="mcp", scope_permissions=frozenset({"org.application.view"}))
     await rate_limit_pdf_render(settings, limiter, mcp, None)
     with pytest.raises(RateLimitedError):
         await rate_limit_pdf_render(settings, limiter, mcp, None)

@@ -40,7 +40,7 @@ from tests.unit.test_public_routes import _is_auth, _routes
 _LIVE = "MeetingService.assert_can_read"
 _EVENT_TEAM = "events.access.event_team_ids (team member, spec 003026)"
 _MEETING_WRITE = "MeetingOut.can_write (PermissionOps.can_write)"
-_MEETING_MANAGE = "PermissionOps.can_manage (policy.has_team_permission session.manage)"
+_MEETING_MANAGE = "PermissionOps.can_manage (policy.has_team_permission team.meeting.run)"
 _MEETING_VOTES = "MeetingOut.can_manage_votes (PermissionOps.can_manage_votes)"
 _RUN_VOTE = "VotingService.assert_can_run_vote"
 _MANAGE_VOTE = "VotingService.assert_can_manage_vote"
@@ -48,7 +48,7 @@ _TODO_READ = "BoardAccess.can_read"
 _TODO_WRITE = "BoardAccess.can_write"
 _TODO_CONFIGURE = "BoardAccess.can_configure"
 _TODO_SCOPE = "BoardAccess.scope"
-_TEAM_VIEW = "team_pages.access.require_team (team.view or admin.teams, spec 003574)"
+_TEAM_VIEW = "team_pages.access.require_team (team.view or org.admin.team.manage, spec 003574)"
 _DELEGATION_VIEW = "DelegationService._assert_can_view_team"
 _PROTOCOL_WRITE = "ProtocolService.authorize_write"
 _PROTOCOL_READ = "ProtocolService.authorize_read"
@@ -63,18 +63,21 @@ _STAFF_MANAGE = "StaffService (Actor.manages: org.staff.manage, else 404, spec 0
 _STAFF_DECIDE = "StaffService/AbsenceService (Actor.approves, never the own data, spec 003603)"
 _STAFF_SETUP = "StaffSetup.__post_init__ (org.admin.staff.manage, else 404, spec 003636)"
 _DOCUMENT_MANAGE = (
-    "document_pages.router._managed (document.manage, or DocumentReader.manages for a "
+    "document_pages.router._managed (org.document.manage, or DocumentReader.manages for a "
     "document of the feature Personal, spec 003625)"
 )
-_ROLE_EDIT = "RoleService._can_edit_roles (team.roles in the team or admin.roles, 003546)"
-_ROLE_ASSIGN = "RoleService._may_assign (team.roles or admin.offices, spec 003506)"
+_ROLE_EDIT = (
+    "RoleService._can_edit_roles (team.role.manage in the team or org.admin.role.manage, 003546)"
+)
+_ROLE_ASSIGN = "RoleService._may_assign (team.role.manage or org.admin.office.assign, spec 003506)"
 _STATUS_LIST = "admin.statuses_router._list_admin (STATUS_LIST_PERMISSIONS of the list)"
 
-_TEAM_ADMIN = "TeamService._require_admin (admin.teams, spec 003565, 003583)"
-_TEAM_READ = "team_pages.access.require_team (team.view or admin.teams, spec 003574)"
+_TEAM_ADMIN = "TeamService._require_admin (org.admin.team.manage, spec 003565, 003583)"
+_TEAM_READ = "team_pages.access.require_team (team.view or org.admin.team.manage, spec 003574)"
 
 _DOCUMENT_READ = (
-    "document_pages.reading.DocumentReader (document.view or the read of the source, spec 003304)"
+    "document_pages.reading.DocumentReader (org.document.view or the read of the source, "
+    "spec 003304)"
 )
 
 OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
@@ -127,7 +130,7 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ),
     ("GET", "/api/calendar/people"): "master data: id and name, AppointmentService.people_search",
     ("POST", "/api/calendar/appointments"): (
-        "AppointmentService.create (own Termin; calendar.publish, rules.forbidden_teams)"
+        "AppointmentService.create (own Termin; org.calendar.publish, rules.forbidden_teams)"
     ),
     ("GET", "/api/calendar/appointments/{appointment_id}"): _TERMIN_READ,
     ("PUT", "/api/calendar/appointments/{appointment_id}"): _TERMIN_EDIT,
@@ -151,12 +154,12 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ),
     ("GET", "/api/teams/{team_id}/attendance"): _TEAM_VIEW,
     ("GET", "/api/teams/{team_id}/attendance/export.xlsx"): (
-        "team_pages.tabs_router (session.manage in the Team)"
+        "team_pages.tabs_router (team.meeting.run in the Team)"
     ),
     ("GET", "/api/teams/{team_id}/attendance/{principal_id}"): _TEAM_VIEW,
     ("GET", "/api/teams/{team_id}/decisions"): _TEAM_VIEW,
     ("POST", "/api/teams/{team_id}/notify"): (
-        "require_team + notify.notify_members (policy.holds_team_permission members.notify)"
+        "require_team + notify.notify_members (policy.holds_team_permission team.member.notify)"
     ),
     ("GET", "/api/teams/{team_id}/logo"): "policy.can_view_team",
     ("GET", "/api/teams/{team_id}/meeting-defaults"): _MEETING_MANAGE,
@@ -194,7 +197,7 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ),
     ("POST", "/api/meetings/{meeting_id}/documents"): "ProtocolService.authorize_text_meeting",
     ("POST", "/api/meetings/{meeting_id}/documents/paperless"): (
-        "ProtocolService.authorize_text_meeting (paperless.use in the route)"
+        "ProtocolService.authorize_text_meeting (org.integration.paperless.use in the route)"
     ),
     ("GET", "/api/meetings/{meeting_id}/guests"): _MEETING_MANAGE,
     ("POST", "/api/meetings/{meeting_id}/guests/admit-all"): _MEETING_MANAGE,
@@ -227,7 +230,10 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("GET", "/api/push/preferences"): _SELF,
     ("PUT", "/api/push/preferences"): _SELF,
     ("GET", "/api/oauth/consent-request"): _SELF,
-    ("POST", "/api/oauth/consent"): "self: oauth_router.consent (mcp.use after the deny path)",
+    (
+        "POST",
+        "/api/oauth/consent",
+    ): "self: oauth_router.consent (org.integration.mcp.use after the deny path)",
     ("GET", "/api/oauth/finish"): _SELF,
     ("GET", "/api/nextcloud/accounts"): _SELF,
     ("POST", "/api/nextcloud/accounts/{cloud_key}/connect"): _SELF,
@@ -266,17 +272,23 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     (
         "PUT",
         "/api/memberships/{membership_id}/represents",
-    ): "RoleService.set_represents (admin.offices)",
+    ): "RoleService.set_represents (org.admin.office.assign)",
     ("GET", "/api/teams"): "TeamService.listing (the teams that the caller reads, 003574)",
     ("POST", "/api/teams"): _TEAM_ADMIN,
     ("GET", "/api/teams/{team_id}"): _TEAM_READ,
     ("PATCH", "/api/teams/{team_id}"): _TEAM_ADMIN,
-    ("DELETE", "/api/teams/{team_id}"): "TeamService.delete (admin.teams, 409 with history)",
-    ("POST", "/api/teams/{team_id}/archive"): "TeamService.archive (admin.teams, 003567)",
-    ("DELETE", "/api/teams/{team_id}/archive"): "TeamService.unarchive (admin.teams, 003567)",
+    (
+        "DELETE",
+        "/api/teams/{team_id}",
+    ): "TeamService.delete (org.admin.team.manage, 409 with history)",
+    ("POST", "/api/teams/{team_id}/archive"): "TeamService.archive (org.admin.team.manage, 003567)",
+    (
+        "DELETE",
+        "/api/teams/{team_id}/archive",
+    ): "TeamService.unarchive (org.admin.team.manage, 003567)",
     ("GET", "/api/teams/{team_id}/info"): _TEAM_READ,
     ("PUT", "/api/teams/{team_id}/info"): (
-        "TeamInfoService.save_info (policy.has_team_permission info.write, 001011)"
+        "TeamInfoService.save_info (policy.has_team_permission team.info.edit, 001011)"
     ),
     ("GET", "/api/teams/{team_id}/meeting-settings"): _TEAM_READ,
     ("GET", "/api/todos/all/boards"): _TODO_SCOPE,
@@ -327,8 +339,8 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("POST", "/api/events/{event_id}/sales/refresh"): _EVENT_TEAM,
     ("GET", "/api/sales-sync"): "self: tells which integrations are on, no object (spec 003104)",
     ("POST", "/api/sales-sync"): (
-        "event_sales.router.run_sync (budget.book for the page bookings, a team of an Event "
-        "for the page events, spec 003104)"
+        "event_sales.router.run_sync (org.finance.booking.manage for the page bookings, a team "
+        "of an Event for the page events, spec 003104)"
     ),
     ("GET", "/api/events/series"): "any member; names of series only (spec 000483)",
     ("POST", "/api/events/series"): "EventService.create_series (member of a team, spec 000483)",
@@ -338,7 +350,7 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("POST", "/api/events/{event_id}/status"): _EVENT_TEAM,
     ("GET", "/api/votes"): "voting.listing.read_scope",
     ("POST", "/api/votes"): (
-        "PollService.can_create (policy.has_team_permission vote.manage), also for "
+        "PollService.can_create (policy.has_team_permission team.vote.run), also for "
         "CircularService.create"
     ),
     ("GET", "/api/votes/circular-rules"): "master data: circularMinDays for the create form",

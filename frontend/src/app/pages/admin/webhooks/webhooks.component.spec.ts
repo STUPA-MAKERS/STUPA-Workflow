@@ -405,7 +405,7 @@ describe('WebhooksComponent', () => {
   });
 
   /** The diagnosis route needs the permission, so it is never called. */
-  it('hides create, edit, delete and the status column without webhook.manage', async () => {
+  it('hides create, edit, delete and the status column without org.admin.webhook.manage', async () => {
     const { c, listWebhookDeliveryStatus } = await setup(HOOKS, { can: false });
     expect(c.canManage()).toBe(false);
     expect(listWebhookDeliveryStatus).not.toHaveBeenCalled();
@@ -416,7 +416,7 @@ describe('WebhooksComponent', () => {
     expect(screen.getByRole('switch', { name: 'Aktiv: A' })).toBeDisabled();
   });
 
-  it('offers the delivery status with webhook.manage', async () => {
+  it('offers the delivery status with org.admin.webhook.manage', async () => {
     await setup(HOOKS);
     expect(screen.getAllByRole('button', { name: /^Zustellstatus/ })).toHaveLength(2);
   });
@@ -433,7 +433,7 @@ describe('WebhooksComponent', () => {
     expect(api.listWebhooks).toHaveBeenCalledTimes(2);
   });
 
-  it('offers no "Webhook anlegen" without webhook.manage', async () => {
+  it('offers no "Webhook anlegen" without org.admin.webhook.manage', async () => {
     await setup(HOOKS, { can: false });
     expect(screen.queryByRole('button', { name: 'Webhook anlegen' })).toBeNull();
   });

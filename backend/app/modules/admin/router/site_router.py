@@ -163,7 +163,7 @@ async def put_help_page(
 @router.get(
     "/features",
     response_model=FeatureSwitches,
-    dependencies=[Depends(require_principal("admin.features"))],
+    dependencies=[Depends(require_principal("org.admin.feature.manage"))],
     responses=_errors(401, 403),
 )
 async def get_features(service: SiteServiceDep) -> FeatureSwitches:
@@ -193,7 +193,7 @@ async def put_features(
 @router.get(
     "/link-hosts",
     response_model=LinkHostsSettings,
-    dependencies=[Depends(require_principal("admin.integrations"))],
+    dependencies=[Depends(require_principal("org.admin.integration.manage"))],
     responses=_errors(401, 403),
 )
 async def get_link_hosts(service: SiteServiceDep) -> LinkHostsSettings:

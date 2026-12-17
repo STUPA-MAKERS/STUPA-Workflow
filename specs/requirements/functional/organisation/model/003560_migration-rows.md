@@ -4,7 +4,7 @@ title: The migration makes roles, memberships and OIDC mappings from the old row
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-17
 structures:
   - "003513"
 implementation: null
@@ -27,7 +27,7 @@ The migration must make the new rows from the old rows as follows:
 | The OIDC groups of an account that a `group_mapping` names | A membership of the mapped role of the root team with the source `oidc`. |
 | `role_assignment` | A membership with the source `bootstrap`. |
 | `team_member` | A membership with the source `manual` of a role of the team: "Leitung" for `manager`, "Mitglied" for `member` (spec 003545). |
-| `delegation_substitute` | A membership with the source `manual` of a role "Stellvertretung" of the team that holds only `delegation.substitute`; the member of the row goes into its list of represented persons (spec 003563). |
+| `delegation_substitute` | A membership with the source `manual` of a role "Stellvertretung" of the team that holds only `team.vote.substitute`; the member of the row goes into its list of represented persons (spec 003563). |
 
 The migration must make no membership of the role `member` of the root team (spec 003540) and no membership for a merged account. The start date of a membership must be the day of `created_at` of the old row, or the day of the migration when the old row has none. When a new role gets a key that the team has, the migration must add the lowest free number as a suffix. The migration must make no fixed role: the old roles `vorstand`, `manager` and `member` of a Gremium stay roles with their permissions.
 

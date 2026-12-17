@@ -79,7 +79,7 @@ export class MeetingsListComponent {
   protected readonly timeline = inject(MeetingsTimelineService);
   private readonly dialogs = inject(MeetingDialogsService);
 
-  /** "Neue Sitzung" shows (an admin, or `session.manage` in a Team). */
+  /** "Neue Sitzung" shows (an admin, or `team.meeting.run` in a Team). */
   readonly canCreate = input(false);
 
   readonly create = output<void>();

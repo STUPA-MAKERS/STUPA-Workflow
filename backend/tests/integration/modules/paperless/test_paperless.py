@@ -2,8 +2,8 @@
 
 (spec 002511) the admin page saves the connection. (spec 002512) the insert is off with its
 switch. (spec 002514) the host allowlist. (spec 002515) no read returns the token. (spec
-002524) the search needs `paperless.use`. (spec 002527, 002528, 002529), 002534 the insert:
-the search and the copy. (spec 002531) the audit entries. (spec 002762) the links need only
+002524) the search needs `org.integration.paperless.use`. (spec 002527, 002528, 002529), 002534 the
+insert: the search and the copy. (spec 002531) the audit entries. (spec 002762) the links need only
 the connection. (spec 002813) a new address needs the token again. (spec 002844) the address
 for links changes without the token, the calls go to the address.
 """
@@ -48,7 +48,7 @@ _ADMIN = Principal(
     permissions=set(ROOT_TEAM_PERMISSIONS),
 )
 _MEMBER = Principal(sub="member-sub", roles=["member"], email="member@example.org")
-_USER = Principal(sub="user-sub", roles=["member"], permissions={"paperless.use"})
+_USER = Principal(sub="user-sub", roles=["member"], permissions={"org.integration.paperless.use"})
 
 Maker = async_sessionmaker[AsyncSession]
 
@@ -304,7 +304,7 @@ def test_the_search_needs_the_permission_and_the_switch(
     monkeypatch: pytest.MonkeyPatch,
     fake: FakePaperless,
 ) -> None:
-    """(spec 002524) the search needs `paperless.use`; (spec 002512) it is off with its switch."""
+    """(spec 002524, 002512) the search needs the Paperless key and is off with its switch."""
     _archive(fake, 41, "Angebot Beamer", b"")
     _archive(fake, 42, "Bescheid", b"")
     body = {**_BODY, "insertEnabled": False}
@@ -409,7 +409,7 @@ async def test_an_insert_copies_the_document_as_an_embedded_pdf(
     with _with_media(_MEMBER) as client:
         assert client.post(path, json={"documentId": 41}).status_code == 403
     with _with_media(_USER) as client:
-        # `paperless.use` alone does not write the protocol of the Sitzung.
+        # `org.integration.paperless.use` alone does not write the protocol of the Sitzung.
         assert client.post(path, json={"documentId": 41}).status_code == 403
     with _with_media(_ADMIN) as client:
         assert client.post(path, json={"documentId": 42}).status_code == 415

@@ -2,7 +2,7 @@
 
 - ``GET``, ``POST`` and ``DELETE .../observers`` list, add and remove the observers.
   Only the applicant session of the application, the logged-in creator and a holder of
-  ``application.manage`` pass (`observers.can_manage_observers`); everybody else gets
+  ``org.application.edit`` pass (`observers.can_manage_observers`); everybody else gets
   403. An add sends the observer one mail after the commit.
 - ``POST /observers/end`` ends an observation with the token of the end link of a mail.
   It needs no login, because the observer may have no account. An unknown or invalid
@@ -52,7 +52,7 @@ async def require_observer_manager(
 
     Raises:
         ForbiddenError: The caller reads the application but is not its applicant and
-            holds no ``application.manage``.
+            holds no ``org.application.edit``.
     """
     creator = access.principal is not None and await is_creator(
         db, access.application_id, access.principal.sub

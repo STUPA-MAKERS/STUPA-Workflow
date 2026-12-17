@@ -115,7 +115,7 @@ async def _meeting_live(session: AsyncSession, meeting_id: UUID, team_id: UUID) 
 
 
 async def _voting_member_ids(session: AsyncSession, team_id: UUID) -> set[UUID]:
-    """Return the members whose team role holds `vote.cast`."""
+    """Return the members whose team role holds `team.vote.cast`."""
     return set((await session.execute(holders.voting_member_ids_stmt(team_id))).scalars().all())
 
 

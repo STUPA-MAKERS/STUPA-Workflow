@@ -5,14 +5,14 @@ application, because the mention mail links the comment and a mention of anybody
 else names a person who cannot open it. `mentionable_people` returns exactly the
 principals that `resolve_app_read` admits with ``can_see_internal``:
 
-1. the active holders of ``application.read`` or ``application.read_all``
+1. the active holders of ``org.application.view`` or ``org.application.view_all``
    (``permission_holders``: role assignments, OIDC group mappings, the admin role);
 2. the active members of the team Teams of the application
    (`actor_team_ids`: the budget view Teams, the vote Team, the Teams
    of the meetings that voted on it), because a member reads through the Team
    read scope;
 3. the creator (``created_by``), but only while the creator holds
-   ``application.manage``, ``application.transition`` or ``application.edit_any``.
+   ``org.application.edit``, ``org.application.status.change`` or ``org.application.edit_locked``.
    Without one of them the creator reads as the applicant and sees no internal
    comment.
 

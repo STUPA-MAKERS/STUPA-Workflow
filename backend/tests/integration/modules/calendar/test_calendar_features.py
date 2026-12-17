@@ -60,7 +60,7 @@ async def test_the_calendar_omits_the_entries_of_a_feature_that_is_off(
 ) -> None:
     anna, anna_id = await add_person(maker, "Anna")
     stupa, board = await add_team(maker, "StuPa")
-    await add_member(maker, stupa, anna_id, "todo.write")
+    await add_member(maker, stupa, anna_id, "team.board.edit")
     team = await team_of(maker, stupa)
     async with maker() as session:
         await session.execute(

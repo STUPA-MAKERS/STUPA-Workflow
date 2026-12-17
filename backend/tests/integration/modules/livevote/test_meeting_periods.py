@@ -6,7 +6,7 @@
   form (spec 000918).
 * A member changes the own ``absent`` of a closed meeting to ``excused`` with a reason,
   until ``lateExcuseDays`` days after the close (spec 000922).
-* The close of an ordinary meeting mails the persons with ``session.manage`` when a
+* The close of an ordinary meeting mails the persons with ``team.meeting.run`` when a
   member reaches the limit minus 1 or the limit (spec 000921).
 """
 
@@ -55,7 +55,7 @@ async def _member(
     maker: async_sessionmaker[AsyncSession],
     team_id: uuid.UUID,
     name: str,
-    permissions: tuple[str, ...] = ("vote.cast",),
+    permissions: tuple[str, ...] = ("team.vote.cast",),
 ) -> tuple[str, uuid.UUID]:
     """Write a member of the team with the permissions and return sub and id."""
     sub = f"{name}-{uuid.uuid4().hex[:8]}"
@@ -144,7 +144,7 @@ def test_periods_start_values_update_bounds_and_audit(
             bad_rule = client.put(URL, json={**DEFAULTS, "planVoteRule": "relative"})
             missing = client.put(URL, json={"inviteDaysOrdinary": 7})
             api.dependency_overrides[get_current_principal] = lambda: Principal(
-                sub="site-admin", roles=[], permissions={"admin.site"}
+                sub="site-admin", roles=[], permissions={"org.admin.site.manage"}
             )
             forbidden_get = client.get(URL)
             forbidden_put = client.put(URL, json=DEFAULTS)
@@ -330,7 +330,7 @@ async def test_close_mails_the_managers_when_a_member_nears_the_limit(
     migrated: tuple[str, str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Close a meeting with an absent member and mail the persons with ``session.manage``.
+    """Close a meeting with an absent member and mail the persons with ``team.meeting.run``.
 
     Anna has one unexcused absence in the term, so the absence in this meeting is the
     limit minus 1. Ben is absent for the first time and gives no notice. Cem transferred
@@ -340,7 +340,7 @@ async def test_close_mails_the_managers_when_a_member_nears_the_limit(
     _, anna = await _member(maker, s.team_id, "Anna")
     _, ben = await _member(maker, s.team_id, "Ben")
     _, cem = await _member(maker, s.team_id, "Cem")
-    lead_sub, lead = await _member(maker, s.team_id, "Lea", ("session.manage",))
+    lead_sub, lead = await _member(maker, s.team_id, "Lea", ("team.meeting.run",))
     await _closed_meeting(maker, s.team_id, date(2026, 5, 5), (anna, cem))
     await _closed_meeting(maker, s.team_id, date(2025, 9, 30), (anna, ben))
     await _closed_meeting(maker, s.team_id, date(2026, 5, 12), (ben,), kind="extraordinary")
@@ -436,11 +436,11 @@ async def test_late_excuse_mails_the_managers_with_the_reason(
     migrated: tuple[str, str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """(spec 000943): the persons with ``session.manage`` get the mail."""
+    """(spec 000943): the persons with ``team.meeting.run`` get the mail."""
     s = await seed(maker, status="live", items=0)
     sub, pid = await _member(maker, s.team_id, "Anna")
     ben_sub, _ = await _member(maker, s.team_id, "Ben")
-    lead_sub, _ = await _member(maker, s.team_id, "Lea", ("session.manage",))
+    lead_sub, _ = await _member(maker, s.team_id, "Lea", ("team.meeting.run",))
     url = f"/api/meetings/{s.meeting_id}/attendance/me/late-excuse"
     mailer = _Mailer()
     api.dependency_overrides[get_meeting_mailer] = lambda: mailer

@@ -57,7 +57,7 @@ async function start(
     preload?: ImagePreloader;
     /** Teams besides the inherent teams of the Teams. */
     teams?: readonly Team[];
-    /** The own role in g-1 holds `members.notify`. */
+    /** The own role in g-1 holds `team.member.notify`. */
     notify?: boolean;
   } = {},
 ) {
@@ -67,7 +67,7 @@ async function start(
     can: jest.fn(
       (p: string) => (opts.viewAll === true && p === TEAM_VIEW_ALL),
     ),
-    teamPermissions: jest.fn(() => (opts.notify === true ? { 'g-1': ['members.notify'] } : {})),
+    teamPermissions: jest.fn(() => (opts.notify === true ? { 'g-1': ['team.member.notify'] } : {})),
   };
   const teamsApi = teamsApiMock([...(opts.items ?? ITEMS), ...(opts.teams ?? [])]);
   if (opts.overview) teamsApi.list = opts.overview;

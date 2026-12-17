@@ -47,7 +47,7 @@ async def get_config_schemas() -> dict[str, dict[str, Any]]:
     return export_json_schemas({"Branding": Branding})
 
 
-DeadlinesAdmin = Annotated[Principal, Depends(require_principal("admin.deadlines"))]
+DeadlinesAdmin = Annotated[Principal, Depends(require_principal("org.admin.deadline.manage"))]
 
 
 def get_guest_settings_service(session: DbSession) -> GuestSettingsService:
@@ -61,7 +61,7 @@ GuestSettingsServiceDep = Annotated[GuestSettingsService, Depends(get_guest_sett
 @router.get(
     "/guest-settings",
     response_model=GuestSettingsOut,
-    dependencies=[Depends(require_principal("admin.deadlines"))],
+    dependencies=[Depends(require_principal("org.admin.deadline.manage"))],
     responses=_errors(401, 403),
 )
 async def get_guest_settings(service: GuestSettingsServiceDep) -> GuestSettingsOut:
@@ -115,7 +115,7 @@ LoginSettingsServiceDep = Annotated[LoginSettingsService, Depends(get_login_sett
 @router.get(
     "/meeting-settings",
     response_model=MeetingSettingsOut,
-    dependencies=[Depends(require_principal("admin.deadlines"))],
+    dependencies=[Depends(require_principal("org.admin.deadline.manage"))],
     responses=_errors(401, 403),
 )
 async def get_meeting_settings(service: MeetingSettingsServiceDep) -> MeetingSettingsOut:
@@ -185,7 +185,7 @@ async def put_meeting_setting_defaults(
 @router.get(
     "/meeting-periods",
     response_model=MeetingPeriods,
-    dependencies=[Depends(require_principal("admin.deadlines"))],
+    dependencies=[Depends(require_principal("org.admin.deadline.manage"))],
     responses=_errors(401, 403),
 )
 async def get_meeting_periods(service: MeetingSettingsServiceDep) -> MeetingPeriods:

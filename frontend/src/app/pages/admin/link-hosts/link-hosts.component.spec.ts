@@ -17,7 +17,7 @@ function makeApi(initial: LinkHostsSettings = { hosts: ['*.example.org'] }) {
 
 async function setup(opts: { api?: Record<string, jest.Mock>; perms?: string[] } = {}) {
   const api = opts.api ?? makeApi();
-  const perms = new Set(opts.perms ?? ['admin.integrations']);
+  const perms = new Set(opts.perms ?? ['org.admin.integration.manage']);
   const branding = { setWebLinks: jest.fn() };
   const view = await render(LinkHostsComponent, {
     providers: [

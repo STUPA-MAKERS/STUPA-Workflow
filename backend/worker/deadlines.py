@@ -116,13 +116,13 @@ def _now() -> datetime:
 def _system_principal() -> Principal:
     """Build the actor for cron-triggered transitions.
 
-    No user stands behind this principal. `application.manage` covers the role guards
+    No user stands behind this principal. `org.application.edit` covers the role guards
     on the automatic transitions and the result branches.
     """
     return Principal(
         sub="system:deadlines",
         roles=["system"],
-        permissions={"application.manage"},
+        permissions={"org.application.edit"},
     )
 
 

@@ -37,7 +37,7 @@ async function setup(
 ) {
   localStorage.setItem('ap.locale', 'de');
   const api = opts.api ?? makeApi();
-  const perms = new Set(opts.perms ?? ['admin.integrations', 'budget.book']);
+  const perms = new Set(opts.perms ?? ['org.admin.integration.manage', 'org.finance.booking.manage']);
   const toast = { success: jest.fn(), error: jest.fn() };
   const tree = jest.fn(() =>
     opts.treeFails ? throwError(() => new Error('x')) : of([node({ id: 'fees', name: 'Gebühren' })]),
@@ -151,7 +151,7 @@ describe('MollieComponent', () => {
     expect(api.putMollie).toHaveBeenCalledWith(expect.objectContaining({ textChargeback: 'Rückbuchung {id}' }));
   });
 
-  it('shows the cost centres read-only without budget.book (spec 003251)', async () => {
+  it('shows the cost centres read-only without org.finance.booking.manage (spec 003251)', async () => {
     const api = makeApi({
       ...MOCK_MOLLIE,
       feeBudgetId: 'fees',
@@ -159,7 +159,7 @@ describe('MollieComponent', () => {
       unassignedBudgetId: null,
       unassignedBudgetName: null,
     });
-    const { page, tree } = await setup({ api, perms: ['admin.integrations'] });
+    const { page, tree } = await setup({ api, perms: ['org.admin.integration.manage'] });
     const rows = page.groups().find((g) => g.key === 'budgetsRead')?.rows ?? [];
     expect(rows.map((r) => [r.key, r.value])).toEqual([
       ['feeBudget', 'Gebühren'],
@@ -189,8 +189,8 @@ describe('MollieComponent', () => {
     expect(screen.queryByText(/Gilt im Haushaltsjahr/)).toBeNull();
   });
 
-  it('reads no hint without budget.book', async () => {
-    const { storedCostCentres } = await setup({ perms: ['admin.integrations'] });
+  it('reads no hint without org.finance.booking.manage', async () => {
+    const { storedCostCentres } = await setup({ perms: ['org.admin.integration.manage'] });
     expect(storedCostCentres).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,7 @@
 """Integration (real Postgres): @-mentions in the comments of an application.
 
 The mentionable persons are exactly the readers of the internal comments: the holders
-of ``application.read`` and ``application.read_all``, the active members of the
+of ``org.application.view`` and ``org.application.view_all``, the active members of the
 team Teams (budget view Team on an ancestor, vote Team, the Team of a
 meeting that voted) and the creator with a member right. A creator without one, a
 member of another Team, an inactive and an erased account drop out.
@@ -84,7 +84,7 @@ async def _seed(session: AsyncSession) -> _World:
     teams = {k: await add_meeting_team(session, name=k) for k in ("vote", "view", "meet", "other")}
     await session.flush()
     roles = {
-        k: await meeting_team_role(session, g.id, "member", ("vote.cast",))
+        k: await meeting_team_role(session, g.id, "member", ("team.vote.cast",))
         for k, g in teams.items()
     }
 
@@ -111,9 +111,9 @@ async def _seed(session: AsyncSession) -> _World:
     }
     session.add_all(rows.values())
     await session.flush()
-    read = await _role(session, "application.read")
-    read_all = await _role(session, "application.read_all")
-    manage = await _role(session, "application.manage")
+    read = await _role(session, "org.application.view")
+    read_all = await _role(session, "org.application.view_all")
+    manage = await _role(session, "org.application.edit")
     for key, role in (
         ("reader", read),
         ("read_all", read_all),

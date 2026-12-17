@@ -1,7 +1,7 @@
 """The admin route that creates a form version.
 
 ``POST /api/admin/application-types/{type_id}/form-versions`` needs the
-``form.configure`` permission. It creates a new form version and validates the
+``org.admin.form.manage`` permission. It creates a new form version and validates the
 definition. The route is in `admin`, because the write records a config revision
 (spec 000651). The URL and the response are those of the forms routes.
 
@@ -49,7 +49,7 @@ async def create_form_version(
     type_id: UUID,
     payload: FormVersionCreate,
     service: WriterDep,
-    principal: Annotated[Principal, Depends(require_principal("form.configure"))],
+    principal: Annotated[Principal, Depends(require_principal("org.admin.form.manage"))],
 ) -> FormVersionOut:
     """Create a new form version.
 

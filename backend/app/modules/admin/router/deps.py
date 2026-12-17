@@ -93,90 +93,92 @@ DelegationMailerDep = Annotated[DelegationMailer, Depends(get_delegation_mailer)
 _enforce_cd_logo_body = body_cap("attachment_max_bytes")
 
 
-TeamsAdmin = Annotated[Principal, Depends(require_principal("admin.teams"))]
+TeamsAdmin = Annotated[Principal, Depends(require_principal("org.admin.team.manage"))]
 
 
-TypesAdmin = Annotated[Principal, Depends(require_principal("admin.types"))]
+TypesAdmin = Annotated[Principal, Depends(require_principal("org.admin.type.manage"))]
 
 
 #: Deleting an application type is destructive, so it has its own permission.
-TypesDeleteAdmin = Annotated[Principal, Depends(require_principal("admin.types_delete"))]
+TypesDeleteAdmin = Annotated[Principal, Depends(require_principal("org.admin.type.delete"))]
 
 
-SiteAdmin = Annotated[Principal, Depends(require_principal("admin.site"))]
+SiteAdmin = Annotated[Principal, Depends(require_principal("org.admin.site.manage"))]
 
 
 #: The feature switches change the platform for every person, so they have their own key.
-FeaturesAdmin = Annotated[Principal, Depends(require_principal("admin.features"))]
+FeaturesAdmin = Annotated[Principal, Depends(require_principal("org.admin.feature.manage"))]
 #: The page "Link-Hosts" decides where a web link may lead (spec 003394).
-LinkHostsAdmin = Annotated[Principal, Depends(require_principal("admin.integrations"))]
+LinkHostsAdmin = Annotated[Principal, Depends(require_principal("org.admin.integration.manage"))]
 
 
-RolesAdmin = Annotated[Principal, Depends(require_principal("admin.roles"))]
+RolesAdmin = Annotated[Principal, Depends(require_principal("org.admin.role.manage"))]
 
 
-WebhookAdmin = Annotated[Principal, Depends(require_principal("webhook.manage"))]
+WebhookAdmin = Annotated[Principal, Depends(require_principal("org.admin.webhook.manage"))]
 
 
-UsersAdmin = Annotated[Principal, Depends(require_principal("admin.users"))]
+UsersAdmin = Annotated[Principal, Depends(require_principal("org.admin.user.manage"))]
 
 
 #: A separate key, because the merge rewrites the history of two accounts and cannot
 #: be undone.
-MergeAdmin = Annotated[Principal, Depends(require_principal("admin.users.merge"))]
+MergeAdmin = Annotated[Principal, Depends(require_principal("org.admin.user.merge"))]
 
 
 #: Revoke the rights of a person ("Rechte entziehen"). A separate key, because it
 #: clears whole Teams, the pool entries and the delegations of planned meetings. No
 #: OAuth scope carries it, so it is a web-only action.
-RevokeAdmin = Annotated[Principal, Depends(require_principal("admin.users.revoke_groups"))]
+RevokeAdmin = Annotated[Principal, Depends(require_principal("org.admin.user.revoke_groups"))]
 
 
-CdVariantsAdmin = Annotated[Principal, Depends(require_principal("admin.cd_variants"))]
+CdVariantsAdmin = Annotated[Principal, Depends(require_principal("org.admin.cd_variant.manage"))]
 
 
 #: The global flow save accepts EITHER key. ``create_global_flow`` gives the reason.
 FlowVersionAdmin = Annotated[
-    Principal, Depends(require_any_permission("admin.types", "flow.configure"))
+    Principal, Depends(require_any_permission("org.admin.type.manage", "org.admin.flow.manage"))
 ]
 
 
 #: All admin area permissions, for ANY-of reads and the admin landing page.
 _ALL_ADMIN_AREAS = (
-    "admin.site",
-    "admin.teams",
-    "admin.types",
-    "admin.roles",
-    "admin.offices",
-    "admin.users",
-    "admin.cd_variants",
-    "admin.deadlines",
+    "org.admin.site.manage",
+    "org.admin.team.manage",
+    "org.admin.type.manage",
+    "org.admin.role.manage",
+    "org.admin.office.assign",
+    "org.admin.user.manage",
+    "org.admin.cd_variant.manage",
+    "org.admin.deadline.manage",
 )
 
 
-_TEAMS = Depends(require_principal("admin.teams"))
+_TEAMS = Depends(require_principal("org.admin.team.manage"))
 
 
-_TYPES = Depends(require_principal("admin.types"))
+_TYPES = Depends(require_principal("org.admin.type.manage"))
 
 
-_SITE = Depends(require_principal("admin.site"))
+_SITE = Depends(require_principal("org.admin.site.manage"))
 
 
-_ROLES = Depends(require_principal("admin.roles"))
+_ROLES = Depends(require_principal("org.admin.role.manage"))
 
 
-_USERS = Depends(require_principal("admin.users"))
+_USERS = Depends(require_principal("org.admin.user.manage"))
 
 
-_WEBHOOK = Depends(require_principal("webhook.manage"))
+_WEBHOOK = Depends(require_principal("org.admin.webhook.manage"))
 
 
-_CD_VARIANTS = Depends(require_principal("admin.cd_variants"))
+_CD_VARIANTS = Depends(require_principal("org.admin.cd_variant.manage"))
 
 
 #: The teams page needs the CD-variant list as a dropdown source.
-_CD_VARIANT_OPTIONS = Depends(require_any_permission("admin.teams", "admin.cd_variants"))
+_CD_VARIANT_OPTIONS = Depends(
+    require_any_permission("org.admin.team.manage", "org.admin.cd_variant.manage")
+)
 
 
 _ANY_ADMIN_AREA = Depends(require_any_permission(*_ALL_ADMIN_AREAS))
@@ -185,18 +187,27 @@ _ANY_ADMIN_AREA = Depends(require_any_permission(*_ALL_ADMIN_AREAS))
 #: The principal search serves the user page, the person picker of the memberships
 #: and the person picker of the account erasure.
 _PRINCIPAL_READERS = Depends(
-    require_any_permission("admin.teams", "admin.users", "admin.offices", "privacy.erase")
+    require_any_permission(
+        "org.admin.team.manage",
+        "org.admin.user.manage",
+        "org.admin.office.assign",
+        "org.privacy.erase",
+    )
 )
 
 
 #: The flow editor and the budget tree read the global flow. Writes stay on the
 #: strict permission.
 _FLOW_READABLE = Depends(
-    require_any_permission("admin.types", "flow.configure", "budget.structure")
+    require_any_permission(
+        "org.admin.type.manage", "org.admin.flow.manage", "org.finance.budget.configure"
+    )
 )
 
 
-_WEBHOOK_OR_FLOW = Depends(require_any_permission("webhook.manage", "flow.configure"))
+_WEBHOOK_OR_FLOW = Depends(
+    require_any_permission("org.admin.webhook.manage", "org.admin.flow.manage")
+)
 
 
-_TYPES_OR_FORM = Depends(require_any_permission("admin.types", "form.configure"))
+_TYPES_OR_FORM = Depends(require_any_permission("org.admin.type.manage", "org.admin.form.manage"))

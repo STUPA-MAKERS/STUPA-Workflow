@@ -436,7 +436,7 @@ async def test_search_calendar_export_and_webhooks(
         mine = [e for e in entries["items"] if e["kind"] == "event"]
         assert [(e["id"], e["source"]) for e in mine] == [(party["id"], "Kultur")]
         assert client.get("/api/events/export.xlsx").status_code == 403
-        api.login(Principal(sub=person.sub, permissions={"finance.export"}))
+        api.login(Principal(sub=person.sub, permissions={"org.finance.export"}))
         export = client.get("/api/events/export.xlsx", params={"q": "Erstiparty"})
         assert export.status_code == 200, export.text
         assert export.content[:2] == b"PK"

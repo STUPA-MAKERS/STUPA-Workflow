@@ -327,7 +327,7 @@ async def consent_request(
     }
     return {
         "clientId": tx["client_id"],
-        "canUseMcp": principal.has("mcp.use"),
+        "canUseMcp": principal.has("org.integration.mcp.use"),
         "requestedScopes": [
             {"key": s, "held": s in held, "optIn": s in oauth.OPT_IN_SCOPES}
             for s in oauth.offered_scopes(requested, held)
@@ -378,8 +378,8 @@ async def consent(
             "redirect": _loopback_redirect(tx["redirect_uri"], {"error": "access_denied", **state})
         }
 
-    if not principal.has("mcp.use"):
-        raise ForbiddenError("Missing permission: mcp.use")
+    if not principal.has("org.integration.mcp.use"):
+        raise ForbiddenError("Missing permission: org.integration.mcp.use")
     requested = set(oauth.parse_scope(tx["scope"]))
     chosen = [s for s in body.scopes if s in requested and s in oauth.SCOPES]
     if not chosen:

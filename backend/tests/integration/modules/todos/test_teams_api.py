@@ -68,15 +68,15 @@ async def _join(
 
 
 async def test_the_team_of_a_team(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
-    """A Team is its team: members by role, only admin.teams renames, a used team stays."""
+    """A Team is its team: members by role, only the team admin renames, a used team stays."""
     boss, boss_id = await add_person(maker, "Berta")
     member, member_id = await add_person(maker, "Moritz")
     outsider, _ = await add_person(maker, "Olga")
     gid, board_id = await add_team(maker, "AStA")
     tid = await team_of(maker, gid)
     assert tid == gid
-    await add_member(maker, gid, boss_id, "team.roles", "team.view")
-    await add_member(maker, gid, member_id, "team.view", "todo.read")
+    await add_member(maker, gid, boss_id, "team.role.manage", "team.view")
+    await add_member(maker, gid, member_id, "team.view", "team.board.view")
     with TestClient(api.app) as client:
         api.login(None)
         _problem(client.get("/api/teams"), 401)
@@ -93,7 +93,7 @@ async def test_the_team_of_a_team(api: Api, maker: async_sessionmaker[AsyncSessi
         api.login(boss)
         _problem(client.patch(f"/api/teams/{tid}", json={"name": "X"}), 403, "admin_teams_required")
         _problem(client.delete(f"/api/teams/{tid}"), 403, "admin_teams_required")
-        api.login(_with(boss, "admin.teams"))
+        api.login(_with(boss, "org.admin.team.manage"))
         assert _ok(client.patch(f"/api/teams/{tid}", json={"name": "X"}))["team"]["name"] == "X"
         _problem(client.delete(f"/api/teams/{tid}"), 409, "team_has_history")
 
@@ -101,10 +101,10 @@ async def test_the_team_of_a_team(api: Api, maker: async_sessionmaker[AsyncSessi
 async def test_a_free_team_with_sub_teams(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """admin.teams makes, renames and moves a free team; it starts without members."""
+    """org.admin.team.manage makes, renames and moves a free team; it starts without members."""
     creator, _ = await add_person(maker, "Clara")
     plain, plain_id = await add_person(maker, "Paul")
-    admin = _with(creator, "admin.teams")
+    admin = _with(creator, "org.admin.team.manage")
     with TestClient(api.app) as client:
         api.login(plain)
         _problem(client.post("/api/teams", json={"name": "Ersti"}), 403, "admin_teams_required")
@@ -139,7 +139,9 @@ async def test_a_free_team_with_sub_teams(
 async def test_only_an_unused_team_goes(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
     """A team without memberships goes, unless its board holds a card (spec 003566)."""
     creator, creator_id = await add_person(maker, "Clara")
-    api.login(_with(creator, "team.create", "admin.teams", "todo.read", "todo.write"))
+    api.login(
+        _with(creator, "team.create", "org.admin.team.manage", "team.board.view", "team.board.edit")
+    )
     with TestClient(api.app) as client:
         team = _ok(client.post("/api/teams", json={"name": "Ersti"}), 201)["team"]
         empty = _ok(client.post("/api/teams", json={"name": "Leer"}), 201)["team"]
@@ -165,14 +167,14 @@ async def test_only_an_unused_team_goes(api: Api, maker: async_sessionmaker[Asyn
 
 
 async def test_the_info_of_a_free_team(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
-    """A member reads the Info, only info.write saves it, an old version gives 409 (003077)."""
+    """A member reads the Info, only team.info.edit saves it, an old version gives 409 (003077)."""
     creator, creator_id = await add_person(maker, "Clara")
     plain, plain_id = await add_person(maker, "Paul")
     outsider, _ = await add_person(maker, "Olga")
     gid, _ = await add_team(maker, "AStA")
     inherent = await team_of(maker, gid)
     with TestClient(api.app) as client:
-        api.login(_with(creator, "admin.teams"))
+        api.login(_with(creator, "org.admin.team.manage"))
         tid = _ok(client.post("/api/teams", json={"name": "Ersti"}), 201)["team"]["id"]
     await _join(maker, tid, creator_id, "leitung")
     await _join(maker, tid, plain_id)

@@ -75,7 +75,7 @@ async def test_board_reader_reads_linked_booking_without_budget_read(
     _hid, hidden_board = await add_team(maker, "AStA")
     admin, _aid = await add_person(maker, "Admin")
     reader, rid = await add_person(maker, "Ada")
-    await add_member(maker, gid, rid, "todo.write")
+    await add_member(maker, gid, rid, "team.board.edit")
 
     api.login(Principal(sub=admin.sub, roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)))
     with TestClient(api.app) as client:

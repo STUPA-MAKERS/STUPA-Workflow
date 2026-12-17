@@ -51,15 +51,15 @@ _PROBLEM: dict[str, Any] = {"model": ProblemDetail}
 
 #: Fire manual transitions. This permission is separate from full application management.
 #: The per-transition actor gates in the guard refine it.
-MANAGE_PERMISSION = "application.transition"
+MANAGE_PERMISSION = "org.application.status.change"
 
 #: Force an application into any state, past guards and transitions. It is separate from
-#: `application.transition` because it is an audited override.
-FORCE_PERMISSION = "application.force_status"
+#: `org.application.status.change` because it is an audited override.
+FORCE_PERMISSION = "org.application.status.force"
 
 #: Record a decision that a Team made outside the platform (spec 001603). It follows
-#: the flow, so it is separate from `application.force_status`.
-RECORD_DECISION_PERMISSION = "application.record_decision"
+#: the flow, so it is separate from `org.application.status.force`.
+RECORD_DECISION_PERMISSION = "org.application.decision.record"
 
 
 def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
@@ -97,10 +97,10 @@ async def require_transition_principal(
     db: DbSession,
     principal: Annotated[Principal, Depends(require_principal(MANAGE_PERMISSION))],
 ) -> Principal:
-    """Admit a principal with `application.transition` who can read the application.
+    """Admit a principal with `org.application.status.change` who can read the application.
 
     The permission is global. The read check (`resolve_app_read`) limits it to the
-    applications that the principal may open: `application.read`, the Team read
+    applications that the principal may open: `org.application.view`, the Team read
     scope or the own application. Without the check a holder of the permission lists
     and fires transitions of applications that the holder cannot open. The task list
     (`ListingOps.list_tasks`) applies the same two checks, so a task is always a
@@ -115,7 +115,7 @@ async def require_force_principal(
     db: DbSession,
     principal: Annotated[Principal, Depends(require_principal(FORCE_PERMISSION))],
 ) -> Principal:
-    """Admit a principal with `application.force_status` who can read the application."""
+    """Admit a principal with `org.application.status.force` who can read the application."""
     await resolve_app_read(db, application_id, principal, None)
     return principal
 
@@ -125,7 +125,7 @@ async def require_record_principal(
     db: DbSession,
     principal: Annotated[Principal, Depends(require_principal(RECORD_DECISION_PERMISSION))],
 ) -> Principal:
-    """Admit a principal with `application.record_decision` who can read the application."""
+    """Admit a principal with `org.application.decision.record` who can read the application."""
     await resolve_app_read(db, application_id, principal, None)
     return principal
 
@@ -265,7 +265,7 @@ async def list_applicant_transitions(
     """List the transitions the applicant may fire. Only `actorIsApplicant` opens one.
 
     The route admits the same callers as the fire route: the magic-link applicant and
-    the logged-in creator. Another principal gets 403, also with `application.read`,
+    the logged-in creator. Another principal gets 403, also with `org.application.view`,
     so the list never offers an action that the fire route refuses.
     """
     return await service.available_applicant_transitions(
@@ -287,8 +287,8 @@ async def fire_applicant_transition(
     """Fire a transition as the applicant.
 
     The caller is the magic-link holder or the logged-in creator. The creator does
-    not need `application.manage`. A principal who is not the creator gets 403, also
-    with `application.manage` or `application.edit_any`. A transition that
+    not need `org.application.edit`. A principal who is not the creator gets 403, also
+    with `org.application.edit` or `org.application.edit_locked`. A transition that
     `actorIsApplicant` does not open gives 403. The applicant never sets a decision:
     a `decision` gives 422 `decision_not_allowed`.
     """
@@ -305,7 +305,7 @@ async def fire_applicant_transition(
 #: A bulk action of the Antrag list needs both rights: the selection is a step of the
 #: application management (spec 001700), and the fire is a transition.
 BulkPrincipalDep = Annotated[
-    Principal, Depends(require_principal("application.manage", MANAGE_PERMISSION))
+    Principal, Depends(require_principal("org.application.edit", MANAGE_PERMISSION))
 ]
 
 

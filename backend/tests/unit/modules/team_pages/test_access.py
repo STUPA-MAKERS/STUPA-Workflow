@@ -28,7 +28,7 @@ def test_views_all_respects_the_scope_cap() -> None:
     token = Principal(
         sub="a",
         roles=["admin"],
-        scope_permissions=frozenset({"application.read"}),
+        scope_permissions=frozenset({"org.application.view"}),
         permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     assert not access.views_all(token)
@@ -46,9 +46,9 @@ def _infos(monkeypatch: pytest.MonkeyPatch, found: bool = True) -> TeamSummary:
 
 
 async def test_require_team_for_admin_teams(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``admin.teams`` reads each team."""
+    """``org.admin.team.manage`` reads each team."""
     info = _infos(monkeypatch)
-    admin = Principal(sub="a", permissions={"admin.teams"})
+    admin = Principal(sub="a", permissions={"org.admin.team.manage"})
     assert await access.require_team(fake_session(), admin, GID) is info
 
 

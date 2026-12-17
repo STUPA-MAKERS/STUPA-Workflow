@@ -1,7 +1,8 @@
 """Links to Paperless documents on a real Postgres, against a fake Paperless instance.
 
 (spec 002763) a Paperless document is a link end, stored once, and
-two documents do not link. (spec 002764) the link needs `paperless.use`. (spec 002765) the link
+two documents do not link. (spec 002764) the link needs `org.integration.paperless.use`. (spec
+002765) the link
 keeps the title of the moment of the link. (spec 002766) the link search asks Paperless and
 keeps the other kinds in an outage. (spec 002762) the links need the connection. (spec 002768) the
 graph shows the document only with the permission.
@@ -82,12 +83,12 @@ async def _people(maker: Maker) -> tuple[uuid.UUID, Principal, Principal]:
     gid, board = await add_team(maker, "Kultur")
     user, uid = await add_person(maker, "Ada")
     other, oid = await add_person(maker, "Bea")
-    await add_member(maker, gid, uid, "todo.write")
-    await add_member(maker, gid, oid, "todo.write")
+    await add_member(maker, gid, uid, "team.board.edit")
+    await add_member(maker, gid, oid, "team.board.edit")
     return (
         board,
-        replace(user, permissions={"paperless.use", "graph.view"}),
-        replace(other, permissions={"graph.view"}),
+        replace(user, permissions={"org.integration.paperless.use", "org.graph.view"}),
+        replace(other, permissions={"org.graph.view"}),
     )
 
 
@@ -171,7 +172,7 @@ async def test_a_card_links_a_document_and_the_document_is_stored_once(
 async def test_a_link_needs_the_permission(
     api: Api, maker: Maker, settings: Settings, fake: FakePaperless
 ) -> None:
-    """(spec 002764): without `paperless.use` no link, no hit and no title."""
+    """(spec 002764): without `org.integration.paperless.use` no link, no hit and no title."""
     await _switch(maker, settings, on=True)
     board, user, other = await _people(maker)
     api.login(user)
@@ -263,7 +264,7 @@ async def test_without_the_token_the_links_hide_and_stay(
 async def test_the_graph_shows_the_document_only_with_the_permission(
     api: Api, maker: Maker, settings: Settings, fake: FakePaperless
 ) -> None:
-    """(spec 002768): the node and its line show with `paperless.use`, else neither."""
+    """(spec 002768): the node and its line show with the Paperless key, else neither."""
     await _switch(maker, settings, on=True)
     board, user, other = await _people(maker)
     api.login(user)

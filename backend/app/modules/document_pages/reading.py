@@ -1,6 +1,6 @@
 """The read rule of a document (spec 003304, 003313, 003320).
 
-A person reads each document with ``document.view`` or ``document.manage``, and the
+A person reads each document with ``org.document.view`` or ``org.document.manage``, and the
 document of an element through the read of its element. A document of the feature
 Personal opens only by the read rule of the feature (spec 003625). The element read reuses the link
 resolver, so the rule of each kind stays in one place.
@@ -61,7 +61,7 @@ class DocumentReader:
         """Tell if the principal changes the document (spec 003309, 003625).
 
         A document of the feature Personal follows the rule of the feature; each other
-        document needs ``document.manage``.
+        document needs ``org.document.manage``.
         """
         if is_staff_document(document):
             return await manages_document(self.session, principal, document)

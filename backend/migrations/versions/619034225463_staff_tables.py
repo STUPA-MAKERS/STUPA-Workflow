@@ -1,15 +1,13 @@
 """The tables of the feature Personal (spec 003604, 003605, 003610, 003611, 003619, 003628).
 
 Revision ID: 619034225463
-Revises: 2aeaa5a457ec
+Revises: c7a7f5dba373
 Create Date: 2026-12-17
 
 The upgrade makes the eleven ``staff_*`` tables. A fresh database already has them from
-the ``create_all`` of the baseline, so the upgrade makes no table there. The upgrade
-gives the role ``admin`` of the root team the key ``org.admin.staff.manage``, as it
-holds each key of the area ``admin`` (spec 003539). It does not give the three
-``org.staff.*`` keys (spec 003601). The downgrade drops the tables with their data and
-takes the four keys from each role.
+the ``create_all`` of the baseline, so the upgrade makes no table there. The keys of the
+feature and the key of the role ``admin`` of the root team come from the revision
+c7a7f5dba373 (spec 003539, 003601). The downgrade drops the tables with their data.
 """
 
 from __future__ import annotations
@@ -21,23 +19,13 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "619034225463"
-down_revision: str | None = "2aeaa5a457ec"
+down_revision: str | None = "c7a7f5dba373"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
-_GRANT = """
-INSERT INTO team_role_permission (role_id, permission)
-SELECT r.id, 'org.admin.staff.manage'
-FROM team_role r JOIN team t ON t.id = r.team_id
-WHERE t.is_root AND r.key = 'admin'
-ON CONFLICT DO NOTHING
-"""
-
-
 def upgrade() -> None:
     """Make the tables, unless the baseline already made them."""
-    op.execute(_GRANT)
     if sa.inspect(op.get_bind()).has_table("staff_employment"):
         return
     op.create_table(
@@ -465,11 +453,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Drop the tables with their data and take the four keys from each role."""
-    op.execute(
-        "DELETE FROM team_role_permission "
-        "WHERE permission LIKE 'org.staff.%' OR permission = 'org.admin.staff.manage'"
-    )
+    """Drop the tables with their data."""
     op.drop_table("staff_month")
     op.drop_table("staff_value_set")
     op.drop_index(

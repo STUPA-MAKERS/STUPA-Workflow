@@ -2,7 +2,7 @@
 
 The magic-link applicant and the logged-in creator without a read permission get the
 number, the time, the changed keys and the editor of every version. `data` and `diff`
-stay null. A principal with `application.read` still gets the full history.
+stay null. A principal with `org.application.view` still gets the full history.
 """
 
 from __future__ import annotations
@@ -75,7 +75,7 @@ async def test_applicant_reads_version_metadata_only(
     assert [v["changedKeys"] for v in versions] == [[], ["note"], ["title"]]
     assert [v["changedBy"] for v in versions] == ["applicant", TEAM_NAME, "applicant"]
 
-    as_principal(api, Principal(sub="reader", permissions={"application.read"}))
+    as_principal(api, Principal(sub="reader", permissions={"org.application.view"}))
     full = get_json(api, f"/api/applications/{app_id}/versions")
     assert isinstance(full, list)
     assert full[1]["data"]["note"] == "vom Team"

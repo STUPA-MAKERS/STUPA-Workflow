@@ -62,7 +62,7 @@ export class AuthService {
   readonly roles = computed(() => this._principal()?.roles ?? []);
   /** Teams of the logged-in principal. The "My teams" view uses them. */
   readonly teams = computed(() => this._principal()?.teams ?? []);
-  /** Teams the principal MANAGES through a team role (`session.manage`, for
+  /** Teams the principal MANAGES through a team role (`team.meeting.run`, for
    *  example board or manager). It gates "create meeting". This is only UX. The
    *  server decides. */
   readonly sessionManageTeams = computed(
@@ -76,7 +76,7 @@ export class AuthService {
     () => this._principal()?.team_permissions ?? {},
   );
   /** At least one cost center is assigned to a member team as a visibility
-   *  root. The budget tab opens without global budget.* permissions. */
+   *  root. The budget tab opens without global org.finance.* permissions. */
   readonly hasScopedBudgetView = computed(
     () => this._principal()?.has_scoped_budget_view === true,
   );
@@ -122,7 +122,7 @@ export class AuthService {
     return p.roles.includes('admin') || p.permissions.includes(permission);
   }
 
-  /** Team permission check (`session.manage`, `protocol.write`, …) in ONE
+  /** Team permission check (`team.meeting.run`, `team.protocol.edit`, …) in ONE
    *  team. The admin passes. It is UX only and not authoritative. */
   canInTeam(teamId: string, permission: string): boolean {
     if (this.isAdmin()) return true;

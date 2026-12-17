@@ -21,11 +21,13 @@ def _settings(**values: object) -> PaperlessSettings:
 
 def test_only_the_paperless_scope_carries_a_paperless_permission() -> None:
     """(spec 002920): `paperless:use` alone carries it; the default asks for it."""
-    assert {"admin.integrations", "paperless.use"} <= set(PERMISSION_CATALOGUE)
+    assert {"org.admin.integration.manage", "org.integration.paperless.use"} <= set(
+        PERMISSION_CATALOGUE
+    )
     carriers = {
         name
         for name, scope in oauth.SCOPES.items()
-        if scope & {"admin.integrations", "paperless.use"}
+        if scope & {"org.admin.integration.manage", "org.integration.paperless.use"}
     }
     assert carriers == {"paperless:use"}
     default = Principal(
@@ -40,9 +42,9 @@ def test_only_the_paperless_scope_carries_a_paperless_permission() -> None:
         scope_permissions=oauth.scope_permissions(list(oauth.SCOPES)),
         permissions=set(ROOT_TEAM_PERMISSIONS),
     )
-    assert default.has("paperless.use")
-    assert not everything.has("admin.integrations")
-    assert everything.has("paperless.use")
+    assert default.has("org.integration.paperless.use")
+    assert not everything.has("org.admin.integration.manage")
+    assert everything.has("org.integration.paperless.use")
 
 
 def test_the_links_need_a_connection_and_the_insert_its_switch() -> None:

@@ -1,7 +1,7 @@
 """The approval mark of a final protocol (spec 000924).
 
 The Team approves each protocol in its next meeting. A person with
-``protocol.finalize`` sets the mark on a final protocol and names the meeting that
+``team.protocol.finalize`` sets the mark on a final protocol and names the meeting that
 approved it. The mark is three columns of ``protocol``: ``approved_at``,
 ``approved_meeting_id`` and ``approved_by``.
 

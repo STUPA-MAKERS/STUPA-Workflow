@@ -219,7 +219,7 @@ class AttendanceService:
     async def members(self, team_id: UUID) -> list[MeetingMemberOut]:
         """Return the current Team members as Protokollant candidates.
 
-        `canKeepProtocol` marks the members with `protocol.write`. Only they
+        `canKeepProtocol` marks the members with `team.protocol.edit`. Only they
         can keep the minutes.
         """
         members = await self._current_members(team_id)
@@ -248,7 +248,7 @@ class AttendanceService:
         the member and to the meeting lead (`can_write`). `canKeepProtocol` marks
         the members who can keep the minutes now, for the keeper picker and
         the handover. `canVote` marks the members with an own vote now (team
-        permission `vote.cast`): only they can be substituted. A former member
+        permission `team.vote.cast`): only they can be substituted. A former member
         with a record has neither flag.
         """
         meeting = await self._meeting(meeting_id)

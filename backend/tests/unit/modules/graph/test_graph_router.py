@@ -73,11 +73,11 @@ def _login(app: FastAPI, *permissions: str) -> None:
 
 
 def test_the_graph_needs_a_session_and_its_permission(app: FastAPI) -> None:
-    """Spec 001421: 401 without a session, 403 without ``graph.view``."""
+    """Spec 001421: 401 without a session, 403 without ``org.graph.view``."""
     app.dependency_overrides[get_current_principal] = lambda: None
     with TestClient(app) as client:
         assert client.get("/api/graph").status_code == 401
-    _login(app, "application.read", "budget.view")
+    _login(app, "org.application.view", "org.finance.budget.view")
     with TestClient(app) as client:
         resp = client.get("/api/graph")
         assert resp.status_code == 403
@@ -87,7 +87,7 @@ def test_the_graph_needs_a_session_and_its_permission(app: FastAPI) -> None:
 
 def test_the_graph_answers_a_page_in_camel_case(app: FastAPI) -> None:
     """Spec 001431: nodes, edges and the cursor."""
-    _login(app, "graph.view")
+    _login(app, "org.graph.view")
     with TestClient(app) as client:
         resp = client.get("/api/graph")
     assert resp.status_code == 200
@@ -118,7 +118,7 @@ def test_the_graph_answers_a_page_in_camel_case(app: FastAPI) -> None:
 
 def test_the_query_becomes_the_filters(app: FastAPI) -> None:
     """Spec 001431: every filter of the page is a query parameter."""
-    _login(app, "graph.view")
+    _login(app, "org.graph.view")
     with TestClient(app) as client:
         resp = client.get(
             "/api/graph",
@@ -160,7 +160,7 @@ def test_the_query_becomes_the_filters(app: FastAPI) -> None:
     ],
 )
 def test_a_wrong_query_is_a_problem(app: FastAPI, params: dict[str, str]) -> None:
-    _login(app, "graph.view")
+    _login(app, "org.graph.view")
     with TestClient(app) as client:
         resp = client.get("/api/graph", params=params)
     assert resp.status_code == 422

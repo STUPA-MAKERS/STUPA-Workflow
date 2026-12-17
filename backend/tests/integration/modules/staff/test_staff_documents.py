@@ -243,7 +243,7 @@ async def test_a_document_of_the_feature_opens_only_by_the_rule_of_the_feature(
     document = await session.get(Document, month.document_id)
     assert document is not None
     reader = DocumentReader(session, TodoService(session))
-    wide = await _account(session, "wide", "document.view", "document.manage")
+    wide = await _account(session, "wide", "org.document.view", "org.document.manage")
     assert not await reader.readable(document, wide)
     assert not await reader.manages(document, wide)
     listed, total = await reader.page(wide, segment="all", limit=50, offset=0)

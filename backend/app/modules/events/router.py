@@ -9,7 +9,7 @@ switch ``events`` closes every route under ``/events`` (003032, ``feature_gate``
 - ``GET /events/teams`` lists the teams of the caller, ``GET /events/refs`` the Events of
   the picker of a Buchung (spec 003033), ``GET``/``POST /events/series`` the series (spec 000483).
 - ``GET /events/export.xlsx`` gives the list of the filter as a file and needs
-  ``finance.export`` (spec 003034).
+  ``org.finance.export`` (spec 003034).
 - ``POST /events``, ``GET``/``PATCH``/``DELETE /events/{id}`` and
   ``POST /events/{id}/status`` read and write one Event.
 """

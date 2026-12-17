@@ -103,7 +103,7 @@ async function setup(opts: SetupOpts = {}) {
   const runAuditVerification =
     opts.run ?? jest.fn(() => of({ ...CHECK, id: 'av-2', trigger: 'manual' as const }));
   const api = { listAuditLog, listAuditActors, latestAuditVerification, runAuditVerification };
-  const perms = new Set(opts.perms ?? ['audit.read', 'audit.verify']);
+  const perms = new Set(opts.perms ?? ['org.audit.view']);
   const toast = { success: jest.fn(), error: jest.fn() };
   const view = await render(AuditLogComponent, {
     providers: [
@@ -916,8 +916,8 @@ describe('AuditLogComponent', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
-  it('hides "Jetzt prüfen" without audit.verify', async () => {
-    await setup({ perms: ['audit.read'] });
+  it('hides "Jetzt prüfen" without org.audit.view', async () => {
+    await setup({ perms: ['org.audit.revert'] });
     expect(screen.queryByRole('button', { name: /Jetzt prüfen/ })).toBeNull();
   });
 

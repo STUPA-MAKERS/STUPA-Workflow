@@ -75,7 +75,7 @@ async def test_a_comment_binds_its_files_and_the_board_gates_the_download(
     member, member_id = await add_person(maker, "Max")
     stranger, _ = await add_person(maker, "Sam")
     team_id, board_id = await add_team(maker)
-    await add_member(maker, team_id, member_id, "todo.write")
+    await add_member(maker, team_id, member_id, "team.board.edit")
     storage = MemoryStorage()
     wire_storage(api.app, storage)
     first = await _draft(maker, settings, storage, "tok", "a.pdf")

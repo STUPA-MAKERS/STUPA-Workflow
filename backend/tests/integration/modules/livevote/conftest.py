@@ -82,7 +82,7 @@ def api(migrated: tuple[str, str], monkeypatch: pytest.MonkeyPatch) -> Iterator[
     application.dependency_overrides[get_current_principal] = lambda: Principal(
         sub=ADMIN_SUB,
         roles=["admin"],
-        permissions=set(ROOT_TEAM_PERMISSIONS) | {"meeting.delete_finalized"},
+        permissions=set(ROOT_TEAM_PERMISSIONS) | {"team.meeting.delete_final"},
     )
     try:
         yield application
@@ -94,7 +94,7 @@ def admin() -> Principal:
     return Principal(
         sub=ADMIN_SUB,
         roles=["admin"],
-        permissions=set(ROOT_TEAM_PERMISSIONS) | {"meeting.delete_finalized"},
+        permissions=set(ROOT_TEAM_PERMISSIONS) | {"team.meeting.delete_final"},
     )
 
 

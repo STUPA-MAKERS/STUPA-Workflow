@@ -53,7 +53,7 @@ let nextId = 0;
  * chips with their names under the role.
  *
  * - Edit and delete need `teams.team_roles`; without it the matrix is read-only.
- * - The group lines need `admin.roles`; without it they do not show.
+ * - The group lines need `org.admin.role.manage`; without it they do not show.
  * - A forced role cannot be deleted (the server answers 409); a role that a membership or
  *   a group mapping uses cannot be deleted either (409, named in the toast).
  */
@@ -99,8 +99,8 @@ export class TeamRoleMatrixComponent implements OnInit {
 
   protected readonly uid = `rm-${nextId++}`;
   protected readonly permissions = TEAM_PERMISSIONS;
-  protected readonly canEdit = computed(() => this.auth.can('admin.roles'));
-  protected readonly canGroups = computed(() => this.auth.can('admin.roles'));
+  protected readonly canEdit = computed(() => this.auth.can('org.admin.role.manage'));
+  protected readonly canGroups = computed(() => this.auth.can('org.admin.role.manage'));
 
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
@@ -158,12 +158,12 @@ export class TeamRoleMatrixComponent implements OnInit {
     return `admin.teamPerm.${p}` as TranslationKey;
   }
 
-  /** The part of a permission key before its dot (`protocol` of `protocol.finalize`). */
+  /** The part of a permission key before its dot (`protocol` of `team.protocol.finalize`). */
   protected keyHead(p: string): string {
     return p.split('.')[0];
   }
 
-  /** The part of a permission key after its dot (`finalize` of `protocol.finalize`). */
+  /** The part of a permission key after its dot (`finalize` of `team.protocol.finalize`). */
   protected keyTail(p: string): string {
     return p.split('.').slice(1).join('.');
   }

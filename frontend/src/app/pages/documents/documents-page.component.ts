@@ -68,7 +68,7 @@ const absentPages = (problem: UploadProblem | null | undefined): string =>
  * The tab "Dokumente" (spec 003313): the documents that the person reads, the newest
  * first, as a list with the detail beside it, with a search on the server (spec 003320).
  * The first chip picks the filter: every document, the documents of document forms or the
- * documents of elements. A person with `document.manage` makes a document from a document
+ * documents of elements. A person with `org.document.manage` makes a document from a document
  * form in the pane (spec 003343) and uploads a PDF: it becomes a version of its document or
  * a new document, and the pane then shows it (spec 003307, 003366). The picked files go to
  * the check first, and the upload is the main action of its dialog (spec 003479). Several selected
@@ -96,7 +96,7 @@ export class DocumentsPageComponent {
   private readonly router = inject(Router);
   private readonly refresh = inject(DocumentsRefresh);
 
-  protected readonly canManage = computed(() => this.auth.can('document.manage'));
+  protected readonly canManage = computed(() => this.auth.can('org.document.manage'));
 
   private readonly documents = signal<readonly DocumentItem[]>([]);
   private readonly total = signal(0);
@@ -161,7 +161,7 @@ export class DocumentsPageComponent {
         ],
   );
 
-  /** The multiple selection: download as one ZIP file, and delete for `document.manage` (spec 003284). */
+  /** The multiple selection: download as one ZIP file, and delete for `org.document.manage` (spec 003284). */
   protected readonly selection = computed<ScreenSelection>(() => ({
     actions: [
       {

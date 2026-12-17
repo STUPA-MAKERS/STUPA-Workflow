@@ -580,9 +580,9 @@ class TeamTabsService:
         """Return the meetings of a team, the newest first.
 
         ``canEdit`` and ``canDelete`` mirror the read of one meeting for ``principal``
-        (spec 003419): ``session.manage`` in the Team or ``agenda.write` of the root team` edits;
-        ``session.manage`` deletes, a meeting with a final protocol only with
-        ``meeting.delete_finalized``.
+        (spec 003419): ``team.meeting.run`` in the Team or ``team.meeting.edit` of the root team`
+        edits; ``team.meeting.run`` deletes, a meeting with a final protocol only with
+        ``team.meeting.delete_final``.
 
         ``memberCount`` is the size of the roster of the meeting (the members of the
         team, plus every principal with an attendance record, see
@@ -637,10 +637,10 @@ class TeamTabsService:
             ).all()
         )
         manage = principal is not None and await has_team_permission(
-            self.session, principal, "session.manage", team_id
+            self.session, principal, "team.meeting.run", team_id
         )
-        edit_all = principal is not None and principal.has("agenda.write")
-        delete_final = principal is not None and principal.has("meeting.delete_finalized")
+        edit_all = principal is not None and principal.has("team.meeting.edit")
+        delete_final = principal is not None and principal.has("team.meeting.delete_final")
         rows = [
             _meeting_row(
                 m, recorded.get(m.id, {}), members, items.get(m.id, 0), protocols.get(m.id)

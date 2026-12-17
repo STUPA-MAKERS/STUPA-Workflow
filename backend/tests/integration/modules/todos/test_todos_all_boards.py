@@ -4,7 +4,7 @@ Covers the meta-board "Alle": every readable board, the personal one first (the 
 creates it), then the team boards by name, then team; every live card (other
 people's too, done ones in, archived ones out) with ``cardCount`` per column; the read
 scope (a board without the right is left out, a foreign personal board too, a
-``todo.read`` holder gets the shared boards with ``canWrite`` false); the ETag
+``team.board.view`` holder gets the shared boards with ``canWrite`` false); the ETag
 and 304; the scope gate of a token. Then a transfer between two neighbors of the
 target column, and the 422 for a neighbor outside it.
 """
@@ -47,7 +47,7 @@ async def test_all_boards_lists_every_readable_board_with_all_live_cards(
 ) -> None:
     """List every readable board with all its live cards.
 
-    A write changes the tag. A ``todo.read`` holder reads every shared board, writes
+    A write changes the tag. A ``team.board.view`` holder reads every shared board, writes
     none and sees no foreign personal board.
     """
     stupa, stupa_board = await add_team(maker, "StuPa")
@@ -58,8 +58,8 @@ async def test_all_boards_lists_every_readable_board_with_all_live_cards(
     other, other_id = await add_person(maker, "Olaf")
     reader, _reader_id = await add_person(maker, "Rita")
     for gid in (stupa, asta):
-        await add_member(maker, gid, me_id, "todo.write")
-    await add_member(maker, stupa, other_id, "todo.write")
+        await add_member(maker, gid, me_id, "team.board.edit")
+    await add_member(maker, stupa, other_id, "team.board.edit")
     viewer = Principal(sub=me.sub, email=me.email)
     with TestClient(api.app) as client:
         api.login(other)
@@ -109,14 +109,14 @@ async def test_all_boards_lists_every_readable_board_with_all_live_cards(
         assert counts == {"Offen": 2, "In Arbeit": 0, "Wartet": 0, "Erledigt": 1}
         assert [c["title"] for c in rows[2]["cards"]] == ["Server"]
 
-        api.login(Principal(sub=reader.sub, permissions={"todo.read"}))
+        api.login(Principal(sub=reader.sub, permissions={"team.board.view"}))
         read = _ok(client.get(ALL))
         assert [b["name"] for b in read] == ["Meine To-Dos", "AStA", "FSI", "Plattform", "StuPa"]
         assert [b["canWrite"] for b in read] == [True, False, False, False, False]
         assert personal not in {b["id"] for b in read}
         assert [c["title"] for c in read[4]["cards"]] == ["Von Olaf", "Niemand", "Fertig"]
 
-        api.login(Principal(sub=me.sub, scope_permissions=frozenset({"vote.cast"})))
+        api.login(Principal(sub=me.sub, scope_permissions=frozenset({"team.vote.cast"})))
         denied = client.get(ALL)
         assert denied.status_code == 403
         assert denied.headers["content-type"].startswith("application/problem+json")
@@ -127,7 +127,7 @@ async def test_a_transfer_lands_between_two_neighbors(
 ) -> None:
     gid, gboard = await add_team(maker, "StuPa")
     me, me_id = await add_person(maker, "Mia")
-    await add_member(maker, gid, me_id, "todo.write")
+    await add_member(maker, gid, me_id, "team.board.edit")
     api.login(me)
     with TestClient(api.app) as client:
         rows = _ok(client.get(ALL))

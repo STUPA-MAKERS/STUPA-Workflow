@@ -14,7 +14,7 @@ import type { NotificationSettings } from '../admin.models';
 
 /**
  * Admin notification settings (permission
- * `admin.notifications`).
+ * `org.admin.notification.manage`).
  *
  * The page holds the platform config of the task reminders: on or off, the threshold in
  * days (at least 1) and the repeat interval (0 or more). A repeat interval of 0 sends one

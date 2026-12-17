@@ -301,7 +301,7 @@ async def test_cast_nonvoting_delegation_does_not_block_member(marks: mock.Async
     """A non-voting delegation does not block the own voting right of a member.
 
     The outgoing delegation is a pure meeting delegation. The right to vote comes from
-    the namespaced key that a real vote.cast membership sets, not from the bare UUID
+    the namespaced key that a real team.vote.cast membership sets, not from the bare UUID
     string. The own ballot of a meeting vote marks the member present.
     """
     gid = uuid4()
@@ -1412,7 +1412,7 @@ async def test_assert_can_read_meeting_vote_goes_through_the_meeting_guard() -> 
 
 
 async def test_assert_can_manage_denies_a_scope_capped_admin_token() -> None:
-    """A token scoped below `vote.manage` cannot open, close or cancel a vote.
+    """A token scoped below `team.vote.run` cannot open, close or cancel a vote.
 
     An early return on `"admin" in principal.roles` would let an agent token issued to an
     admin with only the `read` scope manage votes. `Principal.has` applies the cap, and a
@@ -1422,7 +1422,7 @@ async def test_assert_can_manage_denies_a_scope_capped_admin_token() -> None:
     capped = Principal(
         sub="a",
         roles=["admin"],
-        scope_permissions=frozenset({"application.read"}),
+        scope_permissions=frozenset({"org.application.view"}),
         permissions=set(ROOT_TEAM_PERMISSIONS),
     )
     with pytest.raises(ForbiddenError):
@@ -1439,7 +1439,7 @@ async def test_assert_can_manage_allows_an_admin_session() -> None:
 
 async def test_assert_can_read_sessionless_with_permission() -> None:
     svc = VotingService(fake_session())
-    p = Principal(sub="u", permissions={"application.read"})
+    p = Principal(sub="u", permissions={"org.application.view"})
     await svc.assert_can_read(_vote(meeting_id=None), p)  # pyright: ignore[reportArgumentType]
 
 
@@ -1472,7 +1472,7 @@ async def test_get_scoped_checks_then_returns_tally(monkeypatch: pytest.MonkeyPa
     vote = _vote(meeting_id=None)
     db = fake_session(result(vote), result(vote), result("yes"))
     monkeypatch.setattr(VotingService, "voters", _persons(1))
-    p = Principal(sub="u", permissions={"application.read"})
+    p = Principal(sub="u", permissions={"org.application.view"})
     out = await VotingService(db).get_scoped(vote.id, p)
     assert out.tally.counts == {}
     assert out.tally.voted == 1

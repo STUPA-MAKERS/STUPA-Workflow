@@ -1,6 +1,6 @@
 """Unit tests of the routes of the meeting settings of a team (spec 003074, 003598).
 
-The service is a fake. The tests read the gates (``admin.teams`` for the change, the
+The service is a fake. The tests read the gates (``org.admin.team.manage`` for the change, the
 count and the recipients), the backfill of the public protocols on the switch, and the
 check of the recipient addresses.
 """
@@ -123,7 +123,7 @@ def test_the_admin_routes_need_admin_teams(fake: _Fake) -> None:
 
 
 def test_the_public_preview_counts_and_answers_404(fake: _Fake) -> None:
-    client = _client({"admin.teams"})
+    client = _client({"org.admin.team.manage"})
     assert client.get(f"/api/teams/{uuid.uuid4()}/public-preview").json() == {
         "finalCount": 6,
         "missingCount": 5,
@@ -133,7 +133,7 @@ def test_the_public_preview_counts_and_answers_404(fake: _Fake) -> None:
 
 def test_the_mail_recipients_round_trip(fake: _Fake) -> None:
     """GET lists the recipients; PUT replaces them without case-insensitive duplicates."""
-    client = _client({"admin.teams"})
+    client = _client({"org.admin.team.manage"})
     gid = uuid.uuid4()
     assert client.get(f"/api/teams/{gid}/mail-recipients").json() == {"recipients": ["list@x.de"]}
     res = client.put(
@@ -145,7 +145,7 @@ def test_the_mail_recipients_round_trip(fake: _Fake) -> None:
 
 
 def test_the_mail_recipients_refuse_a_bad_address(fake: _Fake) -> None:
-    client = _client({"admin.teams"})
+    client = _client({"org.admin.team.manage"})
     res = client.put(
         f"/api/teams/{uuid.uuid4()}/mail-recipients", json={"recipients": ["not-an-email"]}
     )
@@ -154,7 +154,7 @@ def test_the_mail_recipients_refuse_a_bad_address(fake: _Fake) -> None:
 
 def test_the_switch_on_schedules_the_backfill_once(fake: _Fake) -> None:
     """Off to on schedules the public backfill once; on to on and off do not."""
-    client = _client({"admin.teams"})
+    client = _client({"org.admin.team.manage"})
     gid = uuid.uuid4()
     res = client.patch(f"/api/teams/{gid}/meeting-settings", json={"protocolsPublic": True})
     assert res.status_code == 200 and res.json()["protocolsPublic"] is True

@@ -170,7 +170,7 @@ class DocumentOps(ProtocolServiceBase):
         ]
 
     async def _voting_members(self, team_id: UUID) -> int:
-        """Count the members of the Team whose role holds `vote.cast`."""
+        """Count the members of the Team whose role holds `team.vote.cast`."""
         return (
             await self.session.scalar(
                 select(func.count()).select_from(holders.voting_member_ids_stmt(team_id).subquery())
@@ -185,7 +185,7 @@ class DocumentOps(ProtocolServiceBase):
         A closed meeting gives the member count that its close fixed, so a new render
         gives the same quorum (spec 000357). A meeting that is not
         closed, and a meeting without a fixed count, counts the members of the Team
-        whose role holds `vote.cast` now. The rule is the one that closes the votes of
+        whose role holds `team.vote.cast` now. The rule is the one that closes the votes of
         the meeting (`meeting_quorate`): the quorum of the Team in percent, in a
         Wiederholungssitzung its repeat quorum when that is set, and the least number
         of present persons. A Team without a quorum is always quorate, as its votes

@@ -157,7 +157,7 @@ export const STATUS_ACTION = 'status:' as const;
 
 export type OrderAction = 'invoiceLink' | 'invoiceNew' | 'booking' | 'edit' | 'delete';
 
-/** What a person may do with a Bestellung: `order.manage`, a right of the budget, `budget.book`. */
+/** What a person may do with a Bestellung: `org.finance.order.manage`, a right of the budget, `org.finance.booking.manage`. */
 export interface OrderRights {
   readonly manage: boolean;
   readonly budget: boolean;
@@ -166,7 +166,7 @@ export interface OrderRights {
 
 /**
  * The actions of a Bestellung, for its detail and for its row (spec 002870,
- * github.com/STUPA-MAKERS/ui-kit:003405); none without `order.manage`.
+ * github.com/STUPA-MAKERS/ui-kit:003405); none without `org.finance.order.manage`.
  */
 export function orderActions(order: Order, rights: OrderRights, t: (key: TranslationKey) => string): readonly Action[] {
   if (!rights.manage) return [];

@@ -4,7 +4,7 @@ title: Every member of a team who reads its board can be assigned
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-17
 replaces:
   - "001065"
 tests:
@@ -19,8 +19,8 @@ scope:
 
 # Every member of a team who reads its board can be assigned
 
-The members of the board of a team are the members of the team (spec 003519) who hold `todo.read` in the team. Each member of the board must be able to be assigned and mentioned (spec 000320). The mails of (spec 000325) must follow the same members. An assigned person without `todo.write` gets the rights of (spec 003294) on the card.
+The members of the board of a team are the members of the team (spec 003519) who hold `team.board.view` in the team. Each member of the board must be able to be assigned and mentioned (spec 000320). The mails of (spec 000325) must follow the same members. An assigned person without `team.board.edit` gets the rights of (spec 003294) on the card.
 
 Reason: A card often goes to a person who reads the board and does the work outside of it.
 
-Test: A backend test assigns and mentions a person whose role holds only `todo.read` and gets no 422 `assignee_not_allowed`. It gets 422 for a person who holds `todo.read` only through a role of the root team.
+Test: A backend test assigns and mentions a person whose role holds only `team.board.view` and gets no 422 `assignee_not_allowed`. It gets 422 for a person who holds `team.board.view` only through a role of the root team.

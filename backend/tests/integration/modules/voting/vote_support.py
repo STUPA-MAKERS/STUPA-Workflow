@@ -187,7 +187,7 @@ async def add_vote(
 
 
 def voter(sub: str, flow: VoteFlow) -> Principal:
-    """A voter with the team `vote.cast` in the team of the flow."""
+    """A voter with the team `team.vote.cast` in the team of the flow."""
     return Principal(sub=sub, groups={vote_group_key(flow.team_id)})
 
 
@@ -195,7 +195,7 @@ def manager() -> Principal:
     return Principal(
         sub="mgr",
         roles=["admin"],
-        permissions=set(ROOT_TEAM_PERMISSIONS) | {"application.transition"},
+        permissions=set(ROOT_TEAM_PERMISSIONS) | {"org.application.status.change"},
     )
 
 

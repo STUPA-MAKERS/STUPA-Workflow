@@ -130,7 +130,7 @@ async function start(url: string, opts: Opts = {}) {
   const auth = {
     teams: signal(opts.teams ?? [{ id: 'g1', name: 'Studierendenparlament' }]),
     isAdmin: signal(false),
-    canInAnyTeam: jest.fn((perm: string) => opts.manager === true && perm === 'vote.manage'),
+    canInAnyTeam: jest.fn((perm: string) => opts.manager === true && perm === 'team.vote.run'),
   };
   TestBed.configureTestingModule({
     providers: [
@@ -479,7 +479,7 @@ describe('VotingComponent', () => {
       expect(listVotes).toHaveBeenCalledWith(expect.objectContaining({ kind: undefined }));
     });
 
-    it('offers "Neue Umfrage" only with vote.manage and opens the new poll', async () => {
+    it('offers "Neue Umfrage" only with team.vote.run and opens the new poll', async () => {
       const member = await start('/voting');
       expect(member.cmp.canCreatePoll()).toBe(false);
       expect(screen.queryByRole('button', { name: 'Abstimmung anlegen' })).toBeNull();

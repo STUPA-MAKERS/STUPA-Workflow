@@ -73,7 +73,7 @@ export interface SettingsForm<S, D> {
  *
  * ```ts
  * protected readonly form = settingsForm<LoginSettings, Draft, Body>({
- *   allowed: () => this.auth.can('admin.users'),
+ *   allowed: () => this.auth.can('org.admin.user.manage'),
  *   load: () => this.api.getLoginSettings(),
  *   put: (b) => this.api.putLoginSettings(b),
  *   draftOf, initial: { web: '', pwa: '' },

@@ -4,7 +4,7 @@ title: The attendance of a team exports as XLSX
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-17
 implementation:
   - backend/app/modules/team_pages/attendance_export.py
   - frontend/src/app/features/teams/team-attendance/team-attendance.component.ts
@@ -15,7 +15,7 @@ scope:
 
 # The attendance of a team exports as XLSX
 
-A person with `session.manage` in the team must be able to export the attendance of a date range as XLSX. The file must have one row for each person with the number of closed meetings of the kinds of the setting `attendanceKinds` (spec 003285) with the status `present`. A pool substitute must have an own row with the number of seats taken.
+A person with `team.meeting.run` in the team must be able to export the attendance of a date range as XLSX. The file must have one row for each person with the number of closed meetings of the kinds of the setting `attendanceKinds` (spec 003285) with the status `present`. A pool substitute must have an own row with the number of seats taken.
 
 Reason: The Sitzungsgeld of a Semester is paid from the attendance lists.
 

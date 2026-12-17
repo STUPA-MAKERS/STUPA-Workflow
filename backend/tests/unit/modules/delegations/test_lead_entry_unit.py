@@ -29,7 +29,7 @@ from tests._support.principals import ROOT_TEAM_PERMISSIONS
 TEAM_ID = uuid4()
 MEETING_ID = uuid4()
 FUTURE = (datetime.now(UTC) + timedelta(days=30)).date()
-_ADMIN = {"admin.offices"}
+_ADMIN = {"org.admin.office.assign"}
 
 
 def _svc(db: Any, *, voting: bool = True) -> DelegationService:
@@ -37,13 +37,13 @@ def _svc(db: Any, *, voting: bool = True) -> DelegationService:
 
 
 def _actor(sub: str = "lead", perms: set[str] | None = None, *, lead: bool = True) -> Principal:
-    teams = {TEAM_ID: frozenset({"session.manage"})} if lead else {}
+    teams = {TEAM_ID: frozenset({"team.meeting.run"})} if lead else {}
     return Principal(sub=sub, roles=["member"], permissions=perms or set(), team_permissions=teams)
 
 
 def _lead_roles(team_id: UUID = TEAM_ID) -> Any:
-    """Result of `active_team_roles`: a role with `session.manage` in the team."""
-    return result((team_id, SimpleNamespace(permissions=["session.manage"])))
+    """Result of `active_team_roles`: a role with `team.meeting.run` in the team."""
+    return result((team_id, SimpleNamespace(permissions=["team.meeting.run"])))
 
 
 def _meeting(status: str = "live", meeting_date: date | None = FUTURE) -> SimpleNamespace:
@@ -99,7 +99,7 @@ class _LockSpySession(FakeSession):
 async def test_lead_entry_for_missing_member() -> None:
     """Let the lead enter a substitution for a missing member.
 
-    The fake session returns, in order: the `vote.cast` right of A, B in the pool for A, the
+    The fake session returns, in order: the `team.vote.cast` right of A, B in the pool for A, the
     advisory lock, no existing delegation, the audit lock, the audit predecessor and the
     names. The lead may revoke the row while the meeting is live.
     """
@@ -107,7 +107,7 @@ async def test_lead_entry_for_missing_member() -> None:
     db = _lead_db(
         result(a),
         result(b),
-        result(["vote.cast"]),
+        result(["team.vote.cast"]),
         result(b.id),
         result(),
         result(),
@@ -133,7 +133,7 @@ async def test_lead_entry_without_attendance_record() -> None:
     db = _lead_db(
         result(a),
         result(b),
-        result(["vote.cast"]),
+        result(["team.vote.cast"]),
         result(b.id),
         result(),
         result(),
@@ -146,7 +146,7 @@ async def test_lead_entry_without_attendance_record() -> None:
 
 
 async def test_lead_entry_needs_the_lead() -> None:
-    """Refuse the lead entry to a caller without `session.manage`."""
+    """Refuse the lead entry to a caller without `team.meeting.run`."""
     db = fake_session(result())
     db.get_results = [_meeting(), _team()]
     with pytest.raises(ForbiddenError, match="meeting lead"):
@@ -201,7 +201,7 @@ async def test_lead_entry_locks_the_meeting_row() -> None:
     db = _LockSpySession(
         result(a),
         result(b),
-        result(["vote.cast"]),
+        result(["team.vote.cast"]),
         result(b.id),
     )
     db.get_results = [_meeting(), _team(), _meeting()]
@@ -229,7 +229,7 @@ async def test_lead_entry_needs_a_voting_member() -> None:
 
 async def test_lead_entry_refuses_a_present_member() -> None:
     a, b = _person("a"), _person("b")
-    db = _lead_db(result(a), result(b), result(["vote.cast"]))
+    db = _lead_db(result(a), result(b), result(["team.vote.cast"]))
     db.scalar_results = ["present"]
     with pytest.raises(ValidationProblem, match="present"):
         await _svc(db).create(_lead_payload(a, b), _actor())
@@ -237,7 +237,7 @@ async def test_lead_entry_refuses_a_present_member() -> None:
 
 async def test_lead_entry_needs_a_pool_substitute() -> None:
     a, b = _person("a"), _person("b")
-    db = _lead_db(result(a), result(b), result(["vote.cast"]), result(uuid4()))
+    db = _lead_db(result(a), result(b), result(["team.vote.cast"]), result(uuid4()))
     db.scalar_results = ["excused"]
     with pytest.raises(ForbiddenError, match="pool substitute"):
         await _svc(db).create(_lead_payload(a, b), _actor())
@@ -249,7 +249,7 @@ async def test_lead_entry_refuses_a_second_delegation_409() -> None:
     db = _lead_db(
         result(a),
         result(b),
-        result(["vote.cast"]),
+        result(["team.vote.cast"]),
         result(b.id),
         result(),
         result((a.id, uuid4(), False, False)),
@@ -270,7 +270,7 @@ async def test_lead_entry_reads_the_pool_of_the_member(
         return set()
 
     monkeypatch.setattr(service_mod, "substitutes_for", spy)
-    db = _lead_db(result(a), result(b), result(["vote.cast"]))
+    db = _lead_db(result(a), result(b), result(["team.vote.cast"]))
     with pytest.raises(ForbiddenError, match="pool substitute"):
         await _svc(db).create(_lead_payload(a, b), _actor())
     assert seen == [{"team": TEAM_ID, "member": a.id}]
@@ -470,7 +470,7 @@ async def test_lead_entry_by_the_admin_role() -> None:
     db = fake_session(
         result(a),
         result(b),
-        result(["vote.cast"]),
+        result(["team.vote.cast"]),
         result(b.id),
         result(),
         result(),

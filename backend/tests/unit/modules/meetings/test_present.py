@@ -28,9 +28,9 @@ async def test_a_person_counts_one_time_and_only_with_a_voting_right() -> None:
     """(spec 000946): 2 present voters and 1 seat of another person.
 
     The fake session returns, in order: the present members with their team, the
-    holders of `vote.cast` in the team, the delegations with the voting right, and the
+    holders of `team.vote.cast` in the team, the delegations with the voting right, and the
     attendance records. Rita
-    holds no `vote.cast`. Ben is a present voter and holds a seat, so the seat adds
+    holds no `team.vote.cast`. Ben is a present voter and holds a seat, so the seat adds
     nobody. Sam holds a seat without a record, so Sam is present.
     """
     mid, other = uuid4(), uuid4()

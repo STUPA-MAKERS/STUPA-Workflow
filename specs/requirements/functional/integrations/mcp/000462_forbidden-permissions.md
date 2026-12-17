@@ -4,7 +4,7 @@ title: No agent token gets a human-only permission
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-15
+updated: 2026-12-17
 replaces:
   - "000273"
   - "000304"
@@ -21,8 +21,8 @@ scope:
 
 # No agent token gets a human-only permission
 
-`FORBIDDEN_PERMISSIONS` must hold `vote.cast`, `delegation.substitute`, `backup.manage`, `admin.users.merge` and `admin.users.revoke_groups`. No token must get one of them, whatever the scope or the admin status says. An agent can manage votes, but only a person must cast a ballot or take a pool seat.
+`FORBIDDEN_PERMISSIONS` must hold `team.vote.cast`, `team.vote.substitute`, `org.backup.manage`, `org.admin.user.merge` and `org.admin.user.revoke_groups`. No token must get one of them, whatever the scope or the admin status says. An agent can manage votes, but only a person must cast a ballot or take a pool seat.
 
-Reason: Each of them acts for a person or cannot be undone. The holder of `backup.manage` can read and replace the whole database.
+Reason: Each of them acts for a person or cannot be undone. The holder of `org.backup.manage` can read and replace the whole database.
 
 Test: A unit test resolves the permissions of a token of an admin and finds none of the five keys.

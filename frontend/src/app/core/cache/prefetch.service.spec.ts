@@ -8,7 +8,7 @@ import { PrefetchService } from './prefetch.service';
 describe('PrefetchService', () => {
   function setup(opts: { authed?: boolean; perms?: string[]; scoped?: boolean; roots?: unknown[] } = {}) {
     const authed = signal(opts.authed ?? true);
-    const perms = new Set(opts.perms ?? ['budget.view']);
+    const perms = new Set(opts.perms ?? ['org.finance.budget.view']);
     const tree = jest.fn(() => of(opts.roots ?? []));
     const cachedFiscalYears = jest.fn(() => of([]));
     TestBed.configureTestingModule({

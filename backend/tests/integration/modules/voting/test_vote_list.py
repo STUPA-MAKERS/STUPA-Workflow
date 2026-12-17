@@ -120,7 +120,7 @@ async def test_list_matches_the_single_read(session: AsyncSession) -> None:
     foreign = await add_vote(session, other, status="open", opens_at=T0)
 
     svc = VotingService(session)
-    member = await _member(session, mine.team_id, ["vote.cast"])
+    member = await _member(session, mine.team_id, ["team.vote.cast"])
     principal = Principal(sub=member.sub, groups=voter(member.sub, mine).groups)
     await svc.cast(standalone, principal, "yes", now=T0)
 
@@ -160,7 +160,7 @@ async def test_list_can_manage_matches_the_single_read(session: AsyncSession) ->
     standalone = await add_vote(session, mine, status="closed", opens_at=T0)
     meeting_vote = await add_vote(session, mine, status="open", meeting_id=meeting_id, opens_at=T0)
     svc = VotingService(session)
-    voter_row = await _member(session, mine.team_id, ["vote.cast"])
+    voter_row = await _member(session, mine.team_id, ["team.vote.cast"])
     plain = Principal(sub=voter_row.sub, groups=voter(voter_row.sub, mine).groups)
     admin = Principal(sub="admin-x", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     for principal in (plain, admin):
@@ -184,14 +184,14 @@ async def test_team_filter_and_reader_scope(session: AsyncSession) -> None:
     b = await add_vote(session, other, status="open", opens_at=T0)
     svc = VotingService(session)
 
-    reader = Principal(sub="reader", permissions={"application.read"})
+    reader = Principal(sub="reader", permissions={"org.application.view"})
     everything = await svc.list_visible(reader, limit=200, offset=0)
     assert {a, b} <= {item.id for item in everything.items}
 
     only_b = await svc.list_visible(reader, team_id=other.team_id, limit=50, offset=0)
     assert [item.id for item in only_b.items] == [b]
 
-    manager = await _member(session, other.team_id, ["vote.manage"])
+    manager = await _member(session, other.team_id, ["team.vote.run"])
     managed = await svc.list_visible(manager, limit=50, offset=0)
     assert [item.id for item in managed.items] == [b]
     assert managed.items[0].can_cast is False

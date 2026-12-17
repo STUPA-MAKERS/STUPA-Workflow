@@ -327,7 +327,7 @@ describe('UserMergeComponent', () => {
           preview({
             extraPermissions: [
               { key: 'admin', team: null },
-              { key: 'vote.cast', team: 'StuPa' },
+              { key: 'team.vote.cast', team: 'StuPa' },
             ],
             actorHoldsExtra: true,
           }),
@@ -338,7 +338,7 @@ describe('UserMergeComponent', () => {
     await pickNew();
     expect(screen.getByText('Rechte des alten Kontos')).toBeInTheDocument();
     expect(screen.getByText('Administration (alle Rechte)')).toBeInTheDocument();
-    expect(screen.getByText('vote.cast (StuPa)')).toBeInTheDocument();
+    expect(screen.getByText('team.vote.cast (StuPa)')).toBeInTheDocument();
     expect(screen.getByText(/Du hast diese Rechte selbst/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Ich habe die Vorschau geprüft/)).toBeInTheDocument();
   });
@@ -348,7 +348,7 @@ describe('UserMergeComponent', () => {
       previewPrincipalMerge: jest.fn(() =>
         of(
           preview({
-            extraPermissions: [{ key: 'budget.book' }],
+            extraPermissions: [{ key: 'org.finance.booking.manage' }],
             actorHoldsExtra: false,
             canMerge: false,
           }),
@@ -358,7 +358,7 @@ describe('UserMergeComponent', () => {
     await setup(api);
     await pickNew();
     expect(screen.getByText(/Erika Neu und du habt sie nicht/)).toBeInTheDocument();
-    expect(screen.getByText('budget.book')).toBeInTheDocument();
+    expect(screen.getByText('org.finance.booking.manage')).toBeInTheDocument();
     const go = screen.getByRole('button', { name: 'Konten zusammenführen' });
     expect(go).toBeDisabled();
     expect(go).toHaveAttribute('title', 'So nicht möglich: siehe Konflikte und Rechte oben.');

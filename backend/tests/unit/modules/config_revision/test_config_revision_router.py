@@ -85,7 +85,7 @@ def test_list_requires_a_readable_permission() -> None:
 
 def test_list_returns_revisions_marking_head_current() -> None:
     revs = [_rev(version=3, created_by=None), _rev(version=2, created_by=None)]
-    client = _client(_principal("audit.read"), _FakeService(revisions=revs))
+    client = _client(_principal("org.audit.view"), _FakeService(revisions=revs))
     r = client.get(
         "/api/admin/config-revisions",
         params={"entityType": "flow", "entityId": "global"},
@@ -98,7 +98,7 @@ def test_list_returns_revisions_marking_head_current() -> None:
 
 
 def test_diff_404_when_revision_missing() -> None:
-    client = _client(_principal("audit.read"), _FakeService(get=None))
+    client = _client(_principal("org.audit.view"), _FakeService(get=None))
     r = client.get(f"/api/admin/config-revisions/{uuid.uuid4()}/diff")
     assert r.status_code == 404
 
@@ -106,7 +106,7 @@ def test_diff_404_when_revision_missing() -> None:
 def test_diff_returns_field_diff() -> None:
     rev = _rev(created_by=None)
     diff = {"added": {}, "removed": {}, "changed": {"state:s": {"old": "a", "new": "b"}}}
-    client = _client(_principal("flow.configure"), _FakeService(get=rev, diff=diff))
+    client = _client(_principal("org.admin.flow.manage"), _FakeService(get=rev, diff=diff))
     r = client.get(f"/api/admin/config-revisions/{rev.id}/diff")
     assert r.status_code == 200
     assert r.json()["diff"]["changed"]["state:s"]["new"] == "b"
@@ -119,9 +119,9 @@ def test_restore_404_when_revision_missing() -> None:
 
 
 def test_restore_403_without_entity_permission() -> None:
-    """Refuse the restore to a principal with audit.read but without flow.configure."""
+    """Refuse the restore to a principal with org.audit.view but without org.admin.flow.manage."""
     rev = _rev(entity_type="flow", created_by=None)
-    client = _client(_principal("audit.read"), _FakeService(get=rev))
+    client = _client(_principal("org.audit.view"), _FakeService(get=rev))
     r = client.post(f"/api/admin/config-revisions/{rev.id}/restore")
     assert r.status_code == 403
 
@@ -134,7 +134,7 @@ def test_restore_calls_reapply_with_entity_permission(monkeypatch: pytest.Monkey
         calls.append(kw)
 
     monkeypatch.setattr("app.modules.config_revision.router.reapply_snapshot", _fake_reapply)
-    client = _client(_principal("flow.configure"), _FakeService(get=rev))
+    client = _client(_principal("org.admin.flow.manage"), _FakeService(get=rev))
     r = client.post(f"/api/admin/config-revisions/{rev.id}/restore")
     assert r.status_code == 204
     assert calls and calls[0]["entity_type"] == "flow"
@@ -142,7 +142,7 @@ def test_restore_calls_reapply_with_entity_permission(monkeypatch: pytest.Monkey
 
 def test_audit_revert_requires_audit_revert_permission() -> None:
     app = create_app()
-    app.dependency_overrides[get_current_principal] = lambda: _principal("audit.read")
+    app.dependency_overrides[get_current_principal] = lambda: _principal("org.audit.view")
     client = TestClient(app)
     r = client.post("/api/admin/audit/7/revert")
     assert r.status_code == 403
@@ -151,8 +151,8 @@ def test_audit_revert_requires_audit_revert_permission() -> None:
 def test_audit_revert_delegates_to_revert_service(monkeypatch: pytest.MonkeyPatch) -> None:
     """Delegate the audit revert to the RevertService.
 
-    The principal holds audit.revert for the router gate and the granular
-    flow.configure. The router passes the principal as the third argument, so the
+    The principal holds org.audit.revert for the router gate and the granular
+    org.admin.flow.manage. The router passes the principal as the third argument, so the
     RevertService can re-assert the granular permission of the original operation.
     """
     seen: list[Principal | None] = []
@@ -169,7 +169,7 @@ def test_audit_revert_delegates_to_revert_service(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr("app.modules.audit_log.router.RevertService", _FakeRevert)
     app = create_app()
     app.dependency_overrides[get_current_principal] = lambda: _principal(
-        "audit.revert", "flow.configure"
+        "org.audit.revert", "org.admin.flow.manage"
     )
     client = TestClient(app)
     r = client.post("/api/admin/audit/7/revert")
@@ -178,4 +178,4 @@ def test_audit_revert_delegates_to_revert_service(monkeypatch: pytest.MonkeyPatc
     assert body["revertedAuditId"] == 7
     assert body["entityType"] == "flow"
     assert seen and seen[0] is not None
-    assert seen[0].has("flow.configure")
+    assert seen[0].has("org.admin.flow.manage")

@@ -9,8 +9,8 @@ The routes of ``/api/links`` (spec 001409) use this service. A link has no direc
   kind and may change at least one of them (spec 001404) (``LinkRights``).
 * Only a card gives read access to its links (spec 000487, 001405): the links of a
   card resolve with ``grants``, the links of any other element without.
-* A link with a Paperless document needs ``paperless.use`` and the change right of the
-  other element. Two Paperless documents do not link. A new link stores the title, the
+* A link with a Paperless document needs ``org.integration.paperless.use`` and the change right of
+  the other element. Two Paperless documents do not link. A new link stores the title, the
   type and the date of the document (spec 002763, 002764, 002765).
 * A link with a web address needs the change right of the other element. The address
   must be https on port 443 with a host of the page ``Link-Hosts``. Two addresses do not
@@ -239,7 +239,9 @@ class LinkService:
             for end in (one, other)
             if end[0] == PAPERLESS_KIND
         ):
-            raise ForbiddenError("A Paperless link needs paperless.use.", code="link_forbidden")
+            raise ForbiddenError(
+                "A Paperless link needs org.integration.paperless.use.", code="link_forbidden"
+            )
         for field_name, end in (("a", one), ("b", other)):
             if (adding or end[0] not in UNREAD_ON_REMOVE) and not await self._reads(end, principal):
                 raise _invalid("The element was not found.", "link_target_not_found", field_name)
@@ -255,7 +257,7 @@ class LinkService:
 
         Raises:
             ValidationProblem: ``link_paperless_pair`` (HTTP 422).
-            ForbiddenError: ``link_forbidden`` without ``paperless.use`` (HTTP 403).
+            ForbiddenError: ``link_forbidden`` without ``org.integration.paperless.use`` (HTTP 403).
             ServiceUnavailableError: ``paperless_unavailable`` (HTTP 503).
         """
         ends = [end for end in (one, other) if end[0] == PAPERLESS_KIND]
@@ -264,7 +266,9 @@ class LinkService:
                 "Two Paperless documents cannot link each other.", "link_paperless_pair", "b"
             )
         if ends and not LinkRights.may_touch(PAPERLESS_KIND, principal):
-            raise ForbiddenError("A Paperless link needs paperless.use.", code="link_forbidden")
+            raise ForbiddenError(
+                "A Paperless link needs org.integration.paperless.use.", code="link_forbidden"
+            )
         await self.todos.links.prepare(ends, principal)
         await self._prepare_file(one, other, principal)
         if one[0] == URL_KIND and other[0] == URL_KIND:

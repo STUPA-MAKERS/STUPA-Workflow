@@ -214,8 +214,8 @@ export class VoteCastComponent implements OnDestroy {
     if (!meetingId) return null;
     const teamId = this.context().meeting?.teamId;
     const allowed = teamId
-      ? this.auth.canInTeam(teamId, 'session.manage')
-      : this.auth.canInAnyTeam('session.manage');
+      ? this.auth.canInTeam(teamId, 'team.meeting.run')
+      : this.auth.canInAnyTeam('team.meeting.run');
     return allowed ? ['/voting/projector', meetingId] : null;
   });
 

@@ -150,19 +150,19 @@ export class UsersComponent {
   });
   protected readonly principals = signal<AdminPrincipal[]>([]);
   protected readonly roles = signal<Role[]>([]);
-  /** The global group mappings. Empty without `admin.roles`. */
+  /** The global group mappings. Empty without `org.admin.role.manage`. */
   private readonly groupMappings = signal<GroupMapping[]>([]);
 
   /** Reading the group mappings needs its own permission. Without it the roles column shows
    * the bootstrap roles only. */
-  protected readonly canReadMappings = computed(() => this.auth.can('admin.roles'));
+  protected readonly canReadMappings = computed(() => this.auth.can('org.admin.role.manage'));
 
   /** "Mit anderem Konto zusammenführen" needs its own permission (admin only by default). */
-  protected readonly canMerge = computed(() => this.auth.can('admin.users.merge'));
+  protected readonly canMerge = computed(() => this.auth.can('org.admin.user.merge'));
   /** "Konto löschen (DSGVO)" leads to the privacy page and needs its permission. */
-  protected readonly canErase = computed(() => this.auth.can('privacy.erase'));
+  protected readonly canErase = computed(() => this.auth.can('org.privacy.erase'));
   /** "Rechte entziehen …" needs its own permission (admin only by default). */
-  protected readonly canRevoke = computed(() => this.auth.can('admin.users.revoke_groups'));
+  protected readonly canRevoke = computed(() => this.auth.can('org.admin.user.revoke_groups'));
   /** A row has a ⋮ menu when at least one of its actions is allowed. */
   /** The old account of the open merge dialog. Null: the dialog is closed. */
   protected readonly mergeSource = signal<AdminPrincipal | null>(null);

@@ -32,11 +32,11 @@ async def notify_erasure_requested(
     request_id: UUID,
     subject_type: str,
 ) -> None:
-    """Notify the privacy admins (`privacy.erase`) about a new request."""
+    """Notify the privacy admins (`org.privacy.erase`) about a new request."""
     sessionmaker = get_sessionmaker()
     async with sessionmaker() as session:
         recipients = await RecipientResolver(session).resolve(
-            [{"kind": "permission", "ref": "privacy.erase"}]
+            [{"kind": "permission", "ref": "org.privacy.erase"}]
         )
         if not recipients:
             return

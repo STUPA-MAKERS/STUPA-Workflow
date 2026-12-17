@@ -21,8 +21,8 @@ class ReadOps(ProtocolServiceBase):
         """Check the write access to the protocol of a meeting (create or load).
 
         One of these rights is enough: the admin role, the Team permission
-        `session.manage`, the assigned protokollant role, or a Team role with
-        `protocol.write`. The rule is the same as `can_write`.
+        `team.meeting.run`, the assigned protokollant role, or a Team role with
+        `team.protocol.edit`. The rule is the same as `can_write`.
 
         Raises:
             ForbiddenError: The principal must not write the minutes of this meeting.
@@ -35,7 +35,7 @@ class ReadOps(ProtocolServiceBase):
         """Check the right to write the text of an agenda item of a meeting.
 
         A writer of the minutes passes (`can_write`), and so does the holder of the global
-        `agenda.write`, who edits the agenda items of every meeting (spec 003576).
+        `team.meeting.edit`, who edits the agenda items of every meeting (spec 003576).
         The routes that serve the editor of an item text use this check: the known names
         of the blackout and the PDFs embedded in a text.
 
@@ -55,13 +55,13 @@ class ReadOps(ProtocolServiceBase):
         """Check the right to finalize and send a protocol.
 
         The caller needs the write access AND the Team permission
-        `protocol.finalize` in the Team of the meeting (or the admin role). This
+        `team.protocol.finalize` in the Team of the meeting (or the admin role). This
         rule is stricter than the rule for a draft write. `MeetingService.can_finalize`
         holds the rule, so the `canFinalize` flag of the meeting agrees with it.
 
         Raises:
             ForbiddenError: The caller has no write access or lacks
-                `protocol.finalize`.
+                `team.protocol.finalize`.
         """
         protocol = await self._get(protocol_id)
         meeting = await self._meeting(protocol.meeting_id)
@@ -69,7 +69,7 @@ class ReadOps(ProtocolServiceBase):
         if not await svc.can_write(meeting, principal):
             raise ForbiddenError("not allowed to write this meeting's minutes")
         if not await svc.can_finalize(meeting, principal):
-            raise ForbiddenError("Missing permission(s): protocol.finalize")
+            raise ForbiddenError("Missing permission(s): team.protocol.finalize")
 
     async def authorize_read(self, protocol_id: UUID, principal: Principal) -> None:
         """Check the read access with the meeting visibility rule `assert_can_read`."""

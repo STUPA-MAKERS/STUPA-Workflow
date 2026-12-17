@@ -6,7 +6,7 @@ meeting that is late, the open needs nothing more. A meeting without a date has
 no window, because it has no planned start.
 
 One row (``meeting_settings``, id=1) holds the value. ``GET/PUT
-/admin/meeting-settings`` (``admin.deadlines``) reads and writes it. The PUT writes a
+/admin/meeting-settings`` (``org.admin.deadline.manage``) reads and writes it. The PUT writes a
 ``config_change`` audit entry without a revision, so the audit log cannot revert it.
 """
 

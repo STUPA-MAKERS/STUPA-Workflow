@@ -42,7 +42,12 @@ _FYID = uuid.uuid4()
 _AID = uuid.uuid4()
 _EID = uuid.uuid4()
 _TID = uuid.uuid4()
-_PERMS = ("budget.structure", "budget.book", "budget.view", "application.manage")
+_PERMS = (
+    "org.finance.budget.configure",
+    "org.finance.booking.manage",
+    "org.finance.budget.view",
+    "org.application.edit",
+)
 
 
 def _expense_out() -> ExpenseOut:
@@ -378,7 +383,7 @@ def test_create_expense_forbidden_for_viewer(fake: _FakeService) -> None:
     app = create_app()
     app.dependency_overrides[get_budget_tree_service] = lambda: fake
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="v", permissions={"budget.view"}
+        sub="v", permissions={"org.finance.budget.view"}
     )
     app.dependency_overrides[get_current_applicant] = lambda: None
     resp = TestClient(app).post(
@@ -398,15 +403,15 @@ def _app_as(fake: _FakeService, perms: set[str]) -> TestClient:
 def test_expense_list_readable_by_booker(fake: _FakeService) -> None:
     """Every budget role can read the booking list.
 
-    The roles view, structure and book all get access, not only budget.view. Without that
-    rule a pure booker would see an empty page.
+    The roles view, structure and book all get access, not only org.finance.budget.view. Without
+    that rule a pure booker would see an empty page.
     """
-    assert _app_as(fake, {"budget.book"}).get("/api/expenses").status_code == 200
-    assert _app_as(fake, {"budget.structure"}).get("/api/expenses").status_code == 200
+    assert _app_as(fake, {"org.finance.booking.manage"}).get("/api/expenses").status_code == 200
+    assert _app_as(fake, {"org.finance.budget.configure"}).get("/api/expenses").status_code == 200
 
 
 def test_expense_list_forbidden_without_budget_perm(fake: _FakeService) -> None:
-    assert _app_as(fake, {"meeting.view"}).get("/api/expenses").status_code == 403
+    assert _app_as(fake, {"team.meeting.view"}).get("/api/expenses").status_code == 403
 
 
 def test_expense_list_id_filter_passthrough(fake: _FakeService) -> None:
@@ -414,7 +419,7 @@ def test_expense_list_id_filter_passthrough(fake: _FakeService) -> None:
 
     The router passes the deep link to the service as `expense_id`.
     """
-    resp = _app_as(fake, {"budget.view"}).get("/api/expenses", params={"id": str(_EID)})
+    resp = _app_as(fake, {"org.finance.budget.view"}).get("/api/expenses", params={"id": str(_EID)})
     assert resp.status_code == 200
     assert fake.calls["list_expenses_paged"]["expense_id"] == _EID
 
@@ -432,7 +437,10 @@ def test_account_and_statement_routes_are_gone(fake: _FakeService, path: str) ->
 
     Every one answers 404, even for a booker who holds all budget permissions.
     """
-    resp = _app_as(fake, {"budget.book", "budget.view", "budget.structure"}).get(path)
+    resp = _app_as(
+        fake,
+        {"org.finance.booking.manage", "org.finance.budget.view", "org.finance.budget.configure"},
+    ).get(path)
     assert resp.status_code == 404
 
 
@@ -441,7 +449,7 @@ def test_invoices_list_readable_by_view(fake: _FakeService) -> None:
 
     The query parameters reach the service call with the aliases resolved.
     """
-    r = _app_as(fake, {"budget.view"}).get(
+    r = _app_as(fake, {"org.finance.budget.view"}).get(
         "/api/invoices?q=Acme&status=open&grossMin=10&issueFrom=2026-01-01&limit=20"
     )
     assert r.status_code == 200
@@ -461,22 +469,22 @@ def test_invoices_list_passes_the_booked_filter(
     fake: _FakeService, raw: str, expected: bool
 ) -> None:
     """The segments "Eingang" and "Verbucht" filter on a linked booking."""
-    r = _app_as(fake, {"budget.view"}).get(f"/api/invoices?status=open&booked={raw}")
+    r = _app_as(fake, {"org.finance.budget.view"}).get(f"/api/invoices?status=open&booked={raw}")
     assert r.status_code == 200
     assert fake.calls["list_invoices_paged"]["booked"] is expected
 
 
 def test_invoices_list_rejects_a_bad_booked_value(fake: _FakeService) -> None:
-    r = _app_as(fake, {"budget.view"}).get("/api/invoices?booked=maybe")
+    r = _app_as(fake, {"org.finance.budget.view"}).get("/api/invoices?booked=maybe")
     assert r.status_code == 422
     assert r.headers["content-type"].startswith("application/problem+json")
 
 
 def test_invoice_create_requires_book(fake: _FakeService) -> None:
     body = {"grossAmount": "119.00", "number": "R-1"}
-    ok = _app_as(fake, {"budget.book"}).post("/api/invoices", json=body)
+    ok = _app_as(fake, {"org.finance.booking.manage"}).post("/api/invoices", json=body)
     assert ok.status_code == 201
-    forbidden = _app_as(fake, {"budget.view"}).post("/api/invoices", json=body)
+    forbidden = _app_as(fake, {"org.finance.budget.view"}).post("/api/invoices", json=body)
     assert forbidden.status_code == 403
 
 
@@ -507,7 +515,7 @@ def test_tree_full_view_is_unscoped(fake: _FakeService) -> None:
     app = create_app()
     app.dependency_overrides[get_budget_tree_service] = lambda: fake
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="x", permissions={"budget.view"}
+        sub="x", permissions={"org.finance.budget.view"}
     )
     app.dependency_overrides[get_current_applicant] = lambda: None
     resp = TestClient(app).get("/api/budgets")
@@ -522,7 +530,7 @@ def test_budget_export_requires_permission(fake: _FakeService) -> None:
     app = create_app()
     app.dependency_overrides[get_budget_tree_service] = lambda: fake
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="x", permissions={"budget.view"}
+        sub="x", permissions={"org.finance.budget.view"}
     )
     app.dependency_overrides[get_current_applicant] = lambda: None
     resp = TestClient(app).get("/api/budget/export.xlsx")
@@ -538,7 +546,7 @@ def test_budget_export_xlsx(fake: _FakeService) -> None:
     app = create_app()
     app.dependency_overrides[get_budget_tree_service] = lambda: fake
     app.dependency_overrides[get_current_principal] = lambda: Principal(
-        sub="fin", permissions={"finance.export"}
+        sub="fin", permissions={"org.finance.export"}
     )
     app.dependency_overrides[get_current_applicant] = lambda: None
     resp = TestClient(app).get("/api/budget/export.xlsx", params={"teamId": str(_GID)})
@@ -577,7 +585,9 @@ def test_delete_fiscal_year(client: TestClient, fake: _FakeService) -> None:
 
 
 def test_delete_fiscal_year_requires_structure(fake: _FakeService) -> None:
-    resp = _app_as(fake, {"budget.book"}).delete(f"/api/budgets/{_BID}/fiscal-years/{_FYID}")
+    resp = _app_as(fake, {"org.finance.booking.manage"}).delete(
+        f"/api/budgets/{_BID}/fiscal-years/{_FYID}"
+    )
     assert resp.status_code == 403
 
 
@@ -599,7 +609,9 @@ def test_close_and_reopen_fiscal_year(
 
 @pytest.mark.parametrize("action", ["close", "reopen"])
 def test_close_and_reopen_require_structure(fake: _FakeService, action: str) -> None:
-    resp = _app_as(fake, {"budget.book"}).post(f"/api/budgets/{_BID}/fiscal-years/{_FYID}/{action}")
+    resp = _app_as(fake, {"org.finance.booking.manage"}).post(
+        f"/api/budgets/{_BID}/fiscal-years/{_FYID}/{action}"
+    )
     assert resp.status_code == 403
     assert "close_fy" not in fake.calls
 
@@ -636,7 +648,9 @@ def test_list_transfers_passes_filters(client: TestClient, fake: _FakeService) -
 
 
 def test_list_transfers_requires_book(fake: _FakeService) -> None:
-    assert _app_as(fake, {"budget.view"}).get("/api/budget-transfers").status_code == 403
+    assert (
+        _app_as(fake, {"org.finance.budget.view"}).get("/api/budget-transfers").status_code == 403
+    )
 
 
 def test_update_transfer(client: TestClient, fake: _FakeService) -> None:
@@ -650,7 +664,7 @@ def test_update_transfer(client: TestClient, fake: _FakeService) -> None:
 
 
 def test_update_transfer_requires_book(fake: _FakeService) -> None:
-    resp = _app_as(fake, {"budget.structure"}).patch(
+    resp = _app_as(fake, {"org.finance.budget.configure"}).patch(
         f"/api/budget-transfers/{_TID}", json={"amount": "50.00"}
     )
     assert resp.status_code == 403
@@ -667,5 +681,5 @@ def test_delete_transfer(client: TestClient, fake: _FakeService) -> None:
 
 
 def test_delete_transfer_requires_book(fake: _FakeService) -> None:
-    resp = _app_as(fake, {"budget.view"}).delete(f"/api/budget-transfers/{_TID}")
+    resp = _app_as(fake, {"org.finance.budget.view"}).delete(f"/api/budget-transfers/{_TID}")
     assert resp.status_code == 403

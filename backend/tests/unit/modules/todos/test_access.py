@@ -80,16 +80,16 @@ async def test_the_team_state_is_read_once() -> None:
     ("perms", "reads", "writes", "configures"),
     [
         (set(), False, False, False),
-        ({"todo.read"}, True, False, False),
-        ({"todo.read", "todo.write"}, True, True, False),
-        ({"todo.read", "todo.write", "todo.configure"}, True, True, True),
-        ({"todo.write", "todo.configure"}, False, False, False),
+        ({"team.board.view"}, True, False, False),
+        ({"team.board.view", "team.board.edit"}, True, True, False),
+        ({"team.board.view", "team.board.edit", "team.board.configure"}, True, True, True),
+        ({"team.board.edit", "team.board.configure"}, False, False, False),
     ],
 )
 async def test_the_team_permissions_give_the_rights(
     perms: set[str], reads: bool, writes: bool, configures: bool
 ) -> None:
-    """``todo.read`` reads, ``todo.write`` writes, ``todo.configure`` configures (003587)."""
+    """The board keys ``view``, ``edit`` and ``configure`` read, write and configure (003587)."""
     access = _access()
     user = _p(team={G1: perms})
     assert await access.can_read(board(team_id=G1), user) is reads
@@ -102,7 +102,7 @@ async def test_the_team_permissions_give_the_rights(
 async def test_a_root_role_acts_in_each_team() -> None:
     """A permission of a role of the root team acts in each team (spec 003538)."""
     access = _access()
-    root = _p(permissions={"todo.read", "todo.write"})
+    root = _p(permissions={"team.board.view", "team.board.edit"})
     assert await access.can_write(board(team_id=G1), root)
     assert await access.can_read(board(team_id=G2), root)
     assert not await access.can_configure(board(team_id=G1), root)
@@ -112,57 +112,57 @@ async def test_a_root_role_acts_in_each_team() -> None:
 async def test_a_team_without_the_feature_board_gives_no_right() -> None:
     """The board of a team with ``board`` off answers 404 to each person (spec 003534)."""
     access = _access()
-    user = _p(permissions={"todo.read", "todo.write", "todo.configure"})
+    user = _p(permissions={"team.board.view", "team.board.edit", "team.board.configure"})
     assert not await access.can_read(board(team_id=OFF), user)
     assert not await access.can_read(board(team_id=None), user)
 
 
 async def test_personal_boards_are_for_the_owner_only() -> None:
     access = _access()
-    user = _p(permissions={"todo.read", "todo.write", "todo.configure"})
+    user = _p(permissions={"team.board.view", "team.board.edit", "team.board.configure"})
     assert await access.can_configure(board(**_PERSONAL_MINE), user)
     assert await access.can_write(board(**_PERSONAL_MINE), user)
     assert not await access.can_read(board(**_PERSONAL_OTHER), user)
-    reader = _p(scope_permissions=frozenset({"todo.read"}))
+    reader = _p(scope_permissions=frozenset({"team.board.view"}))
     assert not await access.can_read(board(**_PERSONAL_MINE), reader)
 
 
 @pytest.mark.parametrize(
     ("scope", "reads", "writes"),
     [
-        (frozenset({"todo.read"}), True, False),
-        (frozenset({"todo.read", "todo.write"}), True, True),
-        (frozenset({"vote.manage"}), False, False),
+        (frozenset({"team.board.view"}), True, False),
+        (frozenset({"team.board.view", "team.board.edit"}), True, True),
+        (frozenset({"team.vote.run"}), False, False),
     ],
 )
 async def test_the_scope_caps_the_permissions(
     scope: frozenset[str], reads: bool, writes: bool
 ) -> None:
     access = _access()
-    token = _p(team={G1: {"todo.read", "todo.write"}}, scope_permissions=scope)
+    token = _p(team={G1: {"team.board.view", "team.board.edit"}}, scope_permissions=scope)
     assert await access.can_read(board(team_id=G1), token) is reads
     assert await access.can_write(board(team_id=G1), token) is writes
 
 
 async def test_the_scope_of_a_team_member() -> None:
     access = _access()
-    member = _p(team={G1: {"todo.read"}, G2: {"todo.write"}})
+    member = _p(team={G1: {"team.board.view"}, G2: {"team.board.edit"}})
     assert await access.scope(member) == ReadScope(team_ids=frozenset({G1}), owner_id=ME)
     assert await access.scope(member) is await access.scope(member)
-    token = _p(team={G1: {"todo.read"}}, scope_permissions=frozenset({"todo.read"}))
+    token = _p(team={G1: {"team.board.view"}}, scope_permissions=frozenset({"team.board.view"}))
     assert await access.scope(token) == ReadScope(team_ids=frozenset({G1}))
 
 
 async def test_an_assignee_with_a_read_right_edits_the_own_card() -> None:
     card = uuid.uuid4()
     access = _access(scalar=[ME, card, None])
-    reader = _p(team={G1: {"todo.read"}})
+    reader = _p(team={G1: {"team.board.view"}})
     assert await access.can_edit_card(board(team_id=G1), card, reader)
     assert not await access.can_edit_card(board(team_id=G1), uuid.uuid4(), reader)
     assignees = {card: frozenset({ME}), uuid.uuid4(): frozenset({OTHER})}
     assert await access.editable_cards(board(team_id=G1), assignees, reader) == {card}
     assert await access.editable_cards(board(team_id=G2), assignees, reader) == frozenset()
-    writer = _p(team={G1: {"todo.read", "todo.write"}})
+    writer = _p(team={G1: {"team.board.view", "team.board.edit"}})
     assert await access.editable_cards(board(team_id=G1), assignees, writer) == set(assignees)
     assert await access.can_edit_card(board(team_id=G1), card, writer)
     assert not await access.can_edit_card(board(team_id=G2), card, _p())
@@ -196,8 +196,8 @@ async def test_agenda_teams_need_the_feature_meetings(monkeypatch: pytest.Monkey
 
 def test_the_token_gate_lets_every_read_key_through() -> None:
     assert access_mod.token_reads(_p())
-    for key in ("todo.write", "todo.read"):
+    for key in ("team.board.edit", "team.board.view"):
         assert access_mod.token_reads(_p(scope_permissions=frozenset({key})))
-    assert not access_mod.token_reads(_p(scope_permissions=frozenset({"todo.configure"})))
-    assert access_mod.reads_all(_p(permissions={"todo.read"}))
-    assert not access_mod.reads_all(_p(permissions={"todo.write"}))
+    assert not access_mod.token_reads(_p(scope_permissions=frozenset({"team.board.configure"})))
+    assert access_mod.reads_all(_p(permissions={"team.board.view"}))
+    assert not access_mod.reads_all(_p(permissions={"team.board.edit"}))

@@ -130,8 +130,8 @@ async def _resolve_attachment_read(
     """Resolve read access to the application of an attachment.
 
     The check is `resolve_app_read`, the same as ``require_app_read``, not only the
-    global ``application.read`` permission through ``resolve_access``. The accepted
-    paths are ``application.read_all``, an applicant with ``view`` scope, a member of
+    global ``org.application.view`` permission through ``resolve_access``. The accepted
+    paths are ``org.application.view_all``, an applicant with ``view`` scope, a member of
     the Team in read scope, and the logged-in creator.
 
     An application that a caller may read must also yield its attachments, so there is
@@ -203,7 +203,7 @@ async def _assert_owner_reader(
     The rule is the rule of reading the message itself:
 
     * ``todo_comment``: a principal who reads the board of the card (``BoardAccess``:
-      the board rule with the token scope cap, ``todo.read`` included; archived
+      the board rule with the token scope cap, ``team.board.view`` included; archived
       cards too); the comment must not be deleted.
     * ``comment``: read access to the application (``resolve_app_read``: principal,
       Team read scope, logged-in creator, magic-link applicant); an internal
@@ -447,7 +447,7 @@ async def get_attachment_url(
     The route fails closed before the database access: without an identity it answers 401,
     because a difference between 404 and 401 would reveal that the attachment exists. The
     read check uses the same paths as ``require_app_read`` (read_all, creator and Team
-    read), not only the global ``application.read`` permission. A cross-tenant caller is
+    read), not only the global ``org.application.view`` permission. A cross-tenant caller is
     authenticated but has no read access, and gets 404 instead of 403, so an outsider cannot
     learn that the attachment exists. An unconfirmed guest submission stays invisible to a
     principal or a Team member and gives 404, as in the list and detail gates. Only the
@@ -532,19 +532,19 @@ async def delete_attachment(
 ) -> None:
     """Delete an attachment.
 
-    A principal with ``application.manage`` or ``application.edit_any`` may delete it. An
+    A principal with ``org.application.edit`` or ``org.application.edit_locked`` may delete it. An
     magic-link applicant and the logged-in creator may delete it too. A cross-tenant
     caller gets 404, so the API is no existence oracle.
 
     This mirrors ``require_app_edit`` on the upload route on purpose.
-    ``application.edit_any`` is a global write permission. It must also delete the same
+    ``org.application.edit_locked`` is a global write permission. It must also delete the same
     attachment. Otherwise RBAC would be inconsistent: upload allowed, delete 404.
 
     A delete is a data change, not an upload. An applicant and a creator without
-    ``application.manage`` can delete only while the current state has
+    ``org.application.edit`` can delete only while the current state has
     ``edit_allowed``. In a locked state they get 409, as for a PATCH. They can still
-    upload in every state. ``application.manage`` and
-    ``application.edit_any`` keep the bypass.
+    upload in every state. ``org.application.edit`` and
+    ``org.application.edit_locked`` keep the bypass.
 
     The route answers 409 when an applicant or a creator deletes in a locked state.
     """

@@ -19,7 +19,7 @@ The group `role-<role>` gives a role of the root team. The group `team-<team>` g
 role `member` of that team. The group `team-<team>-<role>` gives a further role of
 that team.
 
-The team memberships matter for voting: `vote.cast` comes from an active membership
+The team memberships matter for voting: `team.vote.cast` comes from an active membership
 whose team role carries it, never from a role of the root team.
 
 If you log in through a real IdP (for example the local Keycloak of
@@ -77,7 +77,7 @@ DEFAULT_TEAM_ROLE = "member"
 SEED_TEAM_ROLES: dict[str, tuple[dict[str, str], list[str]]] = {
     "protokoll": (
         {"de": "Protokoll", "en": "Minute-taker"},
-        ["team.view", "meeting.view", "vote.cast", "protocol.write"],
+        ["team.view", "team.meeting.view", "team.vote.cast", "team.protocol.edit"],
     ),
 }
 

@@ -2144,7 +2144,9 @@ async def test_an_inactive_cost_centre_hides_the_ones_below_it(session: AsyncSes
     hits = await SearchService(session)._budgets(
         t.top.path_key,
         Principal(
-            sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS) | {"budget.view"}
+            sub="a",
+            roles=["admin"],
+            permissions=set(ROOT_TEAM_PERMISSIONS) | {"org.finance.budget.view"},
         ),
         "de",
     )

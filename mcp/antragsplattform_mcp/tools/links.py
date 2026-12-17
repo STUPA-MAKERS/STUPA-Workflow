@@ -9,13 +9,13 @@ two Paperless documents never link.
 
 The caller adds or removes a link when the caller reads both ends and may change at
 least one of them (403 `link_forbidden`). The change right of each kind: the edit right
-of the Antrag, `session.manage` in the Team of a meeting or a TOP, `vote.manage` or
-`session.manage` for a vote, the creator or `calendar.manage` for a Termin,
-`admin.teams` for a Team, `budget.book` for an invoice or a Buchung,
-`budget.structure` for a Kostenstelle and the write right on the board of a card. Only
+of the Antrag, `team.meeting.run` in the Team of a meeting or a TOP, `team.vote.run` or
+`team.meeting.run` for a vote, the creator or `org.calendar.manage` for a Termin,
+`org.admin.team.manage` for a Team, `org.finance.booking.manage` for an invoice or a Buchung,
+`org.finance.budget.configure` for a Kostenstelle and the write right on the board of a card. Only
 a card gives its readers read access to its links.
 
-A Paperless end needs `paperless.use`, which only the opt-in scope `paperless:use`
+A Paperless end needs `org.integration.paperless.use`, which only the opt-in scope `paperless:use`
 lets through (spec 002920): set `ANTRAGSPLATTFORM_SCOPE` to a list with it. A tool takes
 a Paperless end as the number of the document in Paperless, and each row and hit with a
 Paperless end gives that number as `documentNumber` (spec 002922). The server names the
@@ -125,11 +125,12 @@ async def link_add(a: S.LinkEndIn, b: S.LinkEndIn) -> dict:
     """Link two elements and return the links of `a` (as `link_list`).
 
     A Paperless end goes by its document number (`{"kind": "paperless", "id": "41"}`) and
-    needs `paperless.use`. 422 `link_self` (an element with itself),
+    needs `org.integration.paperless.use`. 422 `link_self` (an element with itself),
     `link_paperless_pair` (two Paperless documents) or `link_target_not_found` (an end
     that the caller does not read), 403 `link_forbidden` (the caller changes neither end,
-    an end is a cost centre and the caller holds neither `budget.book` nor
-    `budget.structure`, or a Paperless end without `paperless.use`), 422 `link_url_invalid`,
+    an end is a cost centre and the caller holds neither `org.finance.booking.manage` nor
+    `org.finance.budget.configure`, or a Paperless end without `org.integration.paperless.use`), 422
+    `link_url_invalid`,
     `link_url_host_not_allowed` or `link_url_pair` for a web address end, 409 `link_exists` or
     `event_link_taken` (an Event card and an Antrag, Buchung or invoice that another Event
     links), 503 `paperless_unavailable` while Paperless does not answer.
@@ -155,8 +156,8 @@ async def link_targets(
 
     Below two characters, the kind `todo` lists the newest cards, the kind `paperless`
     the documents that Paperless added last, and any other kind nothing. A Paperless hit
-    has `documentNumber`; the kind needs `paperless.use` and gives nothing without it.
-    The kind `nextcloud` searches the files of the linked Nextcloud accounts of the caller
+    has `documentNumber`; the kind needs `org.integration.paperless.use` and gives nothing without
+    it. The kind `nextcloud` searches the files of the linked Nextcloud accounts of the caller
     by name, or finds one file by a pasted address `<cloud>/f/<fileId>`, and the files
     changed last below two characters; it needs the scope `nextcloud:use`.
 

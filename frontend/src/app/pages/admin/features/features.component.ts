@@ -105,7 +105,7 @@ export function usesOf(errors: unknown): readonly FeatureUse[] {
 }
 
 /**
- * "Funktionen" (permission `admin.features`): one switch for each feature of the platform.
+ * "Funktionen" (permission `org.admin.feature.manage`): one switch for each feature of the platform.
  *
  * `GET/PUT /admin/features` reads and saves the switches. A feature that is off does not
  * show in the UI and its API answers 404; its data stays. A switch of a feature that needs
@@ -218,7 +218,7 @@ export class FeaturesComponent {
   ]);
 
   constructor() {
-    if (this.auth.can('admin.features')) {
+    if (this.auth.can('org.admin.feature.manage')) {
       this.load();
     } else {
       this.loading.set(false);

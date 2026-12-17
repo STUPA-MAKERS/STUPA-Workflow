@@ -277,14 +277,14 @@ type VerifyState =
  *
  * - The chain check at the top: "Audit-Kette intakt" or "unterbrochen" as coloured text,
  *   when the newest stored check ran, its trigger and the number of entries
- *   (`GET /admin/audit/verify/latest`). "Jetzt prüfen" (`audit.verify`) checks the chain
+ *   (`GET /admin/audit/verify/latest`). "Jetzt prüfen" (`org.audit.view`) checks the chain
  *   now and stores the result (`POST /admin/audit/verify`; 409 while a check runs, 429
  *   inside the cooldown).
  * - Filters: Aktion, Akteur (app menus), Von and Bis (dates).
  * - One row per entry: time, action, actor, target. A row opens its details: action,
  *   target (with the revision of a config change), actor, the data, the config diff of
  *   a config change as one compact code block (`-` old, `+` new), "Ziel öffnen" and
- *   "Zurücknehmen" (`audit.revert`, only where the server marks the entry revertable).
+ *   "Zurücknehmen" (`org.audit.revert`, only where the server marks the entry revertable).
  * - Keyset paging over the `before` cursor: a sentinel loads more on scroll, "Mehr
  *   laden" is the fallback.
  */
@@ -363,11 +363,11 @@ export class AuditLogComponent {
   /** Ids of the expanded entries. Their detail area is visible. */
   protected readonly open = expandSet<number>();
 
-  /** The `audit.revert` permission as a front-end gate. The backend stays authoritative. The
+  /** The `org.audit.revert` permission as a front-end gate. The backend stays authoritative. The
    *  value is reactive because the principal loads asynchronously. */
-  protected readonly canRevert = computed(() => this.auth.can('audit.revert'));
-  /** "Jetzt prüfen" needs `audit.verify`. */
-  protected readonly canVerify = computed(() => this.auth.can('audit.verify'));
+  protected readonly canRevert = computed(() => this.auth.can('org.audit.revert'));
+  /** "Jetzt prüfen" needs `org.audit.view`. */
+  protected readonly canVerify = computed(() => this.auth.can('org.audit.view'));
   /** Loaded config diffs per `revisionId`. A `null` value means the diff still loads. */
   protected readonly diffs = signal<ReadonlyMap<string, ConfigRevisionDiff | null>>(
     new Map(),

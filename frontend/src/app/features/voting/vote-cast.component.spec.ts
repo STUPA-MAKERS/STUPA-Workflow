@@ -104,7 +104,7 @@ async function setup(
     delegationError?: boolean;
     routeId?: string | null;
     deleteError?: unknown;
-    /** Team rights of the caller (`session.manage` gives the beamer). */
+    /** Team rights of the caller (`team.meeting.run` gives the beamer). */
     sessionManage?: boolean;
     meetingError?: boolean;
     serverAway?: boolean;
@@ -511,7 +511,7 @@ describe('VoteCastComponent', () => {
       const { auth, fixture } = await setup({ sessionManage: true });
       const router = fixture.debugElement.injector.get(Router);
       const navigate = jest.spyOn(router, 'navigate');
-      expect(auth.canInTeam).toHaveBeenCalledWith('g1', 'session.manage');
+      expect(auth.canInTeam).toHaveBeenCalledWith('g1', 'team.meeting.run');
       await userEvent.click(screen.getByRole('button', { name: 'Beamer-Ansicht' }));
       expect(navigate).toHaveBeenCalledWith(['/voting/projector', 'm1'], {
         queryParams: { from: '/' },
@@ -520,7 +520,7 @@ describe('VoteCastComponent', () => {
 
     it('falls back to any team when the meeting is not readable', async () => {
       const { auth } = await setup({ sessionManage: true, meetingError: true });
-      expect(auth.canInAnyTeam).toHaveBeenCalledWith('session.manage');
+      expect(auth.canInAnyTeam).toHaveBeenCalledWith('team.meeting.run');
       expect(screen.getByRole('button', { name: 'Beamer-Ansicht' })).toBeInTheDocument();
     });
 
