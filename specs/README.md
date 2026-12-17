@@ -88,7 +88,7 @@ specs/
 | [000383](requirements/functional/administration/admin/000383_revert-forward.md) | A config revert goes forward | approved |
 | [000405](requirements/functional/administration/admin/000405_revert-permissions.md) | A revert needs the right of the original change | approved |
 | [000638](requirements/functional/administration/admin/000638_admin-menu-icons.md) | Each entry of the admin menu has its own icon | approved |
-| [000756](requirements/functional/administration/admin/000756_feature-switches.md) | An admin switches each feature on and off | draft |
+| [000756](requirements/functional/administration/admin/000756_feature-switches.md) | An admin switches each feature on and off | approved |
 | [000757](requirements/functional/administration/admin/000757_feature-off-server.md) | A feature that is off is closed on the server | approved |
 | [000758](requirements/functional/administration/admin/000758_feature-off-ui.md) | A feature that is off does not show in the UI | approved |
 | [000759](requirements/functional/administration/admin/000759_feature-keeps-data.md) | A switch keeps the data of the feature | approved |
@@ -174,43 +174,43 @@ specs/
 | [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | draft |
 | [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.erase deletes a document that an erasure names | approved |
 | [003584](requirements/functional/administration/privacy/003584_privacy-permissions.md) | privacy.erase, privacy.export and admin.privacy split the privacy rights | approved |
-| [003600](requirements/functional/administration/staff/003600_feature-switch.md) | The feature Personal has a switch that starts off | draft |
-| [003601](requirements/functional/administration/staff/003601_permissions.md) | Three permissions and the employment open the feature | draft |
-| [003602](requirements/functional/administration/staff/003602_read-scope.md) | Each person reads only the own part of the data | draft |
-| [003603](requirements/functional/administration/staff/003603_no-own-decision.md) | Nobody decides on the own data | draft |
-| [003604](requirements/functional/administration/staff/003604_employment.md) | An employment has values that are valid from a date | draft |
-| [003605](requirements/functional/administration/staff/003605_time-entry.md) | A day has time entries | draft |
-| [003606](requirements/functional/administration/staff/003606_clock.md) | An employee clocks in and out | draft |
-| [003607](requirements/functional/administration/staff/003607_sums.md) | The platform calculates IST, SOLL and difference | draft |
-| [003608](requirements/functional/administration/staff/003608_free-days.md) | A list of free days lowers the SOLL, and a region only fills it | draft |
-| [003609](requirements/functional/administration/staff/003609_marks.md) | A day with a possible breach gets a mark without a text of the code | draft |
-| [003610](requirements/functional/administration/staff/003610_absence-kinds.md) | The kinds of absence are a list with an effect | draft |
-| [003611](requirements/functional/administration/staff/003611_absence-span.md) | An absence has a span and half days | draft |
-| [003612](requirements/functional/administration/staff/003612_request.md) | An absence of a kind with a decision starts as a request | draft |
-| [003613](requirements/functional/administration/staff/003613_cancel.md) | An approved absence can be cancelled | draft |
-| [003614](requirements/functional/administration/staff/003614_over-balance.md) | A request beyond the balance is allowed and gets a mark | draft |
-| [003615](requirements/functional/administration/staff/003615_entered-absence.md) | An absence of a kind without a decision is entered and has no cause | draft |
-| [003616](requirements/functional/administration/staff/003616_balances.md) | Remaining vacation carries over, and a correction needs a reason | draft |
-| [003617](requirements/functional/administration/staff/003617_partial-year.md) | The entitlement of a partial year is a proposal | draft |
-| [003618](requirements/functional/administration/staff/003618_start-values.md) | An employment has start values | draft |
-| [003619](requirements/functional/administration/staff/003619_month-close.md) | The employee closes a month | draft |
-| [003620](requirements/functional/administration/staff/003620_month-sign-off.md) | The approver signs off or returns a month | draft |
-| [003621](requirements/functional/administration/staff/003621_month-correction.md) | A closed or signed-off month changes only with a reason | draft |
-| [003622](requirements/functional/administration/staff/003622_mails.md) | Each step sends a mail without the content of the absence | draft |
-| [003623](requirements/functional/administration/staff/003623_document-assignments.md) | The feature has two assignments for documents | draft |
-| [003624](requirements/functional/administration/staff/003624_month-record.md) | The month record lists the days and names two persons | draft |
-| [003625](requirements/functional/administration/staff/003625_document-read.md) | A document of the feature opens only by the read rule of the feature | draft |
-| [003626](requirements/functional/administration/staff/003626_calendar.md) | The Kalender shows an approved absence only as absent | draft |
-| [003627](requirements/functional/administration/staff/003627_no-kind-outside.md) | No other module shows the kind of an absence | draft |
-| [003628](requirements/functional/administration/staff/003628_retention.md) | The worker deletes old data after a time limit | draft |
-| [003629](requirements/functional/administration/staff/003629_audit.md) | Each change of the feature is in the audit log | draft |
-| [003630](requirements/functional/administration/staff/003630_export.md) | The year of an employee is an XLSX file | draft |
-| [003631](requirements/functional/administration/staff/003631_mcp.md) | An agent token acts only on the own data | draft |
-| [003632](requirements/functional/administration/staff/003632_page.md) | The page of the feature shows each person the own views | draft |
-| [003633](requirements/functional/administration/staff/003633_ui-texts.md) | Each text of the feature is a UI text in German and English | draft |
-| [003634](requirements/functional/administration/staff/003634_privacy.md) | The privacy export holds the staff data, and an erasure waits for the time limit | draft |
-| [003635](requirements/functional/administration/staff/003635_account-merge.md) | A merge of accounts moves the employment | draft |
-| [003636](requirements/functional/administration/staff/003636_settings-page.md) | The settings of the feature are a page of the administration | draft |
+| [003600](requirements/functional/administration/staff/003600_feature-switch.md) | The feature Personal has a switch that starts off | approved |
+| [003601](requirements/functional/administration/staff/003601_permissions.md) | Three permissions and the employment open the feature | approved |
+| [003602](requirements/functional/administration/staff/003602_read-scope.md) | Each person reads only the own part of the data | approved |
+| [003603](requirements/functional/administration/staff/003603_no-own-decision.md) | Nobody decides on the own data | approved |
+| [003604](requirements/functional/administration/staff/003604_employment.md) | An employment has values that are valid from a date | approved |
+| [003605](requirements/functional/administration/staff/003605_time-entry.md) | A day has time entries | approved |
+| [003606](requirements/functional/administration/staff/003606_clock.md) | An employee clocks in and out | approved |
+| [003607](requirements/functional/administration/staff/003607_sums.md) | The platform calculates IST, SOLL and difference | approved |
+| [003608](requirements/functional/administration/staff/003608_free-days.md) | A list of free days lowers the SOLL, and a region only fills it | approved |
+| [003609](requirements/functional/administration/staff/003609_marks.md) | A day with a possible breach gets a mark without a text of the code | approved |
+| [003610](requirements/functional/administration/staff/003610_absence-kinds.md) | The kinds of absence are a list with an effect | approved |
+| [003611](requirements/functional/administration/staff/003611_absence-span.md) | An absence has a span and half days | approved |
+| [003612](requirements/functional/administration/staff/003612_request.md) | An absence of a kind with a decision starts as a request | approved |
+| [003613](requirements/functional/administration/staff/003613_cancel.md) | An approved absence can be cancelled | approved |
+| [003614](requirements/functional/administration/staff/003614_over-balance.md) | A request beyond the balance is allowed and gets a mark | approved |
+| [003615](requirements/functional/administration/staff/003615_entered-absence.md) | An absence of a kind without a decision is entered and has no cause | approved |
+| [003616](requirements/functional/administration/staff/003616_balances.md) | Remaining vacation carries over, and a correction needs a reason | approved |
+| [003617](requirements/functional/administration/staff/003617_partial-year.md) | The entitlement of a partial year is a proposal | approved |
+| [003618](requirements/functional/administration/staff/003618_start-values.md) | An employment has start values | approved |
+| [003619](requirements/functional/administration/staff/003619_month-close.md) | The employee closes a month | approved |
+| [003620](requirements/functional/administration/staff/003620_month-sign-off.md) | The approver signs off or returns a month | approved |
+| [003621](requirements/functional/administration/staff/003621_month-correction.md) | A closed or signed-off month changes only with a reason | approved |
+| [003622](requirements/functional/administration/staff/003622_mails.md) | Each step sends a mail without the content of the absence | approved |
+| [003623](requirements/functional/administration/staff/003623_document-assignments.md) | The feature has two assignments for documents | approved |
+| [003624](requirements/functional/administration/staff/003624_month-record.md) | The month record lists the days and names two persons | approved |
+| [003625](requirements/functional/administration/staff/003625_document-read.md) | A document of the feature opens only by the read rule of the feature | approved |
+| [003626](requirements/functional/administration/staff/003626_calendar.md) | The Kalender shows an approved absence only as absent | approved |
+| [003627](requirements/functional/administration/staff/003627_no-kind-outside.md) | No other module shows the kind of an absence | approved |
+| [003628](requirements/functional/administration/staff/003628_retention.md) | The worker deletes old data after a time limit | approved |
+| [003629](requirements/functional/administration/staff/003629_audit.md) | Each change of the feature is in the audit log | approved |
+| [003630](requirements/functional/administration/staff/003630_export.md) | The year of an employee is an XLSX file | approved |
+| [003631](requirements/functional/administration/staff/003631_mcp.md) | An agent token acts only on the own data | approved |
+| [003632](requirements/functional/administration/staff/003632_page.md) | The page of the feature shows each person the own views | approved |
+| [003633](requirements/functional/administration/staff/003633_ui-texts.md) | Each text of the feature is a UI text in German and English | approved |
+| [003634](requirements/functional/administration/staff/003634_privacy.md) | The privacy export holds the staff data, and an erasure waits for the time limit | approved |
+| [003635](requirements/functional/administration/staff/003635_account-merge.md) | A merge of accounts moves the employment | approved |
+| [003636](requirements/functional/administration/staff/003636_settings-page.md) | The settings of the feature are a page of the administration | approved |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | replaced |
 | [000337](requirements/functional/administration/translations/000337_language-lifecycle.md) | A new language starts inactive | approved |
@@ -787,7 +787,7 @@ specs/
 | [003301](requirements/functional/integrations/documents/003301_public-key.md) | The platform publishes the public key of its documents | approved |
 | [003302](requirements/functional/integrations/documents/003302_document-element.md) | A document is an element with a number | approved |
 | [003303](requirements/functional/integrations/documents/003303_from.md) | A document of an element names its element | approved |
-| [003304](requirements/functional/integrations/documents/003304_rights.md) | Who can read a document | draft |
+| [003304](requirements/functional/integrations/documents/003304_rights.md) | Who can read a document | approved |
 | [003305](requirements/functional/integrations/documents/003305_catalog.md) | The platform reads the document types from the catalog of the service | removed |
 | [003306](requirements/functional/integrations/documents/003306_generate.md) | The platform makes a signed PDF through the service | approved |
 | [003307](requirements/functional/integrations/documents/003307_upload.md) | An upload is read and becomes a version of its document | approved |
@@ -883,7 +883,7 @@ specs/
 | [000387](requirements/functional/integrations/mcp/000387_idp-roles-read-only.md) | Memberships and roles are read-only in the MCP | replaced |
 | [000462](requirements/functional/integrations/mcp/000462_forbidden-permissions.md) | No agent token gets a human-only permission | approved |
 | [001200](requirements/functional/integrations/mcp/001200_mcp-parity.md) | The MCP server has a tool for every app function | approved |
-| [001201](requirements/functional/integrations/mcp/001201_mcp-exclusions.md) | The MCP leaves out a closed list of functions | draft |
+| [001201](requirements/functional/integrations/mcp/001201_mcp-exclusions.md) | The MCP leaves out a closed list of functions | approved |
 | [001232](requirements/functional/integrations/mcp/001232_mcp-name.md) | The MCP server presents itself as workflow | approved |
 | [002920](requirements/functional/integrations/mcp/002920_paperless-scope.md) | The scope paperless:use carries only paperless.use | approved |
 | [002921](requirements/functional/integrations/mcp/002921_no-paperless-copy-by-token.md) | A token does not copy documents into or out of Paperless | approved |
@@ -1028,7 +1028,7 @@ specs/
 | [000332](requirements/functional/meetings/calendar/000332_feed-404.md) | A wrong feed token is not found | approved |
 | [000333](requirements/functional/meetings/calendar/000333_event-defaults.md) | A calendar event has a reminder | approved |
 | [000710](requirements/functional/meetings/calendar/000710_calendar-tab.md) | The Kalender is its own tab | approved |
-| [000711](requirements/functional/meetings/calendar/000711_calendar-sources.md) | The Kalender shows six kinds of entries | draft |
+| [000711](requirements/functional/meetings/calendar/000711_calendar-sources.md) | The Kalender shows six kinds of entries | approved |
 | [000712](requirements/functional/meetings/calendar/000712_calendar-due-cards.md) | The Kalender shows every readable card with a due date | approved |
 | [000713](requirements/functional/meetings/calendar/000713_calendar-filters.md) | The Kalender filters by kind and by team | approved |
 | [000714](requirements/functional/meetings/calendar/000714_calendar-entry-opens.md) | An entry opens its own element | approved |

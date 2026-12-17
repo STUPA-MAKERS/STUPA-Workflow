@@ -2,7 +2,7 @@
 id: "003626"
 title: "The Kalender shows an approved absence only as absent"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

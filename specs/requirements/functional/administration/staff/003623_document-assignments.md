@@ -2,7 +2,7 @@
 id: "003623"
 title: "The feature has two assignments for documents"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

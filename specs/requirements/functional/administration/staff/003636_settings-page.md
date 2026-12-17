@@ -2,7 +2,7 @@
 id: "003636"
 title: "The settings of the feature are a page of the administration"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

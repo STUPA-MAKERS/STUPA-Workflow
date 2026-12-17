@@ -2,7 +2,7 @@
 id: "003603"
 title: "Nobody decides on the own data"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

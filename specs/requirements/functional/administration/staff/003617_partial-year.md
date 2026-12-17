@@ -2,7 +2,7 @@
 id: "003617"
 title: "The entitlement of a partial year is a proposal"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

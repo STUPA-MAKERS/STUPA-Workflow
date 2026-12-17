@@ -2,7 +2,7 @@
 id: "003634"
 title: "The privacy export holds the staff data, and an erasure waits for the time limit"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

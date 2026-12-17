@@ -2,7 +2,7 @@
 id: "003619"
 title: "The employee closes a month"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

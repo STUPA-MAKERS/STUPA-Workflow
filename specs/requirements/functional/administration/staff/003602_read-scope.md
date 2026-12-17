@@ -2,7 +2,7 @@
 id: "003602"
 title: "Each person reads only the own part of the data"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

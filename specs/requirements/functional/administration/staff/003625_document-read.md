@@ -2,7 +2,7 @@
 id: "003625"
 title: "A document of the feature opens only by the read rule of the feature"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

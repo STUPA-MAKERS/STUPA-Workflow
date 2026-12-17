@@ -2,7 +2,7 @@
 id: "003614"
 title: "A request beyond the balance is allowed and gets a mark"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

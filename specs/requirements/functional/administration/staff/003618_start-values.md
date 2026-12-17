@@ -2,7 +2,7 @@
 id: "003618"
 title: "An employment has start values"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

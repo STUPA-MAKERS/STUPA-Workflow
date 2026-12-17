@@ -2,7 +2,7 @@
 id: "003601"
 title: "Three permissions and the employment open the feature"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

@@ -2,7 +2,7 @@
 id: "003635"
 title: "A merge of accounts moves the employment"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

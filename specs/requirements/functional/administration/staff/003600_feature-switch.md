@@ -2,7 +2,7 @@
 id: "003600"
 title: "The feature Personal has a switch that starts off"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

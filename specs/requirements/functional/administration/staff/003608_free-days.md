@@ -2,7 +2,7 @@
 id: "003608"
 title: "A list of free days lowers the SOLL, and a region only fills it"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

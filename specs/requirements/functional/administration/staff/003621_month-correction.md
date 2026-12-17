@@ -2,7 +2,7 @@
 id: "003621"
 title: "A closed or signed-off month changes only with a reason"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

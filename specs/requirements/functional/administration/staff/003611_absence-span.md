@@ -2,7 +2,7 @@
 id: "003611"
 title: "An absence has a span and half days"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

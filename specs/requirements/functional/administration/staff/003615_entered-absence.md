@@ -2,7 +2,7 @@
 id: "003615"
 title: "An absence of a kind without a decision is entered and has no cause"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

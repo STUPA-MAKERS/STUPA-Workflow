@@ -2,7 +2,7 @@
 id: "003610"
 title: "The kinds of absence are a list with an effect"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

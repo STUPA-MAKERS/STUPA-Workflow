@@ -2,7 +2,7 @@
 id: "003633"
 title: "Each text of the feature is a UI text in German and English"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

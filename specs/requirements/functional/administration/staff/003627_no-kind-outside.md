@@ -2,7 +2,7 @@
 id: "003627"
 title: "No other module shows the kind of an absence"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

@@ -2,7 +2,7 @@
 id: "003620"
 title: "The approver signs off or returns a month"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null

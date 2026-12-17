@@ -2,7 +2,7 @@
 id: "003628"
 title: "The worker deletes old data after a time limit"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-17
 implementation: null
