@@ -156,13 +156,9 @@ describe('NavService', () => {
     expect(keys).not.toContain('meetings');
   });
 
-  /** Spec 003076: the tab Teams also opens for a member of a free team and for team.create. */
+  /** Spec 003076: the tab Teams also opens for a member of a free team. */
   it('opens the teams for a member of a free team', () => {
     expect(keysFor({ ...BASE, in_any_team: true })).toContain('teams');
-  });
-
-  it('opens the teams with team.create', () => {
-    expect(keysFor({ ...BASE, permissions: ['team.create'] })).toContain('teams');
   });
 
   it('keeps the teams from a person in no team and without the rights', () => {

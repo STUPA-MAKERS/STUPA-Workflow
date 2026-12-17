@@ -161,12 +161,12 @@ describe('authGuard', () => {
 
   /** The route data mirrors the real /teams route (spec 003571). */
   it('lets a member of any team onto allowTeamMember routes', () => {
-    const data = { permission: ['team.view', 'team.create'], allowTeamMember: true };
+    const data = { permission: 'team.view', allowTeamMember: true };
     expect(run(data, { ...MEMBER, permissions: [], in_any_team: true })).toBe(true);
   });
 
   it('forbids allowTeamMember routes to a person in no team', () => {
-    const data = { permission: ['team.view', 'team.create'], allowTeamMember: true };
+    const data = { permission: 'team.view', allowTeamMember: true };
     expect(run(data, { ...MEMBER, permissions: [], in_any_team: false })).toBeInstanceOf(UrlTree);
   });
 

@@ -15,6 +15,11 @@ import {
   VOTING_TEAM_PERMISSIONS,
 } from './layout/nav.service';
 
+/** Keys that several routes need (spec 003537). */
+const INTEGRATION_MANAGE = 'org.admin.integration.manage';
+const TEAM_ADMIN = 'org.admin.team.manage';
+const MEETING_RUN = 'team.meeting.run';
+
 /**
  * Routing skeleton. `authGuard` protects the OIDC areas. Some areas also need an RBAC
  * permission: a global one (`data.permission`) or a team one in any team
@@ -276,7 +281,7 @@ export const routes: Routes = [
       {
         path: 'voting/projector',
         canMatch: [featureMatch('meetings', 'voting')],
-        data: { title: 'beamer.title', teamPermission: 'team.meeting.run', chrome: false },
+        data: { title: 'beamer.title', teamPermission: MEETING_RUN, chrome: false },
         canActivate: [authGuard],
         loadComponent: () =>
           import('./features/voting/beamer.component').then((m) => m.BeamerComponent),
@@ -284,7 +289,7 @@ export const routes: Routes = [
       {
         path: 'voting/projector/:id',
         canMatch: [featureMatch('meetings', 'voting')],
-        data: { title: 'beamer.title', teamPermission: 'team.meeting.run', chrome: false },
+        data: { title: 'beamer.title', teamPermission: MEETING_RUN, chrome: false },
         canActivate: [authGuard],
         loadComponent: () =>
           import('./features/voting/beamer.component').then((m) => m.BeamerComponent),
@@ -326,7 +331,7 @@ export const routes: Routes = [
         data: {
           title: 'nav.meetings',
           permission: ['team.meeting.view', 'team.meeting.edit'],
-          teamPermission: ['team.meeting.run'],
+          teamPermission: MEETING_RUN,
           allowTeamMember: true,
           wide: true,
         },
@@ -341,7 +346,7 @@ export const routes: Routes = [
           title: 'meetings.detailCrumb',
           parent: ['meetings'],
           permission: ['team.meeting.view', 'team.meeting.edit'],
-          teamPermission: ['team.meeting.run'],
+          teamPermission: MEETING_RUN,
           allowTeamMember: true,
           allowAuthenticated: true,
           wide: true,
@@ -356,7 +361,7 @@ export const routes: Routes = [
         path: 'teams',
         data: {
           title: 'nav.teams',
-          permission: ['team.view', 'team.create'],
+          permission: 'team.view',
           allowTeamMember: true,
           wide: true,
         },
@@ -366,7 +371,7 @@ export const routes: Routes = [
         children: [
           {
             path: '',
-            data: { permission: ['team.view', 'team.create'], allowTeamMember: true },
+            data: { permission: 'team.view', allowTeamMember: true },
             loadComponent: () =>
               import('./features/teams/teams-none/teams-none.component').then(
                 (m) => m.TeamsNoneComponent,
@@ -377,7 +382,7 @@ export const routes: Routes = [
             data: {
               title: 'teams.title',
               parent: ['teams'],
-              permission: ['team.view', 'team.create'],
+              permission: 'team.view',
               allowTeamMember: true,
             },
             loadComponent: () =>
@@ -692,14 +697,14 @@ export const routes: Routes = [
           },
           {
             path: 'teams',
-            data: { title: 'admin.teams.title', permission: 'org.admin.team.manage', parent: ['admin'] },
+            data: { title: 'admin.teams.title', permission: TEAM_ADMIN, parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/teams/teams.component').then((m) => m.AdminTeamsComponent),
           },
           {
             path: 'teams/new',
-            data: { title: 'admin.teams.new', permission: 'org.admin.team.manage', parent: ['admin', 'admin/teams'] },
+            data: { title: 'admin.teams.new', permission: TEAM_ADMIN, parent: ['admin', 'admin/teams'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/teams/team-settings/team-settings.component').then(
@@ -708,7 +713,7 @@ export const routes: Routes = [
           },
           {
             path: 'teams/:id',
-            data: { title: 'admin.teams.edit', permission: 'org.admin.team.manage', parent: ['admin', 'admin/teams'] },
+            data: { title: 'admin.teams.edit', permission: TEAM_ADMIN, parent: ['admin', 'admin/teams'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/teams/team-settings/team-settings.component').then(
@@ -717,7 +722,7 @@ export const routes: Routes = [
           },
           {
             path: 'teams/:id/members',
-            data: { title: 'admin.teams.membersOf', permission: 'org.admin.team.manage', parent: ['admin', 'admin/teams'] },
+            data: { title: 'admin.teams.membersOf', permission: TEAM_ADMIN, parent: ['admin', 'admin/teams'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/teams/team-members.component').then(
@@ -773,7 +778,7 @@ export const routes: Routes = [
           {
             path: 'calendars',
             canMatch: [featureMatch('calendar')],
-            data: { title: 'admin.calendars.title', permission: 'org.admin.integration.manage', parent: ['admin'] },
+            data: { title: 'admin.calendars.title', permission: INTEGRATION_MANAGE, parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/calendars/calendars.component').then(
@@ -837,7 +842,7 @@ export const routes: Routes = [
           {
             path: 'paperless',
             canMatch: [featureMatch('paperless')],
-            data: { title: 'admin.paperless.title', permission: ['org.admin.integration.manage'], parent: ['admin'] },
+            data: { title: 'admin.paperless.title', permission: INTEGRATION_MANAGE, parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/paperless/paperless.component').then(
@@ -847,7 +852,7 @@ export const routes: Routes = [
           {
             path: 'pretix',
             canMatch: [featureMatch('pretix')],
-            data: { title: 'admin.pretix.title', permission: ['org.admin.integration.manage'], parent: ['admin'] },
+            data: { title: 'admin.pretix.title', permission: INTEGRATION_MANAGE, parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/pretix/pretix.component').then((m) => m.PretixComponent),
@@ -855,14 +860,14 @@ export const routes: Routes = [
           {
             path: 'mollie',
             canMatch: [featureMatch('mollie')],
-            data: { title: 'admin.mollie.title', permission: ['org.admin.integration.manage'], parent: ['admin'] },
+            data: { title: 'admin.mollie.title', permission: INTEGRATION_MANAGE, parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/mollie/mollie.component').then((m) => m.MollieComponent),
           },
           {
             path: 'link-hosts',
-            data: { title: 'admin.linkHosts.title', permission: ['org.admin.integration.manage'], parent: ['admin'] },
+            data: { title: 'admin.linkHosts.title', permission: INTEGRATION_MANAGE, parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/link-hosts/link-hosts.component').then((m) => m.LinkHostsComponent),

@@ -102,7 +102,6 @@ import { TodoArchivedBoardsComponent } from './archived-boards/todo-archived-boa
 import { TodoBoardPickerComponent } from './board-picker/todo-board-picker.component';
 import { TodoBoardRowsComponent, type RowDrop, type RowLead } from './board-rows/todo-board-rows.component';
 import { TodoBoardSettingsComponent } from './board-settings/todo-board-settings.component';
-import { TodoNewBoardDialogComponent } from './new-board-dialog/todo-new-board-dialog.component';
 import { isoDay } from '@shared/date-format';
 import { pageItemTitle } from '../../layout/page-title.service';
 import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
@@ -200,7 +199,6 @@ const DUE_TEXT: Record<BoardFilter['due'], TranslationKey> = {
     TodoBoardViewComponent,
     TodoCardDetailComponent,
     TodoListViewComponent,
-    TodoNewBoardDialogComponent,
     TodoNewDialogComponent,
     TodoMoveSheetViewComponent,
     TodoTransferDialogComponent,
@@ -307,11 +305,9 @@ export class TodosComponent implements OnDestroy {
   readonly settingsOpen = signal(false);
   readonly archiveOpen = signal(false);
   /** "Neues Board" (spec 003586) and "Archivierte Boards" (spec 003585). */
-  readonly newBoardOpen = signal(false);
   readonly archivedBoardsOpen = signal(false);
   /** The person reads an archived free board: the picker offers the list. */
   readonly hasArchivedBoards = signal(false);
-  readonly canCreateBoard = computed(() => this.auth.can('team.create'));
   readonly today = signal(isoDay(new Date()));
 
   private readonly drawer = viewChild<ElementRef<HTMLElement>>('drawer');
@@ -1342,12 +1338,6 @@ export class TodosComponent implements OnDestroy {
     this.wrote();
     this.board.set(board);
     this.boards.update((list) => list.map((b) => (b.id === board.id ? { ...b, name: board.name } : b)));
-  }
-
-  /** A new free board: the picker reads the boards again and the page opens it. */
-  onBoardCreated(board: TodoBoard): void {
-    this.refreshBoards();
-    void this.router.navigate(['/todos', board.id]);
   }
 
   /** The board went to the archive: it leaves the picker, the page opens the default board. */
