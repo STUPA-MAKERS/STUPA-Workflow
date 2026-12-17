@@ -10,7 +10,7 @@ exactly this class. The implementation lives in the ops classes:
 * `listing.ListingOps`: filtered listing, Gremium scope, tasks, name maps
 * `comments.CommentOps`: internal and public comments
 * `anonymize.AnonymizeOps`: GDPR anonymization
-* `links.LinkOps`: the Vorgänger link of a Folgeantrag and the prefill
+* `links.LinkOps`: the version links of an application and the copy of its answers
 * `new_version.NewVersionOps`: the new version of a denied or returned Antrag
 * `type_change.TypeChangeOps`: the change of the Antragsart
 """

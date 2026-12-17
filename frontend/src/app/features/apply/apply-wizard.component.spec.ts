@@ -5,7 +5,7 @@ import { ReplaySubject, Subject, of, throwError } from 'rxjs';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { ApiClient } from '@core/api/api-client.service';
-import type { ApplicationListItem, ApplicationType, EffectiveForm, ProblemDetail } from '@core/api/models';
+import type { ApplicationType, EffectiveForm, ProblemDetail } from '@core/api/models';
 import { BrandingService } from '@core/branding/branding.service';
 import { provideFormly } from '@shared/formly/formly.providers';
 import { ToastService } from '@stupa-makers/ui-kit';
@@ -76,19 +76,6 @@ const PRINCIPAL = {
   groups: [],
 };
 
-const PRED: ApplicationListItem = {
-  id: 'p-1',
-  typeId: 't1',
-  title: 'Sommerfest 2025',
-  state: null,
-  gremiumId: null,
-  amount: null,
-  currency: null,
-  createdAt: '2025-05-12T10:00:00Z',
-  updatedAt: '2025-05-12T10:00:00Z',
-  archivedAt: null,
-};
-
 function fakeDrafts(files: DraftFile[] = []) {
   const list = signal<DraftFile[]>(files);
   const usable = computed(() => list().filter((f) => !f.failed));
@@ -144,7 +131,6 @@ interface SetupOpts {
   query?: Record<string, string>;
   /** The params of the child route, for example `{ type: 'foerderantrag' }`. */
   params?: Record<string, string>;
-  prefill?: jest.Mock;
 }
 
 async function setup(opts: SetupOpts = {}) {
@@ -158,8 +144,6 @@ async function setup(opts: SetupOpts = {}) {
     createApplication: create as unknown as ApiClient['createApplication'],
     me: (() => (opts.loggedIn ? of(PRINCIPAL) : throwError(() => ({ status: 401 })))) as unknown as ApiClient['me'],
     altchaChallenge: () => of(null),
-    applicationPrefill: (opts.prefill ?? jest.fn(() => of({ typeId: 't1', data: {} }))) as unknown as ApiClient['applicationPrefill'],
-    listApplications: (() => of({ items: [], nextCursor: null })) as unknown as ApiClient['listApplications'],
   };
   const branding = {
     freetexts: signal(opts.freetexts ?? {}),
@@ -244,7 +228,8 @@ describe('ApplyWizardComponent', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Antrag stellen' })).toBeInTheDocument();
     const steps = screen.getByRole('list', { name: 'Antrags-Fortschritt' });
     expect(steps.querySelectorAll('li')).toHaveLength(4);
-    expect(screen.getByText('Schritt 1 von 4')).toBeInTheDocument();
+    // Beside the stepper the step line is redundant (spec github.com/STUPA-MAKERS/ui-kit:003802).
+    expect(screen.queryByText('Schritt 1 von 4')).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Antragsart wählen' })).toBeInTheDocument();
     expect(screen.getAllByRole('radio')).toHaveLength(1);
     s.comp.next();
@@ -263,7 +248,7 @@ describe('ApplyWizardComponent', () => {
     ]);
     s.comp.next();
     s.fixture.detectChanges();
-    expect(screen.getByText('Schritt 2 von 4 · Förderantrag')).toBeInTheDocument();
+    expect(s.comp.stepLine()).toBe('Schritt 2 von 4 · Förderantrag');
     expect(screen.getByRole('heading', { level: 2, name: 'Angaben zum Vorhaben' })).toBeInTheDocument();
     const details = s.comp.detailsFields()[0].fieldGroup ?? [];
     expect(details.map((f) => f.key).filter(Boolean)).toEqual(['title', 'needs', 'detail', 'receipt', 'amount']);
@@ -368,50 +353,6 @@ describe('ApplyWizardComponent', () => {
     expect(s.navigate).toHaveBeenCalledWith(['/apply/confirmation'], { queryParams: { id: 'app-1' } });
     expect(sessionStorage.getItem(`${DRAFT_PREFIX}t1`)).toBeNull();
     expect(sessionStorage.getItem(DRAFT_LAST_TYPE)).toBeNull();
-  });
-
-  /** A Vorgänger fills the form, shows in the review and goes with the submit. */
-  it('prefills from a Vorgänger and sends it with the submit', async () => {
-    const prefill = jest.fn(() => of({ typeId: 't1', data: { title: 'Sommerfest' } }));
-    const s = await setup({ form: PLAIN, loggedIn: true, prefill });
-    await waitFor(() => expect(s.comp['loggedIn']()).toBe(true));
-    await pickType(s);
-    expect(screen.getByRole('combobox', { name: 'Vorgänger' })).toBeInTheDocument();
-    s.comp.choosePredecessor(PRED);
-    s.fixture.detectChanges();
-    expect(prefill).toHaveBeenCalledWith('p-1');
-    expect(s.toast.info).toHaveBeenCalledWith('Angaben aus dem Vorgänger übernommen');
-    expect(s.comp.predecessor()).toEqual({ id: 'p-1', title: 'Sommerfest 2025' });
-    s.comp.next();
-    s.fixture.detectChanges();
-    expect(field(/Titel/).value).toBe('Sommerfest');
-    s.comp.next();
-    s.fixture.detectChanges();
-    expect(screen.getAllByText('Sommerfest 2025').length).toBeGreaterThan(0);
-    s.comp.submit();
-    expect(s.create).toHaveBeenCalledWith(expect.objectContaining({ predecessorId: 'p-1' }));
-  });
-
-  it('names a Vorgänger without a title and drops it when the prefill fails', async () => {
-    const prefill = jest.fn(() => throwError(() => ({ status: 403 })));
-    const s = await setup({ form: PLAIN, loggedIn: true, prefill });
-    await waitFor(() => expect(s.comp['loggedIn']()).toBe(true));
-    await pickType(s);
-    s.comp.choosePredecessor({ ...PRED, title: null });
-    expect(s.comp.predecessor()).toBeNull();
-    expect(s.toast.error).toHaveBeenCalledWith('Der Vorgänger konnte nicht geändert werden.');
-  });
-
-  it('ignores a prefill of another type and clears the Vorgänger on demand', async () => {
-    const prefill = jest.fn(() => of({ typeId: 't9', data: { title: 'Fremd' } }));
-    const s = await setup({ form: PLAIN, loggedIn: true, prefill });
-    await waitFor(() => expect(s.comp['loggedIn']()).toBe(true));
-    await pickType(s);
-    s.comp.choosePredecessor({ ...PRED, title: null });
-    expect(s.comp.predecessor()).toEqual({ id: 'p-1', title: 'Ohne Titel' });
-    expect(s.toast.show).not.toHaveBeenCalled();
-    s.comp.clearPredecessor();
-    expect(s.comp.predecessor()).toBeNull();
   });
 
   it('clears the autosave of every type on the submit', async () => {
@@ -1050,13 +991,12 @@ describe('ApplyWizardComponent', () => {
     });
   });
 
-  it('gives the field Folgeantrag no own margin (spec github.com/STUPA-MAKERS/ui-kit:001185)', async () => {
+  it('has only the types on the type step (spec github.com/STUPA-MAKERS/ui-kit:001185)', async () => {
     const s = await setup({ form: PLAIN, loggedIn: true });
     await waitFor(() => expect(s.comp['loggedIn']()).toBe(true));
     await pickType(s);
-    const section = screen.getByRole('group', { name: 'Folgeantrag' });
-    expect(section.classList).toContain('wz__block');
-    expect(section.classList).not.toContain('wz__predecessor');
+    expect(screen.queryByRole('group', { name: 'Folgeantrag' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Vorgänger' })).toBeNull();
   });
 
   it('toasts when the types fail to load', async () => {

@@ -2,13 +2,9 @@
 id: "000545"
 title: A Vorgänger linked later adds only the link
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-11-10
-implementation:
-  - backend/app/modules/applications/service/links.py
-  - backend/app/modules/applications/links_router.py
-  - frontend/src/app/pages/applications/applications-detail.component.ts
+updated: 2026-12-16
 scope:
   - backend/app/modules/applications
   - frontend/src/app/pages/applications

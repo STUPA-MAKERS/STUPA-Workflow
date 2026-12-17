@@ -17,7 +17,7 @@ from typing import Any
 from sqlalchemy import Select, null, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.applications.models import Application, ApplicationLink
+from app.modules.applications.models import Application
 from app.modules.budget.plan_models import BudgetPlanVersion
 from app.modules.budget.tree_models import Budget, BudgetExpense, Invoice
 from app.modules.calendar.models import Appointment, Invitation
@@ -48,11 +48,6 @@ def builtin_reads() -> tuple[Builtin, ...]:
     """
     item = MeetingAgendaItem
     return (
-        (
-            "application",
-            "application",
-            select(ApplicationLink.application_id, ApplicationLink.predecessor_id),
-        ),
         ("application", "agenda_item", select(item.application_id, item.id)),
         ("application", "vote", select(Vote.application_id, Vote.id)),
         ("application", "budget", select(Application.id, Application.budget_id)),

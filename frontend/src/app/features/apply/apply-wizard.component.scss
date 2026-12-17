@@ -53,7 +53,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: 28px 36px 0;
+  padding: 28px 24px 0;
 }
 .wz__stepLine {
   color: var(--color-text-muted);
@@ -63,7 +63,6 @@
   margin: 0;
 }
 .wz__body {
-  padding: 20px 36px 28px;
   min-width: 0;
 }
 .wz__step {
@@ -94,6 +93,8 @@
   font-size: var(--fs-md);
   text-align: start;
   cursor: pointer;
+  // The focus ring stands inside the row, so the edge of the scroll frame does not cut it.
+  outline-offset: -2px;
 }
 @media (hover: hover) {
   .wz__type:hover {
@@ -128,19 +129,18 @@
   min-width: 0;
   font-weight: var(--fw-medium);
 }
-// Step 1 (spec github.com/STUPA-MAKERS/ui-kit:001185): the groups, the types without a group and "Folgeantrag" are
-// blocks with one gap between them; the text of a group sits between its title and its
+// Step 1 (spec github.com/STUPA-MAKERS/ui-kit:001185): the groups and the types without a
+// group are blocks with one gap between them; the text of a group sits between its title and its
 // rows with the gap of a section.
 .wz__groups {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: 20px;
 }
 .wz__step:has(> .wz__groups) {
-  gap: var(--space-6);
+  gap: 20px;
 }
 .wz__groupText {
-  padding: 0 var(--space-1);
   color: var(--color-text-muted);
   font-size: var(--fs-sm);
 }
@@ -163,6 +163,9 @@
 }
 .wz__block {
   --section-gap: var(--space-2);
+  // The step title, the group titles, the group texts and the rows start on one line
+  // (spec github.com/STUPA-MAKERS/ui-kit:003800).
+  --section-inset: 0;
 }
 .wz__fileList {
   margin: 0;
@@ -197,7 +200,8 @@
   align-items: center;
   gap: 10px;
   margin-top: auto;
-  padding: 14px 24px;
+  // Below the buttons as much space as beside them (spec github.com/STUPA-MAKERS/ui-kit:003800).
+  padding: 14px 24px 24px;
   border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
   // Solid in the colour of the sheet (`bar`, spec 002010), so at the end of the step the bar
   // is one with the sheet.
@@ -226,9 +230,6 @@
   }
   .wz__head {
     padding: var(--space-5) var(--space-5) 0;
-  }
-  .wz__body {
-    padding: var(--space-4) var(--space-5) var(--space-5);
   }
 }
 
@@ -272,7 +273,7 @@
     display: none;
   }
   .wz__discardPhone {
-    display: block;
+    display: inline-flex;
     align-self: center;
   }
   .wz__nav app-button {
@@ -317,9 +318,12 @@
 :host(.wz--fill) .wz__body {
   flex: 1 1 0;
   min-height: 0;
+  // The body scrolls in a round frame and the content cuts at its round corners (spec
+  // github.com/STUPA-MAKERS/ui-kit:003800). The frame is exactly as wide as the content
+  // and its sides line up with the buttons of the footer.
+  margin: 20px 24px 0;
+  border-radius: var(--radius-field);
   overflow-y: auto;
-  margin-top: 20px;
-  padding-top: 0;
 }
 :host(.wz--fill) .wz__nav {
   position: static;

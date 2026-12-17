@@ -83,20 +83,6 @@ classDiagram
     +basis_gremium_id: CHAR NULL
     +id: CHAR PK
   }
-  class ApplicationLink {
-    +application_id: CHAR PK
-    +predecessor_id: CHAR
-    +linked_by: TEXT NULL
-    +linked_at: DATETIME
-  }
-  class ApplicationLinkEvent {
-    +application_id: CHAR
-    +predecessor_id: CHAR NULL
-    +action: TEXT in set, removed
-    +actor: TEXT NULL
-    +at: DATETIME
-    +id: CHAR PK
-  }
   class ApplicationObserver {
     +application_id: CHAR
     +email: CITEXT
@@ -188,10 +174,6 @@ classDiagram
   ApplicationDecision "*" --> "1" Application : application_id, CASCADE
   ApplicationDecision "*" --> "1" StatusEvent : status_event_id, SET NULL
   ApplicationDecision "*" --> "1" Vote : vote_id, SET NULL
-  ApplicationLink "*" --> "1" Application : predecessor_id, CASCADE
-  ApplicationLink "1" --> "1" Application : application_id, CASCADE
-  ApplicationLinkEvent "*" --> "1" Application : application_id, CASCADE
-  ApplicationLinkEvent "*" --> "1" Application : predecessor_id, SET NULL
   ApplicationObserver "*" --> "1" Application : application_id, CASCADE
   ApplicationOrderEvent "*" --> "1" Application : application_id, CASCADE
   Comment "*" --> "1" Application : application_id, CASCADE
@@ -215,8 +197,6 @@ classDiagram
 | `Application` | backend/app/modules/applications/models.py | One application. |
 | `ApplicationBudgetSkip` | backend/app/modules/applications/models.py | A cost-centre action of the Ablauf that assigned nothing (spec 003287). |
 | `ApplicationDecision` | backend/app/modules/applications/models.py | One decision on an application: approval with deviations. |
-| `ApplicationLink` | backend/app/modules/applications/models.py | The Vorgänger of an application (Folgeantrag link). |
-| `ApplicationLinkEvent` | backend/app/modules/applications/models.py | One change of the Vorgänger link, for the history of the application. |
 | `ApplicationObserver` | backend/app/modules/applications/models.py | One observer of an application: an e-mail address that reads it. |
 | `ApplicationOrderEvent` | backend/app/modules/applications/models.py | One timeline event of a Bestellung of an Antrag (F/finance/orders/002866). |
 | `Comment` | backend/app/modules/applications/models.py | Comment on an application. |
