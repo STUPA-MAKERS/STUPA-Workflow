@@ -2,7 +2,7 @@
 id: "003702"
 title: No name in the code, the API, the database or the UI says Gremium or committee
 kind: style
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation: null

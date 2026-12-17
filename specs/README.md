@@ -163,7 +163,7 @@ specs/
 | [003551](requirements/functional/administration/offices/003551_membership-audit.md) | Each change of a membership by hand is in the audit log and can be reverted | approved |
 | [003552](requirements/functional/administration/offices/003552_membership-removal.md) | The removal of a running membership sets its end to yesterday | approved |
 | [003553](requirements/functional/administration/offices/003553_role-source-change.md) | A change of the source of a role needs a role without valid holders | approved |
-| [003554](requirements/functional/administration/offices/003554_mcp-reads-only.md) | The MCP only reads teams, roles, holders and OIDC mappings | draft |
+| [003554](requirements/functional/administration/offices/003554_mcp-reads-only.md) | The MCP only reads teams, roles, holders and OIDC mappings | approved |
 | [003558](requirements/functional/administration/offices/003558_membership-erasure.md) | The erasure of an account keeps its memberships as history | approved |
 | [000457](requirements/functional/administration/privacy/000457_erasure-request.md) | An applicant can request the erasure of an Antrag | approved |
 | [000458](requirements/functional/administration/privacy/000458_data-export.md) | The data export is an audited XLSX | approved |
@@ -349,13 +349,13 @@ specs/
 | [001302](requirements/functional/collaboration/activity/001302_live-meeting-on-activity.md) | The activity page shows a running meeting above the list | approved |
 | [001307](requirements/functional/collaboration/activity/001307_no-system-archive.md) | The automatic archive of a to-do card is not an activity | approved |
 | [001010](requirements/functional/collaboration/committees/001010_info-tab.md) | The Info tab is the first tab of a team | approved |
-| [001011](requirements/functional/collaboration/committees/001011_info-edit-permission.md) | Only info.write edits the Info of a team | draft |
+| [001011](requirements/functional/collaboration/committees/001011_info-edit-permission.md) | Only info.write edits the Info of a team | approved |
 | [001012](requirements/functional/collaboration/committees/001012_info-links.md) | An Info link has a label and a web address | approved |
 | [001013](requirements/functional/collaboration/committees/001013_info-markdown.md) | The Info text is sanitized Markdown | approved |
 | [001014](requirements/functional/collaboration/committees/001014_info-save.md) | An Info save is versioned and audited | approved |
 | [001015](requirements/functional/collaboration/committees/001015_info-empty.md) | An empty Info tab shows only to its editors | approved |
 | [001850](requirements/functional/collaboration/committees/001850_notify-members.md) | A team notifies its members | approved |
-| [001851](requirements/functional/collaboration/committees/001851_notify-permission.md) | Only members.notify sends a message to the members | draft |
+| [001851](requirements/functional/collaboration/committees/001851_notify-permission.md) | Only members.notify sends a message to the members | approved |
 | [001852](requirements/functional/collaboration/committees/001852_notify-recipients.md) | The message goes to the voting members | approved |
 | [001853](requirements/functional/collaboration/committees/001853_notify-template.md) | The members message is a mail template | approved |
 | [001854](requirements/functional/collaboration/committees/001854_notify-checks.md) | A members message is checked and audited | approved |
@@ -449,14 +449,14 @@ specs/
 | [003071](requirements/functional/collaboration/teams/003071_team-person-picker.md) | The picker of a Termin offers teams and persons | approved |
 | [003072](requirements/functional/collaboration/teams/003072_teams-tab.md) | The tab Gremien is the tab Teams | replaced |
 | [003073](requirements/functional/collaboration/teams/003073_permission-board-kind.md) | The board kind of a permission is called permission | removed |
-| [003074](requirements/functional/collaboration/teams/003074_team-api-mcp.md) | Teams have an API and read tools in the MCP | draft |
+| [003074](requirements/functional/collaboration/teams/003074_team-api-mcp.md) | Teams have an API and read tools in the MCP | approved |
 | [003076](requirements/functional/collaboration/teams/003076_teams-tab-visibility.md) | Every team member sees the tab Teams | replaced |
 | [003077](requirements/functional/collaboration/teams/003077_free-team-info.md) | A team with the feature info has an Info tab | approved |
 | [003282](requirements/functional/collaboration/teams/003282_platform-board-team.md) | The board Plattform becomes the board of a team | approved |
 | [003283](requirements/functional/collaboration/teams/003283_tickets-removed.md) | The platform has no tickets | approved |
 | [003418](requirements/functional/collaboration/teams/003418_team-list-row-menu.md) | Each row of the Teams has the menu of its detail | approved |
 | [003419](requirements/functional/collaboration/teams/003419_team-meetings-row-menu.md) | Each row of the tab Sitzungen of a team has the menu of its meeting | approved |
-| [003705](requirements/functional/collaboration/teams/003705_meeting-settings-routes.md) | The meeting settings of a team and the meeting defaults have their own routes | draft |
+| [003705](requirements/functional/collaboration/teams/003705_meeting-settings-routes.md) | The meeting settings of a team and the meeting defaults have their own routes | approved |
 | [000150](requirements/functional/collaboration/tickets/000150_public-report.md) | Anyone can report a help ticket | removed |
 | [000313](requirements/functional/collaboration/tickets/000313_reporter-view.md) | A reporter account follows its tickets | removed |
 | [000314](requirements/functional/collaboration/tickets/000314_team-work.md) | The team works on tickets | replaced |
@@ -853,7 +853,7 @@ specs/
 | [003102](requirements/functional/integrations/mcp/003102_pretix-mollie-read-only.md) | A token reads the pretix and Mollie sums only through the Event | approved |
 | [003263](requirements/functional/integrations/mcp/003263_nextcloud-scope.md) | The scope nextcloud:use reaches Nextcloud links | approved |
 | [003431](requirements/functional/integrations/mcp/003431_admin-scope-features.md) | The scope admin:write holds admin.features | approved |
-| [003590](requirements/functional/integrations/mcp/003590_oauth-scopes-new-keys.md) | The OAuth scopes carry the keys of the new catalogue | draft |
+| [003590](requirements/functional/integrations/mcp/003590_oauth-scopes-new-keys.md) | The OAuth scopes carry the keys of the new catalogue | approved |
 | [003092](requirements/functional/integrations/mollie/003092_connection-page.md) | An admin connects one Mollie account | approved |
 | [003093](requirements/functional/integrations/mollie/003093_feature-switch.md) | Mollie has a feature switch | approved |
 | [003094](requirements/functional/integrations/mollie/003094_read-payments.md) | The worker reads the Mollie payments | approved |
@@ -1494,7 +1494,7 @@ specs/
 | [000390](style/shared/git/000390_typst-pin.md) | The typst version is pinned in two places | removed |
 | [000434](style/shared/git/000434_environments.md) | Dev follows development, production follows tags | approved |
 | [000477](style/shared/git/000477_readme-links-git-specs.md) | The README links to the git specs | approved |
-| [003702](style/shared/naming/003702_no-gremium-name.md) | No name in the code, the API, the database or the UI says Gremium or committee | draft |
+| [003702](style/shared/naming/003702_no-gremium-name.md) | No name in the code, the API, the database or the UI says Gremium or committee | approved |
 | [000044](style/shared/testing/000044_test-first.md) | A change comes with its tests | approved |
 | [000045](style/shared/testing/000045_coverage-gates.md) | Coverage gates hold | approved |
 | [000046](style/shared/testing/000046_critical-modules.md) | Critical modules have full branch coverage | approved |

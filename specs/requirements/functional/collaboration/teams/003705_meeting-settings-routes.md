@@ -2,7 +2,7 @@
 id: "003705"
 title: The meeting settings of a team and the meeting defaults have their own routes
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation: null

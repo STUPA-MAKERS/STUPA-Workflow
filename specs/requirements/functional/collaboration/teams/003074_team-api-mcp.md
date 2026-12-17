@@ -2,7 +2,7 @@
 id: "003074"
 title: Teams have an API and read tools in the MCP
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-16
 implementation: null
