@@ -697,3 +697,73 @@ async def test_the_worker_deletes_old_data_and_keeps_the_balances(
     # 30 days of 2026 less 2 used, plus the 30 days of 2027.
     assert start.vacation_days == Decimal(58)
     assert after.vacation(2027).remaining == Decimal(58)
+
+
+async def test_the_export_holds_the_staff_data_and_an_erasure_waits_for_the_time_limit(
+    session: AsyncSession, world: World, migrated: tuple[str, str]
+) -> None:
+    """(spec 003634) The Auskunft has the entries; the months stay until the worker run."""
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    from app.modules.privacy.service import (
+        AuskunftService,
+        PrincipalService,
+        build_auskunft_workbook,
+    )
+    from app.modules.staff.models import StaffEmployment, StaffMonth
+    from app.modules.staff.privacy import staff_kept
+    from worker import staff as jobs
+
+    assert world.employee.account_id is not None
+    person = await session.get(PrincipalRow, world.employee.account_id)
+    assert person is not None
+    email = f"{person.sub}@example.org"
+    person.email = email
+    staff = _staff(session, world.employee)
+    await staff.settings()
+    await staff.add_entry(
+        world.employment,
+        EntryIn(
+            beginsAt=datetime(2026, 5, 4, 6, 0, tzinfo=UTC),
+            endsAt=datetime(2026, 5, 4, 14, 30, tzinfo=UTC),
+            breakMinutes=30,
+            remark="Inventur",
+        ),
+    )
+    sickness = await _kind(session, "ist_equals_soll")
+    await _absences(session, world.manager).create(
+        world.employment, _span(sickness, date(2026, 5, 5), date(2026, 5, 6), remark="Attest")
+    )
+    await staff.close_month(world.employment, 2026, 5)
+    await session.flush()
+
+    data = await AuskunftService(session).collect(email)
+    assert [row["remark"] for row in data["staff"]["entries"]] == ["Inventur"]
+    assert [(row["remark"], row["state"]) for row in data["staff"]["absences"]] == [
+        ("Attest", "approved")
+    ]
+    assert [(row["year"], row["month"]) for row in data["staff"]["months"]] == [(2026, 5)]
+    book = load_workbook(BytesIO(build_auskunft_workbook(**data)))
+    assert book["Arbeitszeiten"].cell(row=2, column=5).value == "Inventur"
+    assert book["Abwesenheiten"].cell(row=2, column=6).value == "Attest"
+
+    await PrincipalService(session).erase(person.id, actor=world.manager.sub, commit=False)
+    kept = await staff_kept(session, person.id)
+    assert kept is not None
+    assert (kept.employment_id, kept.last_year) == (world.employment, 2026)
+    assert kept.deleted_on == date(2029, 1, 1)
+    await session.commit()
+    session.expire_all()
+    assert (await session.scalars(select(StaffMonth))).all()
+    rows = await _absences(session, world.manager).absent(date(2026, 5, 1), date(2026, 5, 31))
+    assert [row.name for row in rows] == [""]
+
+    ctx, eng = _worker_ctx(migrated)
+    assert await jobs.purge_staff_data(ctx, datetime(2028, 12, 30, tzinfo=UTC)) == 0
+    assert await jobs.purge_staff_data(ctx, datetime(2029, 1, 2, tzinfo=UTC)) == 1
+    await eng.dispose()  # type: ignore[attr-defined]
+    session.expire_all()
+    assert not (await session.scalars(select(StaffMonth))).all()
+    assert await session.get(StaffEmployment, world.employment) is None
