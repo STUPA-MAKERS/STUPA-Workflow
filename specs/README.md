@@ -1226,7 +1226,7 @@ specs/
 | [003535](requirements/functional/organisation/model/003535_meetings-off-blocked.md) | A switch-off of meetings needs a team without running use | approved |
 | [003536](requirements/functional/organisation/model/003536_feature-off-hidden.md) | The data of a feature that is off shows in no place | approved |
 | [003537](requirements/functional/organisation/model/003537_permission-catalogue.md) | One permission catalogue gives each permission a scope | approved |
-| [003538](requirements/functional/organisation/model/003538_permission-scope.md) | A permission of the scope team acts only in the team of its role | draft |
+| [003538](requirements/functional/organisation/model/003538_permission-scope.md) | A permission of the scope team acts only in the team of its role | approved |
 | [003539](requirements/functional/organisation/model/003539_admin-role.md) | The role admin of the root team holds each organisation permission | approved |
 | [003540](requirements/functional/organisation/model/003540_implicit-member-role.md) | Each active account holds the role member of the root team without a membership | approved |
 | [003542](requirements/functional/organisation/model/003542_roles-add-up.md) | The permissions of the roles of a person add up | approved |
