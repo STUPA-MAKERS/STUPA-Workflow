@@ -96,9 +96,11 @@ _BUILTIN_EMAIL_LOGIN_BODY = {
 DEFAULT_NOTIFY_TEMPLATE_KEY = "status_update"
 #: Team-facing default for the non-applicant recipients of such an action.
 TEAM_NOTIFY_TEMPLATE_KEY = "status_update_team"
+#: Builtin notify subject. It names the title of the Antrag (spec 003901).
 _BUILTIN_NOTIFY_SUBJECT = {
-    "de": "Aktualisierung zu Ihrem Antrag",
-    "en": "Update on your application",
+    "de": "Aktualisierung zu Ihrem Antrag"
+    "{% if applicationTitle %} „{{ applicationTitle }}“{% endif %}",
+    "en": 'Update on your application{% if applicationTitle %} "{{ applicationTitle }}"{% endif %}',
 }
 #: Block that shows an approval with deviations. The dispatcher sets
 #: ``amountDeviates`` and ``conditions`` for a flow mail; the ``is defined`` tests keep
