@@ -6,7 +6,7 @@ ancestor. `tree_rules.resolve_decision_team` holds the pure rule. This module lo
 the ancestor chain of one node and applies the rule.
 
 The flow engine reads the effective value when an application enters a vote state with
-`teamsource: "budget"`, and for the guard `budgetHasDecisionTeam`.
+`teamSource: "budget"`, and for the guard `budgetHasDecisionTeam`.
 """
 
 from __future__ import annotations

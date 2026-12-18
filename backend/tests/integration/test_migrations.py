@@ -3833,3 +3833,262 @@ def test_permission_keys_take_their_new_names(alembic_cfg: Config, engine: Engin
         conn.execute(text("DELETE FROM ui_translation"))
         conn.execute(text("DELETE FROM flow_version WHERE id = :f"), {"f": flow})
         conn.execute(text("DELETE FROM team WHERE id = :t"), {"t": team})
+
+
+def test_team_model_keeps_the_rights_and_skips_what_cannot_move(
+    alembic_cfg: Config, engine: Engine
+) -> None:
+    """7b2b903d54bd keeps the rights of ``member`` and passes each odd row of old data.
+
+    Spec 003560, 003562. The global role ``member`` keeps its mapped permissions (owner
+    decision 2026-12-18), without ``vote.cast``. An active account whose ``oidc_groups``
+    is JSON ``null`` or a string does not stop the upgrade. Two equal bootstrap
+    assignments give one membership, and a merged account gets none. A member mapping
+    of a Gremium without the role ``member`` makes the role, so the mapping stays.
+    """
+    _down(alembic_cfg, engine, "8c82b18747ce")
+    tag = uuid.uuid4().hex[:8]
+    with engine.begin() as conn:
+
+        def one(sql: str, **params: object) -> uuid.UUID:
+            return conn.execute(text(sql), params).scalar_one()
+
+        member = one("SELECT id FROM role WHERE key = 'member'")
+        conn.execute(
+            text(
+                "INSERT INTO role_permission (role_id, permission) VALUES "
+                "(:r, 'budget.view'), (:r, 'vote.cast') ON CONFLICT DO NOTHING"
+            ),
+            {"r": member},
+        )
+        role = one("INSERT INTO role (key) VALUES (:k) RETURNING id", k=f"dup-{tag}")
+        conn.execute(
+            text(
+                "INSERT INTO principal (sub, active, oidc_groups) VALUES "
+                "(:a, true, 'null'::jsonb), (:b, true, '\"one\"'::jsonb)"
+            ),
+            {"a": f"null-{tag}", "b": f"text-{tag}"},
+        )
+        twice = one("INSERT INTO principal (sub) VALUES (:s) RETURNING id", s=f"twice-{tag}")
+        merged = one(
+            "INSERT INTO principal (sub, merged_into, merged_at) VALUES (:s, :t, now()) "
+            "RETURNING id",
+            s=f"merged-{tag}",
+            t=twice,
+        )
+        conn.execute(
+            text(
+                "INSERT INTO role_assignment (principal_id, role_id) "
+                "VALUES (:p, :r), (:p, :r), (:m, :r)"
+            ),
+            {"p": twice, "m": merged, "r": role},
+        )
+        bare = one(
+            "INSERT INTO gremium (name, slug) VALUES ('Ohne', :s) RETURNING id", s=f"ohne-{tag}"
+        )
+        conn.execute(
+            text("INSERT INTO gremium_membership_mapping (gremium_id, oidc_group) VALUES (:g, :o)"),
+            {"g": bare, "o": f"bare-{tag}"},
+        )
+
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
+    with engine.connect() as conn:
+        member_perms = set(
+            conn.execute(
+                text("SELECT permission FROM team_role_permission WHERE role_id = :r"),
+                {"r": member},
+            ).scalars()
+        )
+        holders = conn.execute(
+            text("SELECT principal_id, source FROM team_membership WHERE role_id = :r"),
+            {"r": role},
+        ).all()
+        mapped = conn.execute(
+            text(
+                "SELECT r.key, r.team_id FROM oidc_mapping m JOIN team_role r ON r.id = m.role_id "
+                "WHERE m.oidc_group = :o"
+            ),
+            {"o": f"bare-{tag}"},
+        ).all()
+    assert "budget.view" in member_perms
+    assert "vote.cast" not in member_perms
+    assert [tuple(row) for row in holders] == [(twice, "bootstrap")]
+    assert [tuple(row) for row in mapped] == [("member", bare)]
+
+
+def test_team_names_leave_the_data_of_an_admin_alone(alembic_cfg: Config, engine: Engine) -> None:
+    """1c4971716c7c renames a name by its position, never the data of an admin.
+
+    Spec 003703. A form field with the key ``gremium`` keeps its key, so the guard, the
+    action and the option value that name it stay as they are, while the names of the
+    platform next to them get their new names. The downgrade does the same. A link of a
+    Gremium stands in the stored order of its ends after the rename, and back.
+    """
+    command.downgrade(alembic_cfg, "89ccf09d67b8")
+    guard = {
+        "all": [
+            {"isInCommittee": True},
+            {"compare": {"field": "data.gremium", "op": "eq", "value": "committee"}},
+            {"roleIs": "gremium_chair"},
+            {"hasField": "gremium"},
+        ]
+    }
+    actions = [
+        {"type": "assignBudgetFromField", "field": "gremium"},
+        {"type": "assignBudgetFromMap", "field": "committee", "map": {"gremium": "x"}},
+        {"type": "assignBudgetFromApplicantGremium"},
+    ]
+    field = {
+        "key": "gremium",
+        "type": "gremium_select",
+        "options": [{"value": "committee", "label": {"de": "gremium"}}],
+        "visibleIf": {"==": [{"var": "gremium"}, "committee"]},
+    }
+    snapshot = {"fields": [field], "layout": {"gremium": {"x": 1}}}
+    with engine.begin() as conn:
+        principal = conn.execute(
+            text("INSERT INTO principal (sub) VALUES (:s) RETURNING id"),
+            {"s": f"pos-{uuid.uuid4().hex[:8]}"},
+        ).scalar_one()
+        team = conn.execute(text("INSERT INTO team (name) VALUES ('P') RETURNING id")).scalar_one()
+        flow = conn.execute(
+            text("INSERT INTO flow_version (version) VALUES (9003) RETURNING id")
+        ).scalar_one()
+        state = conn.execute(
+            text("INSERT INTO state (flow_version_id, key) VALUES (:f, 'p1') RETURNING id"),
+            {"f": flow},
+        ).scalar_one()
+        transition = conn.execute(
+            text(
+                "INSERT INTO transition (flow_version_id, from_state_id, to_state_id, guard, "
+                "actions) VALUES (:f, :s, :s, CAST(:g AS jsonb), CAST(:a AS jsonb)) RETURNING id"
+            ),
+            {"f": flow, "s": state, "g": json.dumps(guard), "a": json.dumps(actions)},
+        ).scalar_one()
+        form = conn.execute(
+            text(
+                "INSERT INTO form_version (application_type_id, version) VALUES (:t, 1) "
+                "RETURNING id"
+            ),
+            {"t": _new_type(conn)},
+        ).scalar_one()
+        form_field = conn.execute(
+            text(
+                "INSERT INTO form_field (form_version_id, key, type, options) VALUES "
+                "(:f, 'gremium', 'select', CAST(:o AS jsonb)) RETURNING id"
+            ),
+            {"f": form, "o": json.dumps(field["options"])},
+        ).scalar_one()
+        revision = conn.execute(
+            text(
+                "INSERT INTO config_revision (entity_type, entity_id, version, snapshot) "
+                "VALUES ('form', :e, 1, CAST(:s AS jsonb)) RETURNING id"
+            ),
+            {"e": f"pos-{uuid.uuid4()}", "s": json.dumps(snapshot)},
+        ).scalar_one()
+        meeting_end = uuid.uuid4()
+        conn.execute(
+            text(
+                "INSERT INTO link (a_kind, a_id, b_kind, b_id, created_by) VALUES "
+                "('gremium', :t, 'meeting', :m, :p)"
+            ),
+            {"t": team, "m": meeting_end, "p": principal},
+        )
+
+    def _read(conn: Connection) -> dict[str, Any]:
+        return {
+            "guard": conn.execute(
+                text("SELECT guard FROM transition WHERE id = :i"), {"i": transition}
+            ).scalar_one(),
+            "actions": conn.execute(
+                text("SELECT actions FROM transition WHERE id = :i"), {"i": transition}
+            ).scalar_one(),
+            "field": tuple(
+                conn.execute(
+                    text("SELECT key, options FROM form_field WHERE id = :i"), {"i": form_field}
+                ).one()
+            ),
+            "snapshot": conn.execute(
+                text("SELECT snapshot FROM config_revision WHERE id = :i"), {"i": revision}
+            ).scalar_one(),
+            "link": tuple(
+                conn.execute(
+                    text("SELECT a_kind, a_id, b_kind, b_id FROM link WHERE :t IN (a_id, b_id)"),
+                    {"t": team},
+                ).one()
+            ),
+        }
+
+    command.upgrade(alembic_cfg, "head")
+    with engine.connect() as conn:
+        new = _read(conn)
+    assert new["guard"] == {"all": [{"isInTeam": True}, *guard["all"][1:]]}
+    assert new["actions"] == [*actions[:2], {"type": "assignBudgetFromApplicantTeam"}]
+    assert new["field"] == ("gremium", field["options"])
+    assert new["snapshot"] == {
+        "fields": [{**field, "type": "team_select"}],
+        "layout": snapshot["layout"],
+    }
+    assert new["link"] == ("meeting", meeting_end, "team", team)
+
+    command.downgrade(alembic_cfg, "89ccf09d67b8")
+    with engine.connect() as conn:
+        old = _read(conn)
+    assert old["guard"] == guard
+    assert old["actions"] == actions
+    assert old["snapshot"] == snapshot
+    assert old["link"] == ("gremium", team, "meeting", meeting_end)
+    command.upgrade(alembic_cfg, "head")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM link WHERE :t IN (a_id, b_id)"), {"t": team})
+        conn.execute(text("DELETE FROM flow_version WHERE id = :f"), {"f": flow})
+        conn.execute(text("DELETE FROM form_version WHERE id = :f"), {"f": form})
+        conn.execute(text("DELETE FROM team WHERE id = :t"), {"t": team})
+
+
+def test_recipients_by_a_joined_or_split_key_get_the_keys_of_today(
+    alembic_cfg: Config, engine: Engine
+) -> None:
+    """c7a7f5dba373 gives a recipient with a key of before the team model its new keys.
+
+    Spec 003562, 003596. The team model split ``privacy.manage`` into three keys and
+    joined ``admin.gremien`` into one; a role holds the new keys. A recipient of the
+    kind ``permission`` that still names the old key gets one recipient per new key,
+    each once, so that its mail still has a reader.
+    """
+    command.downgrade(alembic_cfg, "2aeaa5a457ec")
+
+    def _to(ref: str) -> dict[str, str]:
+        return {"kind": "permission", "ref": ref}
+
+    recipients = [_to("privacy.manage"), _to("admin.gremien"), _to("privacy.erase")]
+    with engine.begin() as conn:
+        flow = conn.execute(
+            text("INSERT INTO flow_version (version) VALUES (9004) RETURNING id")
+        ).scalar_one()
+        state = conn.execute(
+            text(
+                "INSERT INTO state (flow_version_id, key, config) VALUES "
+                "(:f, 'r1', CAST(:c AS jsonb)) RETURNING id"
+            ),
+            {"f": flow, "c": json.dumps({"tasks": [{"recipients": recipients}]})},
+        ).scalar_one()
+    command.upgrade(alembic_cfg, "head")
+    with engine.begin() as conn:
+        config = conn.execute(
+            text("SELECT config FROM state WHERE id = :i"), {"i": state}
+        ).scalar_one()
+        conn.execute(text("DELETE FROM flow_version WHERE id = :f"), {"f": flow})
+    names = dict(_KEY_NAMES)
+    assert config == {
+        "tasks": [
+            {
+                "recipients": [
+                    _to(names["privacy.erase"]),
+                    _to(names["privacy.export"]),
+                    _to(names["admin.privacy"]),
+                    _to(names["admin.teams"]),
+                ]
+            }
+        ]
+    }

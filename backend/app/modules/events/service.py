@@ -37,6 +37,7 @@ from app.modules.events.schemas import (
 )
 from app.modules.events.webhook_fields import emit_event_event
 from app.modules.statuses.service import StatusReader, in_phase
+from app.modules.teams.features import require_active
 from app.modules.teams.members import team_names
 from app.modules.todos.models import TodoEventSeries
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
@@ -161,13 +162,17 @@ class EventService:
     async def _check_team(self, team_id: uuid.UUID, principal: Principal) -> None:
         """Refuse a team of which the caller is not a member (spec 003026).
 
+        An archived team takes no new Event (spec 003568).
+
         Raises:
             ForbiddenError: ``event_team_forbidden`` (HTTP 403).
+            ConflictError: The team is archived (``team_archived``, HTTP 409).
         """
         if team_id not in await self.teams(principal):
             raise ForbiddenError(
                 "The person is not a member of the team.", code="event_team_forbidden"
             )
+        await require_active(self.session, team_id)
 
     async def _check_series(self, series_id: uuid.UUID | None) -> None:
         if series_id is not None and await self.session.get(TodoEventSeries, series_id) is None:
@@ -248,6 +253,7 @@ class EventService:
                 refused or the series is unknown.
         """
         row = await self.get(event_id, principal)
+        await require_active(self.session, row.team_id)
         self._check_version(row, payload.version)
         sent = payload.model_dump(by_alias=True, exclude_unset=True)
         values = {
@@ -283,6 +289,7 @@ class EventService:
             ValidationProblem: The status is not in the list (``status_unknown``).
         """
         row = await self.get(event_id, principal)
+        await require_active(self.session, row.team_id)
         self._check_version(row, version)
         target = await StatusReader(self.session).require(LIST, status)
         previous = row.status
@@ -296,8 +303,10 @@ class EventService:
 
         Raises:
             NotFoundError: The caller does not read the Event.
+            ConflictError: The team of the Event is archived (``team_archived``).
         """
         row = await self.get(event_id, principal)
+        await require_active(self.session, row.team_id)
         await emit_event_event(self.session, row, "event.deleted")
         await self.session.delete(row)
         await self.session.flush()

@@ -42,3 +42,13 @@ def test_no_scope_carries_a_browser_only_key_or_an_unknown_key(scope: str) -> No
     keys = scope_permissions([scope])
     assert not keys & NEVER
     assert keys <= set(PERMISSION_CATALOGUE), keys - set(PERMISSION_CATALOGUE)
+
+
+def test_a_write_scope_includes_the_read_of_what_it_writes() -> None:
+    """(spec 003577): a token with only a write scope reads what it writes."""
+    from app.modules.auth.oauth import FORBIDDEN_PERMISSIONS, scope_permissions
+
+    todos = scope_permissions(["todos:write"])
+    assert {"team.board.edit", "team.board.view"} <= todos
+    assert "team.meeting.view" in scope_permissions(["meetings:write"])
+    assert not todos & FORBIDDEN_PERMISSIONS

@@ -196,6 +196,7 @@ markers = [
     "real_present: the unit test reads the present count of a meeting through its own fake",
     "real_branding: the unit test reads the branding of the mails through its own fake",
     "real_webhooks: the unit test reads the active webhooks through its own fake",
+    "real_team_gate: the unit test runs the feature and archive check of a team from the body",
 ]
 
 [tool.coverage.run]

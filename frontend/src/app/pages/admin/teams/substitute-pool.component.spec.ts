@@ -63,17 +63,6 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 function makeDelegations(over: Partial<Record<string, jest.Mock>> = {}) {
   return {
     substitutes: jest.fn(() => of(clone(ENTRIES))),
-    addSubstitute: jest.fn((b: { substituteId: string; memberId: string | null }) =>
-      of({
-        id: 's-new',
-        teamId: 'g-1',
-        memberId: b.memberId,
-        memberName: null,
-        substituteId: b.substituteId,
-        substituteName: 'Kim',
-      }),
-    ),
-    removeSubstitute: jest.fn(() => of(void 0)),
     ...over,
   };
 }
@@ -83,6 +72,17 @@ function makeAdmin(over: Partial<Record<string, jest.Mock>> = {}) {
   return {
     listTeamsOptions: jest.fn(() => of([{ id: 'g-1', name: 'Studierendenparlament' }])),
     listPrincipals: jest.fn(() => of(clone(PEOPLE))),
+    listTeamRoles: jest.fn(() =>
+      of([
+        { id: 'r-member', teamId: 'g-1', key: 'member', name: {}, permissions: ['team.vote.cast'] },
+        { id: 'r-sub', teamId: 'g-1', key: 'vertretung', name: {}, permissions: ['team.vote.substitute'] },
+      ]),
+    ),
+    addMembership: jest.fn((roleId: string, principalId: string) =>
+      of({ id: 's-new', roleId, principalId, represents: [] }),
+    ),
+    setRepresents: jest.fn((id: string, represents: string[]) => of({ id, represents })),
+    removeMembership: jest.fn(() => of(void 0)),
     listTeamMemberships: jest.fn(() =>
       of([
         {
@@ -193,20 +193,45 @@ describe('SubstitutePoolComponent', () => {
     expect(rows[2]).toHaveTextContent('(ohne Namen)');
   });
 
-  it('removes an entry at once', async () => {
-    const { delegations, toast } = await setup();
+  /** The pool is the memberships of the substitute role (spec 003524): a remove ends the membership. */
+  it('removes an entry at once: the membership of the substitute role ends', async () => {
+    const { admin, toast } = await setup();
     await userEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen: Sam' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Eintrag entfernen' }));
-    expect(delegations.removeSubstitute).toHaveBeenCalledWith('s-2');
+    expect(admin.removeMembership).toHaveBeenCalledWith('s-2');
+    expect(admin.setRepresents).not.toHaveBeenCalled();
     expect(screen.queryByText('Sam')).toBeNull();
     expect(toast.success).toHaveBeenCalledWith('Eintrag entfernt.');
   });
 
+  /** A membership that names two members has two rows with one id (spec 003563). */
+  it('takes one member out of a membership that represents two, and keeps the membership', async () => {
+    const two = [
+      { ...ENTRIES[1], memberId: 'p-2', memberName: 'Robin' },
+      { ...ENTRIES[1], memberId: 'p-4', memberName: 'Toni' },
+    ];
+    const { admin } = await setup({ delegations: makeDelegations({ substitutes: jest.fn(() => of(two)) }) });
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    await userEvent.click(within(rows[0]).getByRole('button', { name: 'Weitere Aktionen: Sam' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Eintrag entfernen' }));
+    expect(admin.setRepresents).toHaveBeenCalledWith('s-2', ['p-4']);
+    expect(admin.removeMembership).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByText('Toni')).toBeInTheDocument();
+  });
+
+  it('has no add action while the team has no role with team.vote.substitute', async () => {
+    const admin = makeAdmin({ listTeamRoles: jest.fn(() => of([])) });
+    await setup({ admin });
+    expect(screen.queryByRole('button', { name: /Stellvertretung hinzufügen/ })).toBeNull();
+  });
+
   it('keeps an entry when the remove fails', async () => {
-    const delegations = makeDelegations({
-      removeSubstitute: jest.fn(() => throwError(() => ({ status: 403 }))),
+    const admin = makeAdmin({
+      removeMembership: jest.fn(() => throwError(() => ({ status: 403 }))),
     });
-    const { toast } = await setup({ delegations });
+    const { toast } = await setup({ admin });
     await userEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen: Sam' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Eintrag entfernen' }));
     expect(screen.getByText('Sam')).toBeInTheDocument();
@@ -243,24 +268,59 @@ describe('SubstitutePoolComponent', () => {
     ]);
     await pickOption(select, 'Toni');
     await userEvent.click(add);
-    expect(delegations.addSubstitute).toHaveBeenCalledWith({
-      teamId: 'g-1',
-      memberId: 'p-4',
-      substituteId: 'p-7',
-    });
+    expect(admin.addMembership).toHaveBeenCalledWith('r-sub', 'p-7', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+    expect(admin.setRepresents).toHaveBeenCalledWith('s-new', ['p-4']);
+    expect(delegations.substitutes).toHaveBeenCalledTimes(2);
     expect(toast.success).toHaveBeenCalledWith('Eintrag hinzugefügt.');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('adds a member to the membership that a substitute already has, with no second membership', async () => {
+    const { admin, fixture } = await setup();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = fixture.componentInstance as any;
+    c.pick({ ...PEOPLE[0], id: 'p-3' });
+    c.memberId.set('p-4');
+    c.add();
+    expect(admin.addMembership).not.toHaveBeenCalled();
+    expect(admin.setRepresents).toHaveBeenCalledWith('s-2', ['p-2', 'p-4']);
+    c.pick({ ...PEOPLE[0], id: 'p-3' });
+    c.memberId.set('');
+    c.add();
+    expect(admin.setRepresents).toHaveBeenLastCalledWith('s-2', []);
+  });
+
+  it('makes a membership for each member and sets no list', async () => {
+    const { admin, fixture } = await setup();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = fixture.componentInstance as any;
+    c.pick(PEOPLE[0]);
+    c.add();
+    expect(admin.addMembership).toHaveBeenCalledTimes(1);
+    expect(admin.setRepresents).not.toHaveBeenCalled();
+  });
+
+  it('names a row that the pool already has, with no request', async () => {
+    const { admin, fixture } = await setup();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = fixture.componentInstance as any;
+    c.pick({ ...PEOPLE[0], id: 'p-9' });
+    c.memberId.set('p-4');
+    c.add();
+    expect(c.addError()).toBe('Dieser Eintrag existiert bereits.');
+    expect(admin.addMembership).not.toHaveBeenCalled();
+    expect(admin.setRepresents).not.toHaveBeenCalled();
+  });
+
   it('names a duplicate, a self-substitution and another failure in the dialog', async () => {
-    const delegations = makeDelegations({
-      addSubstitute: jest
+    const admin = makeAdmin({
+      addMembership: jest
         .fn()
         .mockReturnValueOnce(throwError(() => ({ status: 409 })))
         .mockReturnValueOnce(throwError(() => ({ status: 422 })))
         .mockReturnValueOnce(throwError(() => ({ status: 500 }))),
     });
-    const { toast } = await setup({ delegations });
+    const { toast } = await setup({ admin });
     await userEvent.click(screen.getByRole('button', { name: /Stellvertretung hinzufügen/ }));
     const dialog = screen.getByRole('dialog');
     await userEvent.type(within(dialog).getByRole('searchbox', { name: /Person suchen/ }), 'kim');
@@ -362,12 +422,11 @@ describe('SubstitutePoolComponent', () => {
 
   /** A nameless account reads "Ohne Namen", never its sub. */
   it('guards add and remove and drops a choice when the search text changes', async () => {
-    const delegations = makeDelegations();
-    const { fixture } = await setup({ delegations });
+    const { fixture, admin } = await setup();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;
     c.add();
-    expect(delegations.addSubstitute).not.toHaveBeenCalled();
+    expect(admin.addMembership).not.toHaveBeenCalled();
     c.pick(PEOPLE[0]);
     expect(c.selected()).toEqual(PEOPLE[0]);
     c.onSearch('Kim');
@@ -379,10 +438,10 @@ describe('SubstitutePoolComponent', () => {
     c.adding.set(true);
     c.pick(PEOPLE[0]);
     c.add();
-    expect(delegations.addSubstitute).not.toHaveBeenCalled();
-    c.removing.set(new Set(['s-1']));
+    expect(admin.addMembership).not.toHaveBeenCalled();
+    c.removing.set(new Set(['s-1:']));
     c.remove(ENTRIES[0]);
-    expect(delegations.removeSubstitute).not.toHaveBeenCalled();
+    expect(admin.removeMembership).not.toHaveBeenCalled();
     expect(c.label({ ...PEOPLE[1], sub: 'kc|x' })).toBe('Ohne Namen');
     expect(c.label({ ...PEOPLE[1], email: 'e@x.de' })).toBe('e@x.de');
   });

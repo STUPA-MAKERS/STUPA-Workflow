@@ -39,4 +39,4 @@ def _queued_pool(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(service_mod, "substitutes_for", _one_queued_set)
     monkeypatch.setattr(service_mod, "substitute_team_ids_for_sub", _one_queued_set)
     monkeypatch.setattr(service_mod, "pool_seat_for", _no_seat)
-    monkeypatch.setattr(service_mod, "team_member_ids", _queued_member_ids)
+    monkeypatch.setattr(service_mod, "held_team_ids", _queued_member_ids)

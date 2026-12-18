@@ -120,3 +120,50 @@ async def test_team_view_scope_per_principal(monkeypatch: pytest.MonkeyPatch) ->
     assert await policy.can_view_team(DB, view_all, OTHER)
     assert await policy.can_view_team(DB, member, GID)
     assert not await policy.can_view_team(DB, member, OTHER)
+
+
+async def test_reads_team_of_an_active_and_of_an_archived_team(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Who reads a team, archived or not (specs 003574, 003568).
+
+    `org.admin.team.manage` reads each team. An active team reads with `team.view` in it.
+    An archived team has no members: it reads for `team.view` of a root role and for a
+    person who held `team.view` in it on the day before the archive, within the scope
+    of a token.
+    """
+    from datetime import UTC, date, datetime
+
+    from app.modules.teams import holders
+
+    asked: list[date] = []
+
+    async def _held(_s: Any, account: UUID, *, on: date) -> dict[UUID, frozenset[str]]:
+        asked.append(on)
+        return {GID: frozenset({"team.view"})} if account == former_id else {}
+
+    monkeypatch.setattr(holders, "permissions_by_team", _held)
+    former_id, stranger_id = uuid4(), uuid4()
+    archived = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
+    manager = Principal(sub="a", permissions={"org.admin.team.manage"})
+    root_reader = Principal(sub="v", permissions={"team.view"})
+    member = Principal(sub="m", team_permissions={GID: frozenset({"team.view"})})
+    former = Principal(sub="f", account_id=former_id)
+    token = Principal(
+        sub="f", account_id=former_id, scope_permissions=oauth.scope_permissions(["budget:write"])
+    )
+
+    assert await policy.reads_team(DB, manager, GID, None)
+    assert await policy.reads_team(DB, manager, GID, archived)
+    assert await policy.reads_team(DB, member, GID, None)
+    assert not await policy.reads_team(DB, member, OTHER, None)
+    assert await policy.reads_team(DB, root_reader, GID, archived)
+    assert not await policy.reads_team(DB, Principal(sub="x"), GID, archived)
+    assert not await policy.reads_team(DB, token, GID, archived)
+    assert asked == []
+    assert await policy.reads_team(DB, former, GID, archived)
+    assert not await policy.reads_team(DB, former, OTHER, archived)
+    assert not await policy.reads_team(
+        DB, Principal(sub="s", account_id=stranger_id), GID, archived
+    )
+    assert asked == [date(2026, 12, 9)] * 3

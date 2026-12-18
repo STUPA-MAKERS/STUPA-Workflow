@@ -147,7 +147,10 @@ class TeamService:
         own = await tabs.own_roles(principal)
         counts = await tabs.counted_members(ids)
         upcoming = (
-            await tabs.next_meetings(ids, tabs.today(datetime.now(UTC)))
+            await tabs.next_meetings(
+                [i for i in ids if principal.has_in(i, "team.meeting.view")],
+                tabs.today(datetime.now(UTC)),
+            )
             if await feature_on(self.session, Feature.MEETINGS)
             else {}
         )

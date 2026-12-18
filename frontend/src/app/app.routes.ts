@@ -359,19 +359,13 @@ export const routes: Routes = [
       // inherent team, which the list finds by `?team=`.
       {
         path: 'teams',
-        data: {
-          title: 'nav.teams',
-          permission: 'team.view',
-          allowTeamMember: true,
-          wide: true,
-        },
+        data: { title: 'nav.teams', wide: true },
         canActivateChild: [authGuard],
         loadComponent: () =>
           import('./features/teams/teams-page/teams.component').then((m) => m.TeamsComponent),
         children: [
           {
             path: '',
-            data: { permission: 'team.view', allowTeamMember: true },
             loadComponent: () =>
               import('./features/teams/teams-none/teams-none.component').then(
                 (m) => m.TeamsNoneComponent,
@@ -382,8 +376,6 @@ export const routes: Routes = [
             data: {
               title: 'teams.title',
               parent: ['teams'],
-              permission: 'team.view',
-              allowTeamMember: true,
             },
             loadComponent: () =>
               import('./features/teams/team-detail/team-detail.component').then(

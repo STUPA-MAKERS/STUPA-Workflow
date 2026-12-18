@@ -118,8 +118,6 @@ export type {
 };
 
 
-/** The role of a member entry of a board: read, write, or write and manage. */
-export type TodoEntryRole = 'read' | 'edit' | 'manage';
 export interface TodoBoardSummary {
   readonly id: Uuid;
   readonly name: string;
@@ -284,32 +282,9 @@ export interface TodoLinkTarget {
   readonly typedTitle?: string;
 }
 
-/** The board settings a configurer may change. */
+/** The board setting a configurer may change; the name of a board is the name of its team. */
 export interface TodoBoardPatch {
-  readonly name?: string;
-  readonly archiveAfterDays?: number | null;
-}
-
-/** A member entry of a board: a team or a person with a role (spec 003587, 003585). */
-export interface TodoBoardEntry {
-  /** Null for the own team of a team board, which has no row. */
-  readonly id: Uuid | null;
-  readonly kind: 'team' | 'person';
-  readonly targetId: Uuid;
-  readonly name: string;
-  readonly role: TodoEntryRole;
-  /** The own team of a team board: it cannot change or go (spec 003587). */
-  readonly fixed: boolean;
-  /** The Team of an inherent team, else null. */
-  readonly teamId?: Uuid | null;
-  readonly logoUrl?: string | null;
-}
-
-/** A new member entry: exactly one of `teamId` and `principalId`. */
-export interface TodoBoardEntryIn {
-  readonly teamId?: Uuid;
-  readonly principalId?: Uuid;
-  readonly role: TodoEntryRole;
+  readonly archiveAfterDays: number | null;
 }
 
 /** A team of the shared picker: `teamId` and `logoUrl` of an inherent team. */
@@ -441,56 +416,6 @@ export class TodosApiService {
             : throwError(() => err),
         ),
       );
-  }
-
-  /** The archived free boards that the caller reads (spec 003585). */
-  archivedBoards(): Observable<TodoBoardSummary[]> {
-    return this.http.get<TodoBoardSummary[]>(`${this.base}/todos/boards`, {
-      params: httpParams({ archived: true }),
-      context: skipLoading(),
-    });
-  }
-
-  /** Delete an archived free board; admins only (spec 003585). */
-  deleteBoard(boardId: Uuid): Observable<void> {
-    return this.http.delete<void>(`${this.base}/todos/boards/${boardId}`, { context: skipLoading() });
-  }
-
-  archiveBoard(boardId: Uuid): Observable<TodoBoardSummary> {
-    return this.http.post<TodoBoardSummary>(`${this.base}/todos/boards/${boardId}/archive`, null, {
-      context: skipLoading(),
-    });
-  }
-
-  restoreBoard(boardId: Uuid): Observable<TodoBoardSummary> {
-    return this.http.post<TodoBoardSummary>(`${this.base}/todos/boards/${boardId}/restore`, null, {
-      context: skipLoading(),
-    });
-  }
-
-  /** The member entries of a board: the own team first, then teams and persons. */
-  entries(boardId: Uuid): Observable<TodoBoardEntry[]> {
-    return this.http.get<TodoBoardEntry[]>(`${this.base}/todos/boards/${boardId}/entries`, {
-      context: skipLoading(),
-    });
-  }
-
-  addEntry(boardId: Uuid, body: TodoBoardEntryIn): Observable<TodoBoardEntry[]> {
-    return this.http.post<TodoBoardEntry[]>(`${this.base}/todos/boards/${boardId}/entries`, body, {
-      context: skipLoading(),
-    });
-  }
-
-  patchEntry(boardId: Uuid, entryId: Uuid, role: TodoEntryRole): Observable<TodoBoardEntry[]> {
-    return this.http.patch<TodoBoardEntry[]>(`${this.base}/todos/boards/${boardId}/entries/${entryId}`, { role }, {
-      context: skipLoading(),
-    });
-  }
-
-  removeEntry(boardId: Uuid, entryId: Uuid): Observable<TodoBoardEntry[]> {
-    return this.http.delete<TodoBoardEntry[]>(`${this.base}/todos/boards/${boardId}/entries/${entryId}`, {
-      context: skipLoading(),
-    });
   }
 
   /** The teams and persons of the shared picker (spec github.com/STUPA-MAKERS/ui-kit:001074, 003071). */

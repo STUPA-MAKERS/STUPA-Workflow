@@ -23,6 +23,7 @@ from sqlalchemy import select, update
 
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
+from app.modules.auth.policy import has_team_permission
 from app.modules.auth.principal import Principal
 from app.modules.livevote.guests import GuestEvents, GuestService
 from app.modules.livevote.open_window import check_open, load_meeting_settings
@@ -34,6 +35,7 @@ from app.modules.meetings.agenda_service import AgendaService
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
 from app.modules.meetings.periods import statute_rules
 from app.modules.meetings.present import fix_counts, present_count
+from app.modules.teams.features import MEETINGS, require_active, require_on
 from app.modules.teams.models import TeamMeetingSettings
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import VoteOut
@@ -118,7 +120,13 @@ class LifecycleOps(HandoverOps):
         ``team.meeting.edit`` may create a meeting (spec 003576).
 
         A public meeting gets its join link at once, so the link can go into the invitation.
+
+        The team comes from the body, so the gate of the path does not see it: a team
+        with `meetings` off answers 404 to each person (spec 003534), and an archived
+        team answers 409 `team_archived` (spec 003568).
         """
+        await require_on(self.session, payload.team_id, MEETINGS)
+        await require_active(self.session, payload.team_id)
         if not await self.can_edit_settings(payload.team_id, principal):
             raise ForbiddenError("not allowed to create meetings for this team")
         protokollant_id = await self._resolve_protokollant(payload.team_id, payload.protokollant_id)
@@ -828,7 +836,9 @@ class LifecycleOps(HandoverOps):
             ConflictError: The meeting still has an open vote (``open_vote``).
         """
         finalized = await self._protocol_final(meeting.id)
-        if finalized and not principal.has("team.meeting.delete_final"):
+        if finalized and not await has_team_permission(
+            self.session, principal, "team.meeting.delete_final", meeting.team_id
+        ):
             raise ForbiddenError(
                 "this meeting has a finalized protocol — deleting it requires "
                 "the team.meeting.delete_final permission",

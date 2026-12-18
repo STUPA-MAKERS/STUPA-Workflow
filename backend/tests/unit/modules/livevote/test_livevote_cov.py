@@ -224,7 +224,7 @@ async def _queued_ids(session: Any, *_a: Any, **_k: Any) -> set[Any]:
 @pytest.fixture(autouse=True)
 def _queued_teams(monkeypatch: pytest.MonkeyPatch) -> None:
     """The member and the pool teams of the caller each come from one queued result."""
-    monkeypatch.setattr(permissions_mod, "team_member_ids", _queued_ids)
+    monkeypatch.setattr(permissions_mod, "held_team_ids", _queued_ids)
     monkeypatch.setattr(permissions_mod, "substitute_team_ids_for_sub", _queued_ids)
 
 
@@ -488,7 +488,7 @@ async def test_is_member_admin_and_member(monkeypatch: pytest.MonkeyPatch) -> No
     async def _members(_s, _sub, now=None):
         return {gid}
 
-    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "held_team_ids", _members)
     svc2 = MeetingService(_QueueSession())  # type: ignore[arg-type]
     assert await svc2.is_member(gid, _principal()) is True
     assert await svc2.is_member(uuid4(), _principal()) is False
@@ -500,7 +500,7 @@ async def test_is_participant_member(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _members(_s, _sub, now=None):
         return {gid}
 
-    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "held_team_ids", _members)
     svc = MeetingService(_QueueSession())  # type: ignore[arg-type]
     assert await svc.is_participant(uuid4(), gid, _principal()) is True
 
@@ -523,7 +523,7 @@ async def test_is_participant_delegation(monkeypatch: pytest.MonkeyPatch) -> Non
     async def _none(_s, _sub, now=None):
         return set()
 
-    monkeypatch.setattr(permissions_mod, "team_member_ids", _none)
+    monkeypatch.setattr(permissions_mod, "held_team_ids", _none)
     svc = MeetingService(_QueueSession(executes=[res(mid)]))  # type: ignore[arg-type]
     assert await svc.is_participant(mid, uuid4(), _principal()) is True
 
@@ -563,7 +563,7 @@ async def test_visible_team_ids_member_union_pool(
     async def _members(_s, _sub, now=None):
         return {mg}
 
-    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "held_team_ids", _members)
     svc = MeetingService(_QueueSession(executes=[res(pg)]))  # type: ignore[arg-type]
     assert await svc._visible_team_ids(_principal()) == {mg, pg}
 
@@ -848,7 +848,7 @@ async def test_list_with_team_filter_and_visibility(
     async def _members(_s, _sub, now=None):
         return {m.team_id}
 
-    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "held_team_ids", _members)
     sess = _QueueSession(
         executes=[
             res(m.team_id),
@@ -949,7 +949,7 @@ async def test_list_filter_teams_non_admin_visibility(
     async def _members(_s, _sub, now=None):
         return {g1}
 
-    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "held_team_ids", _members)
     sess = _QueueSession(
         executes=[
             res(),
@@ -1002,7 +1002,7 @@ async def test_list_timeline_past_with_cursor_and_team(
     async def _members(_s, _sub, now=None):
         return {m.team_id}
 
-    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "held_team_ids", _members)
     sess = _QueueSession(
         executes=[
             res(m.team_id),
@@ -1092,7 +1092,7 @@ async def test_search_timeline_pagination_and_team(
     async def _members(_s, _sub, now=None):
         return {m1.team_id}
 
-    monkeypatch.setattr(permissions_mod, "team_member_ids", _members)
+    monkeypatch.setattr(permissions_mod, "held_team_ids", _members)
     sess = _QueueSession(
         executes=[
             res(m1.team_id),
@@ -1236,7 +1236,7 @@ async def test_patch_wants_write_forbidden(monkeypatch: pytest.MonkeyPatch) -> N
         return set()
 
     _patch_gids(monkeypatch, _none)
-    monkeypatch.setattr(permissions_mod, "team_member_ids", _nomember)
+    monkeypatch.setattr(permissions_mod, "held_team_ids", _nomember)
     from app.modules.livevote.schemas import MeetingPatch
 
     svc = MeetingService(_QueueSession(executes=[res(m)]))  # type: ignore[arg-type]
@@ -1637,7 +1637,7 @@ async def test_assert_can_read_delegation_branch(monkeypatch: pytest.MonkeyPatch
     async def _none(_s, _sub, now=None):
         return set()
 
-    monkeypatch.setattr(permissions_mod, "team_member_ids", _none)
+    monkeypatch.setattr(permissions_mod, "held_team_ids", _none)
     sess = _QueueSession(executes=[res(m), res(), res(m.id)])
     svc = MeetingService(sess)  # type: ignore[arg-type]
     await svc.assert_can_read(m.id, _principal())
@@ -3865,7 +3865,7 @@ async def test_assert_can_read_visible_returns() -> None:
 
 
 async def test_assert_can_read_forbidden(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Refuse the read with 403.
+    """Refuse the read with 404, as for a meeting that does not exist (spec 003576).
 
     `_get` gives the meeting. The pool and the delegated meetings are empty, so nothing is
     visible.
@@ -3875,9 +3875,9 @@ async def test_assert_can_read_forbidden(monkeypatch: pytest.MonkeyPatch) -> Non
     async def _none(_s, _sub, now=None):
         return set()
 
-    monkeypatch.setattr(permissions_mod, "team_member_ids", _none)
+    monkeypatch.setattr(permissions_mod, "held_team_ids", _none)
     svc = MeetingService(_QueueSession(executes=[res(m), res(), res()]))  # type: ignore[arg-type]
-    with pytest.raises(ForbiddenError):
+    with pytest.raises(NotFoundError):
         await svc.assert_can_read(m.id, _principal())
 
 
@@ -4376,18 +4376,18 @@ def test_set_agenda_done_needs_a_bool(app: FastAPI, client: TestClient, fakes) -
 
 
 @pytest.mark.parametrize(
-    ("perms", "can_manage", "final", "expected"),
+    ("delete_final", "can_manage", "final", "expected"),
     [
-        (set(), True, False, True),
-        (set(), True, True, False),
-        ({"team.meeting.delete_final"}, True, True, True),
-        ({"team.meeting.delete_final"}, False, True, False),
-        (set(), False, False, False),
+        (False, True, False, True),
+        (False, True, True, False),
+        (True, True, True, True),
+        (True, False, True, False),
+        (False, False, False, False),
     ],
 )
 def test_can_delete_mirrors_the_delete_gate(
-    perms: set[str], can_manage: bool, final: bool, expected: bool
+    delete_final: bool, can_manage: bool, final: bool, expected: bool
 ) -> None:
     """Report `canDelete` like the delete route: a final protocol needs delete_finalized."""
-    principal = Principal(sub="p", permissions=perms)
-    assert MeetingService._can_delete(principal, can_manage=can_manage, final=final) is expected
+    got = MeetingService._can_delete(can_manage=can_manage, final=final, delete_final=delete_final)
+    assert got is expected

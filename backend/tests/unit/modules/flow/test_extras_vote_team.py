@@ -266,7 +266,7 @@ async def test_map_guards() -> None:
 
 
 async def test_assign_skipped_in_a_budget_vote_state(audit: list[dict[str, Any]]) -> None:
-    state = SimpleNamespace(kind="vote", config={"teamsource": "budget"})
+    state = SimpleNamespace(kind="vote", config={"teamSource": "budget"})
     node = SimpleNamespace(id=uuid4(), parent_id=None)
     app = _app(current_state_id=uuid4(), vote_team_id=uuid4())
     session = _Session(store={app.id: app, node.id: node, app.current_state_id: state})
@@ -289,7 +289,7 @@ async def test_assign_without_snapshot_fills_it(
         return gid
 
     monkeypatch.setattr(vg, "effective_decision_team", _eff)
-    state = SimpleNamespace(kind="vote", config={"teamsource": "budget"})
+    state = SimpleNamespace(kind="vote", config={"teamSource": "budget"})
     node = SimpleNamespace(id=uuid4(), parent_id=None)
     app = _app(current_state_id=uuid4())
     store = {app.id: app, node.id: node, app.current_state_id: state}

@@ -10,8 +10,7 @@ one of them. The change right of an end is the right that changes the element it
   else its eligible group);
 * appointment — the creator of the Termin or ``org.calendar.manage`` (``rules.can_edit``);
 * team — ``org.admin.team.manage``;
-* invoice — ``org.finance.booking.manage`` or ``org.finance.invoice.manage``
-  (F/finance/invoices/003015);
+* invoice — ``org.finance.invoice.manage`` (spec 003582);
 * expense — ``org.finance.booking.manage``;
 * order (a Bestellung) — ``org.finance.order.manage`` (F/finance/orders/002887);
 * event (a Veranstaltung) — a member of its team (F/collaboration/events/003026);

@@ -55,7 +55,7 @@ class Application(UUIDPkMixin, TimestampMixin, Base):
         vote_team_id: Snapshot of the Team that decides the current vote state.
             The flow engine sets it when the application enters a ``vote`` state (the
             fixed ``teamId`` of the state, or the effective deciding Team of the
-            cost center for ``teamsource: "budget"``). It clears it when the
+            cost center for ``teamSource: "budget"``). It clears it when the
             application leaves the vote state, in the same transaction as the state
             change. Every reader of "the Team of the vote" (read scope, tasks,
             agenda, vote create, task mail) reads this column.

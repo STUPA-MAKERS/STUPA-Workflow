@@ -84,8 +84,8 @@ export interface NavItem {
   readonly permissions: readonly string[];
   /** Also visible with one of these team permissions in any team. */
   readonly teamPermissions?: readonly string[];
-  /** Also visible to a member of any team (spec 003571). */
-  readonly inAnyTeam?: boolean;
+  /** Also visible to a member of a team. */
+  readonly teamMember?: boolean;
   /** Also visible with a scoped budget view. */
   readonly scopedBudgetView?: boolean;
   /** Match the active route exactly. */
@@ -120,12 +120,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'nav.meetings',
     icon: 'users',
     /**
-     * Meetings are team business. The admin passes through `canInAnyTeam`. The only
-     * global keys are the read right `team.meeting.view` and `team.meeting.edit`.
+     * Meetings are team business: a key from a role of the root team acts in each team
+     * (spec 003538), a key from a role of a team in that team.
      */
     permissions: ['team.meeting.view', 'team.meeting.edit'],
     teamPermissions: ['team.meeting.run', 'team.protocol.edit'],
-    inAnyTeam: true,
+    teamMember: true,
     feature: 'meetings',
     place: 'main',
   },
@@ -134,12 +134,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/teams',
     labelKey: 'nav.teams',
     icon: 'network',
-    /**
-     * A member of any team sees the own teams; `team.view` (and the admin) sees every
-     * one (spec 003571).
-     */
-    permissions: ['team.view'],
-    inAnyTeam: true,
+    /** Each account reads the root team, so each session has the entry (spec 003571). */
+    permissions: [],
     place: 'main',
   },
   {
@@ -203,7 +199,7 @@ export class NavService {
       (item) =>
         this.globalAllows(item) ||
         (item.teamPermissions ?? []).some((p) => this.auth.canInAnyTeam(p)) ||
-        (!!item.inAnyTeam && this.auth.inAnyTeam()) ||
+        (!!item.teamMember && this.auth.teams().length > 0) ||
         (!!item.scopedBudgetView && this.auth.hasScopedBudgetView()),
     );
   });

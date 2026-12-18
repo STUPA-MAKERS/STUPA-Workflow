@@ -74,7 +74,7 @@ def _graph() -> FlowGraph:
                     "key": "abstimmung",
                     "label": {"en": "Vote"},
                     "kind": "vote",
-                    "config": {"teamsource": "budget"},
+                    "config": {"teamSource": "budget"},
                 },
                 {"key": "wahl", "label": {}, "kind": "vote", "config": {"teamId": "x"}},
                 {"key": "ende", "label": {"de": "Ende"}},

@@ -585,7 +585,7 @@ export class BudgetTreeApi {
    */
   tree(teamId?: string): Observable<BudgetTreeNode[]> {
     if (!this.features.isOn('budget')) return of([]);
-    const params = teamId ? { team: teamId } : undefined;
+    const params = teamId ? { teamId } : undefined;
     return this.http.get<BudgetTreeNode[]>(`${this.base}/budgets`, {
       params,
       context: cached(TREE_TTL_MS, skipLoading()),
@@ -826,12 +826,12 @@ export class BudgetTreeApi {
 
   /** Budget tree as ``.xlsx`` (P(``org.finance.export``)), filtered like the dashboard. */
   exportXlsx(
-    opts: { node?: string; fiscalYear?: string; team?: string } = {},
+    opts: { node?: string; fiscalYear?: string; teamId?: string } = {},
   ): Observable<Blob> {
     const params: Readonly<Record<string, string>> = {
       ...(opts.node ? { node: opts.node } : {}),
       ...(opts.fiscalYear ? { fiscalYear: opts.fiscalYear } : {}),
-      ...(opts.team ? { team: opts.team } : {}),
+      ...(opts.teamId ? { teamId: opts.teamId } : {}),
     };
     return this.http.get(`${this.base}/budget/export.xlsx`, { params, responseType: 'blob' });
   }

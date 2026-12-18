@@ -18,14 +18,20 @@ The upgrade:
   flows, the forms, their snapshots, the mail templates, the links, the document
   types, the webhooks, the outside decisions, the plan steps, the budget skips, the
   cancel reasons of the votes, the placeholders of the UI text overrides and the
-  OAuth scope ``committees:write``.
+  OAuth scope ``committees:write``. A name is renamed by its position in the JSON: a
+  key of an object, or a value under a key that holds a name of the platform (``type``,
+  ``kind``). The data that an admin wrote stays as it is, also when it holds one of the
+  words: the key of a form field, an option value, the field and the value of a guard,
+  the key of a role. The form fields and the answers keep these names, so a rename
+  would cut the guards and the actions from them;
+* puts the two ends of each link with the new kind into the stored order.
 
 The audit log keeps each entry as it is: it is a hash chain (spec 000183). The keys of
 ``ui_translation`` follow in a later migration, after the frontend catalogue has its
 new keys.
 
-The downgrade gives the old names back. The slug of a team comes back from its id, and
-a removed permission does not come back.
+The downgrade gives the old names back, at the same positions. The slug of a team comes
+back from its id, and a removed permission does not come back.
 """
 
 from __future__ import annotations
@@ -132,25 +138,52 @@ def _backward(value: str) -> str:
     return _BACK.get(value, value)
 
 
-def _walk(value: Any, rename: Callable[[str], str]) -> Any:
-    """Rename each key and each string value of a JSON value that is a stored name."""
+#: The keys whose value is a stored name of the platform: the type of a form field or
+#: of an action, the kind of a recipient or of a link end, the kinds of a document row,
+#: the source of the team of a vote state, the key of a mail template and the chosen
+#: fields of a webhook. Only a string under one of these keys is renamed, directly or
+#: as an item of its list.
+_NAME_VALUE_KEYS = frozenset(
+    {"type", "kind", "kinds", "fields", "gremiumSource", "teamSource", "templateKey"}
+)
+#: The keys whose whole value is data that an admin wrote: the value-to-cost-centre map
+#: of ``assignBudgetFromMap``, the options of a form field, the operands of ``compare``,
+#: the JsonLogic of a form field and the editor layout, whose keys are the keys of the
+#: states. Nothing below such a key is renamed, because the form fields, the answers,
+#: the option values and the states that they name keep their keys.
+_DATA_KEYS = frozenset({"map", "options", "compare", "visibleIf", "compute", "default", "layout"})
+
+
+def _walk(value: Any, rename: Callable[[str], str], under: str | None = None) -> Any:
+    """Rename the stored names of a JSON value by their position.
+
+    A key of an object is a name of the platform, except below a key of ``_DATA_KEYS``.
+    A string is a name of the platform only under a key of ``_NAME_VALUE_KEYS``
+    (``under``). Each other string is data of an admin and stays: the field of a guard
+    or of ``assignBudgetFromField``, the value of a comparison, the key of a role, the
+    key and the option values of a form field. A rename of these by their look would
+    cut them from the form fields and the answers, which keep their names.
+    """
     if isinstance(value, dict):
-        return {rename(k): _walk(v, rename) for k, v in value.items()}
+        return {
+            rename(k): (v if k in _DATA_KEYS else _walk(v, rename, k)) for k, v in value.items()
+        }
     if isinstance(value, list):
-        return [_walk(v, rename) for v in value]
-    if isinstance(value, str):
+        return [_walk(v, rename, under) for v in value]
+    if isinstance(value, str) and under in _NAME_VALUE_KEYS:
         return rename(value)
     return value
 
 
 #: The JSON columns that hold stored names: (table, key column, JSON column, filter).
+#: ``form_field.options`` is not among them: it holds only the option values and labels
+#: that an admin wrote.
 _JSON_COLUMNS: tuple[tuple[str, str, str, str], ...] = (
     ("state", "id", "config", ""),
     ("transition", "id", "guard", ""),
     ("transition", "id", "actions", ""),
     ("config_revision", "id", "snapshot", "entity_type IN ('flow', 'form')"),
     ("form_field", "id", "validation", ""),
-    ("form_field", "id", "options", ""),
     ("mail_template", "id", "placeholders", ""),
     ("document_type", "id", "content", ""),
     ("webhook", "id", "subscriptions", ""),
@@ -189,6 +222,7 @@ def _key_of(bind: sa.Connection, table: str, key: str) -> str:
 
 
 def _rename_json(rename: Callable[[str], str]) -> None:
+    """Rename the stored names of each JSON column; the column name is the first key."""
     bind = op.get_bind()
     for table, key, column, where in _JSON_COLUMNS:
         if not _has_column(bind, table, column):
@@ -198,7 +232,7 @@ def _rename_json(rename: Callable[[str], str]) -> None:
         rows = bind.execute(
             sa.text(f"SELECT {pk}, {column} FROM {table} WHERE {column} IS NOT NULL{clause}")
         ).all()
-        changed = [(k, _walk(v, rename)) for k, v in rows]
+        changed = [(k, _walk(v, rename, column)) for k, v in rows]
         changed = [(k, new) for (k, new), (_, old) in zip(changed, rows, strict=True) if new != old]
         if not changed:
             continue
@@ -325,6 +359,7 @@ def _link_kinds(old: str, new: str) -> None:
         op.execute(f"ALTER TABLE link DROP CONSTRAINT ck_link_{side}_kind")
     op.execute(sa.text("UPDATE link SET a_kind = :n WHERE a_kind = :o").bindparams(o=old, n=new))
     op.execute(sa.text("UPDATE link SET b_kind = :n WHERE b_kind = :o").bindparams(o=old, n=new))
+    _order_links()
     listed = ", ".join(f"'{new if k == old else k}'" for k in kinds)
     for side in ("a", "b"):
         op.execute(
@@ -334,6 +369,26 @@ def _link_kinds(old: str, new: str) -> None:
     op.execute(
         "CREATE TRIGGER link_drop_ends AFTER DELETE ON team "
         f"FOR EACH ROW EXECUTE FUNCTION link_drop_ends('{new}')"
+    )
+
+
+def _order_links() -> None:
+    """Put the two ends of each link into the stored order again.
+
+    ``link`` keeps its ends in the byte order of the kind, then of the id, and each
+    lookup of a link builds the pair in that order. The new name of a kind sorts at a
+    different place, so a renamed row can stand the wrong way round: the lookup then
+    misses it and the same link can be made a second time. A row whose turned twin
+    exists goes, because the unique index allows one row per pair.
+    """
+    wrong = '(l.a_kind COLLATE "C", l.a_id) > (l.b_kind COLLATE "C", l.b_id)'
+    op.execute(
+        f"DELETE FROM link l USING link o WHERE {wrong} AND o.a_kind = l.b_kind "
+        "AND o.a_id = l.b_id AND o.b_kind = l.a_kind AND o.b_id = l.a_id"
+    )
+    op.execute(
+        "UPDATE link l SET a_kind = l.b_kind, a_id = l.b_id, b_kind = l.a_kind, b_id = l.a_id "
+        f"WHERE {wrong}"
     )
 
 

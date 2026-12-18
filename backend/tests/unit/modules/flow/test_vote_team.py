@@ -23,7 +23,7 @@ from app.shared.errors import ConflictError
 from app.shared.guards import GuardContext
 from tests._support.flow_fakes import fake_session, result
 
-BUDGET = {"teamsource": "budget"}
+BUDGET = {"teamSource": "budget"}
 
 
 def _state(kind: str = "vote", config: Any = None, state_id: UUID | None = None) -> Any:
@@ -335,3 +335,9 @@ def test_budget_unchanged_pins_the_cost_center() -> None:
     app.budget_id = uuid4()
     (clause,) = FlowService._budget_unchanged(app, _state(config=BUDGET))
     assert "budget_id =" in str(clause)
+
+
+def test_the_team_source_has_the_stored_name_of_the_migration() -> None:
+    """(spec 003703): the stored key is `teamSource`, as the migration and the editor write it."""
+    assert vg.team_from_budget(_state(config={"teamSource": "budget"})) is True
+    assert vg.team_from_budget(_state(config={"teamsource": "budget"})) is False

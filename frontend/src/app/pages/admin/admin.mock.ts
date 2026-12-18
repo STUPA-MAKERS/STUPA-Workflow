@@ -55,50 +55,85 @@ export type MockRow<T> = T extends readonly (infer U)[]
     ? { -readonly [K in keyof T]: MockRow<T[K]> }
     : T;
 
-/** Permission catalog (mirror of `app.shared.permissions.PERMISSION_CATALOGUE`). */
+/**
+ * The permission catalogue of mock mode: the keys of `backend/app/shared/permissions.py`
+ * (spec 003537). A contract test compares the two lists.
+ */
 export const MOCK_PERMISSIONS: readonly string[] = [
   'org.application.view',
   'org.application.view_all',
   'org.application.status.change',
   'org.application.status.force',
+  'org.application.decision.record',
+  'org.application.decision.amend',
   'org.application.edit',
   'org.application.edit_locked',
   'org.application.delete',
   'org.application.archive',
+  'org.application.create_on_behalf',
   'org.application.type.change',
-  'org.admin.form.manage',
-  'org.admin.flow.manage',
-  'team.meeting.view',
-  'team.meeting.delete_final',
-  'team.view',
+  'org.application.export',
   'org.finance.budget.view',
   'org.finance.budget.configure',
   'org.finance.booking.manage',
-  'org.finance.export',
   'org.finance.plan.manage',
-  'org.application.export',
-  'org.admin.webhook.manage',
-  'org.admin.integration.manage',
-  'org.admin.status.manage',
-  'org.audit.view',
-  'org.audit.revert',
+  'org.finance.export',
+  'org.finance.order.manage',
+  'org.finance.invoice.manage',
+  'org.calendar.manage',
+  'org.calendar.publish',
+  'org.document.view',
+  'org.document.manage',
+  'org.graph.view',
+  'org.integration.paperless.use',
+  'org.integration.pretix.use',
+  'org.integration.mcp.use',
   'org.admin.site.manage',
+  'org.admin.feature.manage',
+  'org.admin.translation.manage',
   'org.admin.team.manage',
-  'org.admin.type.manage',
-  'org.admin.type.delete',
   'org.admin.role.manage',
+  'org.admin.office.assign',
   'org.admin.user.manage',
   'org.admin.user.merge',
   'org.admin.user.revoke_groups',
-  'org.admin.cd_variant.manage',
-  'org.admin.office.assign',
+  'org.admin.type.manage',
+  'org.admin.type.delete',
+  'org.admin.form.manage',
+  'org.admin.flow.manage',
+  'org.admin.status.manage',
   'org.admin.deadline.manage',
+  'org.admin.cd_variant.manage',
+  'org.admin.doc_template.manage',
+  'org.admin.integration.manage',
   'org.admin.notification.manage',
+  'org.admin.webhook.manage',
+  'org.admin.staff.manage',
+  'org.staff.absence.view',
+  'org.staff.approve',
+  'org.staff.manage',
+  'org.audit.view',
+  'org.audit.revert',
   'org.privacy.erase',
   'org.privacy.export',
   'org.admin.privacy.manage',
   'org.backup.manage',
-  'org.integration.mcp.use',
+  'team.view',
+  'team.role.manage',
+  'team.info.edit',
+  'team.member.notify',
+  'team.meeting.view',
+  'team.meeting.edit',
+  'team.meeting.run',
+  'team.meeting.delete_final',
+  'team.vote.run',
+  'team.vote.cast',
+  'team.protocol.edit',
+  'team.protocol.finalize',
+  'team.board.view',
+  'team.board.edit',
+  'team.board.configure',
+  'team.vote.substitute',
 ];
 
 /**
@@ -225,13 +260,13 @@ export const MOCK_TEAMS: readonly Team[] = [
 ];
 
 /**
- * Fallback role list for the options provider, while the real `/admin/roles` stays
+ * Fallback role list for the options provider, while the roles of the root team stay
  * empty or absent. It mirrors the seed roles from `auth/seed`
  * (member/referent/vorstand/admin).
  */
 export const MOCK_ROLES: readonly Role[] = [
   { id: 'r-member', key: 'member', label: { de: 'Mitglied', en: 'Member' }, permissions: ['org.application.view'] },
-  { id: 'r-referent', key: 'referent', label: { de: 'Referent:in', en: 'Officer' }, permissions: ['org.application.view', 'application.update', 'org.application.status.change'] },
+  { id: 'r-referent', key: 'referent', label: { de: 'Referent:in', en: 'Officer' }, permissions: ['org.application.view', 'org.application.edit', 'org.application.status.change'] },
   { id: 'r-vorstand', key: 'vorstand', label: { de: 'Vorstand', en: 'Board' }, permissions: ['org.application.view', 'org.finance.budget.view', 'team.meeting.view'] },
   { id: 'r-admin', key: 'admin', label: { de: 'Administration', en: 'Administration' }, permissions: [...MOCK_PERMISSIONS] },
 ];
@@ -247,6 +282,7 @@ export const MOCK_TEAM_ROLES: readonly TeamRole[] = [
     { id: `gr-${k}-member`, teamId: g.id, key: 'member', name: { de: 'Mitglied', en: 'Member' }, forced: true, permissions: ['team.vote.cast'] },
   ]),
   { id: 'gr-stupa-protokoll', teamId: MOCK_TEAM_STUPA_ID, key: 'protokoll', name: { de: 'Protokoll', en: 'Minutes' }, forced: false, permissions: ['team.vote.cast', 'team.protocol.edit'] },
+  { id: 'gr-stupa-substitute', teamId: MOCK_TEAM_STUPA_ID, key: 'stellvertretung', name: { de: 'Stellvertretung', en: 'Substitute' }, forced: false, permissions: ['team.view', 'team.meeting.view', 'team.vote.substitute'] },
 ];
 
 /** Read-only memberships. In the real backend the OIDC group sync writes them. */

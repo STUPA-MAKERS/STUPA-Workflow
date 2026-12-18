@@ -169,6 +169,37 @@ _DATA_TABLES = (
 )
 
 
+@pytest.fixture
+def plain_member(engine: Engine) -> Iterator[None]:
+    """Take the permissions of the role ``member`` of the root team away for one test.
+
+    The seed gives the role ``application.read``, and the migration of the team model
+    keeps it, so each active account reads each Antrag (spec 003560). A test of a
+    person without this read asks for this fixture; the rows come back after the test.
+    """
+    member = (
+        "SELECT r.id FROM team_role r JOIN team t ON t.id = r.team_id "
+        "WHERE t.is_root AND r.key = 'member'"
+    )
+    with engine.begin() as conn:
+        rows = conn.execute(
+            text(
+                "DELETE FROM team_role_permission WHERE role_id IN "
+                f"({member}) RETURNING role_id, permission"
+            )
+        ).all()
+    yield
+    with engine.begin() as conn:
+        for role_id, permission in rows:
+            conn.execute(
+                text(
+                    "INSERT INTO team_role_permission (role_id, permission) VALUES (:r, :p) "
+                    "ON CONFLICT DO NOTHING"
+                ),
+                {"r": role_id, "p": permission},
+            )
+
+
 def clear_privacy_tables(eng: Engine) -> None:
     """Clear the privacy and auth base tables for test isolation of the DSGVO suite.
 

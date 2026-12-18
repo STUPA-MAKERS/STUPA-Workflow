@@ -1,6 +1,6 @@
 import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { type Observable, of, shareReplay, tap } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError } from 'rxjs/operators';
 import { ApiClient } from '../api/api-client.service';
 import type { Principal } from '../api/models';
 import { LOCATION } from '../browser/location.token';
@@ -68,9 +68,6 @@ export class AuthService {
   readonly sessionManageTeams = computed(
     () => this._principal()?.session_manage_teams ?? [],
   );
-  /** The principal holds the global `admin` role. The admin bypasses every team
-   *  permission, as in the backend. */
-  readonly isAdmin = computed(() => this.roles().includes('admin'));
   /** Team id to the team permissions of the principal in that team. */
   readonly teamPermissions = computed(
     () => this._principal()?.team_permissions ?? {},
@@ -86,11 +83,6 @@ export class AuthService {
   readonly inSubstitutePool = computed(
     () => this._principal()?.in_substitute_pool === true,
   );
-  /** A member of at least one team, inherent or free (spec 003571): the tab "Teams" shows. */
-  readonly inAnyTeam = computed(
-    () => this._principal()?.in_any_team === true || this.teams().length > 0,
-  );
-
   /**
    * Loads the principal exactly once and caches the result with `shareReplay`.
    *
@@ -109,31 +101,43 @@ export class AuthService {
     return this.principal$;
   }
 
-  /** Helper for guards. It gives `true` as soon as a principal exists. */
-  ensureAuthenticated(): Observable<boolean> {
-    return this.ensureLoaded().pipe(map((p) => p !== null));
-  }
-
-  /** Permission check for the RBAC guards and the nav gating. It is UX only and
-   *  not authoritative. The `admin` role holds every permission, as in the backend. */
+  /**
+   * Permission check for the RBAC guards and the nav gating. It is UX only and not
+   * authoritative. It mirrors the server (specs 003538, 003539): a key that a role of the
+   * root team holds passes. The role `admin` holds each key of the scope `organisation`
+   * except the three `org.staff.*` keys, and a key of the scope `team` only when given.
+   */
   can(permission: string): boolean {
     const p = this._principal();
     if (!p) return false;
-    return p.roles.includes('admin') || p.permissions.includes(permission);
+    return (
+      p.permissions.includes(permission) ||
+      (p.roles.includes('admin') && ADMIN_HOLDS.test(permission))
+    );
   }
 
-  /** Team permission check (`team.meeting.run`, `team.protocol.edit`, …) in ONE
-   *  team. The admin passes. It is UX only and not authoritative. */
+  /**
+   * Team permission check (`team.meeting.run`, `team.protocol.edit`, …) in ONE team: a
+   * role of the team holds the key, or a role of the root team (spec 003538). It is UX
+   * only and not authoritative.
+   */
   canInTeam(teamId: string, permission: string): boolean {
-    if (this.isAdmin()) return true;
-    return (this.teamPermissions()[teamId] ?? []).includes(permission);
+    return (
+      this.rootHolds(permission) ||
+      (this.teamPermissions()[teamId] ?? []).includes(permission)
+    );
   }
 
-  /** Team permission check in ANY team of the principal. The admin passes. */
+  /** A role of the root team holds the key: it acts in each team (spec 003538). */
+  private rootHolds(permission: string): boolean {
+    return this._principal()?.permissions.includes(permission) === true;
+  }
+
+  /** Team permission check in ANY team: a role of the root team or of a team holds the key. */
   canInAnyTeam(permission: string): boolean {
-    if (this.isAdmin()) return true;
-    return Object.values(this.teamPermissions()).some((perms) =>
-      perms.includes(permission),
+    return (
+      this.rootHolds(permission) ||
+      Object.values(this.teamPermissions()).some((perms) => perms.includes(permission))
     );
   }
 
@@ -270,3 +274,9 @@ function writeLoginMark(value: number | null): void {
     /* Blocked storage: no loop guard, the login still works. */
   }
 }
+
+/**
+ * The role `admin` holds each key of the scope `organisation` but the `org.staff.*` keys,
+ * which it holds only when given (spec 003539).
+ */
+export const ADMIN_HOLDS = /^org\.(?!staff\.)/;

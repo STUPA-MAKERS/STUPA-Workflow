@@ -67,7 +67,6 @@ function fakeAuth(perms: string[]): Partial<AuthService> {
   return {
     can: (p: string) => set.has(p),
     canAny: (...p: string[]) => p.some((x) => set.has(x)),
-    isAdmin: (() => set.has('admin')) as unknown as AuthService['isAdmin'],
     userId: (() => 'pr-1') as unknown as AuthService['userId'],
     teams: (() => []) as unknown as AuthService['teams'],
     sessionManageTeams: (() => []) as unknown as AuthService['sessionManageTeams'],
@@ -108,7 +107,7 @@ async function loaded() {
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: USE_MOCK_API, useValue: false },
-      { provide: AuthService, useValue: fakeAuth(['admin', 'team.protocol.edit']) },
+      { provide: AuthService, useValue: fakeAuth(['team.meeting.run', 'team.protocol.edit']) },
       { provide: WsService, useValue: new FakeWs() },
       { provide: Router, useValue: routerStub() },
       {

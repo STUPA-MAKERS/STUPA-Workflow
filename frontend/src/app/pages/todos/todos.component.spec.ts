@@ -87,7 +87,6 @@ async function start(url: string, opts: Opts = {}) {
     board: jest.fn(() => of(b)),
     linkTargets: jest.fn(() => of([])),
     archive: jest.fn(() => of({ items: [], total: 0, limit: 50, offset: 0 })),
-    archivedBoards: jest.fn(() => of([])),
     entries: jest.fn(() => of([])),
     entryOptions: jest.fn(() => of({ teams: [], persons: [] })),
   };
@@ -209,22 +208,6 @@ describe('TodosComponent', () => {
     const { router, settle } = await start('/todos', { boards: BOARDS.filter((b) => b.kind !== 'personal'), teams: ['g-2'] });
     await settle();
     expect(router.url).toBe('/todos/b-2');
-  });
-
-  /** 001068: an archived board leaves the picker, a restored one joins it. */
-  it('drops an archived board and reads the boards after a restore', async () => {
-    const { cmp, router, api, settle } = await start('/todos/b-2');
-    await settle();
-    const reads = api.boards.mock.calls.length;
-    await router.navigateByUrl('/todos/b-2');
-    await settle();
-    cmp.onBoardArchived();
-    await settle();
-    expect(cmp.hasArchivedBoards()).toBe(true);
-    expect(router.url).not.toBe('/todos/b-2');
-    cmp.onBoardRestored();
-    await settle();
-    expect(api.boards.mock.calls.length).toBeGreaterThan(reads);
   });
 
   it('says so when there is no board or the boards fail', async () => {

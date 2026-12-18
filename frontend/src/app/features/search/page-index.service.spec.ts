@@ -21,7 +21,6 @@ describe('PageIndexService', () => {
             canAny: () => false,
             canInAnyTeam: () => false,
             teams: () => [],
-            inAnyTeam: () => false,
             hasScopedBudgetView: () => false,
             ...auth,
           },
@@ -90,15 +89,14 @@ describe('PageIndexService', () => {
     expect(svc.visible().map((e) => e.path)).toContain('/meetings');
   });
 
-  it('offers the teams to a member of a free team (spec 003571)', () => {
-    expect(setup({ inAnyTeam: () => true }).visible().map((e) => e.path)).toContain('/teams');
+  it('offers the teams to an account without a membership (spec 003571)', () => {
+    expect(setup({}).visible().map((e) => e.path)).toContain('/teams');
   });
 
   it('withholds the team-gated pages from a user in no team', () => {
     const paths = setup({}).visible().map((e) => e.path);
     expect(paths).not.toContain('/meetings');
     expect(paths).not.toContain('/voting/projector');
-    expect(paths).not.toContain('/teams');
   });
 
   it('offers a team-gated page for the team permission in any team', () => {

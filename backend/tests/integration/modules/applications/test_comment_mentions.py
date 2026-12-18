@@ -50,7 +50,7 @@ from app.shared.errors import ValidationProblem
 from tests._support.teams_db import add_meeting_team, add_membership, meeting_team_role, team_role
 from tests.integration.conftest import clear_privacy_tables
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("plain_member")]
 
 
 @pytest.fixture

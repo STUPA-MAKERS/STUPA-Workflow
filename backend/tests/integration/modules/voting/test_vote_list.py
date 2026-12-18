@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -59,7 +60,10 @@ async def _member(session: AsyncSession, team_id: uuid.UUID, perms: list[str]) -
     await session.flush()
     await add_membership(session, row.id, role)
     await session.commit()
-    return await principal_of(session, row.sub)
+    resolved = await principal_of(session, row.sub)
+    # The role `member` of the root team gives each account its rights; the tests
+    # here want a person with the rights of the team role alone.
+    return replace(resolved, permissions=set())
 
 
 async def _other_team(session: AsyncSession, flow: VoteFlow) -> VoteFlow:
@@ -121,7 +125,7 @@ async def test_list_matches_the_single_read(session: AsyncSession) -> None:
 
     svc = VotingService(session)
     member = await _member(session, mine.team_id, ["team.vote.cast"])
-    principal = Principal(sub=member.sub, groups=voter(member.sub, mine).groups)
+    principal = replace(member, groups=voter(member.sub, mine).groups)
     await svc.cast(standalone, principal, "yes", now=T0)
 
     page = await svc.list_visible(principal, limit=50, offset=0)
@@ -161,7 +165,7 @@ async def test_list_can_manage_matches_the_single_read(session: AsyncSession) ->
     meeting_vote = await add_vote(session, mine, status="open", meeting_id=meeting_id, opens_at=T0)
     svc = VotingService(session)
     voter_row = await _member(session, mine.team_id, ["team.vote.cast"])
-    plain = Principal(sub=voter_row.sub, groups=voter(voter_row.sub, mine).groups)
+    plain = replace(voter_row, groups=voter(voter_row.sub, mine).groups)
     admin = Principal(sub="admin-x", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
     for principal in (plain, admin):
         page = await svc.list_visible(principal, statuses=["open", "closed"], limit=50, offset=0)

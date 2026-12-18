@@ -159,15 +159,16 @@ describe('authGuard', () => {
     expect(run(data, noTeam)).toBeInstanceOf(UrlTree);
   });
 
-  /** The route data mirrors the real /teams route (spec 003571). */
-  it('lets a member of any team onto allowTeamMember routes', () => {
-    const data = { permission: 'team.view', allowTeamMember: true };
-    expect(run(data, { ...MEMBER, permissions: [], in_any_team: true })).toBe(true);
-  });
+  /** Each account reads the root team, so `/teams` opens for each session (spec 003571). */
+  describe('the routes of the page Teams', () => {
+    const shell = routes.find((r) => r.children?.some((c) => c.path === 'teams'));
+    const teams = shell!.children!.find((c) => c.path === 'teams')!;
+    const noTeam: Principal = { ...MEMBER, permissions: [], teams: [], team_permissions: {} };
 
-  it('forbids allowTeamMember routes to a person in no team', () => {
-    const data = { permission: 'team.view', allowTeamMember: true };
-    expect(run(data, { ...MEMBER, permissions: [], in_any_team: false })).toBeInstanceOf(UrlTree);
+    it.each(['', ':id'])('lets an account without a membership onto teams/%s', (path) => {
+      const child = teams.children!.find((c) => c.path === path)!;
+      expect(run({ ...teams.data, ...child.data }, noTeam)).toBe(true);
+    });
   });
 
   it('allows teamPermission routes with the permission in any team', () => {
@@ -183,9 +184,14 @@ describe('authGuard', () => {
     expect(run({ teamPermission: 'team.meeting.run' }, member)).toBeInstanceOf(UrlTree);
   });
 
-  it('lets the admin onto teamPermission routes', () => {
+  it('keeps the role admin alone from teamPermission routes (spec 003539)', () => {
     const admin: Principal = { ...MEMBER, roles: ['admin'] };
-    expect(run({ teamPermission: 'team.meeting.run' }, admin)).toBe(true);
+    expect(run({ teamPermission: 'team.meeting.run' }, admin)).toBeInstanceOf(UrlTree);
+  });
+
+  it('lets a team key of a root role onto teamPermission routes (spec 003538)', () => {
+    const lead: Principal = { ...MEMBER, permissions: ['team.meeting.run'] };
+    expect(run({ teamPermission: 'team.meeting.run' }, lead)).toBe(true);
   });
 
   it('accepts either a global or a team permission when a route names both', () => {

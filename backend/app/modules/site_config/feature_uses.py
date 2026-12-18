@@ -47,7 +47,7 @@ def _state_uses(state: StateDef) -> tuple[FeatureUse, ...]:
             FeatureUse(Feature.VOTING, "state", name),
             *(
                 (FeatureUse(Feature.BUDGET, "state", name),)
-                if state.config.get("teamsource") == TEAM_SOURCE_BUDGET
+                if state.config.get("teamSource") == TEAM_SOURCE_BUDGET
                 else ()
             ),
         )

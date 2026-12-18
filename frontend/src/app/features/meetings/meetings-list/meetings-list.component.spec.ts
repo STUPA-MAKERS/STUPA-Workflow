@@ -66,10 +66,9 @@ const PLANNED = wire('m-35', '35. Sitzung', 'planned', {
 });
 const NOVEMBER = wire('m-36', '36. Sitzung', 'planned', { date: '2026-11-03' });
 
-function fakeAuth(opts: { admin?: boolean; managed?: string[] } = {}): Partial<AuthService> {
+function fakeAuth(opts: { managed?: string[] } = {}): Partial<AuthService> {
   return {
     can: () => false,
-    isAdmin: (() => opts.admin ?? false) as unknown as AuthService['isAdmin'],
     teams: (() => [{ id: 'g-1', name: 'StuPa' }]) as unknown as AuthService['teams'],
     sessionManageTeams: (() => opts.managed ?? ['g-1']) as unknown as AuthService['sessionManageTeams'],
     inSubstitutePool: (() => false) as unknown as AuthService['inSubstitutePool'],
@@ -83,7 +82,7 @@ afterEach(() => {
 });
 
 async function setup(
-  opts: { admin?: boolean; managed?: string[]; media?: string[]; url?: string; canCreate?: boolean } = {},
+  opts: { managed?: string[]; media?: string[]; url?: string; canCreate?: boolean } = {},
 ) {
   if (opts.media) restoreMedia = matchMediaQueries(...opts.media);
   const on = { create: jest.fn() };

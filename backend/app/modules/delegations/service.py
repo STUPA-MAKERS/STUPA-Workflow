@@ -53,7 +53,7 @@ from sqlalchemy.orm import aliased
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.policy import has_team_permission, holds_team_permission
+from app.modules.auth.policy import has_team_permission, held_team_ids, holds_team_permission
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.delegations.pool_seat import (
@@ -72,7 +72,7 @@ from app.modules.delegations.schemas import (
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.meetings.roster import planned_start_utc
 from app.modules.teams import holders, substitutes
-from app.modules.teams.held_roles import team_member_ids
+from app.modules.teams.features import MEETINGS, on_clause, require_active, require_on
 from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.teams.substitutes import (
     substitute_team_ids_for_sub,
@@ -129,11 +129,15 @@ def meeting_start_utc(meeting: Meeting, tz_name: str) -> datetime | None:
 async def _membership_with_vote_cast(
     session: AsyncSession, principal_id: UUID, team_id: UUID
 ) -> bool:
-    """Report whether an own role of the team grants `team.vote.cast` today."""
-    voters = holders.voting_member_ids_stmt(team_id).where(
-        holders.Membership.principal_id == principal_id
-    )
-    return bool((await session.execute(voters.limit(1))).scalars().all())
+    """Report whether an own role of the team grants `team.vote.cast` today.
+
+    The filter stands on the column of the holder query. A filter on the membership
+    table would add that table as a second source, and then each account with a
+    membership of any team would pass (spec 003543).
+    """
+    voters = holders.voting_member_ids_stmt(team_id).subquery()
+    held = select(voters.c[0]).where(voters.c[0] == principal_id).limit(1)
+    return bool((await session.execute(held)).scalars().all())
 
 
 async def _independently_eligible(session: AsyncSession, principal_id: UUID, team_id: UUID) -> bool:
@@ -202,7 +206,8 @@ async def voting_delegation_check(
       of the caller writes one ballot under the `sub` of each of them, so it is a
       transfer and not a duplicate. The caller can therefore vote even as an external
       user. A row of a person who left the Team gives no ballot: the delegation
-      ends with the membership.
+      ends with the membership. The same holds for a person whose roles no longer
+      hold `team.vote.cast`: only a voting member has a ballot to give (spec 003543).
 
     `now` keeps the signature equal to the other checks. A delegation is bound to a meeting, not to
     a time.
@@ -226,10 +231,12 @@ async def voting_delegation_check(
         pool_seat_clause(delegate),
         and_(not_(is_delegator), MeetingDelegation.via_pool.is_(True)),
     )
-    still_member = (
+    voters = holders.voting_member_ids_stmt(team_id).subquery()
+    still_member = and_(
         holders.member_ids_stmt([team_id], substitutes=False)
         .where(holders.Membership.principal_id == delegator.id)
-        .exists()
+        .exists(),
+        select(voters.c[0]).where(voters.c[0] == delegator.id).exists(),
     )
     rows = (
         await session.execute(
@@ -320,10 +327,24 @@ class DelegationService:
     async def _team_name(self, team_id: UUID) -> str:
         return await self.session.scalar(select(Team.name).where(Team.id == team_id)) or ""
 
-    async def _team(self, team_id: UUID) -> TeamMeetingSettings:
+    async def _team(self, team_id: UUID, *, write: bool = False) -> TeamMeetingSettings:
+        """Load the meeting settings of a team whose meetings are on.
+
+        The team of a delegation comes from the body or the query, so the gate of the
+        path does not see it. A team with `meetings` off answers 404 to each person
+        (spec 003534), and a write to an archived team answers 409 `team_archived`
+        (spec 003568).
+
+        Raises:
+            NotFoundError: The team is unknown or its meetings are off (404).
+            ConflictError: ``write`` is set and the team is archived (409).
+        """
         team = await self.session.get(TeamMeetingSettings, team_id)
         if team is None:
             raise NotFoundError(f"team {team_id} not found")
+        await require_on(self.session, team_id, MEETINGS)
+        if write:
+            await require_active(self.session, team_id)
         return team
 
     async def _member_ids(self, team_id: UUID) -> set[UUID]:
@@ -344,9 +365,11 @@ class DelegationService:
         Global readers and managers pass the guard. They hold `org.admin.office.assign`
         or `team.meeting.view` of a role of the root team. Both checks go through
         `Principal.has`, so the OAuth scope cap applies: an admin token without
-        either right in its scope does not pass as a global reader. Members, the
-        substitute pool and the holders of the `team.meeting.run` role of this team
-        also pass. They see the same data as in the meeting timeline.
+        either right in its scope does not pass as a global reader. The holders of
+        `team.meeting.view` in a role of this team (spec 003576), the substitute pool
+        and the holders of the `team.meeting.run` role of this team also pass. They
+        see the same data as in the meeting timeline. A membership with only
+        `team.view` does not pass (spec 003574).
 
         Raises:
             ForbiddenError: The actor may not view this team (403).
@@ -355,7 +378,7 @@ class DelegationService:
             return
         if await holds_team_permission(self.session, actor, _POOL_MANAGE_PERM, team_id):
             return
-        if team_id in await team_member_ids(self.session, actor.sub):
+        if team_id in await held_team_ids(self.session, actor, "team.meeting.view"):
             return
         if team_id in await substitute_team_ids_for_sub(self.session, actor.sub):
             return
@@ -479,7 +502,7 @@ class DelegationService:
             return await self._create_by_lead(payload, payload.delegator_id, actor)
         now = datetime.now(UTC)
         meeting = await self._meeting(payload.meeting_id)
-        team = await self._team(meeting.team_id)
+        team = await self._team(meeting.team_id, write=True)
 
         if not team.allow_vote_delegation:
             raise ForbiddenError("Delegation is not enabled for this team.")
@@ -564,7 +587,7 @@ class DelegationService:
         """
         now = datetime.now(UTC)
         unlocked = await self._meeting(payload.meeting_id)
-        team = await self._team(unlocked.team_id)
+        team = await self._team(unlocked.team_id, write=True)
         if not await self._can_manage(team.team_id, actor):
             raise ForbiddenError(
                 "Only the meeting lead may enter a substitution for another member."
@@ -723,6 +746,8 @@ class DelegationService:
         me = await self._principal_row(sub=actor.sub)
         admin = actor.has(_ADMIN_PERM)
         meeting = await self.session.get(Meeting, meeting_id) if meeting_id is not None else None
+        if meeting is not None:
+            await require_on(self.session, meeting.team_id, MEETINGS)
         lead_teams = (
             frozenset({meeting.team_id})
             if meeting is not None and await self._can_manage(meeting.team_id, actor)
@@ -745,7 +770,9 @@ class DelegationService:
             )
         )
         return await self._out(
-            await self._joined(*meeting_clause, *own_clause),
+            await self._joined(
+                *meeting_clause, *own_clause, on_clause(MeetingDelegation.team_id, MEETINGS)
+            ),
             now,
             me.id if me else None,
             lead_teams,

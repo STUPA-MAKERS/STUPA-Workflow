@@ -193,8 +193,7 @@ async def test_the_info_of_a_free_team(api: Api, maker: async_sessionmaker[Async
         assert read["bodyMd"] == "# Hallo" and read["canEdit"] is False
         body["version"] = 1
         _problem(client.put(f"/api/teams/{tid}/info", json=body), 403)
-        assert _ok(client.get("/api/auth/me"))["in_any_team"] is True
+        assert "in_any_team" not in _ok(client.get("/api/auth/me")), "(spec 003571)"
 
         api.login(outsider)
         _problem(client.get(f"/api/teams/{tid}/info"), 404, "team_not_found")
-        assert _ok(client.get("/api/auth/me"))["in_any_team"] is False

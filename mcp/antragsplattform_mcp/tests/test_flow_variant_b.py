@@ -1,7 +1,7 @@
 """Tests for the flow keys of variant B and the deciding Team of a cost center.
 
 The flow tools pass the new keys to the server unchanged: a vote state with
-`teamsource: "budget"`, `addToNextSession` without `teamId`, the recipient kinds
+`teamSource: "budget"`, `addToNextSession` without `teamId`, the recipient kinds
 `voteTeam` and `budgetTeam`, the guards `isInVoteTeam` and
 `budgetHasDecisionTeam`, and the actions `assignBudgetFromApplicantTeam` and
 `assignBudgetFromMap`. The budget tools write `decisionTeamId`.
@@ -71,12 +71,12 @@ def test_vote_state_with_budget_source_passes_through(fake_api: _FakeApi) -> Non
         key="team_vote",
         label={"de": "Team-Abstimmung"},
         kind="vote",
-        config={"teamsource": "budget"},
+        config={"teamSource": "budget"},
     )
     asyncio.run(flow_forms.flow_add_state(state))
     added = _saved_graph(fake_api)["states"][-1]
     assert added["kind"] == "vote"
-    assert added["config"] == {"teamsource": "budget"}
+    assert added["config"] == {"teamSource": "budget"}
 
 
 def test_vote_state_with_fixed_team_still_works() -> None:
@@ -88,8 +88,8 @@ def test_vote_state_with_fixed_team_still_works() -> None:
     "config",
     [
         {},
-        {"teamId": _G, "teamsource": "budget"},
-        {"teamsource": "applicant"},
+        {"teamId": _G, "teamSource": "budget"},
+        {"teamSource": "applicant"},
         {"teamId": ""},
     ],
 )
@@ -104,16 +104,16 @@ def test_normal_state_ignores_the_team_rule() -> None:
 
 
 def test_state_patch_with_budget_source(fake_api: _FakeApi) -> None:
-    patch = S.StateDefPatch(kind="vote", config={"teamsource": "budget"})
+    patch = S.StateDefPatch(kind="vote", config={"teamSource": "budget"})
     asyncio.run(flow_forms.flow_update_state("hhb", patch))
     state = _saved_graph(fake_api)["states"][1]
     assert state["kind"] == "vote"
-    assert state["config"] == {"teamsource": "budget"}
+    assert state["config"] == {"teamSource": "budget"}
 
 
 def test_state_patch_refuses_unknown_source() -> None:
     with pytest.raises(ValidationError):
-        S.StateDefPatch(config={"teamsource": "applicant"})
+        S.StateDefPatch(config={"teamSource": "applicant"})
 
 
 def test_transition_with_new_guards_and_actions_passes_through(fake_api: _FakeApi) -> None:
@@ -147,7 +147,7 @@ def test_transition_patch_replaces_actions(fake_api: _FakeApi) -> None:
 def test_set_global_flow_passes_graph_unchanged(fake_api: _FakeApi) -> None:
     graph = copy.deepcopy(_BASE_GRAPH)
     graph["states"][1]["kind"] = "vote"
-    graph["states"][1]["config"] = {"teamsource": "budget"}
+    graph["states"][1]["config"] = {"teamSource": "budget"}
     asyncio.run(flow_forms.set_global_flow(graph))
     assert fake_api.posts == [("/admin/flow-versions/global", {"graph": graph, "activate": True})]
 

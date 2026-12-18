@@ -123,6 +123,7 @@ async def test_create_node_with_a_decision_team() -> None:
     )
     assert out.decision_team_id == g
     assert (out.effective_decision_team_id, out.decision_team_source_id) == (g, out.id)
+    assert out.model_dump(by_alias=True)["decisionTeamSourceId"] == out.id, "(spec 003703)"
 
 
 async def test_create_node_refuses_an_unknown_team() -> None:
@@ -188,7 +189,7 @@ async def test_assign_budget_refused_in_a_budget_vote_state() -> None:
 
     The State lookup goes through ``get``.
     """
-    state = State(kind="vote", config={"teamsource": "budget"})
+    state = State(kind="vote", config={"teamSource": "budget"})
     app = _app_in(uuid.uuid4())
     sess = fake_session(result(app))
     sess._gets = [state]

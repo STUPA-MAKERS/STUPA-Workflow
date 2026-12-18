@@ -339,7 +339,7 @@ async def test_create_follows_the_vote_team_snapshot() -> None:
 async def test_create_in_a_vote_state_without_snapshot_needs_the_admin() -> None:
     """A vote state without a snapshot never falls back to the type Team."""
     app = _application(vote_team_id=None, team_id=GID, current_state_id=uuid4())
-    db = fake_session(result(app), result(("vote", {"teamsource": "budget"})))
+    db = fake_session(result(app), result(("vote", {"teamSource": "budget"})))
     db.scalar_results = [GID]
     with pytest.raises(ForbiddenError):
         await VotingService(db).create(app.id, _body(), MANAGER)

@@ -438,7 +438,7 @@ def validate_flow_graph(graph: FlowGraph) -> None:
     of a from==to transition, which duplicates events and actions. The actor gates
     (roleIs, isInTeam) are allowed only on a manual transition.
     ``addToNextSession`` may only lead into a ``vote`` state. A vote state with
-    ``teamsource: "budget"`` takes its Team from the cost center on entry, before
+    ``teamSource: "budget"`` takes its Team from the cost center on entry, before
     the post-commit actions run. So an action of the same transition that sets the cost
     center comes too late, and an agenda action with a fixed ``teamId`` could name
     another Team; both are refused. A ``voteTeam`` recipient is valid only into a
@@ -468,7 +468,7 @@ def validate_flow_graph(graph: FlowGraph) -> None:
     budget_vote_keys = {
         s.key
         for s in states
-        if s.kind == "vote" and s.config.get("teamsource") == TEAM_SOURCE_BUDGET
+        if s.kind == "vote" and s.config.get("teamSource") == TEAM_SOURCE_BUDGET
     }
     for t in graph.transitions:
         if t.from_ not in key_set:
@@ -526,7 +526,7 @@ def _validate_state_kinds(graph: FlowGraph, key_set: set[str]) -> None:
     """Check the structure of the ``vote`` states.
 
     Only the kinds ``normal`` and ``vote`` exist. A ``vote`` state needs exactly one
-    of ``config.teamId`` (a fixed Team) or ``config.teamsource: "budget"``
+    of ``config.teamId`` (a fixed Team) or ``config.teamSource: "budget"``
     (the deciding Team of the cost center). It also needs exactly two outgoing
     transitions, one with branch ``pass`` and one with branch ``fail``.
 
@@ -563,21 +563,21 @@ def _validate_vote_team(state: StateDef) -> None:
     """Check that a vote state names its Team in exactly one way.
 
     Raises:
-        FlowValidationError: The state sets both ``teamId`` and ``teamsource``,
-            neither of them, an empty ``teamId``, or an unknown ``teamsource``.
-            The initial state cannot use ``teamsource``, because a new
+        FlowValidationError: The state sets both ``teamId`` and ``teamSource``,
+            neither of them, an empty ``teamId``, or an unknown ``teamSource``.
+            The initial state cannot use ``teamSource``, because a new
             application has no cost center yet.
     """
     has_id = "teamId" in state.config
-    has_source = "teamsource" in state.config
+    has_source = "teamSource" in state.config
     if has_id and has_source:
         raise FlowValidationError(
-            f"vote state {state.key!r} must set either config.teamId or config.teamsource, not both"
+            f"vote state {state.key!r} must set either config.teamId or config.teamSource, not both"
         )
     if has_source:
-        if state.config["teamsource"] != TEAM_SOURCE_BUDGET:
+        if state.config["teamSource"] != TEAM_SOURCE_BUDGET:
             raise FlowValidationError(
-                f"vote state {state.key!r}: config.teamsource must be {TEAM_SOURCE_BUDGET!r}"
+                f"vote state {state.key!r}: config.teamSource must be {TEAM_SOURCE_BUDGET!r}"
             )
         if state.is_initial:
             raise FlowValidationError(
@@ -588,7 +588,7 @@ def _validate_vote_team(state: StateDef) -> None:
     team_id = state.config.get("teamId")
     if not isinstance(team_id, str) or not team_id:
         raise FlowValidationError(
-            f"vote state {state.key!r} requires config.teamId or config.teamsource 'budget'"
+            f"vote state {state.key!r} requires config.teamId or config.teamSource 'budget'"
         )
 
 

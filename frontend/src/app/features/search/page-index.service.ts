@@ -93,7 +93,6 @@ export class PageIndexService {
     if (required.length > 0 && this.auth.canAny(...required)) return true;
     if (teamRequired.some((p) => this.auth.canInAnyTeam(p))) return true;
     if (data['allowTeamMember'] === true && this.auth.teams().length > 0) return true;
-    if (data['allowTeamMember'] === true && this.auth.inAnyTeam()) return true;
     if (data['allowScopedBudgetView'] === true && this.auth.hasScopedBudgetView()) return true;
     return data['allowAuthenticated'] === true;
   }

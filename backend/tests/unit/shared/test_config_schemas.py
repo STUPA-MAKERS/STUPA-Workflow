@@ -481,7 +481,7 @@ def test_export_json_schemas_keys_and_deterministic() -> None:
 
 def test_vote_state_team_source_budget_ok() -> None:
     g = _vote_graph_dict()
-    g["states"][1]["config"] = {"teamsource": "budget"}
+    g["states"][1]["config"] = {"teamSource": "budget"}
     g["transitions"][0]["actions"] = [{"type": "addToNextSession"}]
     validate_flow_graph(FlowGraph.model_validate(g))
 
@@ -489,8 +489,8 @@ def test_vote_state_team_source_budget_ok() -> None:
 @pytest.mark.parametrize(
     ("config", "match"),
     [
-        ({"teamId": "g-1", "teamsource": "budget"}, "not both"),
-        ({"teamsource": "type"}, "must be 'budget'"),
+        ({"teamId": "g-1", "teamSource": "budget"}, "not both"),
+        ({"teamSource": "type"}, "must be 'budget'"),
         ({"teamId": ""}, "requires config.teamId"),
         ({"teamId": 5}, "requires config.teamId"),
     ],
@@ -506,7 +506,7 @@ def test_initial_vote_state_cannot_use_the_budget() -> None:
     g = _vote_graph_dict()
     g["states"][0]["isInitial"] = False
     g["states"][1]["isInitial"] = True
-    g["states"][1]["config"] = {"teamsource": "budget"}
+    g["states"][1]["config"] = {"teamSource": "budget"}
     g["transitions"].append({"from": "voting", "to": "draft"})
     with pytest.raises(FlowValidationError, match="initial state"):
         validate_flow_graph(FlowGraph.model_validate(g))
@@ -527,7 +527,7 @@ def test_assign_budget_into_a_budget_vote_state_rejected(action: dict[str, Any])
     Into a vote state with a fixed Team the action stays valid.
     """
     g = _vote_graph_dict()
-    g["states"][1]["config"] = {"teamsource": "budget"}
+    g["states"][1]["config"] = {"teamSource": "budget"}
     g["transitions"][0]["actions"] = [action]
     with pytest.raises(FlowValidationError, match="earlier transition"):
         validate_flow_graph(FlowGraph.model_validate(g))
@@ -537,7 +537,7 @@ def test_assign_budget_into_a_budget_vote_state_rejected(action: dict[str, Any])
 
 def test_add_to_next_session_with_team_into_a_budget_vote_state_rejected() -> None:
     g = _vote_graph_dict()
-    g["states"][1]["config"] = {"teamsource": "budget"}
+    g["states"][1]["config"] = {"teamSource": "budget"}
     g["transitions"][0]["actions"] = [{"type": "addToNextSession", "teamId": "g-1"}]
     with pytest.raises(FlowValidationError, match="must not name a teamId"):
         validate_flow_graph(FlowGraph.model_validate(g))

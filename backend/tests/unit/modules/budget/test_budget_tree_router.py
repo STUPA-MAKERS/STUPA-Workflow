@@ -45,6 +45,7 @@ _TID = uuid.uuid4()
 _PERMS = (
     "org.finance.budget.configure",
     "org.finance.booking.manage",
+    "org.finance.invoice.manage",
     "org.finance.budget.view",
     "org.application.edit",
 )
@@ -480,12 +481,13 @@ def test_invoices_list_rejects_a_bad_booked_value(fake: _FakeService) -> None:
     assert r.headers["content-type"].startswith("application/problem+json")
 
 
-def test_invoice_create_requires_book(fake: _FakeService) -> None:
+def test_invoice_create_requires_invoice_manage(fake: _FakeService) -> None:
+    """(spec 003582): the booking right creates no invoice."""
     body = {"grossAmount": "119.00", "number": "R-1"}
-    ok = _app_as(fake, {"org.finance.booking.manage"}).post("/api/invoices", json=body)
+    ok = _app_as(fake, {"org.finance.invoice.manage"}).post("/api/invoices", json=body)
     assert ok.status_code == 201
-    forbidden = _app_as(fake, {"org.finance.budget.view"}).post("/api/invoices", json=body)
-    assert forbidden.status_code == 403
+    for perm in ("org.finance.budget.view", "org.finance.booking.manage"):
+        assert _app_as(fake, {perm}).post("/api/invoices", json=body).status_code == 403
 
 
 def test_tree_without_permission_is_team_scoped(

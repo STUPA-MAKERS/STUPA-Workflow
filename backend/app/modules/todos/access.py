@@ -213,6 +213,18 @@ class BoardAccess:
             board.team_id is not None and principal.has_in(board.team_id, TODO_WRITE)
         )
 
+    async def _member_reader(self, board: TodoBoard, principal: Principal) -> bool:
+        """Tell if the principal reads the board as a member and may write a little.
+
+        This is the right of a comment and of the edit of an own assigned card (specs
+        003293, 003294): ``team.board.view`` from an own role of the team, not from a
+        role of the root team (spec 003575), and ``team.board.edit`` in the scope of a
+        token, because both are writes.
+        """
+        if not principal.scope_allows(TODO_WRITE) or await self.role(board, principal) < READ:
+            return False
+        return board.team_id in principal.team_ids_with(TODO_READ)
+
     async def can_read(self, board: TodoBoard, principal: Principal) -> bool:
         """Tell if the principal reads the board: ``team.board.view`` in its team, or the owner."""
         return await self.role(board, principal) >= READ
@@ -225,12 +237,13 @@ class BoardAccess:
     ) -> frozenset[uuid.UUID]:
         """The cards of ``assignees`` (card id → its assignees) that the principal edits.
 
-        A write on the board edits each of them. A role ``read`` edits the cards that
-        name the principal as assignee (spec 003294); ``team.board.view`` edits none.
+        A write on the board edits each of them. A reader with an own role of the team
+        edits the cards that name the principal as assignee (spec 003294); a reader
+        through a role of the root team and a read-only token edit none.
         """
         if await self.can_write(board, principal):
             return frozenset(assignees)
-        if await self.role(board, principal) < READ:
+        if not await self._member_reader(board, principal):
             return frozenset()
         me = await self.me(principal)
         return frozenset(card for card, people in assignees.items() if me in people)
@@ -242,7 +255,7 @@ class BoardAccess:
         if await self.can_write(board, principal):
             return True
         me = await self.me(principal)
-        if me is None or await self.role(board, principal) < READ:
+        if me is None or not await self._member_reader(board, principal):
             return False
         row = await self.session.scalar(
             select(TodoAssignee.card_id).where(
@@ -254,11 +267,13 @@ class BoardAccess:
     async def can_comment(self, board: TodoBoard, principal: Principal) -> bool:
         """Tell if the principal comments on the cards: a write, or an own role (spec 003293).
 
-        ``team.board.view`` alone reads but never comments.
+        A reader comments when an own role of the team gives ``team.board.view``. A
+        person who reads only through a role of the root team does not comment (spec
+        003575), and a token without ``team.board.edit`` in its scope writes nothing.
         """
         if await self.can_write(board, principal):
             return True
-        return await self.role(board, principal) >= READ
+        return await self._member_reader(board, principal)
 
     async def can_configure(self, board: TodoBoard, principal: Principal) -> bool:
         """Tell if the principal edits the name, the columns, the labels and the entries.

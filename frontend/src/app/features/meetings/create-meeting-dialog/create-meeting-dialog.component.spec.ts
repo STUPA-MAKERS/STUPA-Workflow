@@ -24,9 +24,8 @@ const MEMBERS: MeetingMember[] = [
   { principalId: 'p-4', displayName: null, email: null, canKeepProtocol: true },
 ];
 
-function fakeAuth(admin: boolean, managed: string[], perms: string[] = []): Partial<AuthService> {
+function fakeAuth(managed: string[], perms: string[]): Partial<AuthService> {
   return {
-    isAdmin: (() => admin) as unknown as AuthService['isAdmin'],
     can: ((perm: string) => perms.includes(perm)) as unknown as AuthService['can'],
     sessionManageTeams: (() => managed) as unknown as AuthService['sessionManageTeams'],
   };
@@ -34,7 +33,6 @@ function fakeAuth(admin: boolean, managed: string[], perms: string[] = []): Part
 
 async function setup(
   opts: {
-    admin?: boolean;
     managed?: string[];
     perms?: string[];
     teamId?: string;
@@ -52,7 +50,7 @@ async function setup(
       { provide: USE_MOCK_API, useValue: false },
       {
         provide: AuthService,
-        useValue: fakeAuth(opts.admin ?? true, opts.managed ?? [], opts.perms ?? []),
+        useValue: fakeAuth(opts.managed ?? [], opts.perms ?? ['team.meeting.edit']),
       },
       { provide: Router, useValue: { navigate } },
     ],
@@ -210,15 +208,15 @@ describe('CreateMeetingDialogComponent', () => {
   });
 
   /** A required field has no row for its placeholder. */
-  it('offers a non-admin only the Teams with team.meeting.run', async () => {
-    const { http, fixture } = await setup({ admin: false, managed: ['g-2'] });
+  it('offers without team.meeting.edit only the Teams with team.meeting.run', async () => {
+    const { http, fixture } = await setup({ perms: [], managed: ['g-2'] });
     flushTeams(http, fixture);
     expect(await optionLabels(screen.getByLabelText(/Team/))).toEqual(['Finanzausschuss']);
   });
 
   /** (spec 003576) */
   it('offers every Team to team.meeting.edit', async () => {
-    const { http, fixture } = await setup({ admin: false, perms: ['team.meeting.edit'] });
+    const { http, fixture } = await setup({ perms: ['team.meeting.edit'] });
     flushTeams(http, fixture);
     const labels = await optionLabels(screen.getByLabelText(/Team/));
     expect(labels).toContain('Finanzausschuss');

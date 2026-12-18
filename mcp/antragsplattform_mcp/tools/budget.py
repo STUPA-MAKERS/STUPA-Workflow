@@ -24,7 +24,7 @@ async def list_budgets(team: str | None = None) -> dict:
 
     Each node carries `decisionTeamId` (its own deciding Team),
     `effectiveDecisionTeamId` (own value, else the nearest ancestor's) and
-    `decisionTeamsourceId` (the node that supplies the effective value).
+    `decisionTeamSourceId` (the node that supplies the effective value).
 
     Args:
         team: Limit the tree to one Team.

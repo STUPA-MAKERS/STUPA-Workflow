@@ -28,6 +28,22 @@ describe('kitNamesInterceptor', () => {
     expect(got).toEqual({ teamId: 't-1', [KEYS['teamId']]: 't-1', other: 1 });
   });
 
+  it('sends no name of the kit in a request body (spec 003702)', () => {
+    const state = { key: 'v', config: { teamId: 'B', [KEYS['teamId']!]: 'A' } };
+    http.post('/api/x', { states: [state], [KEYS['teamName']!]: 'old' }).subscribe();
+    const req = ctl.expectOne('/api/x');
+    expect(req.request.body).toEqual({ states: [{ key: 'v', config: { teamId: 'B' } }] });
+    req.flush(null);
+  });
+
+  it('leaves a body that is no JSON object as it is', () => {
+    const form = new FormData();
+    http.post('/api/upload', form).subscribe();
+    const req = ctl.expectOne('/api/upload');
+    expect(req.request.body).toBe(form);
+    req.flush(null);
+  });
+
   it('leaves an empty and a text answer as they are', () => {
     let empty: unknown = 'unset';
     http.delete('/api/y').subscribe((b) => (empty = b));

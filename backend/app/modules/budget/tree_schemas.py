@@ -147,7 +147,7 @@ class BudgetNodeOut(FrozenCamelModel, frozen=True):
     #: source is an ancestor.
     decision_team_id: UUID | None = Field(default=None, alias="decisionTeamId")
     effective_decision_team_id: UUID | None = Field(default=None, alias="effectiveDecisionTeamId")
-    decision_team_source_id: UUID | None = Field(default=None, alias="decisionTeamsourceId")
+    decision_team_source_id: UUID | None = Field(default=None, alias="decisionTeamSourceId")
     fiscal_start_month: int = Field(default=1, alias="fiscalStartMonth")
     fiscal_start_day: int = Field(default=1, alias="fiscalStartDay")
     #: The plan switch of a top-level node. Read only here: the plan routes change it.
@@ -201,7 +201,7 @@ class BudgetTreeNodeOut(FrozenCamelModel, frozen=True):
     #: source is an ancestor.
     decision_team_id: UUID | None = Field(default=None, alias="decisionTeamId")
     effective_decision_team_id: UUID | None = Field(default=None, alias="effectiveDecisionTeamId")
-    decision_team_source_id: UUID | None = Field(default=None, alias="decisionTeamsourceId")
+    decision_team_source_id: UUID | None = Field(default=None, alias="decisionTeamSourceId")
     fiscal_start_month: int = Field(default=1, alias="fiscalStartMonth")
     fiscal_start_day: int = Field(default=1, alias="fiscalStartDay")
     #: The plan switch of a top-level node. Read only here: the plan routes change it.

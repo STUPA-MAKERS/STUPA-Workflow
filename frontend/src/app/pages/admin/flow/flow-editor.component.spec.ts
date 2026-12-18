@@ -9,6 +9,7 @@ import { AdminApiService } from '../admin-api.service';
 import { BudgetTreeApi } from '../../budget/budget-tree.api';
 import { storedApi } from '../../../../testing/stored-cost-centres';
 import { FlowEditorComponent } from './flow-editor.component';
+import { KEYS, withKitNames } from '@core/kit/kit-core';
 import {
   FLOW_LAYOUTER,
   type LayoutInput,
@@ -859,6 +860,20 @@ describe('FlowEditorComponent (Drag&Drop-Canvas)', () => {
     c.setStateTeamSource(v, 'fixed');
     expect(c.graph().states[1].config.teamId).toBe('g1');
     expect(c.budgetTree()).toEqual(BUDGET_TREE);
+  });
+
+  /** An answer of the API carries the twin of the kit; a change must not leave its old value. */
+  it('gives the kit inspector the changed team of a loaded vote state, not its old twin', async () => {
+    const { fixture } = await setup();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = fixture.componentInstance as any;
+    const kitId = KEYS['teamId']!;
+    const kitSource = KEYS['teamSource']!;
+    c.graph.set(withKitNames({ states: [{ key: 'v', kind: 'vote', label: {}, config: { teamId: 'A' } }], transitions: [] }));
+    c.setStateTeam('v', 'B');
+    expect(c.kitState(c.graph().states[0]).config).toEqual({ [kitId]: 'B' });
+    c.setStateTeamSource('v', 'budget');
+    expect(c.kitState(c.graph().states[0]).config).toEqual({ [kitSource]: 'budget' });
   });
 
   /** An index out of range leaves the other actions untouched. */

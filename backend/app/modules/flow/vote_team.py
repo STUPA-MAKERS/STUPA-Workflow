@@ -3,7 +3,7 @@
 A `vote` state names its Team in one of two ways:
 
 * `config.teamId: "<uuid>"`: a fixed Team, or
-* `config.teamsource: "budget"`: the effective deciding Team of the cost center
+* `config.teamSource: "budget"`: the effective deciding Team of the cost center
   of the application (`budget.decision_team_id`, own or inherited).
 
 When an application enters a vote state, the engine stores the resolved Team in
@@ -11,7 +11,7 @@ When an application enters a vote state, the engine stores the resolved Team in
 clears the column. Every reader of "the Team of the vote" reads the snapshot, not
 the state config.
 
-Fail closed: a state with `teamsource: "budget"` whose Team does not resolve
+Fail closed: a state with `teamSource: "budget"` whose Team does not resolve
 must not take the application. `NO_VOTE_TEAM` is the problem code of that refusal.
 """
 
@@ -42,7 +42,7 @@ def team_from_budget(state: State | None) -> bool:
     return (
         state is not None
         and state.kind == "vote"
-        and _config(state).get("teamsource") == TEAM_SOURCE_BUDGET
+        and _config(state).get("teamSource") == TEAM_SOURCE_BUDGET
     )
 
 
@@ -120,7 +120,7 @@ async def fill_snapshot(session: AsyncSession, app: Application) -> None:
     """Take the snapshot from the new cost center of an application without one.
 
     The call follows a cost-center change in the same transaction. It changes
-    nothing outside a vote state with `teamsource: "budget"`, and nothing when a
+    nothing outside a vote state with `teamSource: "budget"`, and nothing when a
     snapshot exists.
     """
     if app.current_state_id is None or app.vote_team_id is not None:
