@@ -356,7 +356,7 @@ specs/
 | [001014](requirements/functional/collaboration/committees/001014_info-save.md) | An Info save is versioned and audited | approved |
 | [001015](requirements/functional/collaboration/committees/001015_info-empty.md) | An empty Info tab shows only to its editors | approved |
 | [001850](requirements/functional/collaboration/committees/001850_notify-members.md) | A team notifies its members | approved |
-| [001851](requirements/functional/collaboration/committees/001851_notify-permission.md) | Only team.member.notify sends a message to the members | draft |
+| [001851](requirements/functional/collaboration/committees/001851_notify-permission.md) | Only team.member.notify sends a message to the members | approved |
 | [001852](requirements/functional/collaboration/committees/001852_notify-recipients.md) | The message goes to each member of the team | approved |
 | [001853](requirements/functional/collaboration/committees/001853_notify-template.md) | The members message is a mail template | approved |
 | [001854](requirements/functional/collaboration/committees/001854_notify-checks.md) | A members message is checked and audited | approved |
