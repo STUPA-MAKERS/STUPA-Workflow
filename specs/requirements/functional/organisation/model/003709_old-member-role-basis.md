@@ -2,7 +2,7 @@
 id: "003709"
 title: The migration makes the role basis from the old global role member
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-18
 structures:
