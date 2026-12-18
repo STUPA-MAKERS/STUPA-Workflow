@@ -2,7 +2,7 @@
 id: "003708"
 title: A member needs team.view for the rights that name no permission
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-18
 structures:
