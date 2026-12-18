@@ -1216,7 +1216,7 @@ specs/
 | [003525](requirements/functional/organisation/model/003525_migration-keeps-ids.md) | The migration to teams keeps the ids | approved |
 | [003526](requirements/functional/organisation/model/003526_admin-teams.md) | org.admin.team.manage manages the teams | approved |
 | [003527](requirements/functional/organisation/model/003527_teams-page.md) | The page Teams lists the teams and each team has one page | approved |
-| [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen holds the roles and the OIDC mappings | approved |
+| [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen holds the roles and the OIDC mappings | draft |
 | [003529](requirements/functional/organisation/model/003529_root-team.md) | Exactly one team is the root team | approved |
 | [003530](requirements/functional/organisation/model/003530_parent-orders-list.md) | The parent of a team only orders the list of teams | approved |
 | [003531](requirements/functional/organisation/model/003531_team-slug.md) | Each team has a unique slug | removed |
@@ -1250,7 +1250,7 @@ specs/
 | [003570](requirements/functional/organisation/model/003570_archive-blocked.md) | A team in use by the IdP or by a meeting is not archived | approved |
 | [003571](requirements/functional/organisation/model/003571_teams-nav-visibility.md) | The entry Teams shows for each signed-in account | approved |
 | [003572](requirements/functional/organisation/model/003572_members-tab.md) | The tab Mitglieder lists the members by role and the substitutes apart | approved |
-| [003573](requirements/functional/organisation/model/003573_old-role-addresses.md) | An old address of a role page or of the admin page of the teams opens the new place | approved |
+| [003573](requirements/functional/organisation/model/003573_old-role-addresses.md) | An old address of a role page or of the admin page of the teams opens the new place | draft |
 | [003574](requirements/functional/organisation/model/003574_team-visibility.md) | A team is visible to the holders of team.view and to org.admin.team.manage | approved |
 | [003575](requirements/functional/organisation/model/003575_no-all-keys.md) | No permission key gives a right in all teams | approved |
 | [003577](requirements/functional/organisation/model/003577_write-includes-read.md) | A permission that writes includes the permission that reads | approved |
