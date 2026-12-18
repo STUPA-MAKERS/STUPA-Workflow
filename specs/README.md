@@ -1210,7 +1210,7 @@ specs/
 | [003516](requirements/functional/organisation/model/003516_feature-off-keeps-data.md) | A feature that is switched off keeps its data | approved |
 | [003517](requirements/functional/organisation/model/003517_role-in-team.md) | A role belongs to exactly one team | approved |
 | [003518](requirements/functional/organisation/model/003518_membership.md) | A person holds a role through a membership | approved |
-| [003519](requirements/functional/organisation/model/003519_team-member.md) | A member of a team holds a valid role of it | draft |
+| [003519](requirements/functional/organisation/model/003519_team-member.md) | A member of a team holds a valid role of it | approved |
 | [003520](requirements/functional/organisation/model/003520_role-acts-by-permissions.md) | A role acts only through its permissions | approved |
 | [003524](requirements/functional/organisation/model/003524_substitute-role.md) | A substitute holds a role with team.vote.substitute | approved |
 | [003525](requirements/functional/organisation/model/003525_migration-keeps-ids.md) | The migration to teams keeps the ids | approved |
