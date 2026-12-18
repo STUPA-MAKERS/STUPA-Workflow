@@ -2,7 +2,7 @@
 
 The rules: (spec 003299, 003300, 003301, 003302, 003303, 003304, 003307, 003309, 003313, 003320,
 003324, 003325, 003326, 003330, 003331, 003332, 003333, 003334, 003343, 003345, 003356, 003359,
-003365, 003366, 003367, 003382, 003383).
+003365, 003366, 003382, 003383).
 
 - ``GET /.well-known/document-key`` answers the public key without a login (spec 003301).
 - ``GET /documents`` lists the documents that the caller reads (spec 003313, 003320).
@@ -14,8 +14,6 @@ The rules: (spec 003299, 003300, 003301, 003302, 003303, 003304, 003307, 003309,
 - ``POST /documents/{id}/versions/{n}/restore`` makes an earlier version current.
 - ``PATCH /documents/{id}`` changes the title; ``DELETE /documents/{id}`` deletes a
   document without an element (spec 003359).
-- ``DELETE /privacy/documents/{id}`` deletes the document of an anonymized Antrag for
-  ``privacy.manage`` (spec 003367).
 
 No route makes a document with ``from`` (spec 003335). A document that the caller does
 not read answers 404. A route that makes a PDF answers 503 ``documents_not_configured``
@@ -35,7 +33,6 @@ from fastapi import APIRouter, Body, Depends, File, Query, Request, Response, Up
 from sqlalchemy import select
 
 from app.deps import DbSession, SettingsDep, require_principal
-from app.modules.applications.models import Applicant
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.document_pages.chosen import link_chosen, resolve_chosen
@@ -80,7 +77,6 @@ from app.modules.paperless.models import PaperlessSettings
 from app.modules.todos.links import DOCUMENT_MANAGE
 from app.modules.todos.service import TodoService
 from app.shared.errors import (
-    ConflictError,
     NotFoundError,
     PayloadTooLargeError,
     ProblemDetail,
@@ -97,10 +93,8 @@ def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
 
 Member = Annotated[Principal, Depends(require_principal())]
 Manager = Annotated[Principal, Depends(require_principal(DOCUMENT_MANAGE))]
-PrivacyManager = Annotated[Principal, Depends(require_principal("privacy.manage"))]
 
 router = APIRouter(prefix="/documents", tags=["documents"])
-privacy_router = APIRouter(prefix="/privacy/documents", tags=["documents"])
 well_known_router = APIRouter(tags=["documents"])
 
 
@@ -636,29 +630,4 @@ async def delete_document(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@privacy_router.delete(
-    "/{document_id}", status_code=status.HTTP_204_NO_CONTENT, responses=_errors(401, 403, 404, 409)
-)
-async def delete_erased_document(
-    document_id: uuid.UUID, store: StoreDep, reader: ReaderDep, principal: PrivacyManager
-) -> Response:
-    """Delete the document of an anonymized Antrag from the erasure list (spec 003367)."""
-    document = await store.get(document_id)
-    anonymized = (
-        await store.session.scalar(
-            select(Applicant.anonymized_at).where(Applicant.application_id == document.from_id)
-        )
-        if document.from_kind == "application"
-        else None
-    )
-    if anonymized is None:
-        raise ConflictError(
-            "The document of an element is a record of its element.", code="document_of_element"
-        )
-    keys = await store.remove(document, await reader.actor(principal))
-    await store.session.commit()
-    await store.drop_files(keys)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-__all__ = ["privacy_router", "reads_all", "router", "well_known_router"]
+__all__ = ["reads_all", "router", "well_known_router"]
