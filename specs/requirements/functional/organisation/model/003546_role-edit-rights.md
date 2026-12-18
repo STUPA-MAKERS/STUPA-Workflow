@@ -2,7 +2,7 @@
 id: "003546"
 title: org.admin.role.manage edits each role and team.role.manage edits the roles of its team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-18
 structures:

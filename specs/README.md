@@ -356,8 +356,8 @@ specs/
 | [001014](requirements/functional/collaboration/committees/001014_info-save.md) | An Info save is versioned and audited | approved |
 | [001015](requirements/functional/collaboration/committees/001015_info-empty.md) | An empty Info tab shows only to its editors | approved |
 | [001850](requirements/functional/collaboration/committees/001850_notify-members.md) | A team notifies its members | approved |
-| [001851](requirements/functional/collaboration/committees/001851_notify-permission.md) | Only team.member.notify sends a message to the members | draft |
-| [001852](requirements/functional/collaboration/committees/001852_notify-recipients.md) | The message goes to each member of the team | draft |
+| [001851](requirements/functional/collaboration/committees/001851_notify-permission.md) | Only team.member.notify sends a message to the members | approved |
+| [001852](requirements/functional/collaboration/committees/001852_notify-recipients.md) | The message goes to each member of the team | approved |
 | [001853](requirements/functional/collaboration/committees/001853_notify-template.md) | The members message is a mail template | approved |
 | [001854](requirements/functional/collaboration/committees/001854_notify-checks.md) | A members message is checked and audited | approved |
 | [002600](requirements/functional/collaboration/committees/002600_manage-opens-gremien-page.md) | Team verwalten opens the own page of the team in the Verwaltung | approved |
@@ -855,7 +855,7 @@ specs/
 | [003102](requirements/functional/integrations/mcp/003102_pretix-mollie-read-only.md) | A token reads the pretix and Mollie sums only through the Event | approved |
 | [003263](requirements/functional/integrations/mcp/003263_nextcloud-scope.md) | The scope nextcloud:use reaches Nextcloud links | approved |
 | [003431](requirements/functional/integrations/mcp/003431_admin-scope-features.md) | The scope admin:write holds org.admin.feature.manage | approved |
-| [003590](requirements/functional/integrations/mcp/003590_oauth-scopes-new-keys.md) | The OAuth scopes carry the keys of the new catalogue | draft |
+| [003590](requirements/functional/integrations/mcp/003590_oauth-scopes-new-keys.md) | The OAuth scopes carry the keys of the new catalogue | approved |
 | [003595](requirements/functional/integrations/mcp/003595_scope-teams-write.md) | The OAuth scope of the team rights has the name teams:write | approved |
 | [003092](requirements/functional/integrations/mollie/003092_connection-page.md) | An admin connects one Mollie account | approved |
 | [003093](requirements/functional/integrations/mollie/003093_feature-switch.md) | Mollie has a feature switch | approved |
@@ -1210,13 +1210,13 @@ specs/
 | [003516](requirements/functional/organisation/model/003516_feature-off-keeps-data.md) | A feature that is switched off keeps its data | approved |
 | [003517](requirements/functional/organisation/model/003517_role-in-team.md) | A role belongs to exactly one team | approved |
 | [003518](requirements/functional/organisation/model/003518_membership.md) | A person holds a role through a membership | approved |
-| [003519](requirements/functional/organisation/model/003519_team-member.md) | A member of a team holds a valid role of it | draft |
+| [003519](requirements/functional/organisation/model/003519_team-member.md) | A member of a team holds a valid role of it | approved |
 | [003520](requirements/functional/organisation/model/003520_role-acts-by-permissions.md) | A role acts only through its permissions | approved |
 | [003524](requirements/functional/organisation/model/003524_substitute-role.md) | A substitute holds a role with team.vote.substitute | approved |
 | [003525](requirements/functional/organisation/model/003525_migration-keeps-ids.md) | The migration to teams keeps the ids | approved |
 | [003526](requirements/functional/organisation/model/003526_admin-teams.md) | org.admin.team.manage manages the teams | approved |
 | [003527](requirements/functional/organisation/model/003527_teams-page.md) | The page Teams lists the teams and each team has one page | approved |
-| [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen holds the roles and the OIDC mappings | draft |
+| [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen holds the roles and the OIDC mappings | approved |
 | [003529](requirements/functional/organisation/model/003529_root-team.md) | Exactly one team is the root team | approved |
 | [003530](requirements/functional/organisation/model/003530_parent-orders-list.md) | The parent of a team only orders the list of teams | approved |
 | [003531](requirements/functional/organisation/model/003531_team-slug.md) | Each team has a unique slug | removed |
@@ -1226,22 +1226,22 @@ specs/
 | [003535](requirements/functional/organisation/model/003535_meetings-off-blocked.md) | A switch-off of meetings needs a team without running use | approved |
 | [003536](requirements/functional/organisation/model/003536_feature-off-hidden.md) | The data of a feature that is off shows in no place | approved |
 | [003537](requirements/functional/organisation/model/003537_permission-catalogue.md) | One permission catalogue gives each permission a scope | approved |
-| [003538](requirements/functional/organisation/model/003538_permission-scope.md) | A permission of the scope team acts only in the team of its role | draft |
+| [003538](requirements/functional/organisation/model/003538_permission-scope.md) | A permission of the scope team acts only in the team of its role | approved |
 | [003539](requirements/functional/organisation/model/003539_admin-role.md) | The role admin of the root team holds each organisation permission | approved |
 | [003540](requirements/functional/organisation/model/003540_implicit-member-role.md) | Each active account holds the role member of the root team without a membership | approved |
 | [003542](requirements/functional/organisation/model/003542_roles-add-up.md) | The permissions of the roles of a person add up | approved |
-| [003543](requirements/functional/organisation/model/003543_voting-member.md) | A voting member holds team.vote.cast in the team | draft |
+| [003543](requirements/functional/organisation/model/003543_voting-member.md) | A voting member holds team.vote.cast in the team | approved |
 | [003545](requirements/functional/organisation/model/003545_new-team-roles.md) | A new team gets the roles Leitung and Mitglied | approved |
-| [003546](requirements/functional/organisation/model/003546_role-edit-rights.md) | org.admin.role.manage edits each role and team.role.manage edits the roles of its team | draft |
+| [003546](requirements/functional/organisation/model/003546_role-edit-rights.md) | org.admin.role.manage edits each role and team.role.manage edits the roles of its team | approved |
 | [003555](requirements/functional/organisation/model/003555_oidc-sync.md) | The OIDC sync starts and ends the memberships with the source oidc | approved |
 | [003556](requirements/functional/organisation/model/003556_oidc-sync-triggers.md) | The OIDC sync runs at each event that can change a role from the IdP | approved |
 | [003557](requirements/functional/organisation/model/003557_holder-query-date.md) | The holder query answers today without inactive accounts and the past with them | approved |
 | [003559](requirements/functional/organisation/model/003559_flow-role-picker.md) | The flow editor offers the roles of all teams | approved |
 | [003560](requirements/functional/organisation/model/003560_migration-rows.md) | The migration makes roles, memberships and OIDC mappings from the old rows | approved |
 | [003561](requirements/functional/organisation/model/003561_migration-features.md) | The migration switches on the features that a team used | approved |
-| [003562](requirements/functional/organisation/model/003562_migration-permissions.md) | The migration renames, joins and splits the permissions of the old model | draft |
-| [003563](requirements/functional/organisation/model/003563_represented-members.md) | A substitute membership can name the voting members that it represents | draft |
-| [003564](requirements/functional/organisation/model/003564_old-tables-stay.md) | The team migration deletes the eleven old tables | draft |
+| [003562](requirements/functional/organisation/model/003562_migration-permissions.md) | The migration renames, joins and splits the permissions of the old model | approved |
+| [003563](requirements/functional/organisation/model/003563_represented-members.md) | A substitute membership can name the voting members that it represents | approved |
+| [003564](requirements/functional/organisation/model/003564_old-tables-stay.md) | The team migration deletes the eleven old tables | approved |
 | [003565](requirements/functional/organisation/model/003565_make-team.md) | Only org.admin.team.manage makes a team and changes its name | approved |
 | [003566](requirements/functional/organisation/model/003566_team-delete.md) | Only a team without history is deleted | approved |
 | [003567](requirements/functional/organisation/model/003567_team-archive.md) | org.admin.team.manage archives a team and ends its memberships | approved |
@@ -1265,11 +1265,11 @@ specs/
 | [003704](requirements/functional/organisation/model/003704_one-oidc-mapping.md) | One kind of OIDC mapping links an OIDC group to a role | approved |
 | [003706](requirements/functional/organisation/model/003706_holder-query.md) | One query answers who holds a role or a permission on a date | approved |
 | [003707](requirements/functional/organisation/model/003707_roleis-any-role.md) | The guards roleIs and applicantRoleIs check a role of any team | approved |
-| [003708](requirements/functional/organisation/model/003708_member-rights-need-team-view.md) | A member needs team.view for the rights that name no permission | draft |
-| [003709](requirements/functional/organisation/model/003709_old-member-role-basis.md) | The migration makes the role basis from the old global role member | draft |
-| [003710](requirements/functional/organisation/model/003710_oidc-mapping-conditions.md) | An OIDC mapping can need a second group and can name groups that stop it | draft |
-| [003711](requirements/functional/organisation/model/003711_migration-oidc-conditions.md) | The migration writes the OIDC mappings so that the sync gives the roles of before | draft |
-| [003712](requirements/functional/organisation/model/003712_downgrade-used-root-team.md) | The downgrade of the team migration keeps the data of a used root team | draft |
+| [003708](requirements/functional/organisation/model/003708_member-rights-need-team-view.md) | A member needs team.view for the rights that name no permission | approved |
+| [003709](requirements/functional/organisation/model/003709_old-member-role-basis.md) | The migration makes the role basis from the old global role member | approved |
+| [003710](requirements/functional/organisation/model/003710_oidc-mapping-conditions.md) | An OIDC mapping can need a second group and can name groups that stop it | approved |
+| [003711](requirements/functional/organisation/model/003711_migration-oidc-conditions.md) | The migration writes the OIDC mappings so that the sync gives the roles of before | approved |
+| [003712](requirements/functional/organisation/model/003712_downgrade-used-root-team.md) | The downgrade of the team migration keeps the data of a used root team | approved |
 | [000170](requirements/functional/public/public-pages/000170_no-public-meetings.md) | Meetings are never public | replaced |
 | [000171](requirements/functional/public/public-pages/000171_public-protocols.md) | Only final protocols of teams with public protocols are public | approved |
 | [000172](requirements/functional/public/public-pages/000172_public-protocol-content.md) | A public protocol has no names and no non-public TOPs | approved |

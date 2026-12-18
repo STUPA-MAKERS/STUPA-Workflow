@@ -188,7 +188,6 @@ async def test_the_graph_shows_links_and_builtin_relations(
     assert (await _page(maker, admin, cursor="60")).nodes == ()
 
 
-@pytest.mark.usefixtures("plain_member")
 async def test_a_reader_sees_only_what_the_kind_or_a_card_opens(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:

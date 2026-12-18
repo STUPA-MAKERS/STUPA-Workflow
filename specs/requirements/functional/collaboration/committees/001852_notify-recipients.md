@@ -2,7 +2,7 @@
 id: "001852"
 title: The message goes to each member of the team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-18
 tests:

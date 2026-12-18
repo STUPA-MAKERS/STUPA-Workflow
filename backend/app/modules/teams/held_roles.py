@@ -69,3 +69,13 @@ async def team_member_ids(session: AsyncSession, sub: str) -> set[UUID]:
     The root team stays out, unlike ``teams.members.member_team_ids``.
     """
     return {gid for gid, _ in await active_team_roles(session, sub)}
+
+
+async def team_view_ids(session: AsyncSession, sub: str) -> set[UUID]:
+    """Return the teams where an own role of the team gives the account ``team.view``.
+
+    A right that a rule gives to a member and that names no permission needs it: the read
+    of the Anträge and of the Kostenstellen of the team (spec 003708). A role with one
+    small right, for example only ``team.board.view``, gives none of them.
+    """
+    return await team_ids_with_permission(session, sub, "team.view")

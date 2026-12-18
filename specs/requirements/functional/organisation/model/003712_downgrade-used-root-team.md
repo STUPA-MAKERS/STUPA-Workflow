@@ -2,7 +2,7 @@
 id: "003712"
 title: The downgrade of the team migration keeps the data of a used root team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-18
 structures:

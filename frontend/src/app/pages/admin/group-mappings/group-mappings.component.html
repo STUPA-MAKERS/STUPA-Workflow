@@ -1,36 +1,41 @@
-<app-sections-screen class="gm" [head]="{ title: 'admin.groupMappings.title' | t }">
-  <app-record-section
-    class="gm__section"
-    [heading]="'admin.groupMappings.listTitle' | t"
-    [rows]="rows()"
-    [actions]="actions()"
-    (action)="openAdd()"
-  >
-    <ng-template screenRecord let-row>
-      @let m = mappingOf(row.id);
-      <li class="gm__row">
-        <code class="mono gm__group">{{ m.oidcGroup }}</code>
-        <app-icon class="gm__arrow" name="arrow" [size]="16" />
-        <span class="gm__target ell" [appTruncated]="targetOf(m)" #cut="appTruncated" [attr.title]="cut.truncated() ? targetOf(m) : null">{{
-          targetOf(m)
-        }}</span>
-        <span class="gm__actions">
-          <app-button-group>
-            <app-row-menu
-              [sections]="rowMenu()"
-              [label]="('ui.rowMenu.trigger' | t) + ': ' + m.oidcGroup"
-              (selected)="confirm.set(m)"
-            />
-          </app-button-group>
-        </span>
-      </li>
-    </ng-template>
-  </app-record-section>
-</app-sections-screen>
+<app-records-screen
+  class="gm"
+  [head]="{ title: 'admin.roles.title' | t }"
+  [rows]="rows()"
+  [actions]="actions()"
+  [listLabel]="'admin.groupMappings.listTitle' | t"
+  (action)="openAdd()"
+>
+  <ng-template screenHeadTools>
+    <app-roles-tabs />
+  </ng-template>
+  <ng-template screenRecord let-row>
+    @let m = mappingOf(row.id);
+    <li class="gm__row">
+      <code class="mono gm__group">{{ m.oidcGroup }}</code>
+      <app-icon class="gm__arrow" name="arrow" [size]="16" />
+      <span class="gm__target ell" [appTruncated]="targetOf(m)" #cut="appTruncated" [attr.title]="cut.truncated() ? targetOf(m) : null">{{
+        targetOf(m)
+      }}</span>
+      <span class="gm__actions">
+        <app-button-group>
+          <app-row-menu
+            [sections]="rowMenu()"
+            [label]="('ui.rowMenu.trigger' | t) + ': ' + m.oidcGroup"
+            (selected)="onMenu(m, $event)"
+          />
+        </app-button-group>
+      </span>
+      @if (conditionsOf(m); as conditions) {
+        <span class="gm__conditions">{{ conditions }}</span>
+      }
+    </li>
+  </ng-template>
+</app-records-screen>
 
 <app-dialog
   [open]="dialogOpen()"
-  [heading]="'admin.groupMappings.create' | t"
+  [heading]="(editing() ? 'admin.groupMappings.edit' : 'admin.groupMappings.create') | t"
   [closeLabel]="'action.close' | t"
   (closed)="closeDialog()"
   [actions]="[
@@ -47,6 +52,7 @@
         [placeholder]="'admin.groupMappings.oidcGroupPlaceholder' | t"
         [required]="true"
         [error]="groupError()"
+        [disabled]="!!editing()"
         [ngModel]="oidcGroup()"
         (ngModelChange)="oidcGroup.set($event)"
         name="oidcGroup"
@@ -56,9 +62,24 @@
         [placeholder]="'admin.groupMappings.rolePlaceholder' | t"
         [options]="roleOptions()"
         [search]="true"
+        [disabled]="!!editing()"
         [ngModel]="roleId()"
         (ngModelChange)="roleId.set($event)"
         name="role"
+      />
+      <app-input
+        [label]="'admin.groupMappings.requiredGroups' | t"
+        [hint]="'admin.groupMappings.groupsHint' | t"
+        [ngModel]="requiredGroups()"
+        (ngModelChange)="requiredGroups.set($event)"
+        name="requiredGroups"
+      />
+      <app-input
+        [label]="'admin.groupMappings.excludedGroups' | t"
+        [hint]="'admin.groupMappings.groupsHint' | t"
+        [ngModel]="excludedGroups()"
+        (ngModelChange)="excludedGroups.set($event)"
+        name="excludedGroups"
       />
       <button type="submit" hidden></button>
     </form>

@@ -98,6 +98,8 @@ classDiagram
     +id: UUID PK
     +oidc_group: TEXT
     +role_id: UUID
+    +required_groups: TEXT[]
+    +excluded_groups: TEXT[]
   }
   class Principal
   class CdVariant
@@ -129,7 +131,7 @@ classDiagram
 | `RolePermission` | backend/app/modules/teams/models.py | One permission of the one catalogue held by a role (spec 003537). |
 | `Membership` | backend/app/modules/teams/models.py | A person holds a role in a term, from a source (spec 003518). |
 | `MembershipRepresents` | backend/app/modules/teams/models.py | A voting member of the team whom a substitute represents (spec 003563). |
-| `OidcMapping` | backend/app/modules/teams/models.py | An OIDC group gives a role with the source `oidc` (spec 003704). |
+| `OidcMapping` | backend/app/modules/teams/models.py | An OIDC group gives a role with the source `oidc`, with its required and its excluded groups (spec 003704, 003710). |
 | `Principal` | backend/app/modules/auth/models.py | The model of the table principal of the module auth. |
 | `CdVariant` | backend/app/modules/site_config/models.py | The corporate-design variant of the documents of a team. |
 

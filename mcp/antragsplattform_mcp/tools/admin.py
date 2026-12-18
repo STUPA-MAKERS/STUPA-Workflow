@@ -127,12 +127,6 @@ async def list_role_memberships(role_id: str) -> dict:
 
 
 @group.tool
-async def list_oidc_mappings() -> dict:
-    """List the OIDC mappings: an OIDC group gives a role with the source `oidc`."""
-    return await api().get("/admin/oidc-mappings")
-
-
-@group.tool
 async def list_principals(
     q: str | None = None,
     last_login_before: str | None = None,

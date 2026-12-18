@@ -17,6 +17,7 @@ from app.modules.roles.schemas import (
     MembershipPatch,
     OidcMappingCreate,
     OidcMappingOut,
+    OidcMappingPatch,
     PermissionOut,
     RepresentsIn,
     RoleCreate,
@@ -228,6 +229,24 @@ async def create_mapping(
 ) -> OidcMappingOut:
     """Make an OIDC mapping."""
     out = await service.create_mapping(principal, body)
+    await session.commit()
+    return out
+
+
+@router.patch(
+    "/admin/oidc-mappings/{mapping_id}",
+    response_model=OidcMappingOut,
+    responses=_errors(401, 403, 404, 409, 422),
+)
+async def update_mapping(
+    mapping_id: UUID,
+    body: OidcMappingPatch,
+    service: ServiceDep,
+    principal: RolesAdmin,
+    session: DbSession,
+) -> OidcMappingOut:
+    """Change the required and the excluded groups of an OIDC mapping (spec 003710)."""
+    out = await service.update_mapping(principal, mapping_id, body)
     await session.commit()
     return out
 

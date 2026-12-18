@@ -7,8 +7,8 @@ import { AdminApiService } from '../admin-api.service';
 import { GroupMappingsComponent } from './group-mappings.component';
 
 const MAPPINGS: OidcMapping[] = [
-  { id: 'm1', oidcGroup: 'stupa-praesidium', roleId: 'gr1', roleKey: 'board', teamId: 'g1', teamName: 'StuPa' },
-  { id: 'm2', oidcGroup: 'stupa-alt', roleId: 'gr-x', roleKey: 'old', teamId: 'g1', teamName: '' },
+  { id: 'm1', oidcGroup: 'stupa-praesidium', roleId: 'gr1', roleKey: 'board', teamId: 'g1', teamName: 'StuPa', requiredGroups: ['stupa-mitglieder'], excludedGroups: ['stupa-gast', 'stupa-alt'] },
+  { id: 'm2', oidcGroup: 'stupa-alt', roleId: 'gr-x', roleKey: 'old', teamId: 'g1', teamName: '', requiredGroups: [], excludedGroups: [] },
 ];
 
 const ROLES: TeamRoleOption[] = [
@@ -23,6 +23,7 @@ async function setup(over: Partial<Record<string, jest.Mock>> = {}) {
     listOidcMappings: jest.fn(() => of(MAPPINGS)),
     listAllRoles: jest.fn(() => of(ROLES)),
     createOidcMapping: jest.fn(() => of(MAPPINGS[0])),
+    updateOidcMapping: jest.fn(() => of(MAPPINGS[0])),
     deleteOidcMapping: jest.fn(() => of(void 0)),
     ...over,
   };
@@ -66,7 +67,12 @@ describe('GroupMappingsComponent (spec 003704)', () => {
     expect(api.createOidcMapping).not.toHaveBeenCalled();
     cmp.oidcGroup.set(' stupa-neu ');
     cmp.save();
-    expect(api.createOidcMapping).toHaveBeenCalledWith({ oidcGroup: 'stupa-neu', roleId: 'gr1' });
+    expect(api.createOidcMapping).toHaveBeenCalledWith({
+      oidcGroup: 'stupa-neu',
+      roleId: 'gr1',
+      requiredGroups: [],
+      excludedGroups: [],
+    });
     expect(cmp.dialogOpen()).toBe(false);
     expect(toast).toHaveBeenCalledWith('Zuordnung gespeichert.', 'success');
     expect(api.listOidcMappings).toHaveBeenCalledTimes(2);
@@ -87,6 +93,29 @@ describe('GroupMappingsComponent (spec 003704)', () => {
     expect(cmp.dialogOpen()).toBe(true);
     cmp.closeDialog();
     expect(cmp.dialogOpen()).toBe(false);
+  });
+
+  it('shows the required and the excluded groups below a row (spec 003710)', async () => {
+    const { container, cmp } = await setup();
+    const lines = [...container.querySelectorAll('.gm__conditions')].map((e) => e.textContent);
+    expect(lines).toEqual(['Nur mit: stupa-mitglieder · Nicht mit: stupa-gast, stupa-alt']);
+    expect(cmp.conditionsOf({ ...MAPPINGS[1], excludedGroups: ['x'] })).toBe('Nicht mit: x');
+  });
+
+  it('changes the two lists in the dialog of the row menu (spec 003528)', async () => {
+    const { cmp, api, toast } = await setup();
+    cmp.onMenu(MAPPINGS[0], { id: 'edit', label: '' });
+    expect(cmp.editing()).toBe(MAPPINGS[0]);
+    expect(cmp.requiredGroups()).toBe('stupa-mitglieder');
+    expect(cmp.excludedGroups()).toBe('stupa-gast, stupa-alt');
+    cmp.requiredGroups.set(' a , b,, a ');
+    cmp.excludedGroups.set('');
+    cmp.save();
+    expect(api.updateOidcMapping).toHaveBeenCalledWith('m1', { requiredGroups: ['a', 'b'], excludedGroups: [] });
+    expect(api.createOidcMapping).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith('Zuordnung gespeichert.', 'success');
+    cmp.onMenu(MAPPINGS[1], { id: 'delete', label: '' });
+    expect(cmp.confirm()).toBe(MAPPINGS[1]);
   });
 
   it('deletes a mapping after the confirmation', async () => {

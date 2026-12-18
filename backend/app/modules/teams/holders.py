@@ -245,26 +245,36 @@ async def member_ids(
 
 
 def team_ids_of_account_stmt(
-    principal_id: uuid.UUID, *, on: date | None = None
+    principal_id: uuid.UUID, *, on: date | None = None, permission: str | None = None
 ) -> Select[uuid.UUID]:
-    """Select the teams of which the account is a member on ``on``."""
+    """Select the teams of which the account is a member on ``on``.
+
+    With ``permission``, only the teams where a role of the team gives it to the account.
+    """
     day = _day(on)
     return (
         select(Role.team_id)
         .join(Membership, Membership.role_id == Role.id)
         .join(ACCOUNT, ACCOUNT.c.id == Membership.principal_id)
         .where(Membership.principal_id == principal_id, valid_on(day), account_counts(day))
+        .where(*([] if permission is None else [Role.id.in_(_role_ids_with(permission))]))
         .distinct()
     )
 
 
 async def team_ids_of_account(
-    session: AsyncSession, principal_id: uuid.UUID, *, on: date | None = None
+    session: AsyncSession,
+    principal_id: uuid.UUID,
+    *,
+    on: date | None = None,
+    permission: str | None = None,
 ) -> frozenset[uuid.UUID]:
-    """Return the teams of which the account is a member on ``on``."""
-    return frozenset(
-        (await session.execute(team_ids_of_account_stmt(principal_id, on=on))).scalars().all()
-    )
+    """Return the teams of which the account is a member on ``on``.
+
+    With ``permission``, only the teams where a role of the team gives it to the account.
+    """
+    stmt = team_ids_of_account_stmt(principal_id, on=on, permission=permission)
+    return frozenset((await session.execute(stmt)).scalars().all())
 
 
 async def held_roles(

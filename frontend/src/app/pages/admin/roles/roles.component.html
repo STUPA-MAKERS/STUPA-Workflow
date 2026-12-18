@@ -4,6 +4,7 @@
   [rows]="rows()"
   [actions]="actions()"
   [keepOnError]="roles().length > 0"
+  [filtersLabel]="'admin.roles.filters' | t"
   (action)="onAction($event.key)"
 >
   <ng-template screenSearch>
@@ -19,7 +20,11 @@
       />
     </div>
   </ng-template>
+  <ng-template screenFilters>
+    <app-roles-team-filter [teams]="teams()" />
+  </ng-template>
   <ng-template screenHeadTools>
+    <app-roles-tabs />
     <app-content-lang-switch [(value)]="contentLang.lang" [ariaLabel]="'admin.common.contentLang' | t" />
   </ng-template>
   <ng-template screenRecord let-row>

@@ -1386,13 +1386,13 @@ async def test_has_scoped_budget_view_branches(monkeypatch: pytest.MonkeyPatch) 
     async def _none(db: object, sub: str, *a: object) -> set[str]:
         return set()
 
-    monkeypatch.setattr(gr, "team_member_ids", _none)
+    monkeypatch.setattr(gr, "team_view_ids", _none)
     assert await account_mod._has_scoped_budget_view(fake_session(), "u1") is False
 
     async def _some(db: object, sub: str, *a: object) -> set[str]:
         return {gid}
 
-    monkeypatch.setattr(gr, "team_member_ids", _some)
+    monkeypatch.setattr(gr, "team_view_ids", _some)
     db = fake_session()
     db.scalar_results.append("budget-id")
     assert await account_mod._has_scoped_budget_view(db, "u1") is True

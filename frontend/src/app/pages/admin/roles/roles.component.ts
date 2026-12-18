@@ -1,5 +1,5 @@
 import { ExpandRowComponent } from '@shared/ui/expand-row/expand-row.component';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, type Observable, of, switchMap } from 'rxjs';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -32,12 +32,15 @@ import {
 } from '@stupa-makers/ui-kit';
 import {
   RecordsScreenComponent,
+  ScreenFiltersDirective,
   ScreenHeadToolsDirective,
   ScreenRecordDirective,
   ScreenSearchDirective,
 } from '@stupa-makers/ui-kit/screens';
 import { AdminApiService } from '../admin-api.service';
-import { ROLE_KEY_PATTERN, type Role } from '../admin.models';
+import { ROLE_KEY_PATTERN, type Role, type Team } from '../admin.models';
+import { RolesTabsComponent } from './roles-tabs.component';
+import { RolesTeamFilterComponent } from './roles-team-filter.component';
 import { permissionSections } from './permission-sections';
 import { expandSet } from '@shared/expand-set';
 import { hitCount, listSearch, searchedRows } from '../list-search';
@@ -63,8 +66,8 @@ const FIXED_ROLES = new Set(['admin', 'member']);
  * "Speichern" instead of "Rolle anlegen"; it saves every changed role. The
  * admin role always holds every right and is read-only here; the rights of `member`
  * can change. A dialog creates a role; the key must match `ROLE_KEY_PATTERN`, and
- * the server answers 422 for any other key. This page lists global roles only; the
- * teams pages manage the roles of a team.
+ * the server answers 422 for any other key. This screen lists the roles of the root team; the
+ * filter by team of the area "Rollen" opens the roles of a different team (spec 003528).
  */
 @Component({
   selector: 'app-admin-roles',
@@ -91,6 +94,9 @@ const FIXED_ROLES = new Set(['admin', 'member']);
     RowMenuComponent,
     StatusTextComponent,
     RecordsScreenComponent,
+    RolesTabsComponent,
+    RolesTeamFilterComponent,
+    ScreenFiltersDirective,
     ScreenHeadToolsDirective,
     ScreenRecordDirective,
   ],
@@ -102,6 +108,9 @@ export class AdminRolesComponent {
   private readonly api = inject(AdminApiService);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(I18nService);
+
+  /** The teams of the filter by team (spec 003528). */
+  readonly teams = input<readonly Team[]>([]);
 
   protected readonly roles = signal<Role[]>([]);
   /** The roles as the server has them, by id. The dirty check compares against them. */

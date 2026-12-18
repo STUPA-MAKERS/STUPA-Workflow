@@ -82,7 +82,7 @@ from app.modules.meetings.schemas import (
     AttendanceOut,
     MeetingMemberOut,
 )
-from app.modules.teams.held_roles import team_member_ids
+from app.modules.teams.held_roles import team_view_ids
 from app.modules.todos.live import publish_pings, todo_broker
 from app.modules.todos.service import TodoService
 from app.modules.voting.service import VotingService
@@ -913,7 +913,7 @@ async def list_assignable(
 
 async def _budget_scope(session: AsyncSession, principal: Principal) -> set[UUID] | None:
     """Return the Teams that give the person a view of budgets, or ``None`` for all."""
-    return None if has_budget_read(principal) else await team_member_ids(session, principal.sub)
+    return None if has_budget_read(principal) else await team_view_ids(session, principal.sub)
 
 
 @router.get(

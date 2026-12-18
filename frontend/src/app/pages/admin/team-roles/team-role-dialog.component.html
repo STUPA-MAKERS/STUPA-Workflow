@@ -85,7 +85,7 @@
                 <span class="rd__muted">{{ 'admin.teamRoles.noGroups' | t }}</span>
               }
             </span>
-            <a class="rd__groupLink" routerLink="/admin/group-mappings">{{
+            <a class="rd__groupLink" routerLink="/admin/roles" [queryParams]="{ tab: 'mappings' }">{{
               'admin.teamRoles.changeGroups' | t
             }}</a>
           </div>

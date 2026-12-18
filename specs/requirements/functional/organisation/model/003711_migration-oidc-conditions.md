@@ -2,7 +2,7 @@
 id: "003711"
 title: The migration writes the OIDC mappings so that the sync gives the roles of before
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-18
 structures:

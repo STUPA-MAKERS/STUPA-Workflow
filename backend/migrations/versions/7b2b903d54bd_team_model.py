@@ -149,6 +149,7 @@ CATALOGUE = set(TEAM_KEYS) | set(ORG_KEYS)
 LEITUNG = ("Leitung", "Lead")
 MITGLIED = ("Mitglied", "Member")
 VERTRETUNG = ("Vertretung", "Substitute")
+BASIS = ("Basisrechte", "Basic rights")
 
 
 def _new_keys(keys: set[str]) -> set[str]:
@@ -258,6 +259,8 @@ _DDL: tuple[str, ...] = (
     "FOREIGN KEY (principal_id) REFERENCES principal (id) ON DELETE CASCADE)",
     "CREATE TABLE oidc_mapping ("
     "oidc_group TEXT NOT NULL, role_id UUID NOT NULL, "
+    "required_groups TEXT[] DEFAULT '{}' NOT NULL, "
+    "excluded_groups TEXT[] DEFAULT '{}' NOT NULL, "
     "id UUID DEFAULT gen_random_uuid() NOT NULL, "
     "CONSTRAINT pk_oidc_mapping PRIMARY KEY (id), "
     "CONSTRAINT uq_oidc_mapping_group_role UNIQUE (oidc_group, role_id), "
@@ -501,6 +504,58 @@ def _missing_member_role(
     return role
 
 
+def _free_key(key: str, taken: set[str]) -> str:
+    """Return ``key``, or ``key-2``, ``key-3`` ... when a role holds the key."""
+    return next(k for k in (key, *(f"{key}-{n}" for n in range(2, 1000))) if k not in taken)
+
+
+def _gremium_mappings(conn: sa.Connection, member_of: dict[uuid.UUID, uuid.UUID]) -> None:
+    """Make the OIDC mappings of each Gremium with their conditions (spec 003711).
+
+    The old sync gave a role of a Gremium only to a person in a member group, and only the
+    one role with the most permissions, then the lower key. A role mapping thus requires
+    a member group and excludes the groups of each role before its role. A member mapping
+    excludes each role group. A mapping whose group is in its own excluded groups never
+    counts, so the migration does not make it.
+    """
+    member_groups: dict[uuid.UUID, set[str]] = {}
+    for gid, group in conn.execute(
+        sa.text("SELECT gremium_id, oidc_group FROM gremium_membership_mapping")
+    ).all():
+        member_groups.setdefault(gid, set()).add(group)
+    by_gremium: dict[uuid.UUID, list[tuple[int, str, uuid.UUID, str]]] = {}
+    for gid, rid, key, perms, group in conn.execute(
+        sa.text(
+            "SELECT r.gremium_id, r.id, r.key, r.permissions, m.oidc_group "
+            "FROM gremium_role_mapping m JOIN gremium_role r ON r.id = m.gremium_role_id"
+        )
+    ).all():
+        by_gremium.setdefault(gid, []).append((-len(set(perms or [])), key, rid, group))
+    rows: list[tuple[str, uuid.UUID, set[str], set[str]]] = []
+    for gid, mapped in by_gremium.items():
+        if gid not in member_groups:
+            logger.warning("the role mappings of the Gremium %s without a member group go", gid)
+            continue
+        for rank, key, rid, group in mapped:
+            before = {g for r, k, i, g in mapped if i != rid and (r, k) < (rank, key)}
+            rows.append((group, rid, member_groups[gid], before))
+    for gid, groups in member_groups.items():
+        role = member_of.get(gid) or _missing_member_role(conn, gid, member_of)
+        if role is not None:
+            role_groups = {g for _, _, _, g in by_gremium.get(gid, [])}
+            rows.extend((group, role, set(), role_groups) for group in groups)
+    for group, role, required, excluded in rows:
+        if group in excluded:
+            continue
+        conn.execute(
+            sa.text(
+                "INSERT INTO oidc_mapping (oidc_group, role_id, required_groups, "
+                "excluded_groups) VALUES (:g, :r, :req, :exc) ON CONFLICT DO NOTHING"
+            ),
+            {"g": group, "r": role, "req": sorted(required), "exc": sorted(excluded)},
+        )
+
+
 def _today(conn: sa.Connection) -> date:
     return conn.execute(sa.text("SELECT CURRENT_DATE")).scalar_one()
 
@@ -588,9 +643,11 @@ def upgrade() -> None:
         )
 
     # Global roles -> roles of the root team (same ids).
+    # The old role member becomes the ordinary role basis with its holders (spec 003709).
     admin_role: uuid.UUID | None = None
-    member_role: uuid.UUID | None = None
-    for rid, key, names in conn.execute(sa.text("SELECT id, key, name_i18n FROM role")).all():
+    old_roles = conn.execute(sa.text("SELECT id, key, name_i18n FROM role")).all()
+    basis_key = _free_key("basis", {key for _, key, _ in old_roles})
+    for rid, key, names in old_roles:
         perms = set(
             conn.execute(
                 sa.text("SELECT permission FROM role_permission WHERE role_id = :r"), {"r": rid}
@@ -604,16 +661,17 @@ def upgrade() -> None:
             new |= set(ORG_KEYS)
             admin_role = rid
         if key == "member":
-            member_role = rid
-        _insert_role(conn, root_id, key, names or {}, "oidc", new, rid)
+            _insert_role(
+                conn, root_id, basis_key, {"de": BASIS[0], "en": BASIS[1]}, "oidc", new, rid
+            )
+        else:
+            _insert_role(conn, root_id, key, names or {}, "oidc", new, rid)
     if admin_role is None:
         admin_role = _insert_role(
             conn, root_id, "admin", {"de": "Admin", "en": "Admin"}, "oidc", set(ORG_KEYS)
         )
-    if member_role is None:
-        member_role = _insert_role(
-            conn, root_id, "member", {"de": "Mitglied", "en": "Member"}, "oidc", set()
-        )
+    # The role member of each account starts with no permission (spec 003540, 003709).
+    _insert_role(conn, root_id, "member", {"de": "Mitglied", "en": "Member"}, "oidc", set())
 
     # Gremium roles -> roles of the Gremium team (same ids).
     gremium_roles = conn.execute(
@@ -729,48 +787,29 @@ def upgrade() -> None:
         ).all():
             _member(conn, pid, lead if role == "manager" else member, "manual", today)
 
-    # Bootstrap assignments -> memberships with the source bootstrap (not for member).
+    # Bootstrap assignments -> memberships with the source bootstrap.
     for pid, rid in conn.execute(
         sa.text(
             "SELECT DISTINCT a.principal_id, a.role_id FROM role_assignment a "
             f"WHERE {_NOT_MERGED.format(col='a.principal_id')}"
         )
     ).all():
-        if rid != member_role:
-            _member(conn, pid, rid, "bootstrap", today)
+        _member(conn, pid, rid, "bootstrap", today)
 
     # Group mappings -> OIDC mappings.
     op.execute(
-        f"""
+        """
         INSERT INTO oidc_mapping (oidc_group, role_id)
         SELECT DISTINCT oidc_group, role_id FROM group_mapping
-        WHERE role_id <> '{member_role}' AND oidc_group NOT LIKE 'vote:%'
+        WHERE oidc_group NOT LIKE 'vote:%'
         ON CONFLICT DO NOTHING
         """
     )
-    op.execute(
-        """
-        INSERT INTO oidc_mapping (oidc_group, role_id)
-        SELECT DISTINCT oidc_group, gremium_role_id FROM gremium_role_mapping
-        ON CONFLICT DO NOTHING
-        """
-    )
-    for gid, group in conn.execute(
-        sa.text("SELECT gremium_id, oidc_group FROM gremium_membership_mapping")
-    ).all():
-        role = member_of.get(gid) or _missing_member_role(conn, gid, member_of)
-        if role is not None:
-            conn.execute(
-                sa.text(
-                    "INSERT INTO oidc_mapping (oidc_group, role_id) VALUES (:g, :r) "
-                    "ON CONFLICT DO NOTHING"
-                ),
-                {"g": group, "r": role},
-            )
+    _gremium_mappings(conn, member_of)
 
     # Global roles from the groups of today -> memberships with the source oidc.
     op.execute(
-        f"""
+        """
         INSERT INTO team_membership (principal_id, role_id, valid_from, source, granted_by)
         SELECT DISTINCT p.id, gm.role_id, CURRENT_DATE, 'oidc', 'system'
         FROM principal p
@@ -780,7 +819,6 @@ def upgrade() -> None:
         ) g
         JOIN group_mapping gm ON gm.oidc_group = g
         WHERE p.active AND p.merged_into IS NULL AND g NOT LIKE 'vote:%'
-          AND gm.role_id <> '{member_role}'
           AND NOT EXISTS (
               SELECT 1 FROM team_membership m
               WHERE m.principal_id = p.id AND m.role_id = gm.role_id
@@ -1076,6 +1114,32 @@ def _gremien_back(conn: sa.Connection) -> None:
     op.execute("UPDATE team SET gremium_id = id WHERE id IN (SELECT id FROM gremium)")
 
 
+def _root_team_back(conn: sa.Connection) -> None:
+    """Take the root team out of the old model and lose no row (spec 003712).
+
+    A child team of the root team becomes a team without a parent. A root team that a
+    board, an Event or a different row refers to stays as a team without a member, with
+    these rows. A root team that no row uses goes.
+    """
+    op.execute(
+        "UPDATE team SET parent_id = NULL WHERE parent_id IN (SELECT id FROM team WHERE is_root)"
+    )
+    used = any(
+        conn.execute(
+            sa.text(
+                f'SELECT 1 FROM "{table}" WHERE "{column}" IN '
+                "(SELECT id FROM team WHERE is_root) LIMIT 1"
+            )
+        ).first()
+        for table, column in _team_fks(conn)
+        if table != "team_id_alias"
+    )
+    if used:
+        op.execute("UPDATE team SET name = COALESCE(name, 'Organisation') WHERE is_root")
+    else:
+        op.execute("DELETE FROM team WHERE is_root")
+
+
 def downgrade() -> None:
     """Drop the organisation model and give the old rows their old shape."""
     conn = op.get_bind()
@@ -1146,7 +1210,7 @@ def downgrade() -> None:
         "WHERE NOT EXISTS (SELECT 1 FROM team t WHERE t.gremium_id = g.id)"
     )
     op.execute("UPDATE team SET name = NULL WHERE gremium_id IS NOT NULL")
-    op.execute("DELETE FROM team WHERE is_root")
+    _root_team_back(conn)
     op.execute("DROP TABLE team_id_alias")
     op.execute("DROP INDEX uq_team_root")
     op.execute(

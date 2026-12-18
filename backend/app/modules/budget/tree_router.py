@@ -126,9 +126,9 @@ _has_full_view = has_budget_read
 
 
 async def _member_team_ids(service: BudgetTreeService, sub: str) -> set[UUID]:
-    from app.modules.teams.held_roles import team_member_ids
+    from app.modules.teams.held_roles import team_view_ids
 
-    return await team_member_ids(service.session, sub)
+    return await team_view_ids(service.session, sub)
 
 
 async def _require_node_view(
@@ -136,7 +136,7 @@ async def _require_node_view(
 ) -> None:
     """Require the full view, or a node in a subtree of a Team of the principal.
 
-    The Teams are the memberships and the substitute pools (`team_member_ids`).
+    The Teams are the memberships and the substitute pools (`team_view_ids`, spec 003708).
 
     Raises:
         ForbiddenError: The principal has neither the full view nor the team
