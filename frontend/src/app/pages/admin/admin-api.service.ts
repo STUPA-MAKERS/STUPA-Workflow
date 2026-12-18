@@ -433,7 +433,7 @@ export class AdminApiService {
         ...this.store.roleMappings,
         { id, teamId, teamRoleId: body.roleId, oidcGroup: body.oidcGroup },
       ];
-      this.mockConditions.set(id, {
+      this.keepMockConditions(id, {
         requiredGroups: body.requiredGroups ?? [],
         excludedGroups: body.excludedGroups ?? [],
       });
@@ -444,13 +444,17 @@ export class AdminApiService {
   /** Change the required and the excluded groups of a mapping (spec 003710). */
   updateOidcMapping(id: Uuid, body: OidcMappingConditions): Observable<OidcMapping> {
     if (this.mock) {
-      this.mockConditions.set(id, body);
+      this.keepMockConditions(id, body);
       return of(this.mockOidcMappings().find((m) => m.id === id)!);
     }
     return this.http.patch<OidcMapping>(`${this.base}/admin/oidc-mappings/${id}`, body);
   }
   /** The two lists of groups of the mock mappings, by the id of the mapping. */
-  private readonly mockConditions = new Map<Uuid, OidcMappingConditions>();
+  private readonly mockConditions = signal<ReadonlyMap<Uuid, OidcMappingConditions>>(new Map());
+
+  private keepMockConditions(id: Uuid, conditions: OidcMappingConditions): void {
+    this.mockConditions.update((all) => new Map([...all, [id, conditions]]));
+  }
   deleteOidcMapping(id: Uuid): Observable<void> {
     if (this.mock) {
       this.store.roleMappings = this.store.roleMappings.filter((m) => m.id !== id);
@@ -506,7 +510,7 @@ export class AdminApiService {
     const role = (id: Uuid) => this.store.teamRoles.find((r) => r.id === id);
     const teamName = (id: Uuid) => this.store.teams.find((t) => t.id === id)?.name ?? '';
     const conditions = (id: Uuid): OidcMappingConditions =>
-      this.mockConditions.get(id) ?? { requiredGroups: [], excludedGroups: [] };
+      this.mockConditions().get(id) ?? { requiredGroups: [], excludedGroups: [] };
     const members = this.store.membershipMappings.map((m) => {
       const r = this.store.teamRoles.find((x) => x.teamId === m.teamId && x.key === 'member');
       return {
