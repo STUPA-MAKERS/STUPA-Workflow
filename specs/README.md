@@ -767,7 +767,7 @@ specs/
 | [003355](requirements/functional/integrations/documents/003355_plan-content.md) | The document of a Haushaltsplan is built from the plan | approved |
 | [003356](requirements/functional/integrations/documents/003356_not-configured-503.md) | A PDF action answers 503 without the document service | approved |
 | [003357](requirements/functional/integrations/documents/003357_protocol-render-fails.md) | A protocol stays a draft when its render fails | approved |
-| [003359](requirements/functional/integrations/documents/003359_delete-form-document.md) | A person with document.manage deletes a document without an element | draft |
+| [003359](requirements/functional/integrations/documents/003359_delete-form-document.md) | A person with document.manage deletes a document without an element | approved |
 | [003361](requirements/functional/integrations/documents/003361_rerender-migration.md) | A migration marks the documents of elements for a new render | approved |
 | [003362](requirements/functional/integrations/documents/003362_rerender-worker.md) | The worker renders each marked document again | approved |
 | [003363](requirements/functional/integrations/documents/003363_text-catalog-labels.md) | The fixed labels of a document come from the text catalog | approved |
