@@ -6,7 +6,7 @@ import type { Principal } from '@core/api/models';
 import { AuthService } from '@core/auth/auth.service';
 import { createLocationMock, provideLocationMock } from '../../testing/location-mock';
 import { ADMIN_PAGES } from '../pages/admin/admin-list/admin-pages';
-import { ADMIN_AREA_PERMISSIONS, BOTTOM_BAR_KEYS, NAV_ITEMS, NavService } from './nav.service';
+import { ADMIN_AREA_PERMISSIONS, BOTTOM_BAR_KEYS, NAV_ITEMS, NavService, featuresOf } from './nav.service';
 import { routes } from '../app.routes';
 
 const BASE: Principal = { sub: '1', roles: ['member'], permissions: [], groups: [] } as unknown as Principal;
@@ -230,5 +230,13 @@ describe('NavService', () => {
       const keys = keysFor(ALL as Principal);
       for (const item of NAV_ITEMS.filter((i) => i.feature)) expect(keys).toContain(item.key);
     });
+  });
+});
+
+describe('featuresOf', () => {
+  it('gives no feature, one feature or each feature of an entry', () => {
+    expect(featuresOf({})).toEqual([]);
+    expect(featuresOf({ feature: 'graph' })).toEqual(['graph']);
+    expect(featuresOf({ feature: ['graph', 'documents'] })).toEqual(['graph', 'documents']);
   });
 });

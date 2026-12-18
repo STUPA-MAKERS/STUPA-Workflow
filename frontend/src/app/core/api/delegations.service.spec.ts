@@ -167,6 +167,14 @@ describe('DelegationsApiService', () => {
     req.flush(status);
   });
 
+  /** The read ahead of the vote list keeps its answer (`detail`). */
+  it('reads the list and the vote status for the read ahead', () => {
+    svc.list('m-1', { detail: true }).subscribe();
+    svc.voteStatus('v-1', { detail: true }).subscribe();
+    http.expectOne((r) => r.url === '/api/delegations').flush([]);
+    http.expectOne('/api/delegations/votes/v-1/status').flush({});
+  });
+
   it('lists substitutes filtered by teamId', (done) => {
     const subs: DelegationSubstitute[] = [
       {

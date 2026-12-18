@@ -262,6 +262,15 @@ describe('TeamRoleMatrixComponent', () => {
     );
   });
 
+  it('names a failed delete for each other answer', async () => {
+    const api = makeApi({ deleteTeamRole: jest.fn(() => throwError(() => ({ status: 500 }))) });
+    const { toast } = await setup({ api });
+    await userEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen: Protokoll' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Rolle löschen' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Löschen' }));
+    expect(toast.error).toHaveBeenCalledWith('Die Rolle konnte nicht gelöscht werden.');
+  });
+
   it('adds a role through the dialog and edits one', async () => {
     const api = makeApi();
     const { counts, toast } = await setup({ api });

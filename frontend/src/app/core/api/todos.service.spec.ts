@@ -265,5 +265,37 @@ describe('TodosApiService', () => {
     expect(own.request.params.get('excludeId')).toBe('i');
     own.flush([]);
   });
-});
 
+  /** A service that does not answer gives no hits and a mark (spec 003259). */
+  it('names a Paperless or a cloud that does not answer, and passes each other error on', () => {
+    const seen: unknown[] = [];
+    api.linkSearch('Haus', 'all').subscribe((r) => seen.push(r));
+    http
+      .expectOne((r) => r.url === '/api/links/targets')
+      .flush([], { headers: { 'X-Paperless-Unavailable': '1' } });
+    api.linkSearch('Haus', 'paperless').subscribe((r) => seen.push(r));
+    http
+      .expectOne((r) => r.url === '/api/links/targets')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    api.linkSearch('Haus', 'nextcloud').subscribe((r) => seen.push(r));
+    http
+      .expectOne((r) => r.url === '/api/links/targets')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    expect(seen).toEqual([
+      { hits: [], paperlessDown: true, nextcloudDown: false },
+      { hits: [], paperlessDown: true, nextcloudDown: false },
+      { hits: [], paperlessDown: false, nextcloudDown: true },
+    ]);
+
+    const errors: number[] = [];
+    api.linkSearch('Haus', 'todo').subscribe({ error: (e: { status: number }) => errors.push(e.status) });
+    http
+      .expectOne((r) => r.url === '/api/links/targets')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    api.linkSearch('Haus', 'paperless').subscribe({ error: (e: { status: number }) => errors.push(e.status) });
+    http
+      .expectOne((r) => r.url === '/api/links/targets')
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    expect(errors).toEqual([503, 500]);
+  });
+});

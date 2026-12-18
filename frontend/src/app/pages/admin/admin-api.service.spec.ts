@@ -47,6 +47,12 @@ describe('AdminApiService — mock mode', () => {
     });
   });
 
+  it('reads the team keys of the catalogue in mock mode (spec 003537)', async () => {
+    const keys = await firstValueFrom(svc().listTeamPermissions());
+    expect(keys).toHaveLength(16);
+    expect(keys.every((k) => k.startsWith('team.'))).toBe(true);
+  });
+
   it('keeps the PDF branding in mock mode: none, upload, remove (spec 000891, 000892)', async () => {
     const s = svc();
     expect(await firstValueFrom(s.getPdfAsset('logo'))).toBeNull();

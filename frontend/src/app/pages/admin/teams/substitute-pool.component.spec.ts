@@ -227,6 +227,16 @@ describe('SubstitutePoolComponent', () => {
     expect(screen.queryByRole('button', { name: /Stellvertretung hinzufügen/ })).toBeNull();
   });
 
+  it('has no add action when the roles of the team do not load or hold no permissions', async () => {
+    await setup({ admin: makeAdmin({ listTeamRoles: jest.fn(() => throwError(() => ({ status: 500 }))) }) });
+    expect(screen.queryByRole('button', { name: /Stellvertretung hinzufügen/ })).toBeNull();
+  });
+
+  it('has no add action for a role without a list of permissions', async () => {
+    await setup({ admin: makeAdmin({ listTeamRoles: jest.fn(() => of([{ id: 'r-9', key: 'leer' }])) }) });
+    expect(screen.queryByRole('button', { name: /Stellvertretung hinzufügen/ })).toBeNull();
+  });
+
   it('keeps an entry when the remove fails', async () => {
     const admin = makeAdmin({
       removeMembership: jest.fn(() => throwError(() => ({ status: 403 }))),
