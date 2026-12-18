@@ -13,7 +13,7 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.principal import Principal
-from app.modules.teams.members import member_team_ids
+from app.modules.teams.members import view_team_ids
 from app.modules.todos.access import TODO_WRITE
 
 
@@ -21,4 +21,4 @@ async def event_team_ids(session: AsyncSession, principal: Principal) -> frozens
     """Return the teams whose Events the principal reads and writes."""
     if not principal.scope_allows(TODO_WRITE):
         return frozenset()
-    return await member_team_ids(session, principal)
+    return await view_team_ids(session, principal)

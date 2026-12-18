@@ -46,13 +46,14 @@ def _compare_type(field_type: str) -> str:
 
 
 async def team_ids_for_sub(session: AsyncSession, sub: str | None) -> frozenset[str]:
-    """Return the Team ids where `sub` is a member."""
+    """Return the Team ids where a role of the team gives `sub` ``team.view`` (spec 003708)."""
     if not sub:
         return frozenset()
     account = await holders.account_id_of_sub(session, sub)
     if account is None:
         return frozenset()
-    return frozenset(str(g) for g in await holders.team_ids_of_account(session, account))
+    teams = await holders.team_ids_of_account(session, account, permission="team.view")
+    return frozenset(str(g) for g in teams)
 
 
 async def _budget_fits(session: AsyncSession, app: Application) -> bool:

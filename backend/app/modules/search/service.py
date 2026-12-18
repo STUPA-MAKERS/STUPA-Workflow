@@ -277,7 +277,7 @@ class SearchService:
 
         A holder of a global budget permission sees every node. Anyone else sees the
         nodes of the Teams they belong to as member or pool substitute
-        (`team_member_ids`), through `view_team_id`, which is the
+        (`team_view_ids`, spec 003708), through `view_team_id`, which is the
         column the tree endpoint filters roots on.
         """
         where, rank = trigram_rank(
@@ -305,11 +305,11 @@ class SearchService:
         A global budget permission needs no filter. Anyone else is limited to the nodes of
         the Teams they read, and a caller who reads no Team sees no node at all.
         """
-        from app.modules.teams.held_roles import team_member_ids
+        from app.modules.teams.held_roles import team_view_ids
 
         if has_budget_read(principal):
             return ()
-        member = await team_member_ids(self.session, principal.sub)
+        member = await team_view_ids(self.session, principal.sub)
         return (viewed_by(member),) if member else None
 
     async def _teams(self, q: str, principal: Principal, lang: str) -> list[SearchHit]:

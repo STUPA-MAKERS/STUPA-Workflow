@@ -47,7 +47,7 @@ ServiceDep = Annotated[ApplicationTypesService, Depends(get_application_types_se
 def get_teams_read() -> TeamsRead:
     """Return the read of the teams of a person (spec 003451).
 
-    The app overrides this dependency with ``teams.members.member_team_ids``, because
+    The app overrides this dependency with ``teams.members.view_team_ids``, because
     `application_types` imports no module of its own layer (spec 000651).
 
     Raises:

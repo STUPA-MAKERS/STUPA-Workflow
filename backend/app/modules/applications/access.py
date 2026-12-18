@@ -225,7 +225,7 @@ async def _team_can_read(db: AsyncSession, application_id: UUID, principal: Prin
     3. A meeting of one of those Teams voted on the application.
 
     The Teams of the principal are the memberships and the substitute pools
-    (``team_member_ids``): a pool substitute reads like a member.
+    (``team_view_ids``, spec 003708): a pool substitute reads like a member.
 
     This mirrors ``ApplicationsService._team_read_clauses``, the list query.
     Both must cover the same paths. A listed application must open in the detail
@@ -237,9 +237,9 @@ async def _team_can_read(db: AsyncSession, application_id: UUID, principal: Prin
     Case 1 reuses the canonical ancestor logic of the budget tree instead of a second prefix
     query.
     """
-    from app.modules.teams.held_roles import team_member_ids
+    from app.modules.teams.held_roles import team_view_ids
 
-    teams = await team_member_ids(db, principal.sub)
+    teams = await team_view_ids(db, principal.sub)
     if not teams:
         return False
 
