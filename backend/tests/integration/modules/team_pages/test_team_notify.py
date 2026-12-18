@@ -13,6 +13,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
+from datetime import date, timedelta
 
 import pytest
 from fastapi import FastAPI
@@ -31,6 +32,7 @@ from app.modules.auth.principal import Principal
 from app.modules.notifications.mail import CapturingMailSender, build_email_message
 from app.modules.notifications.queue import DirectMailQueue
 from app.modules.team_pages.tabs_router import get_notify_queue
+from app.modules.teams.models import Team
 from app.settings import get_settings, load_settings
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.teams_db import (
@@ -39,6 +41,7 @@ from tests._support.teams_db import (
     add_substitute,
     logged_in,
     meeting_team_role,
+    team_role,
 )
 
 SENT = CapturingMailSender()
@@ -178,6 +181,43 @@ async def test_manager_notifies_every_active_member(
         "subject": "Klausurtagung",
         "recipients": 3,
     }
+
+
+async def test_team_without_meetings_is_named_and_a_former_member_gets_no_mail(
+    maker: async_sessionmaker[AsyncSession], app_for: FastAPI
+) -> None:
+    """The mail names a team that has no meetings; an ended membership gets none.
+
+    Specs: (spec 001852).
+    """
+    tag = uuid.uuid4().hex[:8]
+    async with maker() as s:
+        team = Team(name=f"Technik {tag}", features=[])
+        s.add(team)
+        await s.flush()
+        role = await team_role(s, team.id, "lead", ("team.member.notify", "team.view"))
+        lead = PrincipalRow(sub=f"lead-{tag}", display_name="Lea", email=f"l-{tag}@x.de")
+        former = PrincipalRow(sub=f"old-{tag}", display_name="Olaf", email=f"old-{tag}@x.de")
+        s.add_all([lead, former])
+        await s.flush()
+        await add_membership(s, lead.id, role)
+        await add_membership(
+            s,
+            former.id,
+            role,
+            valid_from=date.today() - timedelta(days=30),
+            valid_until=date.today() - timedelta(days=1),
+        )
+        await s.commit()
+        team_id = team.id
+    resp = _client(app_for, Principal(sub=lead.sub, display_name="Lea")).post(
+        f"/api/teams/{team_id}/notify", json=_body()
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {"recipients": 1}
+    mails = [m for m in SENT.sent if any(tag in addr for addr in m.to)]
+    assert [m.to for m in mails] == [(f"l-{tag}@x.de",)]
+    assert f"Technik {tag}" in mails[0].subject + mails[0].text
 
 
 async def test_only_members_notify_sends(
