@@ -7,8 +7,6 @@ owner: frederikbeimgraben
 updated: 2026-12-15
 replaced_by:
   - "003585"
-tests:
-  - "frontend/src/app/pages/todos/archived-boards/todo-archived-boards.component.spec.ts:TodoArchivedBoardsComponent"
 scope:
   - backend/app/modules/todos
   - frontend/src/app/pages/todos

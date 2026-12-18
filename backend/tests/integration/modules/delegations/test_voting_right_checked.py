@@ -1,4 +1,4 @@
-"""Only a voting member of the team of the meeting delegates (spec 000364, spec 003543).
+"""Only a voting member of the team of the meeting delegates (spec 000364, 003543).
 
 * A member whose roles hold no `team.vote.cast` gets 403 on the create.
 * A member of a different team gets 403 on the create.

@@ -1,10 +1,10 @@
 """Who reads, edits and makes a meeting of a team, on a real Postgres.
 
-* A meeting read needs `team.meeting.view` in the team (spec 003576, spec 003538).
+* A meeting read needs `team.meeting.view` in the team (spec 003576, 003538).
 * A meeting of a different team answers 404 (spec 003576).
 * `team.meeting.edit` and `team.meeting.delete_final` work from a role of the team
   (spec 003538).
-* A team without the feature `meetings` answers 404 (spec 003534, spec 003536), and an
+* A team without the feature `meetings` answers 404 (spec 003534, 003536), and an
   archived team answers 409 `team_archived` to a write (spec 003568).
 """
 

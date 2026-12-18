@@ -148,7 +148,7 @@ def open_teams(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) 
     """Stub the feature and archive check of a team that comes from the body or the query.
 
     The services of the meetings, the votes, the delegations and the Events read the
-    feature `meetings` and the archive of such a team (spec 003534, spec 003568), so a
+    feature `meetings` and the archive of such a team (spec 003534, 003568), so a
     session fake would need a row for each read. The integration tests cover the checks.
     A test of the checks themselves carries the marker `real_team_gate`.
     """

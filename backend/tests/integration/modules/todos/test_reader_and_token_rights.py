@@ -1,7 +1,7 @@
 """Integration: what a reader and an OAuth token do on a team board (real Postgres).
 
 * A reader with an own role of the team comments and edits an own assigned card; a
-  read-only token of the same person does neither (spec 003293, spec 003294).
+  read-only token of the same person does neither (spec 003293, 003294).
 * A person who reads the board only through a role of the root team does not comment
   (spec 003575).
 * A token with only `todos:write` reads and writes the board (spec 003577).

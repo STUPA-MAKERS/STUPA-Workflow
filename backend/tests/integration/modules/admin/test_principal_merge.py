@@ -1495,7 +1495,7 @@ async def test_each_membership_that_moves_counts_for_the_privilege_guard(
     """A holder of only the merge right does not merge an admin membership into the own account.
 
     The resolver of today leaves out a source that is not active and a membership that
-    starts later, but the merge moves both rows (spec 003511, spec 000157).
+    starts later, but the merge moves both rows (spec 003511, 000157).
     """
     actor = await _plain_actor(maker, {"org.admin.user.merge"})
     old_id = await _old_admin_account(

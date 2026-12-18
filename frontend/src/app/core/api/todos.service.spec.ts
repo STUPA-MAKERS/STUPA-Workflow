@@ -32,7 +32,7 @@ describe('TodosApiService', () => {
     one.flush([]);
   });
 
-  /** The shared picker of teams and persons (spec 001074). */
+  /** The shared picker of teams and persons (spec github.com/STUPA-MAKERS/ui-kit:001074). */
   it('reads the options of the shared picker, with and without a search', () => {
     api.entryOptions().subscribe();
     const all = http.expectOne((r) => r.url === '/api/todos/entry-options');

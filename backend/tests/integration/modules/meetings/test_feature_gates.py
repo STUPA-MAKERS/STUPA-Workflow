@@ -1,7 +1,7 @@
 """The feature `meetings` and the archive of a team outside the routes of the team.
 
 These reads and writes take the team from a join code, from the body or from a join,
-so the gate of the path does not see it (spec 003534, spec 003536, spec 003568).
+so the gate of the path does not see it (spec 003534, 003536, 003568).
 """
 
 from __future__ import annotations

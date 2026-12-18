@@ -130,7 +130,7 @@ class MeetingRuleOps(MeetingReads):
 
         The meeting manager (`can_manage`) passes, and so does the holder of
         `team.meeting.edit` in the team, by a role of the team or of the root team
-        (spec 003576, spec 003538). The OAuth scope cap applies.
+        (spec 003576, 003538). The OAuth scope cap applies.
         """
         if await has_team_permission(self.session, principal, "team.meeting.edit", team_id):
             return True
@@ -141,7 +141,7 @@ class MeetingRuleOps(MeetingReads):
 
         A writer of the meeting (`can_write`) passes, and so does the holder of
         `team.meeting.edit` in the team of the meeting, by a role of the team or of the
-        root team (spec 003576, spec 003538). The OAuth scope cap applies. The windows
+        root team (spec 003576, 003538). The OAuth scope cap applies. The windows
         of the agenda and the live rule of the item text are separate checks.
         """
         if await has_team_permission(self.session, principal, "team.meeting.edit", meeting.team_id):
@@ -358,7 +358,7 @@ class MeetingRuleOps(MeetingReads):
         An admin and a holder of `team.meeting.view` see everything. The admin path
         needs `team.meeting.run` or `team.meeting.view` in the token scope. Every other
         principal sees the teams in which an own role gives `team.meeting.view`
-        (spec 003576; `team.view` alone does not, spec 003574) plus the
+        (spec 003576, 003574); `team.view` alone does not give it, plus the
         substitute-pool teams. Pool standing grants timeline visibility only. The
         live channel needs a concrete delegation. See `is_participant`. The
         `team.meeting.view` permission is global, read-only, and purely additive. The
