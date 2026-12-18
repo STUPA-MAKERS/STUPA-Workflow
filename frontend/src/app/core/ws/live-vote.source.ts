@@ -15,7 +15,7 @@ export interface LiveVoteSource {
 /**
  * DI token for the live-vote source. The default is the real `WsService`. It speaks
  * `/api/ws/meetings/{id}[/beamer]` and authenticates with the session cookie at the
- * handshake. Only mock mode (`USE_MOCK_API`) puts `MockLiveVoteSource` in its place in
+ * handshake. Only mock mode (`USE_MOCK_API`) puts `lazyMockLiveVoteSource` in its place in
  * `app.config`. The production and integration paths run against the real backend.
  */
 export const LIVE_VOTE_SOURCE = new InjectionToken<LiveVoteSource>('LIVE_VOTE_SOURCE', {
