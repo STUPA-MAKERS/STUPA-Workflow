@@ -1232,7 +1232,7 @@ specs/
 | [003542](requirements/functional/organisation/model/003542_roles-add-up.md) | The permissions of the roles of a person add up | approved |
 | [003543](requirements/functional/organisation/model/003543_voting-member.md) | A voting member holds team.vote.cast in the team | draft |
 | [003545](requirements/functional/organisation/model/003545_new-team-roles.md) | A new team gets the roles Leitung and Mitglied | approved |
-| [003546](requirements/functional/organisation/model/003546_role-edit-rights.md) | org.admin.role.manage edits each role and team.role.manage edits the roles of its team | draft |
+| [003546](requirements/functional/organisation/model/003546_role-edit-rights.md) | org.admin.role.manage edits each role and team.role.manage edits the roles of its team | approved |
 | [003555](requirements/functional/organisation/model/003555_oidc-sync.md) | The OIDC sync starts and ends the memberships with the source oidc | approved |
 | [003556](requirements/functional/organisation/model/003556_oidc-sync-triggers.md) | The OIDC sync runs at each event that can change a role from the IdP | approved |
 | [003557](requirements/functional/organisation/model/003557_holder-query-date.md) | The holder query answers today without inactive accounts and the past with them | approved |
