@@ -267,7 +267,7 @@ async def test_notify_without_template_key_splits_applicant_and_team() -> None:
     )
     assert count == 2
     applicant_msg, team_msg = queue.messages
-    assert applicant_msg.subject == "Aktualisierung zu Ihrem Antrag"
+    assert applicant_msg.subject == "Aktualisierung zu Ihrem Antrag „T“"
     assert team_msg.subject == "Statuswechsel: Antrag „T“"
     assert "Aktion oder Abstimmung" in team_msg.text
     assert applicant_msg.idempotency_key != team_msg.idempotency_key

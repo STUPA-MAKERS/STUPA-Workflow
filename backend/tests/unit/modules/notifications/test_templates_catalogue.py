@@ -84,3 +84,39 @@ def test_all_sent_keys_are_catalogued() -> None:
         "magic_link",
     }
     assert sent <= set(CATALOGUE_BY_KEY)
+
+
+def test_status_update_names_the_title() -> None:
+    """The status mail names the title in subject and body (spec 003901).
+
+    Without a title, neither the subject nor the body has quotation marks.
+    """
+    from app.modules.notifications.templating import render_mail
+
+    expected = {
+        ("de", "Beamer"): (
+            "Aktualisierung zu Ihrem Antrag „Beamer“",
+            "es gibt eine Aktualisierung zu Ihrem Antrag „Beamer“.",
+        ),
+        ("de", ""): (
+            "Aktualisierung zu Ihrem Antrag",
+            "es gibt eine Aktualisierung zu Ihrem Antrag.",
+        ),
+        ("en", "Beamer"): (
+            'Update on your application "Beamer"',
+            'there is an update on your application "Beamer".',
+        ),
+        ("en", ""): (
+            "Update on your application",
+            "there is an update on your application.",
+        ),
+    }
+    for (lang, title), (subject, sentence) in expected.items():
+        rendered = render_mail(
+            subject_i18n=svc._BUILTIN_NOTIFY_SUBJECT,
+            body_i18n=svc._BUILTIN_NOTIFY_BODY,
+            context={"applicationTitle": title, "status": ""},
+            lang=lang,
+        )
+        assert rendered.subject == subject
+        assert sentence in rendered.text
