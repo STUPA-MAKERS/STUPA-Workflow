@@ -207,11 +207,22 @@ specs/
 | [003629](requirements/functional/administration/staff/003629_audit.md) | Each change of the feature is in the audit log | approved |
 | [003630](requirements/functional/administration/staff/003630_export.md) | The year of an employee is an XLSX file | approved |
 | [003631](requirements/functional/administration/staff/003631_mcp.md) | An agent token acts only on the own data | approved |
-| [003632](requirements/functional/administration/staff/003632_page.md) | The page of the feature shows each person the own views | approved |
-| [003633](requirements/functional/administration/staff/003633_ui-texts.md) | Each text of the feature is a UI text in German and English | approved |
-| [003634](requirements/functional/administration/staff/003634_privacy.md) | The privacy export holds the staff data, and an erasure waits for the time limit | approved |
+| [003632](requirements/functional/administration/staff/003632_page.md) | The feature is one page with a calendar of the working time | draft |
+| [003633](requirements/functional/administration/staff/003633_ui-texts.md) | Each text of the feature is a UI text in German and English | draft |
+| [003634](requirements/functional/administration/staff/003634_privacy.md) | The privacy export holds the staff data, and an erasure waits for the time limit | draft |
 | [003635](requirements/functional/administration/staff/003635_account-merge.md) | A merge of accounts moves the employment | approved |
-| [003636](requirements/functional/administration/staff/003636_settings-page.md) | The settings of the feature are a page of the administration | approved |
+| [003636](requirements/functional/administration/staff/003636_settings-page.md) | The settings of the feature are one page of the administration with four sections | draft |
+| [003637](requirements/functional/administration/staff/003637_month-level.md) | The level Monat shows the sums of each day and the absences as bands | draft |
+| [003638](requirements/functional/administration/staff/003638_week-level.md) | The level Woche shows the time entries in an hour grid | draft |
+| [003639](requirements/functional/administration/staff/003639_year-level.md) | The level Jahr shows twelve rows of days and opens a month on a press | draft |
+| [003640](requirements/functional/administration/staff/003640_day-panel.md) | The panel of Woche and Monat shows the clock, the chosen day and the sums of the month | draft |
+| [003641](requirements/functional/administration/staff/003641_year-panel.md) | The panel of Jahr shows the balances and the absences of the year | draft |
+| [003642](requirements/functional/administration/staff/003642_close-places.md) | A month closes from the panel of the month and from its row of the year | draft |
+| [003643](requirements/functional/administration/staff/003643_person-selection.md) | An approver and a manager choose the employees at the start of the head | draft |
+| [003644](requirements/functional/administration/staff/003644_all-employees.md) | The view of all employees shows the persons as rows, the queue and the months | draft |
+| [003645](requirements/functional/administration/staff/003645_dialogs.md) | Each form of the page opens as a dialog | draft |
+| [003646](requirements/functional/administration/staff/003646_employee-page.md) | The employment of a person is a sub page with four sections | draft |
+| [003647](requirements/functional/administration/staff/003647_address.md) | The address of the page holds the level, the day and the person | draft |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | replaced |
 | [000337](requirements/functional/administration/translations/000337_language-lifecycle.md) | A new language starts inactive | approved |
