@@ -147,9 +147,8 @@ specs/
 | [002533](requirements/functional/administration/privacy/002533_export-names-paperless.md) | The data export names the filed Paperless documents | removed |
 | [002747](requirements/functional/administration/privacy/002747_erasure-lists-ticket-mails.md) | An erasure names the mails that stay on the mail server | removed |
 | [002748](requirements/functional/administration/privacy/002748_export-holds-mail-tickets.md) | The data export holds the mail tickets of the addresses of the person | removed |
-| [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | draft |
-| [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.manage deletes a document that an erasure names | approved |
-| [003901](requirements/functional/administration/privacy/003901_kept-documents-section.md) | The privacy page lists the documents that erasures keep | draft |
+| [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure leaves the documents as they are | draft |
+| [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.manage deletes a document that an erasure names | removed |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | replaced |
 | [000337](requirements/functional/administration/translations/000337_language-lifecycle.md) | A new language starts inactive | approved |
@@ -736,7 +735,7 @@ specs/
 | [003320](requirements/functional/integrations/documents/003320_list-search.md) | The tab Dokumente searches its documents | approved |
 | [003324](requirements/functional/integrations/documents/003324_document-title.md) | The title of a document names its element or its form | approved |
 | [003325](requirements/functional/integrations/documents/003325_correspondent.md) | The correspondent of a document is the Gremium of its element | approved |
-| [003326](requirements/functional/integrations/documents/003326_change-rights.md) | Who can change a document | approved |
+| [003326](requirements/functional/integrations/documents/003326_change-rights.md) | Who can change a document | draft |
 | [003327](requirements/functional/integrations/documents/003327_failed-render.md) | A failed render stores nothing | approved |
 | [003328](requirements/functional/integrations/documents/003328_metadata.md) | Each PDF of the platform names its type, its revision and its document as metadata | approved |
 | [003329](requirements/functional/integrations/documents/003329_shorten-correspondent.md) | The platform shortens the correspondent for the symbol | approved |
@@ -768,7 +767,7 @@ specs/
 | [003355](requirements/functional/integrations/documents/003355_plan-content.md) | The document of a Haushaltsplan is built from the plan | approved |
 | [003356](requirements/functional/integrations/documents/003356_not-configured-503.md) | A PDF action answers 503 without the document service | approved |
 | [003357](requirements/functional/integrations/documents/003357_protocol-render-fails.md) | A protocol stays a draft when its render fails | approved |
-| [003359](requirements/functional/integrations/documents/003359_delete-form-document.md) | A person with document.manage deletes a document without an element | approved |
+| [003359](requirements/functional/integrations/documents/003359_delete-form-document.md) | A person with document.manage deletes a document without an element | draft |
 | [003361](requirements/functional/integrations/documents/003361_rerender-migration.md) | A migration marks the documents of elements for a new render | approved |
 | [003362](requirements/functional/integrations/documents/003362_rerender-worker.md) | The worker renders each marked document again | approved |
 | [003363](requirements/functional/integrations/documents/003363_text-catalog-labels.md) | The fixed labels of a document come from the text catalog | approved |
