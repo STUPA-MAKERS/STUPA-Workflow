@@ -44,7 +44,7 @@ describe('LegacyUrlSerializer', () => {
     ['/admin/gremien/g1/members', '/teams/g1?tab=members'],
     ['/admin/gremien/g1/roles', '/admin/roles?team=g1'],
     ['/admin/group-mappings', '/admin/roles?tab=mappings'],
-    ['/admin/delegations', '/admin/roles'],
+    ['/admin/teams/g1/roles', '/admin/roles?team=g1'],
     ['/voting/beamer/m1?from=%2Fmeetings', '/voting/projector/m1?from=%2Fmeetings'],
     ['/voting?gremium=g1', '/voting?team=g1'],
     ['/meetings?committee=g1', '/meetings?team=g1'],

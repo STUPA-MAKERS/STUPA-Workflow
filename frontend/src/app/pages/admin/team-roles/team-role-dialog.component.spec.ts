@@ -89,7 +89,7 @@ describe('TeamRoleDialogComponent', () => {
     expect(screen.getByText('stupa-protokoll')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'In der Gruppen-Zuordnung ändern' })).toHaveAttribute(
       'href',
-      '/admin/group-mappings',
+      '/admin/roles?tab=mappings',
     );
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Protokoll finalisieren & senden' }));

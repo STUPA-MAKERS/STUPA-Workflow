@@ -16,6 +16,7 @@ import {
   type ListRow,
   type LoadState,
   RowMenuComponent,
+  type RowMenuItem,
   type RowMenuSection,
   SelectFieldComponent,
   type SelectOption,
@@ -23,21 +24,29 @@ import {
   TruncatedDirective,
 } from '@stupa-makers/ui-kit';
 import {
-  RecordSectionComponent,
+  RecordsScreenComponent,
+  ScreenHeadToolsDirective,
   ScreenRecordDirective,
-  SectionsScreenComponent,
 } from '@stupa-makers/ui-kit/screens';
 import { AdminApiService } from '../admin-api.service';
 import type { OidcMapping, TeamRoleOption } from '../admin.models';
+import { RolesTabsComponent } from '../roles/roles-tabs.component';
+
+/** The groups of a text with commas, without the empty parts and without a group twice. */
+function groupList(text: string): readonly string[] {
+  return [...new Set(text.split(',').map((g) => g.trim()).filter(Boolean))];
+}
 
 /** The RBAC resolver reserves this group prefix. The backend refuses it with 422. */
 const RESERVED_GROUP_PREFIX = 'vote:';
 
 /**
- * The OIDC mappings at `/admin/group-mappings` (P `org.admin.role.manage`, spec 003704): one list of
- * rows "group → team · role". At each login the platform reads the OIDC groups of the person
- * and gives each mapped role; a role with the source `manual` takes no mapping. A mapping is
- * made and deleted, never changed. The backend stays authoritative.
+ * The tab "Zuordnungen" of the admin area "Rollen" (`/admin/roles?tab=mappings`, P
+ * `org.admin.role.manage`, spec 003528, 003704): one list of rows "group → team · role". At each
+ * login the platform reads the OIDC groups of the person and gives each mapped role; a role with
+ * the source `manual` takes no mapping. A row shows the required and the excluded groups of its
+ * mapping below it, and "Bearbeiten" in its menu changes these two lists (spec 003710). The
+ * group and the role of a mapping never change. The backend stays authoritative.
  */
 @Component({
   selector: 'app-group-mappings',
@@ -51,12 +60,13 @@ const RESERVED_GROUP_PREFIX = 'vote:';
     FormsModule,
     IconComponent,
     InputComponent,
-    RecordSectionComponent,
+    RecordsScreenComponent,
+    RolesTabsComponent,
     RowMenuComponent,
+    ScreenHeadToolsDirective,
     ScreenRecordDirective,
-    SectionsScreenComponent,
     SelectFieldComponent,
-    TranslatePipe,
+      TranslatePipe,
     TruncatedDirective,
   ],
   templateUrl: './group-mappings.component.html',
@@ -76,6 +86,11 @@ export class GroupMappingsComponent {
   readonly oidcGroup = signal('');
   readonly roleId = signal('');
   readonly saving = signal(false);
+  /** The required and the excluded groups in the dialog, as text with commas. */
+  readonly requiredGroups = signal('');
+  readonly excludedGroups = signal('');
+  /** The mapping whose lists the dialog changes; `null` while it makes a mapping. */
+  readonly editing = signal<OidcMapping | null>(null);
   /** The mapping to delete, after the confirmation. */
   readonly confirm = signal<OidcMapping | null>(null);
 
@@ -106,11 +121,16 @@ export class GroupMappingsComponent {
   });
 
   protected readonly actions = computed<readonly Action[]>(() => [
-    { key: 'create', label: this.t('admin.groupMappings.create'), icon: 'plus', priority: 'head' },
+    { key: 'create', label: this.t('admin.groupMappings.create'), icon: 'plus', priority: 'fab' },
   ]);
 
   protected readonly rowMenu = computed<readonly RowMenuSection[]>(() => [
-    { items: [{ id: 'delete', label: this.t('action.delete'), icon: 'trash', danger: true }] },
+    {
+      items: [
+        { id: 'edit', label: this.t('action.edit'), icon: 'edit' },
+        { id: 'delete', label: this.t('action.delete'), icon: 'trash', danger: true },
+      ],
+    },
   ]);
 
   constructor() {
@@ -144,14 +164,46 @@ export class GroupMappingsComponent {
     return `${m.teamName || this.t('admin.groupMappings.unknown')} · ${this.roleName(m.roleId, m.roleKey)}`;
   }
 
+  /** The line below a row: the required and the excluded groups, or nothing. */
+  protected conditionsOf(m: OidcMapping): string {
+    return [
+      m.requiredGroups.length
+        ? this.i18n.translate('admin.groupMappings.onlyWith', { groups: m.requiredGroups.join(', ') })
+        : '',
+      m.excludedGroups.length
+        ? this.i18n.translate('admin.groupMappings.notWith', { groups: m.excludedGroups.join(', ') })
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  protected onMenu(m: OidcMapping, item: RowMenuItem): void {
+    if (item.id === 'edit') this.openEdit(m);
+    else this.confirm.set(m);
+  }
+
   private roleName(id: string, key: string): string {
     const role = this.roles().find((r) => r.id === id);
     return role ? i18nLabel(role.name, this.i18n.uiLocale(), role.key) : key;
   }
 
   openAdd(): void {
+    this.editing.set(null);
     this.oidcGroup.set('');
     this.roleId.set('');
+    this.requiredGroups.set('');
+    this.excludedGroups.set('');
+    this.saving.set(false);
+    this.dialogOpen.set(true);
+  }
+
+  openEdit(m: OidcMapping): void {
+    this.editing.set(m);
+    this.oidcGroup.set(m.oidcGroup);
+    this.roleId.set(m.roleId);
+    this.requiredGroups.set(m.requiredGroups.join(', '));
+    this.excludedGroups.set(m.excludedGroups.join(', '));
     this.saving.set(false);
     this.dialogOpen.set(true);
   }
@@ -163,7 +215,15 @@ export class GroupMappingsComponent {
   save(): void {
     if (!this.valid() || this.saving()) return;
     this.saving.set(true);
-    this.api.createOidcMapping({ oidcGroup: this.oidcGroup().trim(), roleId: this.roleId() }).subscribe({
+    const conditions = {
+      requiredGroups: groupList(this.requiredGroups()),
+      excludedGroups: groupList(this.excludedGroups()),
+    };
+    const editing = this.editing();
+    const request = editing
+      ? this.api.updateOidcMapping(editing.id, conditions)
+      : this.api.createOidcMapping({ oidcGroup: this.oidcGroup().trim(), roleId: this.roleId(), ...conditions });
+    request.subscribe({
       next: () => {
         this.saving.set(false);
         this.dialogOpen.set(false);

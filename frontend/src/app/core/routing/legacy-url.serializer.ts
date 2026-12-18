@@ -12,7 +12,7 @@ export const LEGACY_PAGES: readonly (readonly [RegExp, string])[] = [
   [/^\/admin\/(?:committees|gremien)\/([^/]+)\/roles$/, '/admin/roles?team=:id'],
   [/^\/admin\/(?:committees|gremien)\/([^/]+)\/(?:members|substitutes)$/, '/teams/:id?tab=members'],
   [/^\/admin\/group-mappings$/, '/admin/roles?tab=mappings'],
-  [/^\/admin\/delegations$/, '/admin/roles'],
+  [/^\/admin\/teams\/([^/]+)\/roles$/, '/admin/roles?team=:id'],
 ];
 
 /**
