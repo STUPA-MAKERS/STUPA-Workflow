@@ -280,8 +280,8 @@ class MeetingRuleOps(MeetingReads):
     async def is_member(self, team_id: UUID, principal: Principal) -> bool:
         """Check for the read of the meetings of the team: `team.meeting.view` there.
 
-        A role of the team or of the root team gives the right (spec 003576,
-        003538). A membership alone does not: `team.view` gives no read of the meetings
+        A role of the team or of the root team gives the right (spec 003576, 003538).
+        A membership alone does not: `team.view` gives no read of the meetings
         (spec 003574). The check goes through the policy, so the OAuth scope cap
         applies: a narrowly scoped token does not get the roster, which carries names
         and email addresses.
