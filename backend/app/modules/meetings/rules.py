@@ -280,7 +280,7 @@ class MeetingRuleOps(MeetingReads):
     async def is_member(self, team_id: UUID, principal: Principal) -> bool:
         """Check for the read of the meetings of the team: `team.meeting.view` there.
 
-        A role of the team or of the root team gives the right (spec 003576, spec
+        A role of the team or of the root team gives the right (spec 003576,
         003538). A membership alone does not: `team.view` gives no read of the meetings
         (spec 003574). The check goes through the policy, so the OAuth scope cap
         applies: a narrowly scoped token does not get the roster, which carries names
@@ -358,8 +358,8 @@ class MeetingRuleOps(MeetingReads):
         An admin and a holder of `team.meeting.view` see everything. The admin path
         needs `team.meeting.run` or `team.meeting.view` in the token scope. Every other
         principal sees the teams in which an own role gives `team.meeting.view`
-        (spec 003576, 003574); `team.view` alone does not give it, plus the
-        substitute-pool teams. Pool standing grants timeline visibility only. The
+        (spec 003576, 003574), plus the substitute-pool teams. `team.view` alone
+        gives no read of the meetings. Pool standing grants timeline visibility only. The
         live channel needs a concrete delegation. See `is_participant`. The
         `team.meeting.view` permission is global, read-only, and purely additive. The
         server gates management, write access, and voting separately.
