@@ -210,6 +210,70 @@ async def test_oidc_mapping_gives_and_ends_the_role(
         assert membership.valid_until == local_today() - timedelta(days=1)
 
 
+async def test_oidc_mapping_counts_only_with_its_conditions(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """A mapping needs one required group and no excluded group (spec 003710).
+
+    A new mapping has two empty lists. A change of a list runs the sync for each account.
+    """
+    tag = uuid.uuid4().hex[:8]
+    g, m, x = f"g-{tag}", f"m-{tag}", f"x-{tag}"
+    only_g = await add_principal(maker, groups=[g])
+    both = await add_principal(maker, groups=[g, m])
+    barred = await add_principal(maker, groups=[g, x])
+    async with maker() as session:
+        root = await root_team_id(session)
+    assert root is not None
+
+    async def holders(role: str) -> set[uuid.UUID]:
+        async with maker() as session:
+            rows = await session.scalars(
+                select(Membership.principal_id).where(
+                    Membership.role_id == uuid.UUID(role), Membership.valid_until.is_(None)
+                )
+            )
+            return set(rows.all()) & {only_g, both, barred}
+
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        needs = _role(client, root, f"needs-{tag}", source="oidc")
+        bars = _role(client, root, f"bars-{tag}", source="oidc")
+        first = client.post(
+            "/api/admin/oidc-mappings",
+            json={"oidcGroup": g, "roleId": needs, "requiredGroups": [m]},
+        )
+        assert first.status_code == 201, first.text
+        assert (first.json()["requiredGroups"], first.json()["excludedGroups"]) == ([m], [])
+        second = client.post("/api/admin/oidc-mappings", json={"oidcGroup": g, "roleId": bars})
+        assert (second.json()["requiredGroups"], second.json()["excludedGroups"]) == ([], [])
+        assert await holders(needs) == {both}
+        assert await holders(bars) == {only_g, both, barred}
+
+        changed = client.patch(
+            f"/api/admin/oidc-mappings/{second.json()['id']}", json={"excludedGroups": [x]}
+        )
+        assert changed.status_code == 200, changed.text
+        assert changed.json()["excludedGroups"] == [x]
+        assert await holders(bars) == {only_g, both}
+        listed = {row["id"]: row for row in client.get("/api/admin/oidc-mappings").json()}
+        assert listed[second.json()["id"]]["excludedGroups"] == [x]
+        assert client.patch(f"/api/admin/oidc-mappings/{uuid.uuid4()}", json={}).status_code == 404
+
+    # The excluded group goes: the first sync after it gives the role.
+    async with maker() as session:
+        row = await session.get_one(PrincipalRow, barred)
+        row.oidc_groups = [g]
+        await session.commit()
+        await sync_principal_memberships(session, row)
+        await session.commit()
+    assert await holders(bars) == {only_g, both, barred}
+    api.login(Principal(sub="office", permissions={"org.admin.office.assign"}))
+    with TestClient(api.app) as client:
+        res = client.patch(f"/api/admin/oidc-mappings/{first.json()['id']}", json={})
+        assert res.status_code == 403
+
+
 async def test_oidc_membership_of_today_goes_with_its_group(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:

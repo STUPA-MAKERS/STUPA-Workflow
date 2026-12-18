@@ -5,14 +5,17 @@ Revises: 7b2b903d54bd
 Create Date: 2026-12-16
 
 7b2b903d54bd made the rows of the new model from their rows, so no reader needs them any
-more. The downgrade makes each table again with its columns and its constraints, without
-a row: an older release then starts, and an admin sets the roles again.
+more. The downgrade makes each table again with its columns and its constraints. Only the
+role ``admin`` comes back, with each key of the old catalogue: an older release then
+starts, its bootstrap makes an admin, and the admin sets the roles again.
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 
+import sqlalchemy as sa
 from alembic import op
 
 revision: str = "89ccf09d67b8"
@@ -207,12 +210,112 @@ _FROZEN_TABLES = (
 )
 
 
+#: The permission catalogue before the team model. The role ``admin`` gets each key back
+#: in the downgrade (spec 003564).
+_OLD_CATALOGUE = (
+    "application.read",
+    "application.read_all",
+    "application.transition",
+    "application.force_status",
+    "application.record_decision",
+    "application.amend_decision",
+    "application.manage",
+    "application.edit_any",
+    "application.delete",
+    "application.archive",
+    "application.create_on_behalf",
+    "application.change_type",
+    "form.configure",
+    "flow.configure",
+    "meeting.view_all",
+    "meeting.delete_finalized",
+    "meeting.edit_all",
+    "gremium.view_all",
+    "budget.view",
+    "budget.structure",
+    "budget.book",
+    "finance.export",
+    "budget.plan.set_state",
+    "application.export",
+    "webhook.manage",
+    "audit.read",
+    "audit.verify",
+    "audit.revert",
+    "admin.site",
+    "admin.gremien",
+    "admin.types",
+    "admin.types_delete",
+    "admin.roles",
+    "admin.users",
+    "admin.users.merge",
+    "admin.users.revoke_groups",
+    "admin.group_mappings",
+    "gremien.gremium_roles",
+    "admin.cd_variants",
+    "admin.delegations",
+    "admin.deadlines",
+    "admin.translations",
+    "admin.notifications",
+    "privacy.manage",
+    "backup.manage",
+    "mcp.use",
+    "order.manage",
+    "invoice.manage",
+    "todo.read_all",
+    "todo.all",
+    "todo.create_board",
+    "team.create",
+    "calendar.manage",
+    "calendar.publish",
+    "admin.calendars",
+    "admin.features",
+    "admin.link_hosts",
+    "graph.view",
+    "admin.paperless",
+    "admin.order_statuses",
+    "admin.event_statuses",
+    "paperless.use",
+    "admin.pretix",
+    "admin.mollie",
+    "pretix.use",
+    "document.view",
+    "document.manage",
+    "admin.documents",
+)
+
+
 def upgrade() -> None:
     """Drop the eleven tables, the referencing ones first."""
     op.execute(f"DROP TABLE {', '.join(_NAMES)}")
 
 
 def downgrade() -> None:
-    """Make the eleven tables again, empty."""
+    """Make the eleven tables again, empty except for the role ``admin`` (spec 003564).
+
+    An older release makes no role: its bootstrap only looks for the role with the key
+    ``admin``. The role comes back with the id of the role ``admin`` of the root team and
+    with each key of the old catalogue, so the bootstrap makes an admin again.
+    """
     for ddl in _FROZEN_TABLES:
         op.execute(ddl)
+    conn = op.get_bind()
+    admin = conn.execute(
+        sa.text(
+            "SELECT r.id, r.name_i18n FROM team_role r JOIN team t ON t.id = r.team_id "
+            "WHERE t.is_root AND r.key = 'admin'"
+        )
+    ).first()
+    role_id = conn.execute(
+        sa.text(
+            "INSERT INTO role (id, key, name_i18n) VALUES "
+            "(COALESCE(:id, gen_random_uuid()), 'admin', CAST(:names AS JSONB)) RETURNING id"
+        ),
+        {
+            "id": None if admin is None else admin[0],
+            "names": json.dumps({"de": "Admin", "en": "Admin"} if admin is None else admin[1]),
+        },
+    ).scalar_one()
+    conn.execute(
+        sa.text("INSERT INTO role_permission (role_id, permission) VALUES (:r, :p)"),
+        [{"r": role_id, "p": key} for key in _OLD_CATALOGUE],
+    )

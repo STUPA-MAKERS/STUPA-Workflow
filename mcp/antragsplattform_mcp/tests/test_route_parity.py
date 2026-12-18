@@ -42,6 +42,7 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("DELETE", "/memberships/{}"),
         ("PUT", "/memberships/{}/represents"),
         ("POST", "/admin/oidc-mappings"),
+        ("PATCH", "/admin/oidc-mappings/{}"),
         ("DELETE", "/admin/oidc-mappings/{}"),
         # Human-only permissions (spec 000462): backups, account merge, group revoke.
         ("GET", "/admin/backups"),

@@ -65,7 +65,6 @@ async def _form_answers(maker: async_sessionmaker[AsyncSession], app_id: uuid.UU
         await session.commit()
 
 
-@pytest.mark.usefixtures("plain_member")
 async def test_board_reader_reads_linked_booking_without_budget_read(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:

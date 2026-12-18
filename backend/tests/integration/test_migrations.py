@@ -7,6 +7,7 @@ the default roles. A deleted application cascades to its applicant rows.
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import json
 import uuid
@@ -3282,10 +3283,15 @@ _OLD_ROLE_TABLES = (
 )
 
 
-def test_old_role_tables_go_and_come_back_empty(alembic_cfg: Config, engine: Engine) -> None:
-    """89ccf09d67b8 deletes the eleven old tables; its downgrade makes them again, empty.
+def test_old_role_tables_go_and_come_back_with_the_role_admin(
+    alembic_cfg: Config, engine: Engine
+) -> None:
+    """89ccf09d67b8 deletes the eleven old tables; its downgrade makes them again.
 
     Spec 003564: the downgrade gives each table back with its columns and constraints.
+    Nine have no row. ``role`` holds only the role ``admin``, with the id of the role
+    ``admin`` of the root team and each key of the old catalogue, so the bootstrap of an
+    older release makes an admin again.
     """
     _down(alembic_cfg, engine, _LAST_OLD_ROLE_TABLES)
     with engine.begin() as conn:
@@ -3297,6 +3303,12 @@ def test_old_role_tables_go_and_come_back_empty(alembic_cfg: Config, engine: Eng
             for name in _OLD_ROLE_TABLES
             if conn.execute(text("SELECT to_regclass(:t)"), {"t": name}).scalar_one()
         ]
+        admin = conn.execute(
+            text(
+                "SELECT r.id FROM team_role r JOIN team t ON t.id = r.team_id "
+                "WHERE t.is_root AND r.key = 'admin'"
+            )
+        ).scalar_one()
     assert found == []
     command.downgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
     with engine.connect() as conn:
@@ -3304,7 +3316,11 @@ def test_old_role_tables_go_and_come_back_empty(alembic_cfg: Config, engine: Eng
             name: conn.execute(text(f"SELECT count(*) FROM {name}")).scalar_one()
             for name in _OLD_ROLE_TABLES
         }
-    assert counts == dict.fromkeys(_OLD_ROLE_TABLES, 0)
+        roles = conn.execute(text("SELECT id, key FROM role")).all()
+        keys = set(conn.execute(text("SELECT permission FROM role_permission")).scalars())
+    assert counts == dict.fromkeys(_OLD_ROLE_TABLES, 0) | {"role": 1, "role_permission": 68}
+    assert [tuple(row) for row in roles] == [(admin, "admin")]
+    assert {"admin.roles", "admin.gremien", "privacy.manage", "todo.all"} <= keys
 
 
 def test_team_names_rename_stored_names(alembic_cfg: Config, engine: Engine) -> None:
@@ -3838,10 +3854,12 @@ def test_permission_keys_take_their_new_names(alembic_cfg: Config, engine: Engin
 def test_team_model_keeps_the_rights_and_skips_what_cannot_move(
     alembic_cfg: Config, engine: Engine
 ) -> None:
-    """7b2b903d54bd keeps the rights of ``member`` and passes each odd row of old data.
+    """7b2b903d54bd makes the role ``basis`` and passes each odd row of old data.
 
-    Spec 003560, 003562. The global role ``member`` keeps its mapped permissions (owner
-    decision 2026-12-18), without ``vote.cast``. An active account whose ``oidc_groups``
+    Spec 003560, 003562, 003709. The old global role ``member`` becomes the ordinary role
+    ``basis`` of the root team, with its id, its permissions (without ``vote.cast``), its
+    holders and its group mappings. The role ``member`` of each account is a new role with
+    no permission. An active account whose ``oidc_groups``
     is JSON ``null`` or a string does not stop the upgrade. Two equal bootstrap
     assignments give one membership, and a merged account gets none. A member mapping
     of a Gremium without the role ``member`` makes the role, so the mapping stays.
@@ -3862,6 +3880,15 @@ def test_team_model_keeps_the_rights_and_skips_what_cannot_move(
             {"r": member},
         )
         role = one("INSERT INTO role (key) VALUES (:k) RETURNING id", k=f"dup-{tag}")
+        holder = one("INSERT INTO principal (sub) VALUES (:s) RETURNING id", s=f"basis-{tag}")
+        conn.execute(
+            text("INSERT INTO role_assignment (principal_id, role_id) VALUES (:p, :r)"),
+            {"p": holder, "r": member},
+        )
+        conn.execute(
+            text("INSERT INTO group_mapping (oidc_group, role_id) VALUES (:g, :r)"),
+            {"g": f"all-{tag}", "r": member},
+        )
         conn.execute(
             text(
                 "INSERT INTO principal (sub, active, oidc_groups) VALUES "
@@ -3899,6 +3926,27 @@ def test_team_model_keeps_the_rights_and_skips_what_cannot_move(
                 {"r": member},
             ).scalars()
         )
+        basis = conn.execute(
+            text("SELECT key, name_i18n FROM team_role WHERE id = :r"), {"r": member}
+        ).one()
+        basis_holders = conn.execute(
+            text("SELECT principal_id, source FROM team_membership WHERE role_id = :r"),
+            {"r": member},
+        ).all()
+        basis_groups = conn.execute(
+            text(
+                "SELECT oidc_group, required_groups, excluded_groups FROM oidc_mapping "
+                "WHERE role_id = :r"
+            ),
+            {"r": member},
+        ).all()
+        root_member = conn.execute(
+            text(
+                "SELECT r.id, (SELECT count(*) FROM team_role_permission p WHERE p.role_id = r.id) "
+                "FROM team_role r JOIN team t ON t.id = r.team_id "
+                "WHERE t.is_root AND r.key = 'member'"
+            )
+        ).one()
         holders = conn.execute(
             text("SELECT principal_id, source FROM team_membership WHERE role_id = :r"),
             {"r": role},
@@ -3910,10 +3958,211 @@ def test_team_model_keeps_the_rights_and_skips_what_cannot_move(
             ),
             {"o": f"bare-{tag}"},
         ).all()
+    assert tuple(basis) == ("basis", {"de": "Basisrechte", "en": "Basic rights"})
+    assert [tuple(row) for row in basis_holders] == [(holder, "bootstrap")]
+    assert [tuple(row) for row in basis_groups] == [(f"all-{tag}", [], [])]
+    assert root_member[0] != member
+    assert root_member[1] == 0
     assert "budget.view" in member_perms
     assert "vote.cast" not in member_perms
     assert [tuple(row) for row in holders] == [(twice, "bootstrap")]
     assert [tuple(row) for row in mapped] == [("member", bare)]
+
+
+def test_team_model_gives_the_oidc_mappings_the_conditions_of_the_old_sync(
+    alembic_cfg: Config, engine: Engine
+) -> None:
+    """7b2b903d54bd sets the required and the excluded groups (spec 003711, 003710).
+
+    The old sync gave a role of a Gremium only to a person in a member group, and only one
+    role. After the migration the sync gives the same: only the role group gives no role,
+    the member group gives ``member``, and of two role groups the role with more
+    permissions wins. A Gremium without a member group gets no role mapping.
+    """
+    _down(alembic_cfg, engine, "8c82b18747ce")
+    tag = uuid.uuid4().hex[:8]
+    groups = {name: f"{name}-{tag}" for name in ("m", "g1", "g2", "lone")}
+    with engine.begin() as conn:
+
+        def one(sql: str, **params: object) -> uuid.UUID:
+            return conn.execute(text(sql), params).scalar_one()
+
+        rat = one("INSERT INTO gremium (name, slug) VALUES ('Rat', :s) RETURNING id", s=f"r-{tag}")
+        bare = one(
+            "INSERT INTO gremium (name, slug) VALUES ('Ohne', :s) RETURNING id", s=f"o-{tag}"
+        )
+        roles = {
+            key: one(
+                "INSERT INTO gremium_role (gremium_id, key, permissions) "
+                "VALUES (:g, :k, CAST(:p AS JSONB)) RETURNING id",
+                g=gremium,
+                k=key,
+                p=json.dumps(perms),
+            )
+            for key, gremium, perms in (
+                ("member", rat, ["vote.cast"]),
+                ("vorstand", rat, ["session.manage", "vote.cast", "protocol.write"]),
+                ("kasse", rat, ["protocol.write"]),
+                ("allein", bare, ["vote.cast"]),
+            )
+        }
+        conn.execute(
+            text("INSERT INTO gremium_membership_mapping (gremium_id, oidc_group) VALUES (:g, :o)"),
+            {"g": rat, "o": groups["m"]},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO gremium_role_mapping (oidc_group, gremium_role_id) "
+                "VALUES (:a, :v), (:b, :k), (:c, :l)"
+            ),
+            {
+                "a": groups["g1"],
+                "v": roles["vorstand"],
+                "b": groups["g2"],
+                "k": roles["kasse"],
+                "c": groups["lone"],
+                "l": roles["allein"],
+            },
+        )
+        people = {
+            name: one(
+                "INSERT INTO principal (sub, oidc_groups) VALUES (:s, CAST(:g AS JSONB)) "
+                "RETURNING id",
+                s=f"{name}-{tag}",
+                g=json.dumps([groups[g] for g in held]),
+            )
+            for name, held in (
+                ("only_role", ["g1", "lone"]),
+                ("plain", ["m"]),
+                ("kasse", ["m", "g2"]),
+                ("both", ["m", "g1", "g2"]),
+            )
+        }
+
+    command.upgrade(alembic_cfg, "head")
+    with engine.connect() as conn:
+        mappings = {
+            (group, role): (required, excluded)
+            for group, role, required, excluded in conn.execute(
+                text(
+                    "SELECT m.oidc_group, m.role_id, m.required_groups, m.excluded_groups "
+                    "FROM oidc_mapping m WHERE m.oidc_group = ANY(:g)"
+                ),
+                {"g": list(groups.values())},
+            ).all()
+        }
+    assert mappings == {
+        (groups["m"], roles["member"]): ([], sorted([groups["g1"], groups["g2"]])),
+        (groups["g1"], roles["vorstand"]): ([groups["m"]], []),
+        (groups["g2"], roles["kasse"]): ([groups["m"]], [groups["g1"]]),
+    }
+
+    async def held_after_the_sync() -> dict[str, set[uuid.UUID]]:
+        from sqlalchemy import select
+        from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+        from app.modules.auth.membership_sync import sync_principal_memberships
+        from app.modules.auth.models import Principal as PrincipalRow
+        from app.modules.teams.models import Membership
+
+        eng = create_async_engine(engine.url)
+        try:
+            async with async_sessionmaker(eng, expire_on_commit=False)() as session:
+                for pid in people.values():
+                    await sync_principal_memberships(
+                        session, await session.get_one(PrincipalRow, pid)
+                    )
+                await session.flush()
+                found = {
+                    name: set(
+                        (
+                            await session.scalars(
+                                select(Membership.role_id).where(
+                                    Membership.principal_id == pid,
+                                    Membership.valid_until.is_(None),
+                                )
+                            )
+                        ).all()
+                    )
+                    for name, pid in people.items()
+                }
+                await session.rollback()
+                return found
+        finally:
+            await eng.dispose()
+
+    assert asyncio.run(held_after_the_sync()) == {
+        "only_role": set(),
+        "plain": {roles["member"]},
+        "kasse": {roles["kasse"]},
+        "both": {roles["vorstand"]},
+    }
+
+
+def test_team_model_downgrade_keeps_a_used_root_team(alembic_cfg: Config, engine: Engine) -> None:
+    """The downgrade of 7b2b903d54bd runs on a used root team and loses no row.
+
+    Spec 003712. A child team of the root team gets no parent. A root team with a board
+    stays as a team of the old model, with the board and its card. A root team that no
+    row uses goes.
+    """
+    _down(alembic_cfg, engine, "8c82b18747ce")
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
+    command.downgrade(alembic_cfg, "8c82b18747ce")
+    with engine.connect() as conn:
+        teams = conn.execute(
+            text("SELECT count(*) FROM team WHERE gremium_id IS NULL")
+        ).scalar_one()
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
+    with engine.begin() as conn:
+
+        def one(sql: str, **params: object) -> uuid.UUID:
+            return conn.execute(text(sql), params).scalar_one()
+
+        root = one("SELECT id FROM team WHERE is_root")
+        child = one(
+            "INSERT INTO team (name, parent_id, slug) VALUES ('Kind', :r, :s) RETURNING id",
+            r=root,
+            s=f"kind-{uuid.uuid4().hex[:8]}",
+        )
+        board = one(
+            "INSERT INTO todo_board (name, kind, team_id) VALUES ('Wurzel', 'team', :t) "
+            "RETURNING id",
+            t=root,
+        )
+        who = one("INSERT INTO principal (sub) VALUES (:s) RETURNING id", s=f"w-{child}")
+        column = one(
+            "INSERT INTO todo_column (board_id, name, position, is_done) "
+            "VALUES (:b, 'Offen', 0, true) RETURNING id",
+            b=board,
+        )
+        card = one(
+            "INSERT INTO todo_card (board_id, column_id, title, rank, created_by) "
+            "VALUES (:b, :c, 'Karte', 'm', :w) RETURNING id",
+            b=board,
+            c=column,
+            w=who,
+        )
+    command.downgrade(alembic_cfg, "8c82b18747ce")
+    with engine.connect() as conn:
+        parent = conn.execute(
+            text("SELECT parent_id FROM team WHERE id = :c"), {"c": child}
+        ).scalar_one()
+        kept = conn.execute(
+            text(
+                "SELECT b.team_id FROM todo_card c JOIN todo_board b ON b.id = c.board_id "
+                "WHERE c.id = :c"
+            ),
+            {"c": card},
+        ).scalar_one()
+        after = conn.execute(
+            text("SELECT count(*) FROM team WHERE gremium_id IS NULL")
+        ).scalar_one()
+    assert parent is None
+    assert kept == root
+    # The child team and the kept root team are the two teams that the first downgrade,
+    # on a root team that no row used, did not leave.
+    assert after == teams + 2
 
 
 def test_team_names_leave_the_data_of_an_admin_alone(alembic_cfg: Config, engine: Engine) -> None:
