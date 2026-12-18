@@ -5,7 +5,6 @@ kind: functional
 status: removed
 owner: frederikbeimgraben
 updated: 2026-12-18
-implementation: null
 scope:
   - backend/app/modules/privacy
   - backend/app/modules/document_store

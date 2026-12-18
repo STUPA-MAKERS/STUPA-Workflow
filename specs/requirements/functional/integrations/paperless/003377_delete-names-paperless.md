@@ -12,7 +12,7 @@ scope:
 
 # The delete of a document names its Paperless documents
 
-When a person deletes a document that has a filed version (spec 003359, 003367), the dialog of the delete must show each Paperless document of the document with its number and its link before the delete. The platform must not delete or change these Paperless documents (spec 002522).
+When a person deletes a document that has a filed version (spec 003359), the dialog of the delete must show each Paperless document of the document with its number and its link before the delete. The platform must not delete or change these Paperless documents (spec 002522).
 
 Reason: The copy in the archive stays after the delete. The person must know where it is, because a document can have a retention duty.
 
