@@ -1461,3 +1461,55 @@ async def test_auskunft_names_the_live_account_of_a_shared_address(
         result = await AuskunftService(session).collect(shared)
     assert result["principal"]["sub"] == w.new_sub
     assert result["principal"]["displayName"] == NEW_NAME
+
+
+async def _old_admin_account(
+    maker: async_sessionmaker[AsyncSession], *, active: bool, valid_from: date
+) -> uuid.UUID:
+    """An account with a membership of the role ``admin`` that the merge would move."""
+    tag = _tag()
+    async with maker() as session:
+        old = PrincipalRow(sub=f"old-admin-{tag}", display_name="Alt", active=active)
+        session.add(old)
+        await session.flush()
+        await add_membership(
+            session,
+            old.id,
+            await _role(session, "admin"),
+            valid_from=valid_from,
+            source="bootstrap",
+        )
+        await session.commit()
+        _CREATED.append(([old.id], [old.sub], None))
+        return old.id
+
+
+@pytest.mark.parametrize(
+    ("active", "starts_in_days"),
+    [(False, -30), (True, 1)],
+    ids=["deactivated-source", "future-membership"],
+)
+async def test_each_membership_that_moves_counts_for_the_privilege_guard(
+    maker: async_sessionmaker[AsyncSession], active: bool, starts_in_days: int
+) -> None:
+    """A holder of only the merge right does not merge an admin membership into the own account.
+
+    The resolver of today leaves out a source that is not active and a membership that
+    starts later, but the merge moves both rows (spec 003511, 000157).
+    """
+    actor = await _plain_actor(maker, {"org.admin.user.merge"})
+    old_id = await _old_admin_account(
+        maker, active=active, valid_from=date.today() + timedelta(days=starts_in_days)
+    )
+    async with maker() as session:
+        actor_id = await session.scalar(select(PrincipalRow.id).where(PrincipalRow.sub == actor))
+        assert actor_id is not None
+        preview = await PrincipalMergeService(session).preview(old_id, actor_id, actor=actor)
+    assert preview.can_merge is False
+    assert [(p.key, p.team) for p in preview.extra_permissions] == [("admin", None)]
+    async with maker() as session:
+        with pytest.raises(ConflictError) as exc:
+            await PrincipalMergeService(session).merge(old_id, actor_id, actor=actor)
+    assert exc.value.code == "merge_privileges"
+    async with maker() as session:
+        assert await _count(session, Membership.principal_id, old_id) == 1

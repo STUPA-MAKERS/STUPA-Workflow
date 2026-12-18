@@ -46,12 +46,30 @@ interface Loaded {
   readonly defaults: TeamDefaults | null;
 }
 
+/** What a refused save shows: the errors at their fields and the cause above the table. */
+interface Refusal {
+  readonly errors: Readonly<Record<string, string>>;
+  readonly cause: string;
+}
+
+/**
+ * What the page of a new team hands to the page of the made team when a later step of the
+ * first save was refused: the typed values and the refusal. The key of the navigation state.
+ */
+interface CreateRest extends Refusal {
+  readonly value: FormValue;
+}
+const CREATE_REST = 'teamCreateRest';
+
 /**
  * The own page of a team in the Verwaltung (`/admin/teams/<id>`, spec 003598) and the page of
  * a new team (`/admin/teams/new`, spec 003599). One settings table with each setting of the
  * team; the settings of a team with `meetings` on show only while it is on. A save sends the
  * changed parts to the routes of `/api/teams`; a refused save names its cause and keeps the
  * typed values. An archived team shows its settings but does not change them (spec 003568).
+ * The first save of a new team opens the page of the made team also when a later step of
+ * the save was refused, with the typed values and the cause, so a second save changes the
+ * made team and makes no second one.
  */
 @Component({
   selector: 'app-team-settings',
@@ -75,6 +93,12 @@ export class TeamSettingsComponent {
   private readonly router = inject(Router);
   /** `null` on `/admin/teams/new`. */
   private readonly id: Uuid | null = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  /** The rest of a first save that made this team; the first read shows it once. */
+  private readonly createRest = signal<CreateRest | null>(
+    ((this.router.getCurrentNavigation()?.extras.state ?? {}) as Record<string, CreateRest>)[
+      CREATE_REST
+    ] ?? null,
+  );
 
   private readonly loaded = signal<Loaded | null>(null);
   private readonly failure = signal<'notFound' | 'failed' | null>(null);
@@ -225,11 +249,13 @@ export class TeamSettingsComponent {
       settings ?? settingsOfDefaults(loaded.defaults),
       recipients,
     );
+    const rest = this.createRest();
+    this.createRest.set(null);
     this.loaded.set(loaded);
     this.start.set(value);
-    this.value.set(value);
-    this.errors.set({});
-    this.cause.set(null);
+    this.value.set({ ...value, ...rest?.value });
+    this.errors.set(rest?.errors ?? {});
+    this.cause.set(rest?.cause ?? null);
   }
 
   /** A change of the form; the values of hidden fields stay, so a switch back keeps them. */
@@ -287,7 +313,10 @@ export class TeamSettingsComponent {
     else this.update(this.id);
   }
 
-  /** The first save of a new team: make it, then its meeting settings, then open its page. */
+  /**
+   * The first save of a new team: make it, then its meeting settings, then open its page
+   * (spec 003599). Once the team is made, its page opens also when a later step was refused.
+   */
   private create(): void {
     const v = this.value();
     this.teamsApi
@@ -295,15 +324,21 @@ export class TeamSettingsComponent {
       .pipe(
         switchMap(({ team }) =>
           this.meetingParts(team.id, v, settingsBody(v), parseRecipients(v['mailRecipients'])).pipe(
-            map(() => team),
+            map(() => ({ team, rest: null })),
+            catchError((err: unknown) =>
+              of({ team, rest: { value: v, ...this.refusal(err) } satisfies CreateRest }),
+            ),
           ),
         ),
       )
       .subscribe({
-        next: (team) => {
+        next: ({ team, rest }) => {
           this.saving.set(false);
           this.toast.show(this.translate('admin.teams.toast.created'), 'success');
-          void this.router.navigate(['/admin/teams', team.id], { replaceUrl: true });
+          void this.router.navigate(['/admin/teams', team.id], {
+            replaceUrl: true,
+            state: rest ? { [CREATE_REST]: rest } : undefined,
+          });
         },
         error: (err: unknown) => this.refused(err),
       });
@@ -346,15 +381,20 @@ export class TeamSettingsComponent {
     return steps.length ? concat(...steps).pipe(last()) : of(null);
   }
 
-  /** A refused save: the field errors at their fields, else the cause above the table. */
+  /** A refused save: the field errors at their fields and the cause above the table. */
+  private refusal(err: unknown): Refusal {
+    return {
+      errors: Object.fromEntries(
+        problemErrors(err).map((p) => [p.field.replace(/^.*\./u, ''), p.msg]),
+      ),
+      cause: teamCause(err, this.translate, 'admin.teams.toast.failed'),
+    };
+  }
+
   private refused(err: unknown): void {
+    const { errors, cause } = this.refusal(err);
     this.saving.set(false);
-    const fields = problemErrors(err);
-    if (fields.length) {
-      this.errors.set(
-        Object.fromEntries(fields.map((p) => [p.field.replace(/^.*\./u, ''), p.msg])),
-      );
-    }
-    this.cause.set(teamCause(err, this.translate, 'admin.teams.toast.failed'));
+    this.errors.set(errors);
+    this.cause.set(cause);
   }
 }

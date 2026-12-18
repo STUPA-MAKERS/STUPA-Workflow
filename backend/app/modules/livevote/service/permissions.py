@@ -10,6 +10,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
+from app.modules.auth.policy import has_team_permission
 from app.modules.auth.principal import Principal
 from app.modules.livevote.schemas import MeetingOut, MeetingVoteOut
 from app.modules.livevote.service.service_base import MeetingServiceBase
@@ -63,8 +64,16 @@ class PermissionOps(MeetingRuleOps, MeetingServiceBase):
             meeting,
             protocol_id,
             can_manage=can_manage,
-            can_edit=principal.has("team.meeting.edit"),
-            can_delete=self._can_delete(principal, can_manage=can_manage, final=final),
+            can_edit=await has_team_permission(
+                self.session, principal, "team.meeting.edit", meeting.team_id
+            ),
+            can_delete=self._can_delete(
+                can_manage=can_manage,
+                final=final,
+                delete_final=await has_team_permission(
+                    self.session, principal, "team.meeting.delete_final", meeting.team_id
+                ),
+            ),
             protocol_final=final,
             can_write=await self.can_write(meeting, principal),
             can_manage_votes=await self.can_manage_votes(meeting, principal),

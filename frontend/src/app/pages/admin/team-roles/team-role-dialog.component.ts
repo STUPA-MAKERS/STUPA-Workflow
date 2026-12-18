@@ -30,7 +30,7 @@ import {
   ToastService,
 } from '@stupa-makers/ui-kit';
 import { AdminApiService } from '../admin-api.service';
-import { TEAM_PERMISSIONS, ROLE_KEY_PATTERN, type TeamRole } from '../admin.models';
+import { ROLE_KEY_PATTERN, type TeamRole } from '../admin.models';
 
 /** The form state of the dialog. */
 interface RoleDraft {
@@ -93,7 +93,8 @@ export class TeamRoleDialogComponent {
   readonly saved = output<TeamRole>();
   readonly deleteRequested = output<TeamRole>();
 
-  protected readonly permissions = TEAM_PERMISSIONS;
+  /** The keys of the scope `team` of the permission catalogue (spec 003537). */
+  readonly permissions = input<readonly string[]>([]);
   protected readonly draft = signal<RoleDraft>({
     key: '',
     label: {},
@@ -143,7 +144,7 @@ export class TeamRoleDialogComponent {
   }
 
   protected permLabel(p: string): TranslationKey {
-    return `admin.teamPerm.${p}` as TranslationKey;
+    return `admin.perm.${p}` as TranslationKey;
   }
 
   protected has(p: string): boolean {
@@ -158,7 +159,7 @@ export class TeamRoleDialogComponent {
   protected togglePerm(p: string, on: boolean): void {
     this.draft.update((d) => ({
       ...d,
-      permissions: TEAM_PERMISSIONS.filter((x) => (x === p ? on : d.permissions.includes(x))),
+      permissions: on ? [...d.permissions.filter((x) => x !== p), p] : d.permissions.filter((x) => x !== p),
     }));
   }
 

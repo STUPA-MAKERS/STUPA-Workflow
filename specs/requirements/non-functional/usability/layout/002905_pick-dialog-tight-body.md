@@ -13,7 +13,6 @@ implementation:
   - frontend/src/app/features/todos/pick-dialog/todo-pick-dialog.component.html
   - frontend/src/app/features/apply/observers-dialog/observers-dialog.component.html
   - frontend/src/app/pages/applications/agenda-dialog/agenda-dialog.component.html
-  - frontend/src/app/pages/todos/archived-boards/todo-archived-boards.component.html
   - frontend/src/app/pages/admin/teams/substitute-pool.component.html
   - frontend/src/app/pages/admin/users/user-merge/user-merge.component.html
 scope:

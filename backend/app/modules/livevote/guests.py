@@ -36,7 +36,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -61,6 +61,7 @@ from app.modules.meetings.models import (
     MeetingAttendance,
     MeetingGuest,
 )
+from app.modules.teams.features import MEETINGS, has_feature, on_clause
 from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import BallotAccepted
@@ -88,6 +89,13 @@ RETRY_AFTER = timedelta(minutes=3)
 #: The own state refreshes `last_seen_at` at most once in this interval.
 _SEEN_INTERVAL = timedelta(seconds=60)
 _CODE_ATTEMPTS = 20
+
+
+def _team_open() -> ColumnElement[bool]:
+    """The condition on ``Meeting``: its team has `meetings` on and is not archived."""
+    return Meeting.team_id.in_(
+        select(Team.id).where(has_feature(MEETINGS), Team.archived_at.is_(None))
+    )
 
 
 def new_join_code() -> str:
@@ -643,7 +651,9 @@ class GuestService:
         """Find the open public meeting of a join code.
 
         An unknown code, a meeting without public participation and a closed meeting
-        all give the same 404, so nobody can probe the codes.
+        all give the same 404, so nobody can probe the codes. A meeting of a team
+        with `meetings` off or of an archived team gives it too: the code names the
+        team, so the gate of the path does not see it (spec 003534, 003536, 003568).
 
         Raises:
             NotFoundError: ``join_code_unknown``.
@@ -653,6 +663,7 @@ class GuestService:
             Meeting.join_code == normalized,
             Meeting.status != "closed",
             Meeting.public_join.is_(True),
+            _team_open(),
         )
         stmt = (
             query.with_for_update().execution_options(populate_existing=True)
@@ -669,7 +680,8 @@ class GuestService:
 
         A member who logs in on the join page goes to the meeting in the app. The
         meeting may no longer be public, so this lookup ignores the public flag. The
-        caller checks the read access.
+        caller checks the read access. A team with `meetings` off gives the 404 of an
+        unknown code (spec 003534).
 
         Raises:
             NotFoundError: ``join_code_unknown``.
@@ -678,6 +690,7 @@ class GuestService:
             select(Meeting.id).where(
                 Meeting.join_code == normalize_code(code),
                 Meeting.status != "closed",
+                on_clause(Meeting.team_id, MEETINGS),
             )
         )
         if meeting_id is None:

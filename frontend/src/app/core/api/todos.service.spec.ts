@@ -32,26 +32,8 @@ describe('TodosApiService', () => {
     one.flush([]);
   });
 
-  /** (spec 003586), 001064, 001068, 001074: free boards, their entries and the picker. */
-  it('creates, archives, restores and deletes a free board and edits its entries', () => {
-    const calls: [() => unknown, string, string][] = [
-      [() => api.deleteBoard('b-1'), 'DELETE', '/api/todos/boards/b-1'],
-      [() => api.archiveBoard('b-1'), 'POST', '/api/todos/boards/b-1/archive'],
-      [() => api.restoreBoard('b-1'), 'POST', '/api/todos/boards/b-1/restore'],
-      [() => api.entries('b-1'), 'GET', '/api/todos/boards/b-1/entries'],
-      [() => api.addEntry('b-1', { principalId: 'p-1', role: 'read' }), 'POST', '/api/todos/boards/b-1/entries'],
-      [() => api.patchEntry('b-1', 'e-1', 'manage'), 'PATCH', '/api/todos/boards/b-1/entries/e-1'],
-      [() => api.removeEntry('b-1', 'e-1'), 'DELETE', '/api/todos/boards/b-1/entries/e-1'],
-    ];
-    for (const [call, method, url] of calls) {
-      (call() as { subscribe: () => void }).subscribe();
-      const req = http.expectOne((r) => r.url === url && r.method === method);
-      expect(req.request.context.get(SKIP_LOADING)).toBe(true);
-      req.flush(null);
-    }
-
-    api.archivedBoards().subscribe();
-    http.expectOne((r) => r.url === '/api/todos/boards' && r.params.get('archived') === 'true').flush([]);
+  /** The shared picker of teams and persons (spec github.com/STUPA-MAKERS/ui-kit:001074). */
+  it('reads the options of the shared picker, with and without a search', () => {
     api.entryOptions().subscribe();
     const all = http.expectOne((r) => r.url === '/api/todos/entry-options');
     expect(all.request.params.has('q')).toBe(false);
@@ -186,7 +168,7 @@ describe('TodosApiService', () => {
 
   it('changes the board, its columns and its labels', () => {
     const cases: [() => unknown, string, string, unknown][] = [
-      [() => api.patchBoard('b', { name: 'N' }).subscribe(), 'PATCH', '/api/todos/boards/b', { name: 'N' }],
+      [() => api.patchBoard('b', { archiveAfterDays: 14 }).subscribe(), 'PATCH', '/api/todos/boards/b', { archiveAfterDays: 14 }],
       [() => api.addColumn('b', 'C').subscribe(), 'POST', '/api/todos/boards/b/columns', { name: 'C' }],
       [() => api.patchColumn('b', 'c', { isDone: true }).subscribe(), 'PATCH', '/api/todos/boards/b/columns/c', { isDone: true }],
       [() => api.orderColumns('b', ['c2', 'c1']).subscribe(), 'PUT', '/api/todos/boards/b/columns/order', { columnIds: ['c2', 'c1'] }],
@@ -283,5 +265,37 @@ describe('TodosApiService', () => {
     expect(own.request.params.get('excludeId')).toBe('i');
     own.flush([]);
   });
-});
 
+  /** A service that does not answer gives no hits and a mark (spec 003259). */
+  it('names a Paperless or a cloud that does not answer, and passes each other error on', () => {
+    const seen: unknown[] = [];
+    api.linkSearch('Haus', 'all').subscribe((r) => seen.push(r));
+    http
+      .expectOne((r) => r.url === '/api/links/targets')
+      .flush([], { headers: { 'X-Paperless-Unavailable': '1' } });
+    api.linkSearch('Haus', 'paperless').subscribe((r) => seen.push(r));
+    http
+      .expectOne((r) => r.url === '/api/links/targets')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    api.linkSearch('Haus', 'nextcloud').subscribe((r) => seen.push(r));
+    http
+      .expectOne((r) => r.url === '/api/links/targets')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    expect(seen).toEqual([
+      { hits: [], paperlessDown: true, nextcloudDown: false },
+      { hits: [], paperlessDown: true, nextcloudDown: false },
+      { hits: [], paperlessDown: false, nextcloudDown: true },
+    ]);
+
+    const errors: number[] = [];
+    api.linkSearch('Haus', 'todo').subscribe({ error: (e: { status: number }) => errors.push(e.status) });
+    http
+      .expectOne((r) => r.url === '/api/links/targets')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    api.linkSearch('Haus', 'paperless').subscribe({ error: (e: { status: number }) => errors.push(e.status) });
+    http
+      .expectOne((r) => r.url === '/api/links/targets')
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    expect(errors).toEqual([503, 500]);
+  });
+});

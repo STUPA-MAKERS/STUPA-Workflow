@@ -40,31 +40,21 @@ describe('TodoBoardPickerComponent', () => {
     expect(BOARD_ICON.team).toBe('network');
   });
 
-  /** (spec 003589), 001061, 001068: the free boards after the team boards, the actions with their rights. */
-  it('lists the free boards after the team boards and offers "Neues Board" with the right', async () => {
+  /**
+   * (spec 003585, 003586): a board is made and archived as a team in the Verwaltung, so the
+   * picker has no action "Neues Board" and none for archived boards.
+   */
+  it('lists the boards and has no action that makes a board or opens archived boards', async () => {
     const free = { ...BOARDS[1], id: 'b-free', name: 'Ersti-Woche', kind: 'free' as const, teamId: null };
-    const { cmp, flush, fixture } = await setup({ boards: [...BOARDS, free] });
-    const create = jest.fn();
-    const archived = jest.fn();
-    cmp.create.subscribe(create);
-    cmp.showArchived.subscribe(archived);
+    const { flush } = await setup({ boards: [...BOARDS, free] });
     fireEvent.click(screen.getByRole('button', { name: /Board:/ }));
     await flush();
     const caps = Array.from(document.querySelectorAll('.bp__cap')).map((c) => c.textContent?.trim());
     expect(caps.indexOf('Weitere Boards')).toBe(caps.indexOf('Teams') + 1);
     expect(screen.getByRole('button', { name: /Ersti-Woche/ })).toBeInTheDocument();
-    expect(screen.queryByTestId('bp-create')).toBeNull();
-    expect(screen.queryByTestId('bp-archived')).toBeNull();
-    fixture.componentRef.setInput('canCreate', true);
-    fixture.componentRef.setInput('hasArchived', true);
-    await flush();
-    fireEvent.click(screen.getByTestId('bp-create'));
-    expect(create).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /Board:/ }));
-    await flush();
-    expect(screen.getByTestId('bp-archived').textContent).toContain('Archivierte Boards');
-    fireEvent.click(screen.getByTestId('bp-archived'));
-    expect(archived).toHaveBeenCalled();
+    expect(screen.queryByText('Neues Board')).toBeNull();
+    expect(screen.queryByText('Archivierte Boards')).toBeNull();
+    expect(screen.queryByRole('separator')).toBeNull();
     expect(BOARD_ICON.free).toBe('kanban');
   });
 

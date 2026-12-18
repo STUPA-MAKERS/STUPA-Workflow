@@ -151,7 +151,6 @@ function fakeAuth(perms: string[], userId: string | null = 'pr-1'): Partial<Auth
   return {
     can: (p: string) => set.has(p),
     canAny: (...p: string[]) => p.some((x) => set.has(x)),
-    isAdmin: (() => set.has('admin')) as unknown as AuthService['isAdmin'],
     userId: (() => userId) as unknown as AuthService['userId'],
     teams: (() => []) as unknown as AuthService['teams'],
     sessionManageTeams: (() => []) as unknown as AuthService['sessionManageTeams'],
@@ -196,7 +195,7 @@ async function setup(
     team?: string;
   } = {},
 ) {
-  const perms = opts.perms ?? ['admin', 'team.protocol.edit'];
+  const perms = opts.perms ?? ['team.meeting.run', 'team.protocol.edit'];
   const userId = opts.userId === undefined ? 'pr-1' : opts.userId;
   const id = opts.id === undefined ? 'm-1' : opts.id;
   const ws = new FakeWs();
@@ -275,6 +274,7 @@ describe('MeetingsComponent', () => {
     const { http } = await setup({
       id: null,
       team: 'g-2',
+      perms: ['team.meeting.view'],
       skipTimelineFlush: true,
       teams: [{ id: 'g-1', name: 'StuPa' }, { id: 'g-2', name: 'FA' }],
     });
@@ -2123,7 +2123,7 @@ describe('MeetingsComponent — methods', () => {
       expect(cmp.isProtokollant()).toBe(false);
     });
 
-    /** canManage falls back to canManageAny, which is true for an admin. */
+    /** canManage falls back to canManageAny: team.meeting.run from a role of the root team. */
     it('uses the global/false fallbacks for per-meeting flags without a meeting', async () => {
       const { fixture } = await setup({ id: null });
       const cmp = fixture.componentInstance as Cmp;
@@ -2497,7 +2497,7 @@ describe('MeetingsComponent — methods', () => {
           provideHttpClient(),
           provideHttpClientTesting(),
           { provide: USE_MOCK_API, useValue: true },
-          { provide: AuthService, useValue: fakeAuth(['admin', 'team.protocol.edit']) },
+          { provide: AuthService, useValue: fakeAuth(['team.meeting.run', 'team.protocol.edit']) },
           { provide: WsService, useValue: ws },
           { provide: Router, useValue: routerStub() },
           { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'm-1' })), queryParamMap: of(convertToParamMap({})) } },

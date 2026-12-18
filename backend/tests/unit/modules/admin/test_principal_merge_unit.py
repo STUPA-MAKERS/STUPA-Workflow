@@ -514,6 +514,11 @@ async def test_privileges_extra_rights_and_actor_cover(monkeypatch: pytest.Monke
     """
     gid = uuid4()
     source, target = (_any(r) for r in _pair())
+
+    async def nothing_moves(_self: object, _row: object) -> frozenset[str]:
+        return frozenset()
+
+    monkeypatch.setattr(PrincipalMergeService, "_moved", nothing_moves)
     monkeypatch.setattr(PrincipalMergeService, "_effective", _rights({"old": {"*"}, "new": {"*"}}))
     assert await _svc(_TeamRows([]))._privileges(source, target, "x") == ([], True)
     monkeypatch.setattr(

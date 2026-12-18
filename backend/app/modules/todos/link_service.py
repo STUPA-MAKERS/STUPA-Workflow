@@ -318,12 +318,20 @@ class LinkService:
 
         The boards lock in the order of their ids, so two changes of the same two cards
         wait for each other and never deadlock, and the second sees the first link.
+        A link is data of its card, so a card on the board of an archived team takes
+        none and loses none (spec 003568).
+
+        Raises:
+            ConflictError: The team of a board is archived (``team_archived``, HTTP 409).
         """
         boards = [(await self._board_of(end[1]), end) for end in ends if end[0] == GRANTING_KIND]
-        return [
+        cards = [
             (end, *(await self.todos.card_end(end[1], principal, write=False)))
             for _board, end in sorted(boards, key=lambda pair: pair[0])
         ]
+        for _end, _card, board in cards:
+            await self.todos.access.require_active(board)
+        return cards
 
     async def _board_of(self, card_id: uuid.UUID) -> str:
         """The board id of a card as text, empty for a card that does not exist."""
@@ -339,8 +347,9 @@ class LinkService:
             ForbiddenError: ``link_forbidden`` (HTTP 403).
             ServiceUnavailableError: ``paperless_unavailable`` for a Paperless end while
                 Paperless does not answer (HTTP 503).
-            ConflictError: ``link_exists``, or ``event_link_taken`` when an end is an Event
-                and another Event links the Antrag, Buchung or invoice (HTTP 409).
+            ConflictError: ``link_exists``, ``event_link_taken`` when an end is an Event
+                and another Event links the Antrag, Buchung or invoice, or
+                ``team_archived`` for a card of an archived team (HTTP 409).
         """
         if one == other:
             raise _invalid("An element cannot link itself.", "link_self", "b")
@@ -370,6 +379,7 @@ class LinkService:
             NotFoundError: The link does not exist (HTTP 404).
             ValidationProblem: ``link_target_not_found`` (HTTP 422).
             ForbiddenError: ``link_forbidden`` (HTTP 403).
+            ConflictError: ``team_archived`` for a card of an archived team (HTTP 409).
         """
         link = await self.session.get(Link, link_id)
         if link is None:

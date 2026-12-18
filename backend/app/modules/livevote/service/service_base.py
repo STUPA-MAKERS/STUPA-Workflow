@@ -30,7 +30,6 @@ from app.settings import get_settings
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from app.modules.auth.principal import Principal
     from app.modules.livevote.service.pubsub import BrokerPublisher
 
 #: Per meeting: the number of agenda items and the current item.
@@ -75,13 +74,15 @@ class MeetingServiceBase(MeetingReads):
         self.publisher = publisher
 
     @staticmethod
-    def _can_delete(principal: Principal, *, can_manage: bool, final: bool) -> bool:
+    def _can_delete(*, can_manage: bool, final: bool, delete_final: bool) -> bool:
         """Mirror the delete gate of `LifecycleOps.check_deletable` for the read model.
 
-        A final protocol is a signed and mailed document, so its meeting needs the
-        global ``team.meeting.delete_final`` on top of ``canManage``.
+        A final protocol is a signed and mailed document, so its meeting needs
+        ``team.meeting.delete_final`` in the team of the meeting on top of
+        ``canManage``. ``delete_final`` says if the caller holds it there, by a role
+        of the team or of the root team (spec 003538).
         """
-        return can_manage and (not final or principal.has("team.meeting.delete_final"))
+        return can_manage and (not final or delete_final)
 
     @staticmethod
     def _to_out(

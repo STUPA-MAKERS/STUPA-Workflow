@@ -21,6 +21,7 @@ function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
         },
       ]),
     ),
+    listTeamPermissions: jest.fn(() => of(['team.view', 'team.vote.cast'])),
     listRoleMappings: jest.fn(() => of([])),
     listMembershipMappings: jest.fn(() => of([])),
     ...over,

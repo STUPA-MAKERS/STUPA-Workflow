@@ -80,4 +80,4 @@ async def test_without_edit_all_no_foreign_meeting(
     await _editor(maker, api, set())
     with TestClient(api) as client:
         res = client.get(f"/api/meetings/{s.meeting_id}")
-    assert res.status_code == 403, res.text
+    assert res.status_code == 404, res.text

@@ -155,11 +155,14 @@ class PublicCalendarService:
         self.session = session
 
     async def teams(self) -> tuple[PublicTeamOut, ...]:
-        """The Teams whose meetings are public, by name."""
+        """The Teams whose meetings are public, by name; none with `meetings` off (spec 003536)."""
         rows = await self.session.execute(
             select(Team.id, Team.name)
             .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-            .where(TeamMeetingSettings.protocols_public.is_(True))
+            .where(
+                TeamMeetingSettings.protocols_public.is_(True),
+                on_clause(Team.id, MEETINGS),
+            )
             .order_by(Team.name, Team.id)
         )
         return tuple(PublicTeamOut(id=row[0], name=row[1] or "") for row in rows)

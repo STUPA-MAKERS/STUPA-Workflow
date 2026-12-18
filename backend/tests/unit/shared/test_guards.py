@@ -316,3 +316,18 @@ def test_the_stored_cost_centres_of_guards_and_actions() -> None:
     assert stored_budget_ids_of_action({"type": "assignBudget"}) == []
     assert stored_budget_ids_of_action({"type": "assignBudgetFromMap", "map": {"x": "m"}}) == ["m"]
     assert stored_budget_ids_of_action({"type": "assignBudgetFromField", "field": "f"}) == []
+
+
+def test_the_roles_that_a_guard_names() -> None:
+    """`roleIs` and `applicantRoleIs` name a role by id or by key (spec 003707)."""
+    from app.shared.guards import guard_role_refs
+
+    guard = {
+        "and": [{"roleIs": "kasse"}, {"not": {"applicantRoleIs": "r-1"}}, {"hasField": "roleIs"}]
+    }
+    assert guard_role_refs(guard) == ["kasse", "r-1"]
+    assert guard_role_refs({"or": {"roleIs": "a"}}) == ["a"]
+    assert guard_role_refs(None) == []
+    assert guard_role_refs({"roleIs": ""}) == []
+    assert guard_role_refs({"roleIs": 7}) == []
+    assert guard_role_refs({"compare": {"field": "roleIs", "op": "eq", "value": "kasse"}}) == []

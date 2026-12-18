@@ -136,9 +136,9 @@ export class MeetingSessionService implements OnDestroy {
   /** The highest draft sequence number seen per agenda item (viewer side). */
   private draftSeen: ReadonlyMap<Uuid, number> = new Map();
 
-  /** The admin manages the meetings of every Team. Everybody else manages per
-   *  Team through `team.meeting.run`, which the server reports as `canManage`. */
-  readonly canManageAny = computed(() => this.auth.isAdmin());
+  /** `team.meeting.run` from a role of the root team manages the meetings of every team
+   *  (spec 003538). Everybody else manages per team, which the server reports as `canManage`. */
+  readonly canManageAny = computed(() => this.auth.can('team.meeting.run'));
   readonly canManage = computed(() => this.meeting()?.canManage ?? this.canManageAny());
   readonly canWrite = computed(() => this.meeting()?.canWrite ?? false);
   readonly canManageVotes = computed(() => this.meeting()?.canManageVotes ?? false);

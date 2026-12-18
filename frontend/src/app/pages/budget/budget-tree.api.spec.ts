@@ -56,7 +56,7 @@ describe('BudgetTreeApi', () => {
       api.tree().subscribe();
       const req = http.expectOne(`${BASE}/budgets`);
       expect(req.request.method).toBe('GET');
-      expect(req.request.params.has('team')).toBe(false);
+      expect(req.request.params.has('teamId')).toBe(false);
       req.flush([]);
     });
 
@@ -70,10 +70,11 @@ describe('BudgetTreeApi', () => {
       http.expectNone(`${BASE}/budgets`);
     });
 
-    it('GETs /budgets with the team param when provided', () => {
+    it('GETs /budgets with the teamId param when provided (the name the server takes)', () => {
       api.tree('g-1').subscribe();
       const req = http.expectOne((r) => r.url === `${BASE}/budgets`);
-      expect(req.request.params.get('team')).toBe('g-1');
+      expect(req.request.params.get('teamId')).toBe('g-1');
+      expect(req.request.params.has('team')).toBe(false);
       req.flush([]);
     });
   });
@@ -369,21 +370,22 @@ describe('BudgetTreeApi', () => {
       req.flush(new Blob());
     });
 
-    it('exportXlsx sets node/fiscalYear/team params when provided', () => {
-      api.exportXlsx({ node: 'n-1', fiscalYear: 'fy-1', team: 'g-1' }).subscribe();
+    it('exportXlsx sets node/fiscalYear/teamId params when provided', () => {
+      api.exportXlsx({ node: 'n-1', fiscalYear: 'fy-1', teamId: 'g-1' }).subscribe();
       const req = http.expectOne((r) => r.url === `${BASE}/budget/export.xlsx`);
       expect(req.request.params.get('node')).toBe('n-1');
       expect(req.request.params.get('fiscalYear')).toBe('fy-1');
-      expect(req.request.params.get('team')).toBe('g-1');
+      expect(req.request.params.get('teamId')).toBe('g-1');
+      expect(req.request.params.has('team')).toBe(false);
       req.flush(new Blob());
     });
 
-    it('exportXlsx omits falsy node/fiscalYear/team', () => {
+    it('exportXlsx omits falsy node/fiscalYear/teamId', () => {
       api.exportXlsx({ node: '', fiscalYear: undefined }).subscribe();
       const req = http.expectOne(`${BASE}/budget/export.xlsx`);
       expect(req.request.params.has('node')).toBe(false);
       expect(req.request.params.has('fiscalYear')).toBe(false);
-      expect(req.request.params.has('team')).toBe(false);
+      expect(req.request.params.has('teamId')).toBe(false);
       req.flush(new Blob());
     });
   });

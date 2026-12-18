@@ -29,11 +29,17 @@ def _rights(session: ScriptedSession, **kw: Any) -> LinkRights:
     return LinkRights(session, FakeAccess(**kw))  # type: ignore[arg-type]
 
 
+async def test_the_booking_right_changes_no_invoice_link() -> None:
+    """(spec 003582): only `org.finance.invoice.manage` writes an invoice."""
+    rights = _rights(ScriptedSession())
+    booker = Principal(sub="a", permissions={"org.finance.booking.manage"})
+    assert await rights.can_change("invoice", uuid.uuid4(), booker) is False
+
+
 @pytest.mark.parametrize(
     ("kind", "perm"),
     [
         ("team", "org.admin.team.manage"),
-        ("invoice", "org.finance.booking.manage"),
         ("invoice", "org.finance.invoice.manage"),
         ("expense", "org.finance.booking.manage"),
         ("order", "org.finance.order.manage"),

@@ -207,7 +207,7 @@ export class CreateMeetingDialogComponent {
         const managed = new Set(this.auth.sessionManageTeams());
         this.teamOptions.set(
           // `team.meeting.edit` creates a meeting in every Team (spec 003576).
-          this.auth.isAdmin() || this.auth.can('team.meeting.edit')
+          this.auth.can('team.meeting.edit')
             ? opts
             : opts.filter((o) => managed.has(o.value)),
         );

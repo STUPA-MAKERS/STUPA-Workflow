@@ -73,12 +73,6 @@ export class TodoBoardPickerComponent {
    */
   readonly allId = input<string | null>(null);
   readonly picked = output<Uuid>();
-  /** The person may create a free board: the action "Neues Board" shows. */
-  readonly canCreate = input(false);
-  /** The person reads an archived free board: the action "Archivierte Boards" shows. */
-  readonly hasArchived = input(false);
-  readonly create = output<void>();
-  readonly showArchived = output<void>();
 
   readonly phone = mediaQuery(MEDIA.phone);
   readonly open = signal(false);
@@ -147,13 +141,6 @@ export class TodoBoardPickerComponent {
   pickAll(): void {
     const id = this.allId();
     if (id !== null) this.choose(id);
-  }
-
-  /** An action row below the boards: the list closes first. */
-  act(which: 'create' | 'archived'): void {
-    this.open.set(false);
-    if (which === 'create') this.create.emit();
-    else this.showArchived.emit();
   }
 
   private choose(id: string): void {

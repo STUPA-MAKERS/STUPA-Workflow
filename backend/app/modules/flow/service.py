@@ -27,7 +27,7 @@ routes pass `allow_unconfirmed=False`, so such an application gives 404 there.
 
 Vote Team (flow variant B): every state change stores the Team that decides the
 target vote state in `application.vote_team_id` and clears it for a non-vote target,
-in the same `UPDATE` as the state. A vote state with `teamsource: "budget"` takes the
+in the same `UPDATE` as the state. A vote state with `teamSource: "budget"` takes the
 effective deciding Team of the cost center. Without one it refuses the application
 (fail closed): the manual fire, the force and the audit revert give 409
 `no_vote_team`, the transition list hides the transition, and an automatic or
@@ -331,7 +331,7 @@ class FlowService:
         The transition needs an `addToNextSession` action and a vote state as its
         target. An explicit `teamId` of the action wins. Without it the Team of
         the vote applies: the fixed `teamId` of the target state, or the effective
-        deciding Team of the cost center for `teamsource: "budget"`.
+        deciding Team of the cost center for `teamSource: "budget"`.
         """
         action = _agenda_action(transition.actions)
         if action is None or target is None or target.kind != "vote":
@@ -357,7 +357,7 @@ class FlowService:
     def _budget_unchanged(app: Application, target: State | None) -> list[ColumnElement[bool]]:
         """Build the WHERE clause that pins the cost center the snapshot came from.
 
-        Only a vote state with `teamsource: "budget"` needs it. A cost-center change
+        Only a vote state with `teamSource: "budget"` needs it. A cost-center change
         that commits between the read and the `UPDATE` then gives rowcount 0, and the
         caller gets the 409 of a concurrent change.
         """
@@ -372,7 +372,7 @@ class FlowService:
     async def _enterable(self, target: State | None, budget_id: UUID | None) -> bool:
         """Tell whether an application with cost center `budget_id` may enter `target`.
 
-        Fail closed: a vote state with `teamsource: "budget"` takes the application
+        Fail closed: a vote state with `teamSource: "budget"` takes the application
         only when its Team resolves. Every other state takes it.
         """
         if not team_from_budget(target):
@@ -833,7 +833,7 @@ class FlowService:
         available transitions hides it, so this gate, the list and the task list agree.
 
         A decision applies before the guard, so `budgetFitsApplication` checks the approved
-        amount. A vote target with `teamsource: "budget"` and no resolvable Team refuses
+        amount. A vote target with `teamSource: "budget"` and no resolvable Team refuses
         the application (409 `no_vote_team`, fail closed). A non-vote target clears the
         Team snapshot. The `from`-state condition of the `UPDATE` is the optimistic lock:
         when a concurrent transition has already moved `current_state_id`, the row count is 0
@@ -1132,7 +1132,7 @@ class FlowService:
         webhooks and mails stay sent.
 
         The restored state gets its vote Team snapshot like a transition. A restored
-        vote state with `teamsource: "budget"` and no resolvable Team gives 409
+        vote state with `teamSource: "budget"` and no resolvable Team gives 409
         `no_vote_team`.
 
         A decision that the undone change wrote (`reverted_status_event_id`, the

@@ -9,29 +9,6 @@
 >
   <ng-template dialogBody>
     <div class="bs">
-      <app-section class="bs__sec" [heading]="'todos.settings.general' | t">
-        <app-input
-          name="boardName"
-          [label]="'todos.settings.name' | t"
-          [ngModel]="name()"
-          (ngModelChange)="name.set($event)"
-          (focusout)="saveName()"
-          (keydown.enter)="saveName()"
-        />
-      </app-section>
-
-      @if (hasEntries() && open()) {
-        <app-section class="bs__sec" [heading]="'todos.entries.title' | t">
-          <app-todo-board-entries
-            [entries]="entries()"
-            [busy]="busy()"
-            (added)="addEntry($event)"
-            (roleChanged)="setEntryRole($event)"
-            (removed)="removeEntry($event)"
-          />
-        </app-section>
-      }
-
       <app-section class="bs__sec" [heading]="'todos.settings.columns' | t">
         <app-button-group ngProjectAs="[sectionAction]">
           <app-button
@@ -257,20 +234,6 @@
         </div>
       </app-section>
 
-      @if (isFree()) {
-        <app-section class="bs__sec" [heading]="'todos.boardArchive.section' | t">
-          <app-button-group>
-            <app-button
-              class="bs__archiveBoard"
-              variant="outlined"
-              (click)="confirmArchive.set(true)"
-            >
-              <app-icon name="archive" />
-              {{ 'todos.boardArchive.action' | t }}
-            </app-button>
-          </app-button-group>
-        </app-section>
-      }
     </div>
   </ng-template>
 </app-dialog>
@@ -282,15 +245,4 @@
   [busy]="busy()"
   (confirm)="deleteEmptyColumn()"
   (cancel)="confirmEmpty.set(null)"
-/>
-
-<app-confirm-dialog
-  [open]="confirmArchive()"
-  [title]="'todos.boardArchive.title' | t"
-  [body]="'todos.boardArchive.body' | t: { name: board().name }"
-  [confirmLabel]="'todos.boardArchive.confirm' | t"
-  [danger]="false"
-  [busy]="busy()"
-  (confirm)="archiveBoard()"
-  (cancel)="confirmArchive.set(false)"
 />

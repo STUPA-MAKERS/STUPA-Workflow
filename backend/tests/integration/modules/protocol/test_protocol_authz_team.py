@@ -32,7 +32,7 @@ from app.modules.meetings.models import Meeting
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
 from app.modules.teams.models import Team
-from app.shared.errors import ForbiddenError
+from app.shared.errors import ForbiddenError, NotFoundError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
 from tests._support.teams_db import (
     add_meeting_team,
@@ -100,7 +100,10 @@ async def test_team_protocol_write_role_can_write_and_read_own(
 async def test_team_protocol_write_role_forbidden_on_other_team(
     session: AsyncSession,
 ) -> None:
-    """The same role is forbidden on the protocol of a second, FOREIGN Team."""
+    """The same role is forbidden on the protocol of a second, FOREIGN Team.
+
+    The read of a meeting of a different team answers 404 (spec 003576).
+    """
     _, _, _, member = await _team_with_protocol(session, role_perms=["team.protocol.edit"])
     _, other_meeting, other_protocol, _ = await _team_with_protocol(
         session, role_perms=["team.protocol.edit"]
@@ -112,7 +115,7 @@ async def test_team_protocol_write_role_forbidden_on_other_team(
         await svc.authorize_write(other_protocol.id, principal)
     with pytest.raises(ForbiddenError):
         await svc.authorize_write_meeting(other_meeting.id, principal)
-    with pytest.raises(ForbiddenError):
+    with pytest.raises(NotFoundError):
         await svc.authorize_read(other_protocol.id, principal)
 
 

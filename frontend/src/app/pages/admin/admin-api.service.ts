@@ -15,8 +15,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { searchWords, textsMatch } from './list-search';
 import { skipLoading } from '@stupa-makers/ui-kit';
 import { Injectable, inject, signal } from '@angular/core';
-import { type Observable, map, of, throwError } from 'rxjs';
+import { type Observable, map, of, shareReplay, switchMap, throwError } from 'rxjs';
 import {
+  globalRole,
   roleRow,
   teamRow,
   type RoleWire,
@@ -83,6 +84,8 @@ import {
   type FormStatus,
   type Team,
   type TeamMembership,
+  type PermissionEntry,
+  type RoleMembership,
   type TeamMembershipMapping,
   type TeamRoleMapping,
   type OidcMapping,
@@ -389,8 +392,27 @@ export class AdminApiService {
 
   listRoles(): Observable<Role[]> {
     if (this.mock) return of(structuredCopy(this.store.roles));
-    return this.http.get<Role[]>(`${this.base}/admin/roles`);
+    return this.rootTeamId().pipe(
+      switchMap((teamId) =>
+        this.http.get<readonly RoleWire[]>(`${this.base}/roles`, {
+          params: new HttpParams().set('teamId', teamId),
+        }),
+      ),
+      map((roles) => roles.map(globalRole)),
+    );
   }
+
+  /** The id of the root team, read once: its roles hold the organisation permissions. */
+  private rootTeamId(): Observable<Uuid> {
+    this.rootTeam$ ??= this.http
+      .get<readonly { readonly id: Uuid; readonly isRoot: boolean }[]>(`${this.base}/teams`)
+      .pipe(
+        map((teams) => teams.find((t) => t.isRoot)!.id),
+        shareReplay(1),
+      );
+    return this.rootTeam$;
+  }
+  private rootTeam$?: Observable<Uuid>;
 
   /**
    * The OIDC mappings (`/admin/oidc-mappings`, spec 003704): one OIDC group to one role of
@@ -577,27 +599,31 @@ export class AdminApiService {
       );
   }
 
-  /** Change a role's permissions — PATCH /admin/roles/{id} (`permissions`). */
+  /** Change the permissions of a role of the root team: PATCH /roles/{id} (`permissions`). */
   saveRolePermissions(roleId: Uuid, permissions: string[]): Observable<Role> {
     if (this.mock) {
       const idx = this.store.roles.findIndex((r) => r.id === roleId);
       if (idx >= 0) this.store.roles[idx] = { ...this.store.roles[idx], permissions: [...permissions] };
       return of(structuredCopy(this.store.roles[idx] ?? this.store.roles[0]));
     }
-    return this.http.patch<Role>(`${this.base}/admin/roles/${roleId}`, { permissions });
+    return this.http
+      .patch<RoleWire>(`${this.base}/roles/${roleId}`, { permissions })
+      .pipe(map(globalRole));
   }
 
-  /** Rename a role — change the display name (`label`). The key stays unchanged. */
+  /** Rename a role: PATCH /roles/{id} (`name`). The key stays unchanged. */
   renameRole(roleId: Uuid, label: I18nMap): Observable<Role> {
     if (this.mock) {
       const idx = this.store.roles.findIndex((r) => r.id === roleId);
       if (idx >= 0) this.store.roles[idx] = { ...this.store.roles[idx], label: { ...label } };
       return of(structuredCopy(this.store.roles[idx] ?? this.store.roles[0]));
     }
-    return this.http.patch<Role>(`${this.base}/admin/roles/${roleId}`, { label });
+    return this.http
+      .patch<RoleWire>(`${this.base}/roles/${roleId}`, { name: label })
+      .pipe(map(globalRole));
   }
 
-  /** Create a global role — POST /admin/roles (`RoleCreate`). */
+  /** Make a role of the root team: POST /teams/{root}/roles (`RoleCreate`). */
   createRole(body: { key: string; label: I18nMap; permissions?: string[] }): Observable<Role> {
     if (this.mock) {
       const role: Role = {
@@ -609,7 +635,16 @@ export class AdminApiService {
       this.store.roles.push(mockRow(role));
       return of(structuredCopy(role));
     }
-    return this.http.post<Role>(`${this.base}/admin/roles`, body);
+    return this.rootTeamId().pipe(
+      switchMap((teamId) =>
+        this.http.post<RoleWire>(`${this.base}/teams/${teamId}/roles`, {
+          key: body.key,
+          name: body.label,
+          permissions: body.permissions ?? [],
+        }),
+      ),
+      map(globalRole),
+    );
   }
 
   /** Activate/deactivate a user — PATCH /admin/principals/{id}. */
@@ -673,13 +708,47 @@ export class AdminApiService {
     });
   }
 
-  /** Delete a role — DELETE /admin/roles/{id} (admin/member protected server-side). */
+  /** Delete a role: DELETE /roles/{id} (the server keeps `admin` and `member`). */
   deleteRole(roleId: Uuid): Observable<void> {
     if (this.mock) {
       this.store.roles = this.store.roles.filter((r) => r.id !== roleId);
       return of(void 0);
     }
-    return this.http.delete<void>(`${this.base}/admin/roles/${roleId}`);
+    return this.http.delete<void>(`${this.base}/roles/${roleId}`);
+  }
+
+  /**
+   * The keys of the scope `team` of the permission catalogue (`GET /permissions`, spec
+   * 003537), in the order of the catalogue: the rights that a role of a team can hold.
+   */
+  listTeamPermissions(): Observable<readonly string[]> {
+    const catalogue: Observable<readonly PermissionEntry[]> = this.mock
+      ? of(MOCK_PERMISSIONS.map((key) => ({ key, scope: key.startsWith('team.') ? ('team' as const) : ('organisation' as const) })))
+      : this.http.get<readonly PermissionEntry[]>(`${this.base}/permissions`, { context: skipLoading() });
+    return catalogue.pipe(map((all) => all.filter((p) => p.scope === 'team').map((p) => p.key)));
+  }
+
+  /** A new membership of a role from `validFrom` on (`POST /roles/{id}/memberships`). */
+  addMembership(roleId: Uuid, principalId: Uuid, validFrom: string): Observable<RoleMembership> {
+    return this.http.post<RoleMembership>(`${this.base}/roles/${roleId}/memberships`, {
+      principalId,
+      validFrom,
+    });
+  }
+
+  /** End a membership (`DELETE /memberships/{id}`). */
+  removeMembership(id: Uuid): Observable<void> {
+    return this.http.delete<void>(`${this.base}/memberships/${id}`);
+  }
+
+  /**
+   * The voting members that a substitute membership represents (`PUT
+   * /memberships/{id}/represents`, spec 003563); an empty list: each voting member.
+   */
+  setRepresents(id: Uuid, principalIds: readonly Uuid[]): Observable<RoleMembership> {
+    return this.http.put<RoleMembership>(`${this.base}/memberships/${id}/represents`, {
+      principalIds,
+    });
   }
 
   /** Catalog of selectable permission keys (GET /admin/permissions). */

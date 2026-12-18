@@ -47,6 +47,12 @@ describe('AdminApiService — mock mode', () => {
     });
   });
 
+  it('reads the team keys of the catalogue in mock mode (spec 003537)', async () => {
+    const keys = await firstValueFrom(svc().listTeamPermissions());
+    expect(keys).toHaveLength(16);
+    expect(keys.every((k) => k.startsWith('team.'))).toBe(true);
+  });
+
   it('keeps the PDF branding in mock mode: none, upload, remove (spec 000891, 000892)', async () => {
     const s = svc();
     expect(await firstValueFrom(s.getPdfAsset('logo'))).toBeNull();
@@ -207,8 +213,6 @@ describe('AdminApiService — real mode (contract)', () => {
     s.createFormVersion('t2', []).subscribe();
     expect(http.expectOne('/api/admin/application-types/t2/form-versions').request.method).toBe('POST');
 
-    s.listRoles().subscribe();
-    http.expectOne('/api/admin/roles').flush([]);
 
     s.getSiteConfig().subscribe();
     http.expectOne('/api/admin/site-config').flush({});
@@ -228,7 +232,50 @@ describe('AdminApiService — real mode (contract)', () => {
     http.expectOne('/api/admin/permissions').flush([]);
 
     s.saveRolePermissions('r-9', ['org.admin.flow.manage']).subscribe();
-    expect(http.expectOne('/api/admin/roles/r-9').request.method).toBe('PATCH');
+    const patch = http.expectOne('/api/roles/r-9');
+    expect(patch.request.method).toBe('PATCH');
+    expect(patch.request.body).toEqual({ permissions: ['org.admin.flow.manage'] });
+  });
+
+  it('reads the roles of the root team and makes a role in it (spec 003538)', () => {
+    let roles: unknown;
+    s.listRoles().subscribe((r) => (roles = r));
+    http.expectOne('/api/teams').flush([{ id: 't-sub', isRoot: false }, { id: 't-root', isRoot: true }]);
+    http
+      .expectOne('/api/roles?teamId=t-root')
+      .flush([{ id: 'r1', teamId: 't-root', key: 'admin', name: { de: 'Admin' }, permissions: ['org.audit.view'] }]);
+    expect(roles).toEqual([{ id: 'r1', key: 'admin', label: { de: 'Admin' }, permissions: ['org.audit.view'] }]);
+
+    s.createRole({ key: 'k', label: { de: 'K' }, permissions: ['org.audit.view'] }).subscribe();
+    const made = http.expectOne('/api/teams/t-root/roles');
+    expect(made.request.method).toBe('POST');
+    expect(made.request.body).toEqual({ key: 'k', name: { de: 'K' }, permissions: ['org.audit.view'] });
+  });
+
+  it('reads the team keys from the permission catalogue (spec 003537)', () => {
+    let keys: unknown;
+    s.listTeamPermissions().subscribe((k) => (keys = k));
+    http.expectOne('/api/permissions').flush([
+      { key: 'org.audit.view', scope: 'organisation' },
+      { key: 'team.view', scope: 'team' },
+      { key: 'team.vote.substitute', scope: 'team' },
+    ]);
+    expect(keys).toEqual(['team.view', 'team.vote.substitute']);
+  });
+
+  it('writes the memberships of a role and the represented members (spec 003563)', () => {
+    s.addMembership('r-1', 'p-1', '2026-01-01').subscribe();
+    const add = http.expectOne('/api/roles/r-1/memberships');
+    expect(add.request.method).toBe('POST');
+    expect(add.request.body).toEqual({ principalId: 'p-1', validFrom: '2026-01-01' });
+
+    s.setRepresents('m-1', ['p-2']).subscribe();
+    const put = http.expectOne('/api/memberships/m-1/represents');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({ principalIds: ['p-2'] });
+
+    s.removeMembership('m-1').subscribe();
+    expect(http.expectOne('/api/memberships/m-1').request.method).toBe('DELETE');
   });
 
   /** The defaults are the documented page size and no owner filter. */
@@ -843,15 +890,10 @@ describe('AdminApiService — real mode (contract)', () => {
 
   it('PATCHes renameRole/createRole/setPrincipalActive, DELETEs role, GETs webhooks', () => {
     s.renameRole('r-9', { de: 'Neu' }).subscribe();
-    const rn = http.expectOne('/api/admin/roles/r-9');
+    const rn = http.expectOne('/api/roles/r-9');
     expect(rn.request.method).toBe('PATCH');
-    expect(rn.request.body).toEqual({ label: { de: 'Neu' } });
-    rn.flush({ id: 'r-9', key: 'k', label: { de: 'Neu' }, permissions: [] });
-
-    s.createRole({ key: 'k', label: { de: 'K' }, permissions: ['x'] }).subscribe();
-    const cr = http.expectOne('/api/admin/roles');
-    expect(cr.request.method).toBe('POST');
-    cr.flush({ id: 'r-new', key: 'k', label: { de: 'K' }, permissions: ['x'] });
+    expect(rn.request.body).toEqual({ name: { de: 'Neu' } });
+    rn.flush({ id: 'r-9', teamId: 't-root', key: 'k', name: { de: 'Neu' }, permissions: [] });
 
     s.previewPrincipalMerge('p-old', 'p-new').subscribe();
     const pv = http.expectOne('/api/admin/principals/p-old/merge-preview?targetId=p-new');
@@ -871,7 +913,7 @@ describe('AdminApiService — real mode (contract)', () => {
     sp.flush({ id: 'p-9', sub: 's', assignments: [] });
 
     s.deleteRole('r-9').subscribe();
-    expect(http.expectOne('/api/admin/roles/r-9').request.method).toBe('DELETE');
+    expect(http.expectOne('/api/roles/r-9').request.method).toBe('DELETE');
 
     s.listWebhooks().subscribe();
     http.expectOne('/api/admin/webhooks').flush([]);
@@ -1253,7 +1295,7 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
    */
   it('CRUDs team-roles in the mock store', async () => {
     const s = svc();
-    expect((await firstValueFrom(s.listTeamRoles(MOCK_TEAM_STUPA_ID))).map((r) => r.key)).toEqual(['vorstand', 'manager', 'member', 'protokoll']);
+    expect((await firstValueFrom(s.listTeamRoles(MOCK_TEAM_STUPA_ID))).map((r) => r.key)).toEqual(['vorstand', 'manager', 'member', 'protokoll', 'stellvertretung']);
     expect(await firstValueFrom(s.listTeamRoles('g-empty'))).toEqual([]);
     const created = await firstValueFrom(s.createTeamRole('g-empty', { key: 'chair', name: { de: 'Vorsitz' } }));
     expect(created.teamId).toBe('g-empty');

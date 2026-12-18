@@ -399,4 +399,53 @@ describe('TeamSettingsComponent (spec 003598, 003599)', () => {
     expect(cmp.value()['name']).toBe('Doppelt');
     expect(navigate).not.toHaveBeenCalled();
   });
+
+  /** The team is made once: its page opens with the typed values and the cause of the refused step. */
+  it('opens the page of the made team when a later step of the first save is refused', async () => {
+    const refused = {
+      status: 422,
+      error: { detail: 'Quorum zu hoch', errors: [{ field: 'body.quorumPercent', msg: 'Zu hoch' }] },
+    };
+    const { cmp, api, type, navigate } = await setup(null, {
+      patchMeetingSettings: jest.fn(() => throwError(() => refused)),
+    });
+    await type({ name: 'Finanzreferat', features: ['meetings'], quorumPercent: 400 });
+    cmp.save();
+    expect(api.create).toHaveBeenCalledTimes(1);
+    expect(cmp.saving()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/admin/teams', 'new-id'], {
+      replaceUrl: true,
+      state: {
+        teamCreateRest: {
+          value: expect.objectContaining({ name: 'Finanzreferat', quorumPercent: 400 }),
+          errors: { quorumPercent: 'Zu hoch' },
+          cause: 'Quorum zu hoch',
+        },
+      },
+    });
+  });
+
+  it('shows the rest of a first save on the page of the made team and saves it there', async () => {
+    jest.spyOn(Router.prototype, 'getCurrentNavigation').mockReturnValue({
+      extras: {
+        state: {
+          teamCreateRest: {
+            value: { quorumPercent: 400 },
+            errors: { quorumPercent: 'Zu hoch' },
+            cause: 'Quorum zu hoch',
+          },
+        },
+      },
+    } as unknown as ReturnType<Router['getCurrentNavigation']>);
+    const { cmp, api, type } = await setup('stupa');
+    expect(cmp.notice()).toEqual({ kind: 'error', text: 'Quorum zu hoch' });
+    expect(cmp.errors()).toEqual({ quorumPercent: 'Zu hoch' });
+    expect(cmp.value()['quorumPercent']).toBe(400);
+    expect(cmp.dirty()).toBe(true);
+    await type({ quorumPercent: 60 });
+    cmp.save();
+    expect(api.create).not.toHaveBeenCalled();
+    expect(api.patchMeetingSettings).toHaveBeenCalledWith('stupa', { quorumPercent: 60 });
+    expect(cmp.notice()).toBeNull();
+  });
 });

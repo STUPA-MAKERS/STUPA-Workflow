@@ -59,7 +59,7 @@
         <legend class="cap rd__cap">
           {{ 'admin.teamRoles.permissionsIn' | t: { team: teamName() } }}
         </legend>
-        @for (p of permissions; track p) {
+        @for (p of permissions(); track p) {
           <div class="rd__perm">
             <app-checkbox
               [ngModel]="has(p)"

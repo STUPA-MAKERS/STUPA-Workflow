@@ -865,26 +865,28 @@ export interface TeamRole {
   readonly name: I18nMap;
   /** Forced role (`vorstand`, `manager`, `member`): present in every team, not deletable. */
   readonly forced?: boolean;
-  /** The team permissions of the role, a subset of {@link TEAM_PERMISSIONS}. */
+  /** The permissions of the role; the server replaces the whole list on a save. */
   readonly permissions?: readonly string[];
 }
 
-/**
- * The fixed catalogue of team permissions, in display order. It mirrors
- * `TEAM_PERMISSIONS` in `backend/app/modules/admin/team_roles.py`. The catalogue
- * is not configurable, so this list is the source of the role matrix and the role
- * dialog.
- */
-export const TEAM_PERMISSIONS = [
-  'team.meeting.run',
-  'team.vote.run',
-  'team.vote.cast',
-  'team.protocol.edit',
-  'team.protocol.finalize',
-  'team.info.edit',
-  'team.member.notify',
-  'team.manage',
-] as const;
+/** A permission of the catalogue with its scope (`GET /permissions`, spec 003537). */
+export interface PermissionEntry {
+  readonly key: string;
+  readonly scope: 'team' | 'organisation';
+}
+
+/** A membership of a role with its term (`MembershipOut`). */
+export interface RoleMembership {
+  readonly id: Uuid;
+  readonly roleId: Uuid;
+  readonly principalId: Uuid;
+  readonly displayName: string | null;
+  readonly validFrom: string;
+  readonly validUntil: string | null;
+  readonly source: 'oidc' | 'manual' | 'bootstrap';
+  /** The voting members that a substitute membership represents; empty: each one. */
+  readonly represents: readonly Uuid[];
+}
 
 /**
  * The keys of the forced team roles, in display order. Every team has them and

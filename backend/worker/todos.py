@@ -3,7 +3,8 @@
 ``archive_done_todos`` runs once a day at 03:50. A card is due when it is in the
 done column of its board, not archived, and its ``completed_at`` is older than the
 ``archive_after_days`` of the board. A board with ``archive_after_days`` null never
-archives. Each archived card gets the event ``archived`` without an actor (the
+archives, and the board of an archived team is read-only, so the cron leaves its
+cards (spec 003568). Each archived card gets the event ``archived`` without an actor (the
 system), and the board gets a new ``updated_at``, so its ETag changes. The cron
 locks the boards of the due cards first (ordered by id), then the cards, because a
 move locks the board and then updates the card, and the other order deadlocks.
@@ -26,12 +27,13 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db import get_sessionmaker
 from app.modules.notifications.queue import ArqMailQueue, MailQueue
 from app.modules.site_config.features import Feature
+from app.modules.teams.models import Team
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.mails import send_todo_due
 from app.modules.todos.models import (
@@ -46,6 +48,10 @@ from app.settings import Settings, load_settings
 from worker.features import job_feature_on
 
 logger = logging.getLogger("worker.todos")
+
+#: The archived teams: their boards are read-only, so the cron writes none of their
+#: cards (spec 003568).
+_ARCHIVED_TEAMS = select(Team.id).where(Team.archived_at.is_not(None))
 
 #: The Berlin hour from which the due reminder goes out.
 DUE_HOUR = 7
@@ -83,6 +89,7 @@ async def archive_done_todos(ctx: dict[str, Any], now: datetime | None = None) -
         TodoCard.completed_at.is_not(None),
         TodoBoard.archive_after_days.is_not(None),
         TodoCard.completed_at < cutoff,
+        or_(TodoBoard.team_id.is_(None), TodoBoard.team_id.not_in(_ARCHIVED_TEAMS)),
     )
     async with _sessionmaker(ctx)() as session:
         candidates = (

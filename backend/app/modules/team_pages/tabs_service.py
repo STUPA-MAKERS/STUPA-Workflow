@@ -94,6 +94,7 @@ from app.modules.team_pages.tab_schemas import (
     TeamMeetingOut,
     TeamMemberOut,
 )
+from app.modules.teams.features import MEETINGS, on_clause
 from app.modules.teams.holders import counted_member_ids_stmt, local_today, valid_on
 from app.modules.teams.models import Membership, Team
 from app.modules.teams.models import Role as TeamRole
@@ -493,11 +494,13 @@ class TeamTabsService:
         """Return the live meeting of each team, else its next planned meeting.
 
         A planned meeting with a date before today does not count: it did not take
-        place. A planned meeting without a date comes after every dated one.
+        place. A planned meeting without a date comes after every dated one. A team
+        with `meetings` off shows none (spec 003536).
         """
         rows = await self.session.scalars(
             select(Meeting).where(
                 Meeting.team_id.in_(ids),
+                on_clause(Meeting.team_id, MEETINGS),
                 or_(
                     Meeting.status == "live",
                     and_(
@@ -639,8 +642,12 @@ class TeamTabsService:
         manage = principal is not None and await has_team_permission(
             self.session, principal, "team.meeting.run", team_id
         )
-        edit_all = principal is not None and principal.has("team.meeting.edit")
-        delete_final = principal is not None and principal.has("team.meeting.delete_final")
+        edit_all = principal is not None and await has_team_permission(
+            self.session, principal, "team.meeting.edit", team_id
+        )
+        delete_final = principal is not None and await has_team_permission(
+            self.session, principal, "team.meeting.delete_final", team_id
+        )
         rows = [
             _meeting_row(
                 m, recorded.get(m.id, {}), members, items.get(m.id, 0), protocols.get(m.id)

@@ -6,8 +6,8 @@ Permission scope:
 2. A structure change (node, fiscal year, allocation) needs
    ``org.finance.budget.configure``.
 3. A booking or a transfer moves money and needs ``org.finance.booking.manage``.
-4. A write of an invoice needs ``org.finance.invoice.manage`` or ``org.finance.booking.manage``
-   (F/finance/invoices/003015).
+4. A write of an invoice needs ``org.finance.invoice.manage``; ``org.finance.booking.manage``
+   gives none (spec 003582).
 5. A file export needs ``org.finance.export`` (F/finance/budget/003016).
 6. Assign-budget and move-fiscal-year need ``org.application.edit``.
 
@@ -648,7 +648,7 @@ async def delete_transfer(transfer_id: UUID, service: ServiceDep) -> None:
     await service.delete_transfer(transfer_id)
 
 
-#: A write of an invoice needs ``org.finance.invoice.manage`` or ``org.finance.booking.manage``.
+#: A write of an invoice needs ``org.finance.invoice.manage`` (spec 003582).
 _INVOICE_WRITE = Depends(require_any_permission(*INVOICE_WRITE_PERMISSIONS))
 #: Every budget role may read an invoice.
 _INVOICE_READ = Depends(require_any_permission(*BUDGET_READ_PERMISSIONS))

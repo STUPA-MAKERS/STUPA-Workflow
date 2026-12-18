@@ -167,7 +167,7 @@ class CreateOps(ApplicationsServiceBase):
         Details of the steps: exactly one global flow is active, and a missing flow answers 404.
         Only the known field keys are stored; an unknown key goes. The draft check locks the
         drafts and runs before the first write, so nothing removes them before the bind. A vote
-        state as the initial state has a fixed Team (the validator forbids ``teamsource``
+        state as the initial state has a fixed Team (the validator forbids ``teamSource``
         there), so the vote snapshot starts at once. ``created_by`` holds the logged-in creator,
         None for an anonymous submission, and for a capture the applicant account (None for a
         guest), never the capturing person. An unconfirmed submission stays invisible until the

@@ -23,7 +23,7 @@ STUPA Workflow — act on a student-government application/budget/meeting platfo
 
 AUTH: the first tool call opens a browser login (OAuth2 + PKCE) and caches a token; it
 refreshes automatically. If a call returns an auth error, call `login` to re-authenticate.
-`whoami` shows your identity, roles, permissions and teams (teams). Everything you do
+`whoami` shows your identity, roles, permissions and teams. Everything you do
 is authorized server-side by YOUR permissions ∩ the granted scope — a tool may return 403
 if your account lacks the permission; that is expected, not a bug.
 
@@ -65,7 +65,7 @@ TYPICAL FLOWS:
   the write access (`canFinalize` on the meeting). Finalize is ASYNC: re-fetch until
   `status` is `final`, a fall back to `draft` means the render failed.
 - Budget: `list_budgets` (tree, with the own and the inherited deciding Team per node:
-  `decisionTeamId`, `effectiveDecisionTeamId`, `decisionTeamsourceId`),
+  `decisionTeamId`, `effectiveDecisionTeamId`, `decisionTeamSourceId`),
   `update_budget` (sets `decisionTeamId`), `book_expense`, `set_allocation`,
   `create_budget_transfer`; bind an application via `assign_application_budget`. Browse all
   bookings flat/filtered with `list_expenses`.
@@ -131,8 +131,8 @@ TYPICAL FLOWS:
   `export_events_xlsx`. The money comes from links: `link_add` an Antrag, a Buchung or
   an invoice to the kind `event`; each of them links at most one Event.
 - Teams and Kalender: `teams_overview`, `team_members`, `team_decisions`,
-  `team_attendance`, `get_team_info`/`set_team_info`, `get_team_info`/
-  `set_team_info`; `calendar_entries`, `create_appointment` (a Termin with invitations),
+  `team_attendance`, `get_team_info`/`set_team_info`; `calendar_entries`,
+  `create_appointment` (a Termin with invitations),
   `answer_appointment`.
 - Votes without a meeting: `create_team_vote` (a poll, or `kind: "circular"` for an
   Umlaufverfahren), `list_votes`.

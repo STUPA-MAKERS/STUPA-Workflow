@@ -640,7 +640,7 @@ async def test_pool_substitute_sees_team_timeline(
     async def _pool(_session, _sub):
         return {pool_g}
 
-    monkeypatch.setattr(livevote_permissions_mod, "team_member_ids", _members)
+    monkeypatch.setattr(livevote_permissions_mod, "held_team_ids", _members)
     monkeypatch.setattr(livevote_permissions_mod, "substitute_team_ids_for_sub", _pool)
     svc = MeetingService(fake_session())
     visible = await svc._visible_team_ids(Principal(sub="sub-1", permissions=set()))
@@ -665,7 +665,7 @@ async def test_pool_substitute_not_live_participant_without_delegation() -> None
 
 
 async def test_assert_can_read_denies_non_member(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A foreign logged-in user must not read meeting details.
+    """A foreign logged-in user gets 404 for the meeting details (spec 003576).
 
     Meeting details include the roster. The user is not a member, not in the pool, not
     a manager and not the receiver of a delegation.
@@ -674,7 +674,7 @@ async def test_assert_can_read_denies_non_member(monkeypatch: pytest.MonkeyPatch
     """
     from app.modules.auth.principal import Principal
     from app.modules.meetings import rules as mod
-    from app.shared.errors import ForbiddenError
+    from app.shared.errors import NotFoundError
     from tests._support.auth_fakes import fake_session, result
 
     meeting = Meeting(team_id=uuid4(), title="GV")
@@ -683,9 +683,9 @@ async def test_assert_can_read_denies_non_member(monkeypatch: pytest.MonkeyPatch
     async def _none(_s, _sub, now=None):
         return set()
 
-    monkeypatch.setattr(mod, "team_member_ids", _none)
+    monkeypatch.setattr(mod, "held_team_ids", _none)
     svc = MeetingService(fake_session(result(meeting), result(), result()))
-    with pytest.raises(ForbiddenError):
+    with pytest.raises(NotFoundError):
         await svc.assert_can_read(meeting.id, Principal(sub="x", permissions=set()))
 
 
@@ -704,7 +704,7 @@ async def test_assert_can_read_allows_member(monkeypatch: pytest.MonkeyPatch) ->
     async def _member(_s, _sub, now=None):
         return {meeting.team_id}
 
-    monkeypatch.setattr(mod, "team_member_ids", _member)
+    monkeypatch.setattr(mod, "held_team_ids", _member)
     svc = MeetingService(fake_session(result(meeting), result()))
     await svc.assert_can_read(meeting.id, Principal(sub="x", permissions=set()))
 
@@ -744,7 +744,7 @@ async def test_view_all_is_live_participant_without_membership(
     async def _none(_s, _sub, now=None):
         return set()
 
-    monkeypatch.setattr(mod, "team_member_ids", _none)
+    monkeypatch.setattr(mod, "held_team_ids", _none)
     svc = MeetingService(fake_session())
     is_part = await svc.is_participant(
         uuid4(), uuid4(), Principal(sub="viewer", permissions={"team.meeting.view"})
@@ -772,7 +772,7 @@ async def test_view_all_can_read_foreign_meeting(
     async def _none(_s, _sub, now=None):
         return set()
 
-    monkeypatch.setattr(mod, "team_member_ids", _none)
+    monkeypatch.setattr(mod, "held_team_ids", _none)
     svc = MeetingService(fake_session(result(meeting)))
     await svc.assert_can_read(
         meeting.id, Principal(sub="viewer", permissions={"team.meeting.view"})

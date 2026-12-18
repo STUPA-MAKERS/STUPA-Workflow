@@ -185,25 +185,13 @@ describe('AuthService', () => {
     expect(auth.inSubstitutePool()).toBe(true);
   });
 
-  it('knows whether the person is in any team (spec 003571)', () => {
-    auth.ensureLoaded().subscribe();
-    http.expectOne('/api/auth/me').flush({ ...PRINCIPAL, in_any_team: true });
-    expect(auth.inAnyTeam()).toBe(true);
-  });
-
-  it('counts a team membership as a team', () => {
-    auth.ensureLoaded().subscribe();
-    http.expectOne('/api/auth/me').flush({ ...PRINCIPAL, teams: [{ id: 'g1', name: 'StuPa', slug: 'stupa' }] });
-    expect(auth.inAnyTeam()).toBe(true);
-  });
-
   it('checks team permissions per team and in any team', () => {
     auth.ensureLoaded().subscribe();
     http.expectOne('/api/auth/me').flush({
       ...PRINCIPAL,
+      permissions: [],
       team_permissions: { g1: ['team.meeting.run', 'team.protocol.edit'], g2: ['team.vote.cast'] },
     });
-    expect(auth.isAdmin()).toBe(false);
     expect(auth.canInTeam('g1', 'team.meeting.run')).toBe(true);
     expect(auth.canInTeam('g2', 'team.meeting.run')).toBe(false);
     expect(auth.canInTeam('g9', 'team.vote.cast')).toBe(false);
@@ -211,12 +199,28 @@ describe('AuthService', () => {
     expect(auth.canInAnyTeam('team.protocol.finalize')).toBe(false);
   });
 
-  it('lets the admin pass every team permission check', () => {
+  /** The role `admin` holds a key of the scope `team` only when given (spec 003539). */
+  it('gives the role admin alone no team permission', () => {
     auth.ensureLoaded().subscribe();
-    http.expectOne('/api/auth/me').flush({ ...PRINCIPAL, roles: ['admin'] });
-    expect(auth.isAdmin()).toBe(true);
+    http.expectOne('/api/auth/me').flush({ ...PRINCIPAL, roles: ['admin'], permissions: [] });
+    expect(auth.can('team.meeting.run')).toBe(false);
+    expect(auth.canInTeam('g1', 'team.meeting.run')).toBe(false);
+    expect(auth.canInAnyTeam('team.protocol.finalize')).toBe(false);
+  });
+
+  /** A team key of a role of the root team acts in each team (spec 003538). */
+  it('lets a team key of a root role pass in each team, without the role admin', () => {
+    auth.ensureLoaded().subscribe();
+    http.expectOne('/api/auth/me').flush({
+      ...PRINCIPAL,
+      permissions: ['team.meeting.run'],
+      team_permissions: { g2: ['team.vote.cast'] },
+    });
+    expect(auth.can('team.meeting.run')).toBe(true);
     expect(auth.canInTeam('g1', 'team.meeting.run')).toBe(true);
-    expect(auth.canInAnyTeam('team.protocol.finalize')).toBe(true);
+    expect(auth.canInTeam('g2', 'team.meeting.run')).toBe(true);
+    expect(auth.canInAnyTeam('team.meeting.run')).toBe(true);
+    expect(auth.canInTeam('g1', 'team.vote.run')).toBe(false);
   });
 
   /**
@@ -249,27 +253,24 @@ describe('AuthService', () => {
     expect(auth.displayName()).toBe('—');
   });
 
-  it('ensureAuthenticated maps the principal presence to a boolean', () => {
-    let authed: boolean | undefined;
-    auth.ensureAuthenticated().subscribe((v) => (authed = v));
-    http.expectOne('/api/auth/me').flush(PRINCIPAL);
-    expect(authed).toBe(true);
-  });
-
-  it('ensureAuthenticated is false for anonymous (401) sessions', () => {
-    let authed: boolean | undefined;
-    auth.ensureAuthenticated().subscribe((v) => (authed = v));
-    http.expectOne('/api/auth/me').flush(null, { status: 401, statusText: 'Unauthorized' });
-    expect(authed).toBe(false);
-  });
-
   /** An empty permission list makes canAny true, so any session passes. */
-  it('grants admins every permission via can()/canAny()', () => {
+  it('grants the role admin each organisation permission but the three org.staff keys', () => {
     auth.ensureLoaded().subscribe();
     http.expectOne('/api/auth/me').flush({ ...PRINCIPAL, roles: ['admin'], permissions: [] });
-    expect(auth.can('anything.at.all')).toBe(true);
-    expect(auth.canAny('whatever')).toBe(true);
+    expect(auth.can('org.admin.role.manage')).toBe(true);
+    expect(auth.canAny('team.view', 'org.audit.view')).toBe(true);
+    expect(auth.can('org.staff.manage')).toBe(false);
+    expect(auth.can('org.staff.approve')).toBe(false);
+    expect(auth.can('org.staff.absence.view')).toBe(false);
     expect(auth.canAny()).toBe(true);
+  });
+
+  it('grants the role admin an org.staff key that its role holds', () => {
+    auth.ensureLoaded().subscribe();
+    http
+      .expectOne('/api/auth/me')
+      .flush({ ...PRINCIPAL, roles: ['admin'], permissions: ['org.staff.manage'] });
+    expect(auth.can('org.staff.manage')).toBe(true);
   });
 
   /** Logout resets the cached principal$, so a new ensureLoaded calls /me again. */

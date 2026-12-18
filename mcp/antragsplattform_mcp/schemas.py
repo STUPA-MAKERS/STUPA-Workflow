@@ -33,7 +33,7 @@ class WireModel(FrozenModel, frozen=True):
 
 I18nMap = dict[str, str]
 
-# Allowed values of `config.teamsource` on a vote state. `budget` takes the deciding
+# Allowed values of `config.teamSource` on a vote state. `budget` takes the deciding
 # Team from the cost center of the application when it enters the state.
 VOTE_TEAM_SOURCES: frozenset[str] = frozenset({"budget"})
 
@@ -42,19 +42,19 @@ def check_vote_config(config: dict[str, Any]) -> None:
     """Check the Team keys of a vote-state config, as the backend save gate does.
 
     A vote state takes EXACTLY ONE of `teamId` (a fixed Team) or
-    `teamsource: "budget"` (the deciding Team of the cost center).
+    `teamSource: "budget"` (the deciding Team of the cost center).
 
     Raises:
-        ValueError: Both keys, neither key, or an unknown `teamsource` value.
+        ValueError: Both keys, neither key, or an unknown `teamSource` value.
     """
     team_id = config.get("teamId")
-    source = config.get("teamsource")
+    source = config.get("teamSource")
     if source is not None and source not in VOTE_TEAM_SOURCES:
-        raise ValueError(f"unknown teamsource {source!r}; allowed: 'budget'")
+        raise ValueError(f"unknown teamSource {source!r}; allowed: 'budget'")
     has_id = isinstance(team_id, str) and bool(team_id)
     if has_id == (source is not None):
         raise ValueError(
-            "a vote state needs exactly one of config.teamId or config.teamsource='budget'"
+            "a vote state needs exactly one of config.teamId or config.teamSource='budget'"
         )
 
 
@@ -71,7 +71,7 @@ class StateDef(WireModel, frozen=True):
     config: dict[str, Any] = Field(
         default_factory=dict,
         description="Kind-specific config. A vote state needs EXACTLY ONE of "
-        "{teamId: '<uuid>'} (fixed Team) or {teamsource: 'budget'} (the "
+        "{teamId: '<uuid>'} (fixed Team) or {teamSource: 'budget'} (the "
         "deciding Team of the cost center, taken when the application enters the "
         "state; the transition is refused with 409 no_vote_team when the cost center "
         "has none).",
@@ -98,14 +98,14 @@ class StateDefPatch(WireModel, frozen=True):
     config: dict[str, Any] | None = Field(
         default=None,
         description="Replaces the whole config. For a vote state: exactly one of "
-        "{teamId} or {teamsource: 'budget'}.",
+        "{teamId} or {teamSource: 'budget'}.",
     )
 
     @model_validator(mode="after")
     def _team_source(self) -> StateDefPatch:
-        source = (self.config or {}).get("teamsource")
+        source = (self.config or {}).get("teamSource")
         if source is not None and source not in VOTE_TEAM_SOURCES:
-            raise ValueError(f"unknown teamsource {source!r}; allowed: 'budget'")
+            raise ValueError(f"unknown teamSource {source!r}; allowed: 'budget'")
         return self
 
 
@@ -139,7 +139,7 @@ class TransitionDef(WireModel, frozen=True):
         "applicant; 0 or several matches assign nothing); assignBudgetFromMap {field, "
         "map: {fieldValue: budgetId}} (assigns the node mapped to the field value). "
         "The assignBudget* actions are refused on a transition INTO a vote state with "
-        "teamsource 'budget'.",
+        "teamSource 'budget'.",
     )
     order: int | None = None
     automatic: bool = False
@@ -493,7 +493,7 @@ class BudgetNodeUpdate(WireModel, frozen=True):
     decisionTeamId: str | None = Field(
         default=None,
         description="Deciding Team of this node. A descendant without an own value "
-        "inherits it. A vote state with teamsource 'budget' takes it. null clears "
+        "inherits it. A vote state with teamSource 'budget' takes it. null clears "
         "(the node then inherits from its ancestors again)",
     )
 

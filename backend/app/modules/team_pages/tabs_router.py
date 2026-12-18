@@ -24,7 +24,7 @@ from app.modules.auth.policy import has_team_permission
 from app.modules.notifications.provider import mail_queue_from_pool
 from app.modules.notifications.queue import MailQueue
 from app.modules.team_pages import notify as team_notify
-from app.modules.team_pages.access import require_team
+from app.modules.team_pages.access import require_meeting_read, require_team
 from app.modules.team_pages.attendance_export import attendance_export, export_workbook
 from app.modules.team_pages.tab_schemas import (
     AttendanceOut,
@@ -98,6 +98,7 @@ async def team_meetings(
 ) -> list[TeamMeetingOut]:
     """List the meetings of a team, the newest first, with attendance and protocol state."""
     await require_team(db, principal, team_id)
+    await require_meeting_read(db, principal, team_id)
     return await service.meetings(team_id, principal)
 
 
@@ -125,6 +126,7 @@ async def team_attendance(
     of the calendar gives 422 ``invalid_date_range``.
     """
     await require_team(db, principal, team_id)
+    await require_meeting_read(db, principal, team_id)
     if term is not None and not _FIRST_DAY <= term <= _LAST_DAY:
         raise ValidationProblem("term is out of the calendar", code="invalid_date_range")
     return await service.attendance(
@@ -200,6 +202,7 @@ async def team_member_attendance(
     the state is seat (with the represented member) or no_seat.
     """
     await require_team(db, principal, team_id)
+    await require_meeting_read(db, principal, team_id)
     return await service.member_attendance(
         team_id, principal_id, month, requester_sub=principal.sub, pool=pool
     )
@@ -233,6 +236,7 @@ async def team_decisions(
             f"since must lie between {_FIRST_DAY} and {_LAST_DAY}", code="invalid_since"
         )
     await require_team(db, principal, team_id)
+    await require_meeting_read(db, principal, team_id)
     return await service.decisions(
         team_id, principal, cursor=cursor, q=q, result=result, kind=kind, since=since
     )

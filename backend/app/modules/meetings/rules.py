@@ -21,13 +21,17 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.policy import admin_bypass, has_team_permission
+from app.modules.auth.policy import (
+    admin_bypass,
+    has_team_permission,
+    held_team_ids,
+)
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.meetings.models import Meeting
 from app.modules.site_config.features import Feature, feature_on
 from app.modules.teams import holders
-from app.modules.teams.held_roles import team_ids_with_permission, team_member_ids
+from app.modules.teams.held_roles import team_ids_with_permission
 from app.modules.teams.substitutes import substitute_team_ids_for_sub
 from app.modules.voting.service import manages_votes_in_team
 from app.shared.errors import ForbiddenError, NotFoundError
@@ -124,23 +128,23 @@ class MeetingRuleOps(MeetingReads):
     async def can_edit_settings(self, team_id: UUID, principal: Principal) -> bool:
         """Check who creates a meeting of a Team and changes its settings.
 
-        The meeting manager (`can_manage`) passes, and so does the holder of the root-team
-        `team.meeting.edit` (spec 003576). That right goes through `Principal.has`, so the
-        OAuth scope cap applies.
+        The meeting manager (`can_manage`) passes, and so does the holder of
+        `team.meeting.edit` in the team, by a role of the team or of the root team
+        (spec 003576, 003538). The OAuth scope cap applies.
         """
-        if principal.has("team.meeting.edit"):
+        if await has_team_permission(self.session, principal, "team.meeting.edit", team_id):
             return True
         return await self.can_manage(team_id, principal)
 
     async def can_edit_agenda(self, meeting: Meeting, principal: Principal) -> bool:
         """Check who adds, changes, moves and removes the agenda items of a meeting.
 
-        A writer of the meeting (`can_write`) passes, and so does the holder of the
-        root-team `team.meeting.edit` (spec 003576). That right goes through
-        `Principal.has`, so the OAuth scope cap applies. The windows of the agenda and the
-        live rule of the item text are separate checks.
+        A writer of the meeting (`can_write`) passes, and so does the holder of
+        `team.meeting.edit` in the team of the meeting, by a role of the team or of the
+        root team (spec 003576, 003538). The OAuth scope cap applies. The windows
+        of the agenda and the live rule of the item text are separate checks.
         """
-        if principal.has("team.meeting.edit"):
+        if await has_team_permission(self.session, principal, "team.meeting.edit", meeting.team_id):
             return True
         return await self.can_write(meeting, principal)
 
@@ -274,17 +278,17 @@ class MeetingRuleOps(MeetingReads):
         return await team_ids_with_permission(self.session, principal.sub, "team.vote.cast")
 
     async def is_member(self, team_id: UUID, principal: Principal) -> bool:
-        """Check for current membership in the team with any role.
+        """Check for the read of the meetings of the team: `team.meeting.view` there.
 
-        A member can follow the meeting live, and so can the holder of the global
-        `team.meeting.view` read right, which the admin role carries. That right goes
-        through `Principal.has`, so the OAuth scope cap applies: a raw `principal.roles`
-        read would give a narrowly scoped token the cross-team roster, which carries
-        names and email addresses.
+        A role of the team or of the root team gives the right (spec 003576, 003538).
+        A membership alone does not: `team.view` gives no read of the meetings
+        (spec 003574). The check goes through the policy, so the OAuth scope cap
+        applies: a narrowly scoped token does not get the roster, which carries names
+        and email addresses.
         """
         if _reads_all(principal):
             return True
-        return team_id in await team_member_ids(self.session, principal.sub)
+        return team_id in await held_team_ids(self.session, principal, "team.meeting.view")
 
     async def is_participant(self, meeting_id: UUID, team_id: UUID, principal: Principal) -> bool:
         """Check if the principal is a member or a delegation recipient of this meeting.
@@ -316,14 +320,15 @@ class MeetingRuleOps(MeetingReads):
     async def assert_can_read(self, meeting_id: UUID, principal: Principal) -> None:
         """Guard read access to the meeting detail, the roster, and the agenda.
 
-        An admin, a holder of `team.meeting.view`, a member or pool substitute of the
-        team, and a delegation recipient of this meeting can read. This matches
-        the visibility of the timeline. The guard blocks cross-tenant reads, because
-        the roster carries names and email addresses.
+        A holder of `team.meeting.view` in the team of the meeting (by a role of the
+        team or of the root team), a pool substitute of the team, and a delegation
+        recipient of this meeting can read. This matches the visibility of the
+        timeline. The guard blocks cross-tenant reads, because the roster carries
+        names and email addresses. The answer for a meeting of a different team is
+        404, so it does not tell that the meeting exists (spec 003576).
 
         Raises:
-            NotFoundError: The meeting does not exist.
-            ForbiddenError: The principal cannot view this meeting.
+            NotFoundError: The meeting does not exist, or the principal cannot view it.
         """
         meeting = await self._get(meeting_id)
         visible = await self._visible_team_ids(principal)
@@ -331,7 +336,7 @@ class MeetingRuleOps(MeetingReads):
             return
         if meeting_id in await self._delegated_meeting_ids(principal.sub):
             return
-        raise ForbiddenError("not allowed to view this meeting")
+        raise NotFoundError(f"meeting {meeting_id} not found")
 
     async def meeting_read_scope(self, principal: Principal) -> tuple[set[UUID] | None, set[UUID]]:
         """Return the read scope of `assert_can_read` as two id sets.
@@ -352,8 +357,9 @@ class MeetingRuleOps(MeetingReads):
 
         An admin and a holder of `team.meeting.view` see everything. The admin path
         needs `team.meeting.run` or `team.meeting.view` in the token scope. Every other
-        principal sees the teams of membership with any role plus the
-        substitute-pool teams. Pool standing grants timeline visibility only. The
+        principal sees the teams in which an own role gives `team.meeting.view`
+        (spec 003576, 003574), plus the substitute-pool teams. `team.view` alone
+        gives no read of the meetings. Pool standing grants timeline visibility only. The
         live channel needs a concrete delegation. See `is_participant`. The
         `team.meeting.view` permission is global, read-only, and purely additive. The
         server gates management, write access, and voting separately.
@@ -367,9 +373,9 @@ class MeetingRuleOps(MeetingReads):
         """
         if _reads_all(principal) or admin_bypass(principal, "team.meeting.run"):
             return None
-        member = await team_member_ids(self.session, principal.sub)
+        readable = await held_team_ids(self.session, principal, "team.meeting.view")
         pool = await self._substitute_pool_team_ids(principal.sub)
-        return member | pool
+        return readable | pool
 
     async def _substitute_pool_team_ids(self, sub: str) -> set[UUID]:
         """Return the teams whose substitute pool contains `sub`."""

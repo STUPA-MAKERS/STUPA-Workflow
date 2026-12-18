@@ -12,6 +12,7 @@ import {
   kitValue,
   kitView,
   toKit,
+  withoutKitNames,
   withKitNames,
 } from './kit-names';
 
@@ -74,9 +75,28 @@ describe('kit bridge (spec 003702)', () => {
       id: 'm',
       [OLD]: 'StuPa',
     });
-    expect(withKitNames({ teamId: 't', [`${OLD}Id`]: 'kept' })).toEqual({
-      teamId: 't',
-      [`${OLD}Id`]: 'kept',
+  });
+
+  /** A page changes the field of the app; the twin of the answer must follow (spec 003702). */
+  it('lets the name of the app win over an old twin', () => {
+    expect(withKitNames({ teamId: 'B', [`${OLD}Id`]: 'A' })).toEqual({
+      teamId: 'B',
+      [`${OLD}Id`]: 'B',
     });
+    expect(toKit({ teamId: 'B', [`${OLD}Id`]: 'A' })).toEqual({ [`${OLD}Id`]: 'B' });
+  });
+
+  it('drops a twin whose field the app removed', () => {
+    expect(toKit({ [`${OLD}Id`]: 'A', teamSource: 'budget' })).toEqual({
+      [`${OLD}Source`]: 'budget',
+    });
+  });
+
+  it('takes the names of the kit out of a value at each depth', () => {
+    const stored = { config: { teamId: 'B', [`${OLD}Id`]: 'A' }, list: [{ [`${OLD}Name`]: 'x', n: 1 }] };
+    expect(withoutKitNames(stored)).toEqual({ config: { teamId: 'B' }, list: [{ n: 1 }] });
+    const form = new FormData();
+    expect(withoutKitNames(form)).toBe(form);
+    expect(withoutKitNames(null)).toBeNull();
   });
 });

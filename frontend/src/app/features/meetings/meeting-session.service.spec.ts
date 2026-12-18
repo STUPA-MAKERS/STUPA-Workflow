@@ -35,7 +35,7 @@ function setup() {
       MeetingSessionService,
       MeetingAgendaService,
       { provide: USE_MOCK_API, useValue: true },
-      { provide: AuthService, useValue: { can: () => false, isAdmin: () => false } },
+      { provide: AuthService, useValue: { can: () => false } },
       { provide: WsService, useValue: {} },
     ],
   });
@@ -314,7 +314,7 @@ describe('MeetingSessionService', () => {
         MeetingAgendaService,
         MeetingGuestsService,
         { provide: USE_MOCK_API, useValue: true },
-        { provide: AuthService, useValue: { can: () => false, isAdmin: () => false } },
+        { provide: AuthService, useValue: { can: () => false } },
         { provide: WsService, useValue: {} },
       ],
     });
@@ -631,7 +631,7 @@ function liveSetup() {
       MeetingSessionService,
       MeetingAgendaService,
       { provide: USE_MOCK_API, useValue: false },
-      { provide: AuthService, useValue: { can: () => false, isAdmin: () => false } },
+      { provide: AuthService, useValue: { can: () => false } },
       {
         provide: WsService,
         useValue: {

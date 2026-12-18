@@ -129,7 +129,7 @@ from app.modules.paperless.models import PaperlessSettings
 from app.modules.pretix.models import PretixEventLink
 from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
-from app.modules.teams.holders import local_today
+from app.modules.teams.holders import ADMIN_ROLE_KEY, local_today, role_permissions
 from app.modules.teams.models import Membership, MembershipRepresents, Role, Team, TeamInfo
 from app.modules.teams.terms import join_terms, most_on_one_day
 from app.modules.todos.merge import fold_personal_board, rewrite_mentions
@@ -145,6 +145,7 @@ from app.modules.todos.models import (
 from app.modules.translations.models import UiLanguage, UiTranslation
 from app.modules.voting.models import Vote, VotedMarker
 from app.shared.errors import ConflictError, FieldError, NotFoundError, ValidationProblem
+from app.shared.permissions import with_implied
 
 #: The key of the admin role in an effective-rights set: it holds every right.
 ALL_RIGHTS = "*"
@@ -460,6 +461,35 @@ class PrincipalMergeService:
         )
         return frozenset(principal.permissions) | team_keys
 
+    async def _moved(self, source: PrincipalRow) -> frozenset[str]:
+        """Return the rights of each membership of the source that the merge moves.
+
+        The merge moves every membership row, so each row counts whose term has not
+        ended: also the row of a source that is not active, and a row that starts
+        later. The resolver of today leaves both out, and the guard would then let
+        the old account of an admin pass. The keys have the form of ``_effective``.
+        """
+        today = local_today()
+        rows = (
+            await self.session.execute(
+                select(Role.id, Role.key, Role.team_id, Team.is_root)
+                .join(Membership, Membership.role_id == Role.id)
+                .join(Team, Team.id == Role.team_id)
+                .where(
+                    Membership.principal_id == source.id,
+                    or_(Membership.valid_until.is_(None), Membership.valid_until >= today),
+                )
+            )
+        ).all()
+        if any(is_root and key == ADMIN_ROLE_KEY for _, key, _, is_root in rows):
+            return frozenset({ALL_RIGHTS})
+        perms = await role_permissions(self.session, {role_id for role_id, *_ in rows})
+        return frozenset(
+            perm if is_root else f"{perm}@{team_id}"
+            for role_id, _, team_id, is_root in rows
+            for perm in with_implied(set(perms.get(role_id, frozenset())))
+        )
+
     async def _privileges(
         self, source: PrincipalRow, target: PrincipalRow, actor: str
     ) -> tuple[list[MergePermissionOut], bool]:
@@ -470,7 +500,7 @@ class PrincipalMergeService:
             admin holds every one of them (or there is none).
         """
         now = datetime.now(UTC)
-        have_source = await self._effective(source, now)
+        have_source = await self._effective(source, now) | await self._moved(source)
         have_target = await self._effective(target, now)
         if ALL_RIGHTS in have_target:
             return [], True

@@ -11,6 +11,7 @@ the OAuth scope cap (``Principal.scope_allows``) to every path:
 * ``team_scope_with`` / ``has_team_permission`` — a role of the root team or an
   own role of the team. ``team_scope_with`` gives ``ALL_TEAMS`` for the root team.
 * ``can_view_team`` / ``team_view_scope`` — the visibility of a team.
+* ``reads_team`` — the visibility of one team with the rule of an archived team.
 
 The sub-based ``team_roles.team_ids_with_permission`` stays for the system
 and roster paths that have no request principal (quorum count, delegation
@@ -20,12 +21,16 @@ eligibility, mail recipients).
 from __future__ import annotations
 
 from collections.abc import Iterable
+from datetime import datetime, timedelta
 from typing import Final, final
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.principal import Principal
+from app.modules.teams import holders
+from app.settings import get_settings
 
 TEAM_VIEW: Final = "team.view"
 #: The organisation permission that reads and manages each team (spec 003526, 003574).
@@ -147,3 +152,30 @@ async def team_view_scope(
     if admin_bypass(principal, TEAM_VIEW) or principal.has(ADMIN_TEAMS):
         return None
     return await held_team_ids(session, principal, TEAM_VIEW)
+
+
+async def reads_team(
+    session: AsyncSession,
+    principal: Principal,
+    team_id: UUID,
+    archived_at: datetime | None,
+) -> bool:
+    """Tell if ``principal`` reads the team, archived or not (specs 003574, 003568).
+
+    A person reads a team with ``team.view`` in it, by a role of the team or of the
+    root team, or with ``org.admin.team.manage``. An archived team (``archived_at`` is
+    set) has no members any more, so it reads for ``org.admin.team.manage``, for
+    ``team.view`` in a role of the root team, and for each person who held
+    ``team.view`` in it on the day before the archive.
+    """
+    if principal.has(ADMIN_TEAMS):
+        return True
+    if archived_at is None:
+        return principal.has_in(team_id, TEAM_VIEW)
+    if admin_bypass(principal, TEAM_VIEW):
+        return True
+    if principal.account_id is None or not principal.scope_allows(TEAM_VIEW):
+        return False
+    day = archived_at.astimezone(ZoneInfo(get_settings().local_timezone)).date() - timedelta(days=1)
+    held = await holders.permissions_by_team(session, principal.account_id, on=day)
+    return TEAM_VIEW in held.get(team_id, frozenset())

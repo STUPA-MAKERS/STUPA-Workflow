@@ -12,7 +12,6 @@ import {
   type DelegationRecipient,
   type DelegationSubstitute,
   type MeetingDelegationContext,
-  type SubstituteInput,
   type VoteDelegationStatus,
 } from './delegations.service';
 
@@ -168,6 +167,14 @@ describe('DelegationsApiService', () => {
     req.flush(status);
   });
 
+  /** The read ahead of the vote list keeps its answer (`detail`). */
+  it('reads the list and the vote status for the read ahead', () => {
+    svc.list('m-1', { detail: true }).subscribe();
+    svc.voteStatus('v-1', { detail: true }).subscribe();
+    http.expectOne((r) => r.url === '/api/delegations').flush([]);
+    http.expectOne('/api/delegations/votes/v-1/status').flush({});
+  });
+
   it('lists substitutes filtered by teamId', (done) => {
     const subs: DelegationSubstitute[] = [
       {
@@ -187,35 +194,5 @@ describe('DelegationsApiService', () => {
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('teamId')).toBe('g-1');
     req.flush(subs);
-  });
-
-  it('adds a substitute (POST with the input body)', (done) => {
-    const input: SubstituteInput = { teamId: 'g-1', memberId: 'p-1', substituteId: 'p-3' };
-    const created: DelegationSubstitute = {
-      id: 'sub-2',
-      teamId: 'g-1',
-      memberId: 'p-1',
-      memberName: 'Mia',
-      substituteId: 'p-3',
-      substituteName: 'Erika',
-    };
-    svc.addSubstitute(input).subscribe((s) => {
-      expect(s).toEqual(created);
-      done();
-    });
-    const req = http.expectOne('/api/delegations/substitutes');
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual(input);
-    req.flush(created);
-  });
-
-  it('removes a substitute by id (DELETE)', (done) => {
-    svc.removeSubstitute('sub-9').subscribe((res) => {
-      expect(res).toBeNull();
-      done();
-    });
-    const req = http.expectOne('/api/delegations/substitutes/sub-9');
-    expect(req.request.method).toBe('DELETE');
-    req.flush(null);
   });
 });

@@ -23,10 +23,9 @@ export class MeetingsOverviewComponent {
   private readonly auth = inject(AuthService);
   protected readonly timeline = inject(MeetingsTimelineService);
 
-  /** "Neue Sitzung": an admin, or `team.meeting.run` in at least one Team. */
+  /** "Neue Sitzung": `team.meeting.edit` from a role of the root team, or `team.meeting.run` in at least one Team. */
   readonly canCreate = computed(
     () =>
-      this.auth.isAdmin() ||
       this.auth.can('team.meeting.edit') ||
       this.auth.sessionManageTeams().length > 0,
   );

@@ -24,7 +24,7 @@ from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import AuditService
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.teams import holders
-from app.modules.teams.models import Membership, OidcMapping
+from app.modules.teams.models import Membership, OidcMapping, Role
 
 #: The writer of the memberships of the sync (spec 003518).
 SYNC_ACTOR = "system"
@@ -44,7 +44,9 @@ async def sync_principal_memberships(session: AsyncSession, row: PrincipalRow) -
     """Make the memberships with the source ``oidc`` of one account match its groups.
 
     The function does not commit. The caller owns the transaction. Each started, ended
-    or deleted membership gets an audit entry.
+    or deleted membership gets an audit entry. The function locks the rows of the mapped
+    roles before it reads the memberships, so two parallel syncs of one account start
+    one membership of a role, not two (spec 003550).
 
     Returns:
         True when the function changed at least one membership.
@@ -53,6 +55,9 @@ async def sync_principal_memberships(session: AsyncSession, row: PrincipalRow) -
     yesterday = today - timedelta(days=1)
     groups = set() if row.merged_into is not None else {str(g) for g in (row.oidc_groups or [])}
     desired = await _desired_roles(session, groups)
+    await session.execute(
+        select(Role.id).where(Role.id.in_(desired)).order_by(Role.id).with_for_update()
+    )
     running = (
         await session.scalars(
             select(Membership).where(

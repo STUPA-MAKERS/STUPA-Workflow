@@ -37,10 +37,11 @@ import {
   ScreenRecordDirective,
   ScreenSearchDirective,
 } from '@stupa-makers/ui-kit/screens';
-import { Subscription } from 'rxjs';
+import { type Observable, Subscription, map, of, switchMap } from 'rxjs';
 import { AdminApiService } from '../admin-api.service';
 import { type AdminPrincipal, isActiveMembership } from '../admin.models';
 import { personLabel } from '@shared/person-label.util';
+import { isoDay } from '@shared/date-format';
 import { PageFrameService } from '../../../layout/page-frame.service';
 import { hitCount, listSearch, searchedRows } from '../list-search';
 import { BreadcrumbsComponent } from '../../../layout/breadcrumbs.component';
@@ -51,6 +52,15 @@ export interface PoolMember {
   readonly name: string;
 }
 
+/** The permission that makes the holders of a role the substitutes of its team (spec 003524). */
+const SUBSTITUTE = 'team.vote.substitute';
+
+/**
+ * The key of a row. The pool is the memberships of the substitute role, and a membership
+ * has one row for each member that it represents, so its id alone names several rows.
+ */
+const rowKey = (s: DelegationSubstitute): string => `${s.id}:${s.memberId ?? ''}`;
+
 /** The most persons the search shows. */
 const SEARCH_LIMIT = 8;
 
@@ -59,13 +69,16 @@ const SEARCH_LIMIT = 8;
  * (`/admin/teams/:id/substitutes`, (spec 003528)): the substitute pool as a list page of
  * Verwaltung (spec 002690) with the search of Benutzer (spec 002691).
  *
- * A delegation to a pool substitute has no lead time and stays possible until the
- * meeting starts, also for a person who is not a member. An entry represents every
- * member or one member. "Stellvertretung hinzufügen" is the FAB; its dialog searches the
- * persons on the server. The page loads the members of the team for "Vertritt" and the
- * names of the rows. The last crumb shows the name of the team once it loads.
+ * The pool is the memberships of the role of the team that holds `team.vote.substitute`
+ * (spec 003524); a membership represents every voting member or the members that it names
+ * (spec 003563). A delegation to a pool substitute has no lead time and stays possible
+ * until the meeting starts. "Stellvertretung hinzufügen" is the FAB, shown while the team
+ * has such a role; its dialog searches the persons on the server. The page loads the
+ * members of the team for "Vertritt" and the names of the rows. The last crumb shows the
+ * name of the team once it loads.
  *
- * The server checks the rights: `org.admin.office.assign` or `team.meeting.run` in the team.
+ * The server checks the rights: `team.role.manage` in the team or `org.admin.office.assign`
+ * for a membership, `org.admin.office.assign` for the members that it represents.
  */
 @Component({
   selector: 'app-substitute-pool',
@@ -123,7 +136,7 @@ export class SubstitutePoolComponent {
     const all = this.i18n.translate('admin.substitutes.allMembers');
     const rows = this.listSearch
       .filter(this.entries(), (s) => [this.memberName(s) ?? all, this.entryName(s)])
-      .map((s) => ({ id: s.id, title: this.entryName(s) }));
+      .map((s) => ({ id: rowKey(s), title: this.entryName(s) }));
     return searchedRows(
       rows.length
         ? { state: 'ready', data: rows }
@@ -134,15 +147,21 @@ export class SubstitutePoolComponent {
   });
   /** The hits of the search for the pill. */
   protected readonly hits = computed(() => hitCount(this.rows(), this.listSearch));
-  /** "Stellvertretung hinzufügen" as the FAB. */
-  protected readonly actions = computed<readonly Action[]>(() => [
-    {
-      key: 'add',
-      label: this.i18n.translate('admin.substitutes.add'),
-      icon: 'plus',
-      priority: 'fab',
-    },
-  ]);
+  /** The role of the team whose memberships are the pool; `null` while the team has none. */
+  protected readonly substituteRole = signal<Uuid | null>(null);
+  /** "Stellvertretung hinzufügen" as the FAB, while the team has a substitute role. */
+  protected readonly actions = computed<readonly Action[]>(() =>
+    this.substituteRole()
+      ? [
+          {
+            key: 'add',
+            label: this.i18n.translate('admin.substitutes.add'),
+            icon: 'plus',
+            priority: 'fab',
+          },
+        ]
+      : [],
+  );
   /** The ids of the entries with a delete in flight. */
   protected readonly removing = signal<ReadonlySet<string>>(new Set());
 
@@ -208,7 +227,7 @@ export class SubstitutePoolComponent {
 
   /** The entry of a row of the records screen. */
   protected entryOf(id: string): DelegationSubstitute {
-    return this.entries().find((s) => s.id === id)!;
+    return this.entries().find((s) => rowKey(s) === id)!;
   }
 
   /** Load the pool again after a failed load. */
@@ -232,6 +251,15 @@ export class SubstitutePoolComponent {
           this.failed.set(true);
           this.loading.set(false);
         },
+      }),
+    );
+    this.loads.add(
+      this.api.listTeamRoles(id, { quiet: true }).subscribe({
+        next: (roles) =>
+          this.substituteRole.set(
+            roles.find((r) => (r.permissions ?? []).includes(SUBSTITUTE))?.id ?? null,
+          ),
+        error: () => this.substituteRole.set(null),
       }),
     );
     this.loads.add(
@@ -286,22 +314,39 @@ export class SubstitutePoolComponent {
     this.candidates.set([]);
   }
 
+  /**
+   * Add the chosen person to the pool (spec 003524, 003563). A person without a row gets a
+   * membership of the substitute role from today on; the member of "Vertritt" joins the
+   * members that the membership represents, and "alle" clears that list.
+   */
   protected add(): void {
     const s = this.selected();
-    if (!s || this.adding()) return;
-    this.adding.set(true);
+    const role = this.substituteRole();
+    if (!s || !role || this.adding()) return;
+    const member = this.memberId() ? (this.memberId() as Uuid) : null;
+    const held = this.entries().filter((e) => e.substituteId === s.id);
     this.addError.set('');
-    this.delegations
-      .addSubstitute({
-        teamId: this.teamId,
-        memberId: this.memberId() ? (this.memberId() as Uuid) : null,
-        substituteId: s.id,
-      })
+    if (held.some((e) => e.memberId === null || e.memberId === member)) {
+      this.addError.set(this.i18n.translate('admin.substitutes.duplicate'));
+      return;
+    }
+    const represents = member ? [...held.flatMap((e) => (e.memberId ? [e.memberId] : [])), member] : [];
+    const membership: Observable<Uuid> = held.length
+      ? of(held[0].id)
+      : this.api.addMembership(role, s.id, isoDay(new Date())).pipe(map((m) => m.id));
+    this.adding.set(true);
+    membership
+      .pipe(
+        switchMap((id) =>
+          held.length || member ? this.api.setRepresents(id, represents) : of(null),
+        ),
+        switchMap(() => this.delegations.substitutes(this.teamId)),
+      )
       .subscribe({
-        next: (row) => {
+        next: (list) => {
           this.adding.set(false);
           this.addOpen.set(false);
-          this.entries.update((list) => [...list, row]);
+          this.entries.set(list);
           this.toast.show(this.i18n.translate('admin.substitutes.added'), 'success');
         },
         error: (err: { status?: number }) => {
@@ -319,17 +364,26 @@ export class SubstitutePoolComponent {
       });
   }
 
+  /**
+   * Remove a row: the membership ends with its last row; before that, the member of the
+   * row leaves the members that the membership represents.
+   */
   protected remove(s: DelegationSubstitute): void {
-    if (this.removing().has(s.id)) return;
-    this.removing.update((r) => new Set(r).add(s.id));
-    this.delegations.removeSubstitute(s.id).subscribe({
+    const key = rowKey(s);
+    if (this.removing().has(key)) return;
+    const rest = this.entries().filter((e) => e.id === s.id && rowKey(e) !== key);
+    const write: Observable<unknown> = rest.length
+      ? this.api.setRepresents(s.id, rest.flatMap((e) => (e.memberId ? [e.memberId] : [])))
+      : this.api.removeMembership(s.id);
+    this.removing.update((r) => new Set(r).add(key));
+    write.subscribe({
       next: () => {
-        this.done(s.id);
-        this.entries.update((list) => list.filter((x) => x.id !== s.id));
+        this.done(key);
+        this.entries.update((list) => list.filter((x) => rowKey(x) !== key));
         this.toast.show(this.i18n.translate('admin.substitutes.removed'), 'success');
       },
       error: () => {
-        this.done(s.id);
+        this.done(key);
         this.toast.show(this.i18n.translate('admin.substitutes.failed'), 'error');
       },
     });

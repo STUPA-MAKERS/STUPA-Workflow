@@ -1337,29 +1337,39 @@ describe('mockApiInterceptor', () => {
       expect(none).toEqual([]);
     });
 
-    it('/delegations/substitutes → the pool of a team: list, add, duplicate, remove', async () => {
+    /** The pool is the memberships of the substitute role (spec 003524, 003563). */
+    it('the substitute pool: its read and the membership writes of the substitute role', async () => {
       type Row = { id: string; memberId: string | null; substituteId: string };
       const stupa = new HttpParams().set('teamId', 'g0000000-0000-0000-0000-000000000001');
-      const before = await get<Row[]>('/api/delegations/substitutes', stupa);
+      const pool = () => get<Row[]>('/api/delegations/substitutes', stupa);
+      const before = await pool();
       expect(before.map((r) => r.substituteId)).toEqual(['p-12', 'p-3']);
       expect(
         await get<Row[]>('/api/delegations/substitutes', new HttpParams().set('teamId', 'g-x')),
       ).toEqual([]);
-      const body = { teamId: 'g0000000-0000-0000-0000-000000000001', substituteId: 'p-5' };
-      const added = await firstValueFrom(http.post<Row>('/api/delegations/substitutes', body));
-      expect(added).toMatchObject({ memberId: null, substituteId: 'p-5' });
-      await expect(
-        firstValueFrom(http.post('/api/delegations/substitutes', body)),
-      ).rejects.toMatchObject({
-        status: 409,
-      });
-      const forOne = await firstValueFrom(
-        http.post<Row>('/api/delegations/substitutes', { ...body, memberId: 'p-8' }),
+      const memberships = '/api/roles/gr-stupa-substitute/memberships';
+      const body = { principalId: 'p-5', validFrom: '2026-12-18' };
+      const added = await firstValueFrom(http.post<{ id: string }>(memberships, body));
+      expect(await pool()).toContainEqual(expect.objectContaining({ id: added.id, memberId: null, substituteId: 'p-5' }));
+      await expect(firstValueFrom(http.post(memberships, body))).rejects.toMatchObject({ status: 409 });
+      await firstValueFrom(
+        http.put(`/api/memberships/${added.id}/represents`, { principalIds: ['p-8', 'p-9'] }),
       );
-      expect(forOne.memberId).toBe('p-8');
-      await firstValueFrom(http.delete(`/api/delegations/substitutes/${added.id}`));
-      await firstValueFrom(http.delete(`/api/delegations/substitutes/${forOne.id}`));
-      expect((await get<Row[]>('/api/delegations/substitutes', stupa)).length).toBe(before.length);
+      expect((await pool()).filter((r) => r.id === added.id).map((r) => r.memberId)).toEqual(['p-8', 'p-9']);
+      await expect(
+        firstValueFrom(http.put('/api/memberships/unknown/represents', { principalIds: [] })),
+      ).rejects.toMatchObject({ status: 404 });
+      await firstValueFrom(http.delete(`/api/memberships/${added.id}`));
+      expect((await pool()).length).toBe(before.length);
+    });
+
+    /** The mock must not serve a route that the backend removed, or it hides a dead caller. */
+    it.each([
+      ['POST', '/api/delegations/substitutes'],
+      ['DELETE', '/api/delegations/substitutes/f1000000-0000-0000-0000-000000000001'],
+    ])('does not answer the removed route %s %s', async (method, url) => {
+      http.request(method, url, { body: {} }).subscribe({ error: () => undefined });
+      ctrl.expectOne(url).flush(null, { status: 404, statusText: 'Not Found' });
     });
 
     it('/calendar/me → no link until rotate, then a new link on each rotate', async () => {

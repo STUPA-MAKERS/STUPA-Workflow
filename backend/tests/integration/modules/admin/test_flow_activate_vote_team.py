@@ -4,7 +4,7 @@
   action that names an unknown cost center (422).
 * The activation re-derives the snapshot `vote_team_id` of the moved applications:
   a non-vote state clears it, a fixed vote state sets its Team, a vote state with
-  `teamsource: "budget"` keeps an existing snapshot and fills a missing one from the
+  `teamSource: "budget"` keeps an existing snapshot and fills a missing one from the
   cost center.
 """
 
@@ -164,7 +164,7 @@ async def test_activation_rederives_the_snapshot(session: AsyncSession) -> None:
     session.add_all([keep, fill, empty, fixed, review])
     await session.commit()
 
-    graph = _graph({"teamsource": "budget"})
+    graph = _graph({"teamSource": "budget"})
     graph["states"][2]["config"] = {"teamId": str(g_a.id)}
     await _save(session, graph)
 
@@ -173,3 +173,23 @@ async def test_activation_rederives_the_snapshot(session: AsyncSession) -> None:
     assert await _snapshot(session, empty.id) is None
     assert await _snapshot(session, fixed.id) == g_a.id
     assert await _snapshot(session, review.id) is None
+
+
+async def test_save_refuses_a_guard_with_an_unknown_role(session: AsyncSession) -> None:
+    """(spec 003707): `roleIs` names a role of the root team by key, or a role by id."""
+    team_id = str((await add_meeting_team(session, name="G")).id)
+    await session.commit()
+    for guard, known in (
+        ({"roleIs": "no-such-role"}, False),
+        ({"and": [{"applicantRoleIs": str(uuid.uuid4())}]}, False),
+        ({"roleIs": "admin"}, True),
+    ):
+        graph = _graph({"teamId": team_id})
+        graph["transitions"].append({"from": "review", "to": "done", "guard": guard})
+        if known:
+            await _save(session, graph)
+            continue
+        with pytest.raises(ValidationProblem) as refused:
+            await _save(session, graph)
+        assert refused.value.code == "role_unknown"
+        await session.rollback()

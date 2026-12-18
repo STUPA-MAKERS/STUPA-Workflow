@@ -74,7 +74,7 @@ class Budget(UUIDPkMixin, CreatedAtMixin, Base):
     #: Deciding Team: this Team decides on spending from this cost center and its
     #: subtree. A node without an own value inherits the value of the nearest ancestor
     #: (``tree_rules.effective_decision_team``). A vote state with
-    #: ``teamsource: "budget"`` takes the effective value of the assigned cost center.
+    #: ``teamSource: "budget"`` takes the effective value of the assigned cost center.
     #: It is independent of ``team_id`` (classification) and ``view_team_id``
     #: (visibility).
     decision_team_id: Mapped[uuid.UUID | None] = mapped_column(

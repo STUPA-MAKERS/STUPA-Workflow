@@ -35,12 +35,9 @@ BUDGET_READ_PERMISSIONS: tuple[str, ...] = (
     "org.finance.budget.configure",
     "org.finance.booking.manage",
 )
-#: The permissions of which one writes an invoice (F/finance/invoices/003015). The second
-#: is the booking right, so that a role that books keeps the invoices.
-INVOICE_WRITE_PERMISSIONS: tuple[str, ...] = (
-    "org.finance.invoice.manage",
-    "org.finance.booking.manage",
-)
+#: The permission that writes an invoice (spec 003582). The booking right
+#: ``org.finance.booking.manage`` gives no write of an invoice.
+INVOICE_WRITE_PERMISSIONS: tuple[str, ...] = ("org.finance.invoice.manage",)
 #: The permission of every file export of the finance pages: the Haushalt, the bookings
 #: and the Bestellungen (F/finance/budget/003016).
 EXPORT_PERMISSION = "org.finance.export"
