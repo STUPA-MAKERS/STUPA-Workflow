@@ -735,7 +735,7 @@ specs/
 | [003320](requirements/functional/integrations/documents/003320_list-search.md) | The tab Dokumente searches its documents | approved |
 | [003324](requirements/functional/integrations/documents/003324_document-title.md) | The title of a document names its element or its form | approved |
 | [003325](requirements/functional/integrations/documents/003325_correspondent.md) | The correspondent of a document is the Gremium of its element | approved |
-| [003326](requirements/functional/integrations/documents/003326_change-rights.md) | Who can change a document | draft |
+| [003326](requirements/functional/integrations/documents/003326_change-rights.md) | Who can change a document | approved |
 | [003327](requirements/functional/integrations/documents/003327_failed-render.md) | A failed render stores nothing | approved |
 | [003328](requirements/functional/integrations/documents/003328_metadata.md) | Each PDF of the platform names its type, its revision and its document as metadata | approved |
 | [003329](requirements/functional/integrations/documents/003329_shorten-correspondent.md) | The platform shortens the correspondent for the symbol | approved |
