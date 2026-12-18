@@ -223,7 +223,7 @@ def _held(
     async def role_refs(_s: object, _ids: object) -> dict[uuid.UUID, frozenset[str]]:
         return refs
 
-    async def team_ids(_s: object, pid: uuid.UUID) -> set[uuid.UUID]:
+    async def team_ids(_s: object, pid: uuid.UUID, **_kw: object) -> set[uuid.UUID]:
         return teams.get(pid, set())
 
     monkeypatch.setattr(holders, "role_refs_by_account", role_refs)

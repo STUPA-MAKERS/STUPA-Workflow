@@ -503,7 +503,7 @@ def test_tree_without_permission_is_team_scoped(
     async def _members(session, sub, now=None):
         return set()
 
-    monkeypatch.setattr(gr, "team_member_ids", _members)
+    monkeypatch.setattr(gr, "team_view_ids", _members)
     app = create_app()
     app.dependency_overrides[get_budget_tree_service] = lambda: fake
     app.dependency_overrides[get_current_principal] = lambda: Principal(sub="x", permissions=set())
