@@ -10,7 +10,7 @@ A new spec starts with `spezi new <kind> <area>/<topic> <name> "<title>" --scope
 specs/
   requirements/
     functional/
-      administration/  accounts, admin, audit, backups, files, offices, privacy, translations
+      administration/  accounts, admin, audit, backups, files, offices, privacy, staff, translations
       applications/    applications, dashboard, flow, forms
       collaboration/   activity, committees, events, graph, links, notifications, search, teams, tickets, todos, web-links
       finance/         budget, invoices, orders
@@ -175,6 +175,54 @@ specs/
 | [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | approved |
 | [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with org.privacy.erase deletes a document that an erasure names | approved |
 | [003584](requirements/functional/administration/privacy/003584_privacy-permissions.md) | org.privacy.erase, org.privacy.export and org.admin.privacy.manage split the privacy rights | approved |
+| [003600](requirements/functional/administration/staff/003600_feature-switch.md) | The feature Personal has a switch that starts off | approved |
+| [003601](requirements/functional/administration/staff/003601_permissions.md) | Three permissions and the employment open the feature | approved |
+| [003602](requirements/functional/administration/staff/003602_read-scope.md) | Each person reads only the own part of the data | approved |
+| [003603](requirements/functional/administration/staff/003603_no-own-decision.md) | Nobody decides on the own data | approved |
+| [003604](requirements/functional/administration/staff/003604_employment.md) | An employment has values that are valid from a date | approved |
+| [003605](requirements/functional/administration/staff/003605_time-entry.md) | A day has time entries | approved |
+| [003606](requirements/functional/administration/staff/003606_clock.md) | An employee clocks in and out | approved |
+| [003607](requirements/functional/administration/staff/003607_sums.md) | The platform calculates IST, SOLL and difference | approved |
+| [003608](requirements/functional/administration/staff/003608_free-days.md) | A list of free days lowers the SOLL, and a region only fills it | approved |
+| [003609](requirements/functional/administration/staff/003609_marks.md) | A day with a possible breach gets a mark without a text of the code | approved |
+| [003610](requirements/functional/administration/staff/003610_absence-kinds.md) | The kinds of absence are a list with an effect | approved |
+| [003611](requirements/functional/administration/staff/003611_absence-span.md) | An absence has a span and half days | approved |
+| [003612](requirements/functional/administration/staff/003612_request.md) | An absence of a kind with a decision starts as a request | approved |
+| [003613](requirements/functional/administration/staff/003613_cancel.md) | An approved absence can be cancelled | approved |
+| [003614](requirements/functional/administration/staff/003614_over-balance.md) | A request beyond the balance is allowed and gets a mark | approved |
+| [003615](requirements/functional/administration/staff/003615_entered-absence.md) | An absence of a kind without a decision is entered and has no cause | approved |
+| [003616](requirements/functional/administration/staff/003616_balances.md) | Remaining vacation carries over, and a correction needs a reason | approved |
+| [003617](requirements/functional/administration/staff/003617_partial-year.md) | The entitlement of a partial year is a proposal | approved |
+| [003618](requirements/functional/administration/staff/003618_start-values.md) | An employment has start values | approved |
+| [003619](requirements/functional/administration/staff/003619_month-close.md) | The employee closes a month | approved |
+| [003620](requirements/functional/administration/staff/003620_month-sign-off.md) | The approver signs off or returns a month | approved |
+| [003621](requirements/functional/administration/staff/003621_month-correction.md) | A closed or signed-off month changes only with a reason | approved |
+| [003622](requirements/functional/administration/staff/003622_mails.md) | Each step sends a mail without the content of the absence | approved |
+| [003623](requirements/functional/administration/staff/003623_document-assignments.md) | The feature has two assignments for documents | approved |
+| [003624](requirements/functional/administration/staff/003624_month-record.md) | The month record lists the days and names two persons | approved |
+| [003625](requirements/functional/administration/staff/003625_document-read.md) | A document of the feature opens only by the read rule of the feature | approved |
+| [003626](requirements/functional/administration/staff/003626_calendar.md) | The Kalender shows an approved absence only as absent | approved |
+| [003627](requirements/functional/administration/staff/003627_no-kind-outside.md) | No other module shows the kind of an absence | approved |
+| [003628](requirements/functional/administration/staff/003628_retention.md) | The worker deletes old data after a time limit | approved |
+| [003629](requirements/functional/administration/staff/003629_audit.md) | Each change of the feature is in the audit log | approved |
+| [003630](requirements/functional/administration/staff/003630_export.md) | The year of an employee is an XLSX file | approved |
+| [003631](requirements/functional/administration/staff/003631_mcp.md) | An agent token acts only on the own data | approved |
+| [003632](requirements/functional/administration/staff/003632_page.md) | The feature is one page with a calendar of the working time | draft |
+| [003633](requirements/functional/administration/staff/003633_ui-texts.md) | Each text of the feature is a UI text in German and English | draft |
+| [003634](requirements/functional/administration/staff/003634_privacy.md) | The privacy export holds the staff data, and an erasure waits for the time limit | draft |
+| [003635](requirements/functional/administration/staff/003635_account-merge.md) | A merge of accounts moves the employment | approved |
+| [003636](requirements/functional/administration/staff/003636_settings-page.md) | The settings of the feature are one page of the administration with four sections | draft |
+| [003637](requirements/functional/administration/staff/003637_month-level.md) | The level Monat shows the sums of each day and the absences as bands | draft |
+| [003638](requirements/functional/administration/staff/003638_week-level.md) | The level Woche shows the time entries in an hour grid | draft |
+| [003639](requirements/functional/administration/staff/003639_year-level.md) | The level Jahr shows twelve rows of days and opens a month on a press | draft |
+| [003640](requirements/functional/administration/staff/003640_day-panel.md) | The panel of Woche and Monat shows the clock, the chosen day and the sums of the month | draft |
+| [003641](requirements/functional/administration/staff/003641_year-panel.md) | The panel of Jahr shows the balances and the absences of the year | draft |
+| [003642](requirements/functional/administration/staff/003642_close-places.md) | A month closes from the panel of the month and from its row of the year | draft |
+| [003643](requirements/functional/administration/staff/003643_person-selection.md) | An approver and a manager choose the employees at the start of the head | draft |
+| [003644](requirements/functional/administration/staff/003644_all-employees.md) | The view of all employees shows the persons as rows, the queue and the months | draft |
+| [003645](requirements/functional/administration/staff/003645_dialogs.md) | Each form of the page opens as a dialog | draft |
+| [003646](requirements/functional/administration/staff/003646_employee-page.md) | The employment of a person is a sub page with four sections | draft |
+| [003647](requirements/functional/administration/staff/003647_address.md) | The address of the page holds the level, the day and the person | draft |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | replaced |
 | [000337](requirements/functional/administration/translations/000337_language-lifecycle.md) | A new language starts inactive | approved |
@@ -993,7 +1041,7 @@ specs/
 | [000332](requirements/functional/meetings/calendar/000332_feed-404.md) | A wrong feed token is not found | approved |
 | [000333](requirements/functional/meetings/calendar/000333_event-defaults.md) | A calendar event has a reminder | approved |
 | [000710](requirements/functional/meetings/calendar/000710_calendar-tab.md) | The Kalender is its own tab | approved |
-| [000711](requirements/functional/meetings/calendar/000711_calendar-sources.md) | The Kalender shows five kinds of entries | approved |
+| [000711](requirements/functional/meetings/calendar/000711_calendar-sources.md) | The Kalender shows six kinds of entries | approved |
 | [000712](requirements/functional/meetings/calendar/000712_calendar-due-cards.md) | The Kalender shows every readable card with a due date | approved |
 | [000713](requirements/functional/meetings/calendar/000713_calendar-filters.md) | The Kalender filters by kind and by team | approved |
 | [000714](requirements/functional/meetings/calendar/000714_calendar-entry-opens.md) | An entry opens its own element | approved |
@@ -1599,6 +1647,7 @@ specs/
 | [003286](structures/backend/models/003286_models-nextcloud.md) | The database models of the module nextcloud | draft |
 | [003319](structures/backend/models/003319_models-document-store.md) | The database models of the module document_store | approved |
 | [003401](structures/backend/models/003401_models-web-links.md) | The database models of the module web_links | approved |
+| [003803](structures/backend/models/003803_models-staff.md) | The database models of the module staff | approved |
 | [003513](structures/backend/organisation/003513_models-organisation.md) | The planned model of teams, roles and memberships | draft |
 | [003216](structures/deploy/stack/003216_compose-stack.md) | The services of the compose stack and their start order | approved |
 

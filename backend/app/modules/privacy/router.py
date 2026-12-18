@@ -33,9 +33,11 @@ from app.modules.privacy.schemas import (
     EmailErasureOut,
     ErasureRejectBody,
     ErasureRequestOut,
+    KeptDocumentOut,
     PrincipalErasureOut,
     PrivacySettingsOut,
     PrivacySettingsUpdate,
+    StaffKeptOut,
 )
 from app.modules.privacy.service import (
     AuskunftService,
@@ -45,6 +47,7 @@ from app.modules.privacy.service import (
     build_auskunft_workbook,
     erase_email,
 )
+from app.modules.staff.privacy import staff_kept
 from app.shared.errors import ProblemDetail, ValidationProblem
 from app.shared.xlsx import XLSX_MEDIA_TYPE
 
@@ -206,7 +209,18 @@ async def erase_principal(
         actor=principal.sub,
         files=_files_with_storage(session, request),
     )
-    return PrincipalErasureOut()
+    kept = await staff_kept(session, principal_id)
+    await session.commit()
+    return PrincipalErasureOut(
+        staff=None
+        if kept is None
+        else StaffKeptOut(
+            employment_id=kept.employment_id,
+            last_year=kept.last_year,
+            deleted_on=kept.deleted_on,
+            documents=tuple(KeptDocumentOut.model_validate(d) for d in kept.documents),
+        )
+    )
 
 
 @router.post(
@@ -296,6 +310,8 @@ async def auskunft(
             "todoComments": len(data["todo_comments"]),
             "appointments": len(data["appointments"]),
             "orders": len(data["orders"]),
+            "staffEntries": len(data["staff"]["entries"]),
+            "staffAbsences": len(data["staff"]["absences"]),
             "hasPrincipal": data["principal"] is not None,
         },
     )

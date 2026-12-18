@@ -31,6 +31,8 @@ from tests.integration.app_support import ADMIN, Api, add_principal
 pytestmark = pytest.mark.integration
 
 ALL_ON = {feature.value: True for feature in Feature}
+#: The switches of a new installation: each feature is on, `Personal` is off (spec 000756).
+DEFAULT = {**ALL_ON, Feature.STAFF.value: False}
 SITE_ONLY = Principal(
     sub="site-sub", email="site@example.org", permissions={"org.admin.site.manage"}
 )
@@ -96,6 +98,10 @@ ROUTES: dict[Feature, tuple[tuple[str, str], ...]] = {
         ("GET", "/api/documents"),
         ("GET", "/api/admin/documents/forms"),
     ),
+    Feature.STAFF: (
+        ("GET", "/api/staff/me"),
+        ("GET", "/api/admin/staff/settings"),
+    ),
     #: Each public page also needs the feature of its records, so these routes close with
     #: `Sitzungen` and with `Kalender` too (spec 000756).
     Feature.PUBLIC: (
@@ -130,13 +136,13 @@ async def _admin(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:
     api.login(ADMIN)
 
 
-async def test_each_feature_is_on_without_a_configuration(
+async def test_each_feature_but_staff_is_on_without_a_configuration(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
     await _admin(api, maker)
     with TestClient(api.app) as client:
-        assert client.get("/api/admin/features").json() == ALL_ON
-        assert client.get("/api/site-config").json()["features"] == ALL_ON
+        assert client.get("/api/admin/features").json() == DEFAULT
+        assert client.get("/api/site-config").json()["features"] == DEFAULT
         assert "features" not in client.get("/api/site-config").json()["branding"]
 
 
@@ -166,6 +172,7 @@ async def test_a_feature_that_is_off_answers_feature_disabled_to_the_admin(
 ) -> None:
     await _admin(api, maker)
     with TestClient(api.app) as client:
+        _save(client)
         assert not any(_disabled(client, method, path) for method, path in ROUTES[feature])
         _save(client, **{feature.value: False})
         assert all(_disabled(client, method, path) for method, path in ROUTES[feature])
@@ -365,7 +372,7 @@ async def test_a_feature_in_use_by_the_flow_cannot_go_off(
             {"field": "voting", "msg": "state:Abstimmung"},
             {"field": "meetings", "msg": "transition:Eingang → Abstimmung"},
         ]
-        assert client.get("/api/admin/features").json() == ALL_ON
+        assert client.get("/api/admin/features").json() == DEFAULT
         _save(client, todos=False, budget=False)
 
 

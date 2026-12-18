@@ -130,6 +130,14 @@ TYPICAL FLOWS:
   `event_series`/`event_series_create` (the Reihen), `event_refs` and
   `export_events_xlsx`. The money comes from links: `link_add` an Antrag, a Buchung or
   an invoice to the kind `event`; each of them links at most one Event.
+- Personal (the own working time and absences; needs the opt-in scope `staff:use`):
+  `staff_me` gives the own employment, then `staff_clock_in`/`staff_clock_out`,
+  `staff_entry_add`/`_update`/`_delete`, `staff_month_list`/`_get`/`_close`,
+  `staff_kind_list`, `staff_absence_preview`/`_create`/`_list`/`_get`/`_withdraw`/
+  `_cancel`, `staff_employment_get` (the balances), `staff_year_export` (the year as
+  `.xlsx`), `staff_hints` and `staff_absent_list`
+  (who is absent; needs `org.staff.absence.view`). No tool decides on a request, signs a
+  month off or reads the data of a different person.
 - Teams and Kalender: `teams_overview`, `team_members`, `team_decisions`,
   `team_attendance`, `get_team_info`/`set_team_info`, `get_team_info`/
   `set_team_info`; `calendar_entries`, `create_appointment` (a Termin with invitations),

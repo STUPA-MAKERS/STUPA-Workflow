@@ -17,7 +17,7 @@ scope:
 
 # The role admin of the root team holds each organisation permission
 
-The role `admin` of the root team must hold each permission of the scope `organisation`. The keys `org.staff.absence.view`, `org.staff.approve` and `org.staff.manage` are the exception: the role `admin` holds one of them only when a person with `org.admin.role.manage` gives it. No person must be able to take such a permission from it. It must hold a permission of the scope `team` only when a person with `org.admin.role.manage` gives it, and never `team.vote.cast` or `team.vote.substitute` (spec 003578). The roles `admin` and `member` of the root team must not be deletable (409).
+The role `admin` of the root team must hold each permission of the scope `organisation`. The keys `org.staff.absence.view`, `org.staff.approve` and `org.staff.manage` are the exception: the role `admin` holds one of them only when a person with `org.admin.role.manage` gives it (spec 003601). No person must be able to take such a permission from it. It must hold a permission of the scope `team` only when a person with `org.admin.role.manage` gives it, and never `team.vote.cast` or `team.vote.substitute` (spec 003578). The roles `admin` and `member` of the root team must not be deletable (409).
 
 Reason: An admin must be able to repair each configuration. A vote belongs to the members of a team, so the role `admin` must not vote in each team by default.
 

@@ -26,6 +26,8 @@ from app.modules.documents.service import ApplicationPdfService
 from app.modules.files.storage import ObjectStorage
 from app.modules.meetings.protocol_models import Protocol
 from app.modules.protocol.service import ProtocolService
+from app.modules.staff.documents import REQUEST_FROM, StaffDocuments
+from app.modules.staff.models import StaffAbsence, StaffMonth
 from app.settings import Settings
 from app.shared.errors import NotFoundError
 from app.shared.permissions import PERMISSION_CATALOGUE
@@ -99,6 +101,15 @@ class ElementRenderer:
             return False
         return True
 
+    async def staff(self, kind: str, element_id: uuid.UUID) -> bool:
+        """Render a document of the feature Personal again; False when its row is gone."""
+        documents = StaffDocuments(self._store(), self.settings.local_timezone)
+        if kind == REQUEST_FROM:
+            absence = await self.session.get(StaffAbsence, element_id)
+            return absence is not None and await documents.request(absence)
+        month = await self.session.get(StaffMonth, element_id)
+        return month is not None and await documents.month(month)
+
     async def render(self, kind: str, element_id: uuid.UUID, *, compare: bool = True) -> bool:
         """Render the documents of an element of a kind; False when it does not exist."""
         match kind:
@@ -108,6 +119,8 @@ class ElementRenderer:
                 return await self.protocol(element_id, compare=compare)
             case "plan_version":
                 return await self.plan_version(element_id, compare=compare)
+            case "staff_absence" | "staff_month":
+                return await self.staff(kind, element_id)
             case _:
                 return False
 

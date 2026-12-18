@@ -47,6 +47,7 @@ PUSH_TITLES: Mapping[str, Mapping[str, str]] = {
     "poll_reminder": {"de": "Abstimmung endet bald", "en": "Poll ends soon"},
     "appointment": {"de": "Termin", "en": "Appointment"},
     "draft_reminder": {"de": "Entwurf offen", "en": "Draft open"},
+    "staff": {"de": "Personal", "en": "Staff"},
 }
 
 #: The labels of the push buttons per language.

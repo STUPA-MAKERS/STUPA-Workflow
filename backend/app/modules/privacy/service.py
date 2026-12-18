@@ -36,6 +36,7 @@ from app.modules.notifications.push_models import PushSubscription
 from app.modules.orders.privacy import clear_buyer_names, erase_buyer, order_export
 from app.modules.privacy.models import ErasureRequest, PrivacySettings
 from app.modules.protocol.erasure import erase_candidate_names
+from app.modules.staff.privacy import erase_staff, staff_export
 from app.modules.teams.erase import end_memberships_of
 from app.modules.todos.privacy import erase_todos, lock_personal_todos, todo_export
 from app.modules.voting.erasure import erase_candidacies
@@ -84,7 +85,9 @@ class PrincipalService:
         The sender blocks of the account and of its e-mail go too. The memberships end
         and stay as history (spec 003558). The reason of an excuse is
         personal data and goes; the attendance status stays, because the protocols carry
-        it. Only rows with a reason change, so an older (self, absent) row does not meet
+        it. The data of the feature Personal stay until their time limit, and the
+        employment ends (spec 003634). Only
+        rows with a reason change, so an older (self, absent) row does not meet
         the self-status check. A candidacy name and its copies in the protocol text go,
         unless the principal was elected (a documented resolution).
 
@@ -134,6 +137,7 @@ class PrincipalService:
         )
         await erase_appointments(self.session, principal_id)
         await erase_buyer(self.session, principal_id)
+        await erase_staff(self.session, principal_id, today=_now().date())
         await self.session.execute(
             delete(AuthSession).where(AuthSession.principal_id == principal_id)
         )
@@ -496,6 +500,9 @@ class AuskunftService:
         orders = await order_export(
             self.session, [principal_row.id] if principal_row is not None else []
         )
+        staff = await staff_export(
+            self.session, [principal_row.id] if principal_row is not None else []
+        )
         principal = (
             {
                 "sub": principal_row.sub,
@@ -519,6 +526,7 @@ class AuskunftService:
             "appointments": termine["appointments"],
             "appointment_answers": termine["answers"],
             "orders": orders,
+            "staff": staff,
             "principal": principal,
         }
 
@@ -689,6 +697,7 @@ def build_auskunft_workbook(
     appointments: Sequence[Mapping[str, Any]] = (),
     appointment_answers: Sequence[Mapping[str, Any]] = (),
     orders: Sequence[Mapping[str, Any]] = (),
+    staff: Mapping[str, Sequence[Mapping[str, Any]]] | None = None,
     nextcloud_accounts: Sequence[Mapping[str, Any]] = (),
 ) -> bytes:
     """Build the GDPR access request (Art. 15) as `.xlsx` bytes.
@@ -701,7 +710,9 @@ def build_auskunft_workbook(
     their files), the Termine that the subject created, the answers of the subject to
     Termine, and the Bestellungen that name the subject as the buyer. The sheet
     `Nextcloud-Konten` lists the linked Nextcloud accounts, without a token
-    (spec 003262).
+    (spec 003262). The sheets of the feature Personal hold the employment with its
+    value sets and start values, the time entries, the absences with their kind and
+    remark, the months, the corrections and the list of the documents (spec 003634).
     """
     from io import BytesIO
 
@@ -850,6 +861,126 @@ def build_auskunft_workbook(
                 _fmt_dt(o.get("createdAt")),
             ]
             for o in orders
+        ],
+    )
+    part = staff or {}
+    _add_sheet(
+        "Personal",
+        ["Art", "Ab", "Bis", "SOLL Mo-So (Minuten)", "Urlaubstage", "Zeitguthaben (Minuten)"],
+        [
+            *(
+                [
+                    "Beschäftigung",
+                    _fmt_day(e.get("startsOn"), None),
+                    _fmt_day(e.get("endsOn"), None),
+                ]
+                for e in part.get("employments", ())
+            ),
+            *(
+                [
+                    "Sollwerte",
+                    _fmt_day(v.get("validFrom"), None),
+                    "",
+                    ", ".join(str(m) for m in v.get("sollMinutes") or ()),
+                    str(v.get("vacationDays") if v.get("vacationDays") is not None else ""),
+                ]
+                for v in part.get("value_sets", ())
+            ),
+            *(
+                [
+                    "Startwert",
+                    _fmt_day(v.get("onDate"), None),
+                    "",
+                    "",
+                    str(v.get("vacationDays") if v.get("vacationDays") is not None else ""),
+                    v.get("creditMinutes"),
+                ]
+                for v in part.get("start_values", ())
+            ),
+        ],
+    )
+    _add_sheet(
+        "Arbeitszeiten",
+        ["Tag", "Beginn", "Ende", "Pause (Minuten)", "Bemerkung", "Ende automatisch"],
+        [
+            [
+                _fmt_day(t.get("day"), None),
+                _fmt_dt(t.get("beginsAt")),
+                _fmt_dt(t.get("endsAt")),
+                t.get("breakMinutes"),
+                t.get("remark") or "",
+                "ja" if t.get("autoEnd") else "",
+            ]
+            for t in part.get("entries", ())
+        ],
+    )
+    _add_sheet(
+        "Abwesenheiten",
+        [
+            "Art",
+            "Erster Tag",
+            "Letzter Tag",
+            "Erster Tag halb",
+            "Letzter Tag halb",
+            "Bemerkung",
+            "Bescheinigung",
+            "Zustand",
+            "Entschieden",
+            "Grund",
+            "Angelegt",
+        ],
+        [
+            [
+                str(a.get("kind") or ""),
+                _fmt_day(a.get("firstDay"), None),
+                _fmt_day(a.get("lastDay"), None),
+                "ja" if a.get("firstHalf") else "",
+                "ja" if a.get("lastHalf") else "",
+                a.get("remark") or "",
+                "ja" if a.get("certificate") else "",
+                str(a.get("state") or ""),
+                _fmt_dt(a.get("decidedAt")),
+                a.get("reason") or "",
+                _fmt_dt(a.get("createdAt")),
+            ]
+            for a in part.get("absences", ())
+        ],
+    )
+    _add_sheet(
+        "Arbeitszeit-Monate",
+        ["Jahr", "Monat", "Zustand", "Abgeschlossen", "Gegengezeichnet", "Grund"],
+        [
+            [
+                m.get("year"),
+                m.get("month"),
+                str(m.get("state") or ""),
+                _fmt_dt(m.get("closedAt")),
+                _fmt_dt(m.get("signedAt")),
+                m.get("reason") or "",
+            ]
+            for m in part.get("months", ())
+        ],
+    )
+    _add_sheet(
+        "Arbeitszeit-Korrekturen",
+        ["Tag", "Zeitguthaben (Minuten)", "Urlaubstage", "Grund", "Angelegt"],
+        [
+            [
+                _fmt_day(c.get("onDate"), None),
+                c.get("creditMinutes"),
+                str(c.get("vacationDays") if c.get("vacationDays") is not None else ""),
+                c.get("reason") or "",
+                _fmt_dt(c.get("createdAt")),
+            ]
+            for c in part.get("corrections", ())
+        ],
+    )
+    _add_sheet(
+        "Personal-Dokumente",
+        ["Nummer", "Titel", "Versionen"],
+        [
+            [str(d.get("number") or ""), str(d.get("title") or ""), d.get("versions")]
+            for d in part.get("documents", ())
         ],
     )
     _add_sheet(

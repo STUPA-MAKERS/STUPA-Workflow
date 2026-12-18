@@ -41,6 +41,7 @@ class Feature(StrEnum):
     MOLLIE = "mollie"
     NEXTCLOUD = "nextcloud"
     DOCUMENTS = "documents"
+    STAFF = "staff"
 
 
 #: The features a feature needs (spec 000760). A feature is off while
@@ -64,7 +65,8 @@ _OLD_FEATURES = frozenset({"tickets"})
 class FeatureSwitches(FrozenStrictCamelModel, frozen=True):
     """The stored switches: what the admin set, one per feature.
 
-    A configuration that does not name a feature reads as on. The stored switch of a
+    A configuration that does not name a feature reads as on, except ``staff``, which
+    reads as off (spec 003600). The stored switch of a
     feature stays while a feature it needs is off, so it returns to that state when the
     other feature goes on again.
     """
@@ -86,6 +88,8 @@ class FeatureSwitches(FrozenStrictCamelModel, frozen=True):
     mollie: bool = Field(default=True)
     nextcloud: bool = Field(default=True)
     documents: bool = Field(default=True)
+    #: The feature Personal starts off (spec 003600).
+    staff: bool = Field(default=False)
 
     @model_validator(mode="before")
     @classmethod

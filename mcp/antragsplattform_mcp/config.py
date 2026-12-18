@@ -37,10 +37,11 @@ except Exception:
 # too: the consent page shows it only to a holder of org.integration.paperless.use and starts it
 # unticked, so the person ticks it on purpose. The opt-in
 # scope `nextcloud:use` (links with Nextcloud files, read with the Nextcloud account of
-# the person) is in the default as well, and starts unticked for each person.
+# the person) is in the default as well, and starts unticked for each person. The same
+# holds for the opt-in scope `staff:use` (the own data of the feature Personal).
 DEFAULT_SCOPE = (
     "read applications:write votes:write budget:write meetings:write "
-    "todos:write teams:write paperless:use nextcloud:use forms:write flows:write "
+    "todos:write teams:write paperless:use nextcloud:use staff:use forms:write flows:write "
     "admin:write"
 )
 

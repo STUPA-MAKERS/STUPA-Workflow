@@ -1,16 +1,19 @@
-"""The entries of the Kalender page: meetings, due cards, Events, Termine, external entries.
+"""The entries of the Kalender page (spec 000711).
+
+The kinds are meetings, due cards, Events, Termine, external entries and absences.
 
 Each kind is read under the rule of its own module, so the Kalender never shows an
 entry that the list of that module does not show: the meetings through the read scope
 of the meeting list (`MeetingRules.meeting_read_scope`), the cards through the board
 scope of the to-dos, the Events through the teams of the caller (`events.calendar`), the
 Termine through `appointments.readable`, and the external entries through the scope of
-their calendar (`external`).
+their calendar (`external`). An approved absence of an employee follows the rule of
+(spec 003626) and shows only as absent (`staff.calendar`).
 
 The filter "Nur meine" limits the cards to the assigned ones and the Termine to those
 that the caller created or is invited to. The meetings, the Events and the external
 entries stay: a meeting and an external entry have no person that they belong to, and an
-Event belongs to each member of its team.
+Event belongs to each member of its team. The absences are then only the own ones.
 """
 
 from __future__ import annotations
@@ -35,6 +38,7 @@ from app.modules.events.models import Event
 from app.modules.meetings.models import Meeting
 from app.modules.meetings.rules import MeetingRules
 from app.modules.site_config.features import Feature, feature_on
+from app.modules.staff.calendar import Absent, absences_between
 from app.modules.teams.features import MEETINGS, on_clause
 from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.todos.models import TodoBoard, TodoCard
@@ -154,6 +158,21 @@ def nearest(entries: Sequence[EntryOut], today: date, limit: int) -> tuple[Entry
     )[:limit]
 
 
+def absence_entry(absent: Absent) -> EntryOut:
+    """An approved absence as an all-day entry with the name of the employee (spec 003626).
+
+    The entry holds no kind and no remark, and a half day shows as a full day.
+    """
+    return EntryOut(
+        kind="absence",
+        id=absent.id,
+        title=absent.name,
+        starts_on=absent.first_day,
+        ends_on=absent.last_day,
+        mine=absent.mine,
+    )
+
+
 class CalendarEntries:
     """The reads of the Kalender page, bound to one session."""
 
@@ -226,7 +245,7 @@ class CalendarEntries:
         """The entries with a day in the span, both ends included, sorted by day.
 
         The meetings stay out while `Sitzungen` is off, the cards while `Boards` is off and
-        the Events while `Veranstaltungen` is off.
+        the Events while `Veranstaltungen` is off and the absences while `Personal` is off.
         """
         viewer = await self.appointments.viewer(principal)
         todos = TodoService(self.session)
@@ -246,6 +265,13 @@ class CalendarEntries:
         )
         termine = await self.appointments.between(viewer, start, end, only_mine=only_mine)
         external = await ExternalCalendarService(self.session).between(principal, start, end)
+        absent = (
+            await absences_between(
+                self.session, principal, start=start, end=end, only_mine=only_mine
+            )
+            if await feature_on(self.session, Feature.STAFF)
+            else []
+        )
         team_of = await self._team_of(
             [b for _c, b, _m in cards], [c for _e, c in external], [e for e, _t in events]
         )
@@ -256,6 +282,7 @@ class CalendarEntries:
                 *(event_entry(event, team, team_of) for event, team in events),
                 *(await self._appointment_entries(viewer, termine)),
                 *(external_entry(entry, calendar, team_of) for entry, calendar in external),
+                *(absence_entry(item) for item in absent),
             ]
         )
 

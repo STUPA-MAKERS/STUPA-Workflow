@@ -45,7 +45,16 @@ SCAN_STATES: tuple[str, ...] = ("pending", "done", "failed", "unreadable")
 #: The formats of a dataset (rule 000029 of STUPA-MAKERS/templates).
 FORMATS: tuple[str, ...] = ("form", "minutes")
 #: The kinds of a document type (spec 003368).
-TYPE_KINDS: tuple[str, ...] = ("form", "application", "protocol", "plan")
+TYPE_KINDS: tuple[str, ...] = (
+    "form",
+    "application",
+    "protocol",
+    "plan",
+    "staff_request",
+    "staff_month",
+)
+#: The kinds with one type for the whole platform (spec 003368, 003623).
+SINGLE_KINDS: tuple[str, ...] = ("protocol", "plan", "staff_request", "staff_month")
 
 
 def _in(values: tuple[str, ...]) -> str:
@@ -68,7 +77,8 @@ class DocumentType(UUIDPkMixin, TimestampMixin, Base):
     """One document type (spec 003368); ``id`` is the Type UUID.
 
     Attributes:
-        kind: ``form``, ``application``, ``protocol`` or ``plan``.
+        kind: ``form``, ``application``, ``protocol``, ``plan``, ``staff_request`` or
+            ``staff_month`` (spec 003623).
         application_type_id: The Antragsart of a type of the kind ``application``.
         key: The ID (spec 003339, 003311), else NULL.
         edition: The edition (spec 003370), else NULL.
@@ -118,7 +128,7 @@ class DocumentType(UUIDPkMixin, TimestampMixin, Base):
             "uq_document_type_single",
             "kind",
             unique=True,
-            postgresql_where=text("kind IN ('protocol', 'plan')"),
+            postgresql_where=text(f"kind IN ({_in(SINGLE_KINDS)})"),
         ),
     )
 

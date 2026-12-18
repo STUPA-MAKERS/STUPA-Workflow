@@ -107,6 +107,12 @@ _REASONS: dict[str, dict[str, str]] = {
         "de": "Sie erhalten diese E-Mail, weil Sie zu einem Board hinzugefügt wurden.",
         "en": "You are receiving this email because you were added to a board.",
     },
+    "staff": {
+        "de": "Sie erhalten diese E-Mail, weil ein Schritt zu Arbeitszeit oder "
+        "Abwesenheit Sie betrifft.",
+        "en": "You are receiving this email because a step about working time or "
+        "absence concerns you.",
+    },
     "draft_reminder": {
         "de": "Sie erhalten diese E-Mail, weil Ihr Antrag noch nicht eingereicht ist.",
         "en": "You are receiving this email because your application is not submitted yet.",
