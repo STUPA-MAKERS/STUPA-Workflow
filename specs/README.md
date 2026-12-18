@@ -1250,7 +1250,7 @@ specs/
 | [003570](requirements/functional/organisation/model/003570_archive-blocked.md) | A team in use by the IdP or by a meeting is not archived | approved |
 | [003571](requirements/functional/organisation/model/003571_teams-nav-visibility.md) | The entry Teams shows for each signed-in account | approved |
 | [003572](requirements/functional/organisation/model/003572_members-tab.md) | The tab Mitglieder lists the members by role and the substitutes apart | approved |
-| [003573](requirements/functional/organisation/model/003573_old-role-addresses.md) | An old address of a role page or of the admin page of the teams opens the new place | draft |
+| [003573](requirements/functional/organisation/model/003573_old-role-addresses.md) | An old address of a role page or of the admin page of the teams opens the new place | approved |
 | [003574](requirements/functional/organisation/model/003574_team-visibility.md) | A team is visible to the holders of team.view and to org.admin.team.manage | approved |
 | [003575](requirements/functional/organisation/model/003575_no-all-keys.md) | No permission key gives a right in all teams | approved |
 | [003577](requirements/functional/organisation/model/003577_write-includes-read.md) | A permission that writes includes the permission that reads | approved |

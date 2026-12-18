@@ -2,7 +2,7 @@
 id: "003573"
 title: An old address of a role page or of the admin page of the teams opens the new place
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-18
 structures:
