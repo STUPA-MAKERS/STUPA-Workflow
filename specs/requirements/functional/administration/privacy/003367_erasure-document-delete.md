@@ -2,10 +2,9 @@
 id: "003367"
 title: A person with privacy.manage deletes a document that an erasure names
 kind: functional
-status: approved
+status: removed
 owner: frederikbeimgraben
-updated: 2026-12-09
-implementation: null
+updated: 2026-12-18
 scope:
   - backend/app/modules/privacy
   - backend/app/modules/document_store

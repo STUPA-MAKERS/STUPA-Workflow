@@ -37,6 +37,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.deps import DbSession, SettingsDep, get_current_applicant, get_current_principal
+from app.modules.applications.models import Applicant
 from app.modules.applications.schemas import ApplicationCreate
 from app.modules.applications.service import ApplicationsService
 from app.modules.audit.models import AuditEntry
@@ -694,6 +695,47 @@ async def test_only_a_document_without_an_element_is_deleted(
     assert http.delete(f"/api/documents/{free['id']}").status_code == 204
     assert http.get(f"/api/documents/{free['id']}").status_code == 404
     assert all(free["id"] not in key for key in api.storage.blobs)
+
+
+async def test_the_anonymization_keeps_the_document_of_its_antrag(
+    api: _Api, maker: async_sessionmaker[AsyncSession], seed: GuestSeed
+) -> None:
+    """Spec 003358: the anonymization leaves the document and its versions as they are."""
+    app_id = await _antrag(maker, seed)
+    reader = api.as_(_READER)
+    assert reader.get(f"/api/applications/{app_id}/pdf").status_code == 200
+    async with maker() as session:
+        applicant = await session.scalar(
+            select(Applicant).where(Applicant.application_id == app_id)
+        )
+        assert applicant is not None
+        applicant.name = "Luis Maier"
+        await session.commit()
+    assert reader.get(f"/api/applications/{app_id}/pdf").status_code == 200
+    async with maker() as session:
+        document = await session.scalar(select(Document).where(Document.from_id == app_id))
+        assert document is not None
+        before = (
+            await session.execute(
+                select(DocumentVersion.number, DocumentVersion.storage_key)
+                .where(DocumentVersion.document_id == document.id)
+                .order_by(DocumentVersion.number)
+            )
+        ).all()
+    assert len(before) == 2
+    stored = {key: api.storage.blobs[key] for _, key in before}
+    async with maker() as session:
+        await ApplicationsService(session).anonymize(app_id, actor="admin-sub")
+    async with maker() as session:
+        after = (
+            await session.execute(
+                select(DocumentVersion.number, DocumentVersion.storage_key)
+                .where(DocumentVersion.document_id == document.id)
+                .order_by(DocumentVersion.number)
+            )
+        ).all()
+    assert after == before
+    assert {key: api.storage.blobs[key] for _, key in after} == stored
 
 
 async def test_the_assignments_name_each_antragsart(api: _Api, seed: GuestSeed) -> None:

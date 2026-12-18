@@ -147,8 +147,8 @@ specs/
 | [002533](requirements/functional/administration/privacy/002533_export-names-paperless.md) | The data export names the filed Paperless documents | removed |
 | [002747](requirements/functional/administration/privacy/002747_erasure-lists-ticket-mails.md) | An erasure names the mails that stay on the mail server | removed |
 | [002748](requirements/functional/administration/privacy/002748_export-holds-mail-tickets.md) | The data export holds the mail tickets of the addresses of the person | removed |
-| [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure keeps the documents and names them | approved |
-| [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.manage deletes a document that an erasure names | approved |
+| [003358](requirements/functional/administration/privacy/003358_erasure-keeps-documents.md) | An erasure leaves the documents as they are | approved |
+| [003367](requirements/functional/administration/privacy/003367_erasure-document-delete.md) | A person with privacy.manage deletes a document that an erasure names | removed |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | replaced |
 | [000337](requirements/functional/administration/translations/000337_language-lifecycle.md) | A new language starts inactive | approved |

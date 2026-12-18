@@ -1,7 +1,7 @@
 """Render, take, restore and delete documents.
 
 The rules: (spec 003302, 003303, 003306, 003307, 003309, 003314, 003327, 003328, 003329,
-003330-003337, 003343, 003359, 003364-003367, 003373).
+003330-003337, 003343, 003359, 003364-003366, 003373).
 
 `Printer` writes and signs a dataset and lets the document service render it (spec 003306).
 `DocumentStore` keeps the documents and their versions: the document of an element gets a
@@ -1217,8 +1217,8 @@ class DocumentStore:
     async def remove(self, document: Document, actor: uuid.UUID | None) -> list[str]:
         """Delete a document, its versions and its links; return the keys to drop.
 
-        The caller decides the right: `delete` for a document form (spec 003359), the
-        erasure list (spec 003367) and the delete of the element (spec 003364).
+        The caller decides the right: `delete` for a document form (spec 003359) and the
+        delete of the element (spec 003364).
         """
         keys = [key for v in await self.versions(document) for key in version_keys(v)]
         link = Base.metadata.tables["link"]

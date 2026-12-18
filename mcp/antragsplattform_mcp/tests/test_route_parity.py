@@ -47,8 +47,6 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         # One ZIP file of several documents is for a person; an agent reads each PDF with
         # its own tool (spec 003402).
         ("POST", "/documents/download"),
-        # The delete of the document of an erased Antrag cannot be undone (spec 003367).
-        ("DELETE", "/privacy/documents/{}"),
         # The login lifetime: the server refuses every agent token.
         ("PUT", "/admin/login-settings"),
         # Link-Hosts: no OAuth scope carries `admin.link_hosts` (spec 003400).
