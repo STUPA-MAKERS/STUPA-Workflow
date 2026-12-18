@@ -23,6 +23,7 @@ TABLE: dict[str, set[str]] = {
 #: The keys that no scope carries.
 NEVER = {
     "team.role.manage",
+    "org.admin.role.manage",
     "org.admin.office.assign",
     "org.admin.integration.manage",
     "org.privacy.erase",
