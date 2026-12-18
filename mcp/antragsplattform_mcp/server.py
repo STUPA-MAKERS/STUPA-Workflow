@@ -144,9 +144,9 @@ TYPICAL FLOWS:
 - Teams and roles: every Team, team and the organisation is a team with roles. A
   person holds a role through a membership with a term (source `oidc`, `manual` or
   `bootstrap`). The tools only read: `list_teams`, `list_team_roles`, `get_role`,
-  `list_role_holders` (the holders on a date), `list_role_memberships`,
-  `list_permission_catalogue` and `list_oidc_mappings`. No tool makes, changes, archives
-  or deletes a team, a role, a membership or an OIDC mapping (spec 003554).
+  `list_role_holders` (the holders on a date), `list_role_memberships` and
+  `list_permission_catalogue`. No tool makes, changes, archives or deletes a team, a role
+  or a membership, and no tool reads or writes an OIDC mapping (spec 003554, 003590).
 
 SCHEMAS: tool parameters are typed and mirror the API (camelCase keys). For guard/action
 shapes and form-field types call `get_config_schemas` (authoritative JSON-Schemas).
