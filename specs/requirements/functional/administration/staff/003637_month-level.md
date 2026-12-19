@@ -2,9 +2,9 @@
 id: "003637"
 title: "The level Monat shows the sums of each day and the absences as bands"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-18
+updated: 2026-12-19
 implementation: null
 scope:
   - frontend/src/app/
