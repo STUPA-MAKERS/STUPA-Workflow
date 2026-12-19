@@ -41,7 +41,12 @@ from app.modules.voting.service import VotingService
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import BadRequestError, ConflictError
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_meeting_team, add_membership, meeting_team_role
+from tests._support.teams_db import (
+    add_meeting_team,
+    add_membership,
+    meeting_team_role,
+    principal_of,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -218,7 +223,7 @@ async def test_list_filter_teams_visibility(session: AsyncSession) -> None:
     session.add(Meeting(team_id=g_other.id, title="B", date=_date(2026, 7, 2), status="planned"))
     await session.commit()
 
-    member_principal = Principal(sub=member.sub, roles=[])
+    member_principal = await principal_of(session, member.sub)
     seen = await svc.list_filter_teams(member_principal)
     assert [g.name for g in seen] == ["Mit Sitzung"]
 

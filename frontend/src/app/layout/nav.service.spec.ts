@@ -6,7 +6,7 @@ import type { Principal } from '@core/api/models';
 import { AuthService } from '@core/auth/auth.service';
 import { createLocationMock, provideLocationMock } from '../../testing/location-mock';
 import { ADMIN_PAGES } from '../pages/admin/admin-list/admin-pages';
-import { ADMIN_AREA_PERMISSIONS, BOTTOM_BAR_KEYS, NAV_ITEMS, NavService } from './nav.service';
+import { ADMIN_AREA_PERMISSIONS, BOTTOM_BAR_KEYS, NAV_ITEMS, NavService, featuresOf } from './nav.service';
 import { routes } from '../app.routes';
 
 const BASE: Principal = { sub: '1', roles: ['member'], permissions: [], groups: [] } as unknown as Principal;
@@ -37,7 +37,7 @@ describe('NavService', () => {
   });
 
   it('shows a plain member only the personal areas', () => {
-    expect(keysFor(BASE)).toEqual(['activity', 'applications', 'apply', 'tasks', 'todos', 'calendar', 'events', 'documents']);
+    expect(keysFor(BASE)).toEqual(['activity', 'applications', 'apply', 'tasks', 'todos', 'calendar', 'teams', 'events', 'documents']);
   });
 
   it('opens the budget areas with a global budget right', () => {
@@ -48,6 +48,7 @@ describe('NavService', () => {
       'tasks',
       'todos',
       'calendar',
+      'teams',
       'budget',
       'expenses',
       'invoices',
@@ -90,7 +91,7 @@ describe('NavService', () => {
 
   /** (spec 001420) and 001421: the entry "Graph" needs `org.graph.view`. */
   it('opens the graph with org.graph.view, after the Veranstaltungen', () => {
-    expect(keysFor({ ...BASE, permissions: ['org.graph.view'] })).toEqual(['activity', 'applications', 'apply', 'tasks', 'todos', 'calendar', 'events', 'graph', 'documents']);
+    expect(keysFor({ ...BASE, permissions: ['org.graph.view'] })).toEqual(['activity', 'applications', 'apply', 'tasks', 'todos', 'calendar', 'teams', 'events', 'graph', 'documents']);
     const item = NAV_ITEMS.find((i) => i.key === 'graph');
     expect(item).toMatchObject({ path: '/graph', labelKey: 'nav.graph', permissions: ['org.graph.view'], place: 'main' });
     expect(NAV_ITEMS.findIndex((i) => i.key === 'graph')).toBe(NAV_ITEMS.findIndex((i) => i.key === 'events') + 1);
@@ -150,19 +151,23 @@ describe('NavService', () => {
     expect(keys.indexOf('teams')).toBe(keys.indexOf('meetings') + 1);
   });
 
-  it('opens the teams with team.view, without a membership', () => {
-    const keys = keysFor({ ...BASE, permissions: ['team.view'] });
+  /** Each account reads the root team (spec 003571). */
+  it('shows the teams to an account without a membership, without the meetings', () => {
+    const keys = keysFor({ ...BASE, teams: [], team_permissions: {} });
     expect(keys).toContain('teams');
     expect(keys).not.toContain('meetings');
   });
 
-  /** Spec 003076: the tab Teams also opens for a member of a free team. */
-  it('opens the teams for a member of a free team', () => {
-    expect(keysFor({ ...BASE, in_any_team: true })).toContain('teams');
+  /** The role `admin` holds a team key only when given (spec 003539). */
+  it('keeps the meetings and the voting area from the role admin alone', () => {
+    const keys = keysFor({ ...BASE, roles: ['admin'] });
+    expect(keys).not.toContain('meetings');
+    expect(keys).not.toContain('voting');
   });
 
-  it('keeps the teams from a person in no team and without the rights', () => {
-    expect(keysFor(BASE)).not.toContain('teams');
+  /** A team key of a role of the root team acts in each team (spec 003538). */
+  it('opens the voting area with team.vote.run of a root role', () => {
+    expect(keysFor({ ...BASE, permissions: ['team.vote.run'] })).toContain('voting');
   });
 
   /** (spec 003495): a signed-in person has no group "Öffentlich" and no public page in the navigation. */
@@ -225,5 +230,13 @@ describe('NavService', () => {
       const keys = keysFor(ALL as Principal);
       for (const item of NAV_ITEMS.filter((i) => i.feature)) expect(keys).toContain(item.key);
     });
+  });
+});
+
+describe('featuresOf', () => {
+  it('gives no feature, one feature or each feature of an entry', () => {
+    expect(featuresOf({})).toEqual([]);
+    expect(featuresOf({ feature: 'graph' })).toEqual(['graph']);
+    expect(featuresOf({ feature: ['graph', 'documents'] })).toEqual(['graph', 'documents']);
   });
 });

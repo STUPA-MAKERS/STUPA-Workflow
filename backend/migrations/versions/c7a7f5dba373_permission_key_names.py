@@ -8,7 +8,9 @@ The upgrade replaces each old key of ``KEYS`` with its new key (spec 003593) in:
 
 - ``team_role_permission.permission``,
 - the ``ref`` of each recipient of the kind ``permission`` in the JSON of each state and
-  each transition and in each flow ``snapshot`` of ``config_revision``,
+  each transition and in each flow ``snapshot`` of ``config_revision``; a ``ref`` with a
+  key that the team model joined or split (spec 003562) gets the keys of today, one
+  recipient per key,
 - the key ``admin.perm.<key>`` of each override in ``ui_translation``, and by the same
   pattern the key ``admin.teamPerm.<key>``.
 
@@ -145,16 +147,78 @@ _JSON_COLUMNS: tuple[tuple[str, str, str], ...] = (
 _APPEND_ONLY = {"config_revision": "trg_config_revision_no_update"}
 
 
-def _walk(value: Any, names: Mapping[str, str]) -> Any:
-    """Rename the ``ref`` of each recipient of the kind ``permission`` in a JSON value."""
+#: The keys that the migration of the team model joined or split (spec 003562), each
+#: with its keys before this rename. A role got these keys there, but a recipient of
+#: the kind ``permission`` in a flow still names the key of before. Without this table
+#: such a recipient names a key that no role holds, and its mail goes to nobody.
+_OLDER: Mapping[str, tuple[str, ...]] = {
+    "admin.gremien": ("admin.teams",),
+    "admin.group_mappings": ("admin.roles",),
+    "gremien.gremium_roles": ("admin.roles",),
+    "admin.delegations": ("admin.offices",),
+    "admin.order_statuses": ("admin.statuses",),
+    "admin.event_statuses": ("admin.statuses",),
+    "admin.paperless": ("admin.integrations",),
+    "admin.pretix": ("admin.integrations",),
+    "admin.mollie": ("admin.integrations",),
+    "admin.calendars": ("admin.integrations",),
+    "admin.link_hosts": ("admin.integrations",),
+    "privacy.manage": ("privacy.erase", "privacy.export", "admin.privacy"),
+    "team.manage": ("team.roles", "info.write"),
+    "gremium.view_all": ("team.view",),
+    "team.view_all": ("team.view",),
+    "meeting.view_all": ("meeting.view",),
+    "meeting.edit_all": ("meeting.view", "agenda.write"),
+    "todo.read_all": ("todo.read",),
+    "todo.all": ("todo.read", "todo.write"),
+}
+
+
+def _is_permission(value: Any) -> bool:
+    """Tell if a JSON value is a recipient of the kind ``permission`` with a key."""
+    return (
+        isinstance(value, dict)
+        and value.get("kind") == "permission"
+        and isinstance(value.get("ref"), str)
+    )
+
+
+def _new_refs(
+    ref: str, names: Mapping[str, str], older: Mapping[str, tuple[str, ...]]
+) -> list[str]:
+    """Return the keys of today for the key of a recipient: several for a split key."""
+    return [names.get(key, key) for key in older.get(ref, (ref,))]
+
+
+def _walk(
+    value: Any, names: Mapping[str, str], older: Mapping[str, tuple[str, ...]] | None = None
+) -> Any:
+    """Rename the ``ref`` of each recipient of the kind ``permission`` in a JSON value.
+
+    With ``older``, a key that the team model joined or split maps to its keys of today
+    first. A recipient in a list becomes one recipient per key of a split key, and a
+    recipient that the list then holds twice stays once. A recipient outside a list
+    takes the first key.
+    """
+    split = older or {}
     if isinstance(value, dict):
-        out = {k: _walk(v, names) for k, v in value.items()}
-        ref = out.get("ref")
-        if out.get("kind") == "permission" and isinstance(ref, str):
-            out["ref"] = names.get(ref, ref)
+        out = {k: _walk(v, names, older) for k, v in value.items()}
+        if _is_permission(out):
+            out["ref"] = _new_refs(out["ref"], names, split)[0]
         return out
     if isinstance(value, list):
-        return [_walk(v, names) for v in value]
+        items = [
+            renamed
+            for item in value
+            for renamed in (
+                [{**item, "ref": ref} for ref in _new_refs(item["ref"], names, split)]
+                if _is_permission(item)
+                else [_walk(item, names, older)]
+            )
+        ]
+        return [
+            item for i, item in enumerate(items) if not (_is_permission(item) and item in items[:i])
+        ]
     return value
 
 
@@ -165,7 +229,10 @@ def _has_column(bind: sa.Connection, table: str, column: str) -> bool:
     return column in {c["name"] for c in inspector.get_columns(table)}
 
 
-def _rename_refs(names: Mapping[str, str]) -> None:
+def _rename_refs(
+    names: Mapping[str, str], older: Mapping[str, tuple[str, ...]] | None = None
+) -> None:
+    """Rename the recipients by permission in each flow and each flow snapshot."""
     bind = op.get_bind()
     for table, column, where in _JSON_COLUMNS:
         if not _has_column(bind, table, column):
@@ -174,7 +241,7 @@ def _rename_refs(names: Mapping[str, str]) -> None:
         rows = bind.execute(
             sa.text(f"SELECT id, {column} FROM {table} WHERE {column} IS NOT NULL{clause}")
         ).all()
-        changed = [(key, new) for key, old in rows if (new := _walk(old, names)) != old]
+        changed = [(key, new) for key, old in rows if (new := _walk(old, names, older)) != old]
         if not changed:
             continue
         guard = _APPEND_ONLY.get(table)
@@ -237,7 +304,7 @@ def upgrade() -> None:
     # ``audit.read`` goes first, so its override wins over the one of ``audit.verify``.
     _rename_role_keys(KEYS)
     _rename_overrides(KEYS)
-    _rename_refs(_FORWARD)
+    _rename_refs(_FORWARD, _OLDER)
     _keep_only([*_SAME, *_STAFF, *(new for _, new in KEYS)])
     op.get_bind().execute(
         sa.text(

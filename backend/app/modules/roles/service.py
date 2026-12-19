@@ -4,10 +4,14 @@ Rights (specs 003506, 003546, 003547, 003548, 003583):
 
 * roles — ``org.admin.role.manage`` makes, changes and deletes each role; ``team.role.manage`` in a
   team the roles of the team, but no role with ``team.vote.cast`` or ``team.vote.substitute``,
-  and no source ``oidc``.
+  and no source ``oidc``. Only ``org.admin.role.manage`` acts on a role of the root team and on
+  a role that holds an organisation permission, and only it gives such a permission:
+  ``team.role.manage`` from a role of the root team acts in each other team, not in the root
+  team itself. Without this rule its holder could give the own role each admin right.
 * memberships by hand — only of a role with the source ``manual``: ``org.admin.office.assign``
   for each such role, ``team.role.manage`` in a team for its roles without ``team.vote.cast`` and
-  ``team.vote.substitute``. A role with an ``admin.`` permission only by ``org.admin.role.manage``.
+  ``team.vote.substitute``, and not for a role of the root team. A role with an ``admin.``
+  permission only by ``org.admin.role.manage``.
   ``org.admin.office.assign`` without ``org.admin.role.manage`` does not add or change an own
   membership.
 * OIDC mappings — only ``org.admin.role.manage``.
@@ -21,7 +25,7 @@ import uuid
 from collections.abc import Iterable
 from datetime import date, timedelta
 
-from sqlalchemy import Text, cast, delete, func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.audit.actions import AuditAction
@@ -29,6 +33,7 @@ from app.modules.audit.models import AuditEntry
 from app.modules.audit.service import record as audit_record
 from app.modules.auth.membership_sync import sync_all_memberships
 from app.modules.auth.models import Principal as PrincipalRow
+from app.modules.auth.policy import reads_team
 from app.modules.auth.principal import Principal
 from app.modules.flow.models import FlowVersion, Transition
 from app.modules.roles.schemas import (
@@ -56,6 +61,7 @@ from app.modules.teams.terms import most_on_one_day, overlaps
 from app.modules.todos.models import TodoBoard
 from app.modules.todos.service import TodoMail
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
+from app.shared.guards import guard_role_refs
 from app.shared.permissions import (
     ADMIN_AREA_PREFIX,
     ADMIN_OPTIONAL_PERMISSIONS,
@@ -71,6 +77,9 @@ ADMIN_OFFICES = "org.admin.office.assign"
 TEAM_ROLES = "team.role.manage"
 TEAM_VIEW = "team.view"
 SUBSTITUTE = "team.vote.substitute"
+#: The permissions of a role that only ``org.admin.role.manage`` changes and deletes: the
+#: voting keys (spec 003546) and each organisation permission.
+_ADMIN_ONLY = VOTING_PERMISSIONS | frozenset(ORGANISATION_PERMISSIONS)
 _DAYS_IN_MONTH = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 
 
@@ -87,6 +96,11 @@ def _invalid(field: str, msg: str, code: str | None = None) -> ValidationProblem
 
 
 TODO_READ = "team.board.view"
+
+
+def _keys(perms: Iterable[str]) -> str | None:
+    """Return the permission keys as one sorted text for an audit entry, None for none."""
+    return ", ".join(sorted(perms)) or None
 
 
 def _write(row: object, **values: object) -> None:
@@ -118,8 +132,16 @@ class RoleService:
             data={k: v for k, v in data.items() if v is not None},
         )
 
-    async def _role(self, role_id: uuid.UUID) -> Role:
-        role = await self.session.get(Role, role_id)
+    async def _role(self, role_id: uuid.UUID, *, lock: bool = False) -> Role:
+        """Load a role; ``lock`` holds its row until the commit.
+
+        Each write of a membership of the role and each change of its holder limit
+        takes the lock first. Two parallel requests then check the holder limit and
+        the overlap rule one after the other (specs 003505, 003550).
+        """
+        role = await self.session.get(
+            Role, role_id, with_for_update=lock or None, populate_existing=lock
+        )
         if role is None:
             raise NotFoundError(f"role {role_id} not found")
         return role
@@ -154,12 +176,26 @@ class RoleService:
         )
 
     @staticmethod
-    def _can_edit_roles(principal: Principal, team_id: uuid.UUID) -> bool:
-        return principal.has(ADMIN_ROLES) or principal.has_in(team_id, TEAM_ROLES)
+    def _can_edit_roles(principal: Principal, team: Team) -> bool:
+        """Tell if the principal makes, changes and deletes the roles of the team.
+
+        ``team.role.manage`` does not act on the roles of the root team: those roles hold
+        the organisation permissions, so only ``org.admin.role.manage`` edits them.
+        """
+        return principal.has(ADMIN_ROLES) or (
+            not team.is_root and principal.has_in(team.id, TEAM_ROLES)
+        )
+
+    async def _reads_team(self, principal: Principal, team_id: uuid.UUID) -> bool:
+        """Tell if the principal reads the team of a role (specs 003574, 003568)."""
+        team = await self._team(team_id)
+        return await reads_team(self.session, principal, team.id, team.archived_at)
+
+    async def _is_root_role(self, role: Role) -> bool:
+        return (await self._team(role.team_id)).is_root
 
     async def _is_root_member_role(self, role: Role) -> bool:
-        team = await self._team(role.team_id)
-        return team.is_root and role.key == holders.MEMBER_ROLE_KEY
+        return role.key == holders.MEMBER_ROLE_KEY and await self._is_root_role(role)
 
     # ----- catalogue -----
 
@@ -177,7 +213,8 @@ class RoleService:
         """List the roles, of one team or of each team, that the caller may read.
 
         ``org.admin.role.manage`` reads each role; ``org.admin.office.assign`` each role with the
-        source ``manual`` (spec 003549); a reader of a team the roles of that team.
+        source ``manual`` (spec 003549); a reader of a team the roles of that team, also
+        with ``org.admin.team.manage`` and of an archived team (specs 003574, 003568).
         """
         stmt = (
             select(Role)
@@ -185,12 +222,15 @@ class RoleService:
             .order_by(Role.team_id, Role.key)
         )
         roles = (await self.session.scalars(stmt)).all()
+        readable = {
+            tid: await self._reads_team(principal, tid) for tid in {r.team_id for r in roles}
+        }
         return [
             await self._out(r)
             for r in roles
             if principal.has(ADMIN_ROLES)
             or (principal.has(ADMIN_OFFICES) and r.source == "manual")
-            or principal.has_in(r.team_id, TEAM_VIEW)
+            or readable[r.team_id]
         ]
 
     async def get_role(self, principal: Principal, role_id: uuid.UUID) -> RoleOut:
@@ -199,7 +239,7 @@ class RoleService:
         if not (
             principal.has(ADMIN_ROLES)
             or (principal.has(ADMIN_OFFICES) and role.source == "manual")
-            or principal.has_in(role.team_id, TEAM_VIEW)
+            or await self._reads_team(principal, role.team_id)
         ):
             raise NotFoundError(f"role {role_id} not found")
         return await self._out(role)
@@ -212,6 +252,8 @@ class RoleService:
             raise _invalid(
                 "permissions", f"unknown permission {unknown[0]!r}", "unknown_permission"
             )
+        if perms & set(ORGANISATION_PERMISSIONS) and not principal.has(ADMIN_ROLES):
+            raise ForbiddenError("Only org.admin.role.manage gives an organisation permission.")
         if team.is_root and perms & ROOT_FORBIDDEN_PERMISSIONS:
             raise _invalid(
                 "permissions",
@@ -248,7 +290,7 @@ class RoleService:
     ) -> RoleOut:
         """Make a role of a team (specs 003517, 003546)."""
         team = await self._team(team_id)
-        if not self._can_edit_roles(principal, team_id):
+        if not self._can_edit_roles(principal, team):
             raise ForbiddenError("Only org.admin.role.manage or team.role.manage makes a role.")
         await features.require_active(self.session, team_id)
         if body.source == "oidc" and not principal.has(ADMIN_ROLES):
@@ -275,21 +317,31 @@ class RoleService:
         await self.session.flush()
         self.session.add_all(RolePermission(role_id=role.id, permission=p) for p in sorted(perms))
         await self.session.flush()
-        await self._audit(principal, "team_role", role.id, change="created", teamId=str(team_id))
+        await self._audit(
+            principal,
+            "team_role",
+            role.id,
+            change="created",
+            teamId=str(team_id),
+            key=role.key,
+            permissionsAdded=_keys(perms),
+        )
         return await self._out(role)
 
     async def update_role(
         self, principal: Principal, role_id: uuid.UUID, body: RolePatch
     ) -> RoleOut:
         """Change a role (specs 003505, 003512, 003546, 003553)."""
-        role = await self._role(role_id)
+        role = await self._role(role_id, lock=True)
         team = await self._team(role.team_id)
-        if not self._can_edit_roles(principal, role.team_id):
+        if not self._can_edit_roles(principal, team):
             raise ForbiddenError("Only org.admin.role.manage or team.role.manage changes a role.")
+        await features.require_active(self.session, role.team_id)
         current = await self._perms(role.id)
-        if current & VOTING_PERMISSIONS and not principal.has(ADMIN_ROLES):
+        if current & _ADMIN_ONLY and not principal.has(ADMIN_ROLES):
             raise ForbiddenError(
-                "Only org.admin.role.manage changes a role with a voting permission."
+                "Only org.admin.role.manage changes a role with a voting permission "
+                "or an organisation permission."
             )
         sent = body.model_fields_set
         if "source" in sent and body.source is not None and body.source != role.source:
@@ -315,6 +367,7 @@ class RoleService:
                 self._check_term_end(day, month)
                 _write(role, term_end_day=day, term_end_month=month)
         await self.session.flush()
+        after = await self._perms(role.id)
         await self._audit(
             principal,
             "team_role",
@@ -322,6 +375,8 @@ class RoleService:
             change="updated",
             holderLimit=role.holder_limit,
             source=role.source,
+            permissionsAdded=_keys(after - current),
+            permissionsRemoved=_keys(current - after),
         )
         return await self._out(role)
 
@@ -369,11 +424,14 @@ class RoleService:
         """Delete a role without memberships and references (specs 003539, 003541, 003544)."""
         role = await self._role(role_id)
         team = await self._team(role.team_id)
-        if not self._can_edit_roles(principal, role.team_id):
+        if not self._can_edit_roles(principal, team):
             raise ForbiddenError("Only org.admin.role.manage or team.role.manage deletes a role.")
-        if await self._perms(role.id) & VOTING_PERMISSIONS and not principal.has(ADMIN_ROLES):
+        await features.require_active(self.session, role.team_id)
+        held = await self._perms(role.id)
+        if held & _ADMIN_ONLY and not principal.has(ADMIN_ROLES):
             raise ForbiddenError(
-                "Only org.admin.role.manage deletes a role with a voting permission."
+                "Only org.admin.role.manage deletes a role with a voting permission "
+                "or an organisation permission."
             )
         if team.is_root and role.key in (holders.ADMIN_ROLE_KEY, holders.MEMBER_ROLE_KEY):
             raise ConflictError("the roles admin and member stay", code="role_protected")
@@ -387,21 +445,33 @@ class RoleService:
             )
         await self.session.delete(role)
         await self.session.flush()
-        await self._audit(principal, "team_role", role_id, change="deleted")
+        await self._audit(
+            principal,
+            "team_role",
+            role_id,
+            change="deleted",
+            key=role.key,
+            permissionsRemoved=_keys(held),
+        )
 
     async def _references(self, role: Role) -> list[str]:
-        """Return the configurations that name the role (spec 003544)."""
+        """Return the configurations that name the role (spec 003544).
+
+        A guard `roleIs` or `applicantRoleIs` names a role by its id, and a role of the
+        root team also by its key (spec 003707).
+        """
         chairs = await self.session.scalars(select(Team.name).where(Team.chair_role_id == role.id))
         active = select(func.max(FlowVersion.version)).where(FlowVersion.active.is_(True))
-        guards = await self.session.scalar(
-            select(func.count())
-            .select_from(Transition)
+        stored = await self.session.scalars(
+            select(Transition.guard)
             .join(FlowVersion, FlowVersion.id == Transition.flow_version_id)
             .where(
                 or_(FlowVersion.active.is_(True), FlowVersion.version > active.scalar_subquery()),
-                cast(Transition.guard, Text).contains(str(role.id)),
+                Transition.guard.is_not(None),
             )
         )
+        names = {str(role.id)} | ({role.key} if await self._is_root_role(role) else set())
+        guards = sum(1 for guard in stored.all() if names & set(guard_role_refs(guard)))
         return [
             *(f"Vorsitz: {name}" for name in chairs.all()),
             *((f"Ablauf: {guards}",) if guards else ()),
@@ -422,7 +492,11 @@ class RoleService:
             )
         if principal.has(ADMIN_OFFICES) or principal.has(ADMIN_ROLES):
             return
-        if principal.has_in(role.team_id, TEAM_ROLES) and not perms & VOTING_PERMISSIONS:
+        if (
+            principal.has_in(role.team_id, TEAM_ROLES)
+            and not perms & VOTING_PERMISSIONS
+            and not await self._is_root_role(role)
+        ):
             return
         raise ForbiddenError("Only org.admin.office.assign or team.role.manage assigns the role.")
 
@@ -526,7 +600,8 @@ class RoleService:
         """Return the holders of a role on a date (spec 003510)."""
         role = await self._role(role_id)
         if not (
-            principal.has_in(role.team_id, TEAM_VIEW) or self._may_read_history(principal, role)
+            self._may_read_history(principal, role)
+            or await self._reads_team(principal, role.team_id)
         ):
             raise NotFoundError(f"role {role_id} not found")
         today = holders.local_today()
@@ -575,13 +650,11 @@ class RoleService:
         self, principal: Principal, role_id: uuid.UUID, body: MembershipCreate
     ) -> MembershipOut:
         """Add a membership by hand (specs 003505-003507, 003550, 003551)."""
-        role = await self._role(role_id)
+        role = await self._role(role_id, lock=True)
         await self._may_assign(principal, role)
         await features.require_active(self.session, role.team_id)
         self._no_self(principal, body.principal_id)
-        account = await self.session.get(PrincipalRow, body.principal_id)
-        if account is None or not account.active or account.merged_into is not None:
-            raise _invalid("principalId", "the account is not active")
+        await self._check_account(body.principal_id)
         await self._check_term(role, body.principal_id, body.valid_from, body.valid_until)
         read_before = body.principal_id in await holders.permission_holder_ids(
             self.session, TODO_READ, role.team_id
@@ -600,6 +673,12 @@ class RoleService:
         if not read_before:
             await self._board_mail(principal, role, body.principal_id)
         return (await self._membership_out([row]))[0]
+
+    async def _check_account(self, principal_id: uuid.UUID) -> None:
+        """Refuse a membership for an account that is not active or that is merged."""
+        account = await self.session.get(PrincipalRow, principal_id)
+        if account is None or not account.active or account.merged_into is not None:
+            raise _invalid("principalId", "the account is not active")
 
     async def _board_mail(self, principal: Principal, role: Role, person: uuid.UUID) -> None:
         """Queue ``todo_board_added`` for a new reader of the team board (spec 001071).
@@ -620,11 +699,17 @@ class RoleService:
                 TodoMail("board_added", None, (person,), actor, board_id=board, role_id=role.id)
             )
 
-    async def _membership(self, membership_id: uuid.UUID) -> tuple[Membership, Role]:
-        row = await self.session.get(Membership, membership_id)
-        if row is None:
+    async def _membership(
+        self, membership_id: uuid.UUID, *, lock: bool = False
+    ) -> tuple[Membership, Role]:
+        """Load a membership with its role; ``lock`` holds the role row (``_role``)."""
+        found = await self.session.get(Membership, membership_id)
+        if found is None:
             raise NotFoundError(f"membership {membership_id} not found")
-        return row, await self._role(row.role_id)
+        role = await self._role(found.role_id, lock=lock)
+        if lock:
+            await self.session.refresh(found)
+        return found, role
 
     async def _membership_audit(
         self,
@@ -673,8 +758,9 @@ class RoleService:
         self, principal: Principal, membership_id: uuid.UUID, body: MembershipPatch
     ) -> MembershipOut:
         """Change the term of a membership by hand."""
-        row, role = await self._membership(membership_id)
+        row, role = await self._membership(membership_id, lock=True)
         await self._may_assign(principal, role)
+        await features.require_active(self.session, role.team_id)
         self._no_self(principal, row.principal_id)
         sent = body.model_fields_set
         valid_from = body.valid_from if "valid_from" in sent and body.valid_from else row.valid_from
@@ -709,13 +795,21 @@ class RoleService:
 
         An add goes, a change or an end gets its old term, a removal comes back. The
         term rules hold: a revert over the holder limit or onto an own term is 409.
-        ``principal`` None skips the right check, for an internal caller.
+        ``principal`` None skips the right check, for an internal caller. A revert that
+        gives a membership back or makes its term longer follows the rules of an add:
+        the own-account rule (spec 003548), an active account, and no write to an
+        archived team (spec 003568). The revert of an add only takes a membership away,
+        so these rules do not apply to it.
 
         Raises:
             ConflictError: The entry holds no term (``not_revertable``), the membership
                 changed since (``stale_revert``) or is gone (``already_reverted``), or the
                 term breaks a rule (409).
-            ForbiddenError: The principal may not assign the role (403).
+            ForbiddenError: The principal may not assign the role, or the membership is
+                of the own account and the principal has only ``org.admin.office.assign``
+                (403).
+            ValidationProblem: The account of a membership that comes back is not
+                active (422).
         """
         data = entry.data or {}
         change = data.get("change")
@@ -723,15 +817,20 @@ class RoleService:
         role_raw, person_raw = data.get("roleId"), data.get("principalId")
         if start is None or not isinstance(role_raw, str) or not isinstance(person_raw, str):
             raise ConflictError("This audit entry is not revertable.", code="not_revertable")
-        role = await self._role(uuid.UUID(role_raw))
+        role = await self._role(uuid.UUID(role_raw), lock=True)
+        person = uuid.UUID(person_raw)
         if principal is not None:
             await self._may_assign(principal, role)
+            if change != "added":
+                self._no_self(principal, person)
+        if change != "added":
+            await features.require_active(self.session, role.team_id)
+            await self._check_account(person)
         membership_id = uuid.UUID(entry.target_id or "")
-        row = await self.session.get(Membership, membership_id)
+        row = await self.session.get(Membership, membership_id, populate_existing=True)
         if change == "deleted":
             if row is not None:
                 raise ConflictError("The membership exists.", code="already_reverted")
-            person = uuid.UUID(person_raw)
             await self._check_term(role, person, start, end)
             restored = Membership(
                 id=membership_id,
@@ -772,6 +871,7 @@ class RoleService:
         row, role = await self._membership(membership_id)
         if not principal.has(ADMIN_OFFICES):
             raise ForbiddenError("Only org.admin.office.assign sets the represented members.")
+        await features.require_active(self.session, role.team_id)
         if SUBSTITUTE not in await self._perms(role.id):
             raise _invalid("membershipId", "the role holds no team.vote.substitute")
         voters = set(

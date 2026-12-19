@@ -62,9 +62,7 @@
         [current]="boardId()"
         [compact]="phone()"
         [allId]="allId"
-        [hasArchived]="hasArchivedBoards()"
         (picked)="pickBoard($event)"
-        (showArchived)="archivedBoardsOpen.set(true)"
       />
       @if (phone() && !board() && loading()) {
         <span class="skel-box td__skelChip td__skelChip--filter skel-in" aria-hidden="true"></span>
@@ -342,13 +340,7 @@
       [(open)]="settingsOpen"
       [board]="b"
       (changed)="onSettingsChanged($event)"
-      (archived)="onBoardArchived()"
     />
   }
   <app-todo-archive-sheet [(open)]="archiveOpen" [boardId]="b.id" (openCard)="openCard($event)" (restored)="onRestored($event)" />
 }
-<app-todo-archived-boards
-  [(open)]="archivedBoardsOpen"
-  (restored)="onBoardRestored()"
-  (emptied)="hasArchivedBoards.set(false)"
-/>

@@ -1,7 +1,7 @@
 """Flow variant B: the vote state takes its Team from the cost center (real Postgres).
 
 The flow has the states `review` (initial), `auto` (an entry with an automatic exit),
-`gvote` (a vote state with `teamsource: "budget"`), `asta` (the escalation), `done`
+`gvote` (a vote state with `teamSource: "budget"`), `asta` (the escalation), `done`
 and `rejected`. The cost center tree is `T > C > L`: `C` names Team A as its deciding
 Team, `L` inherits it, and the sibling `N` has none.
 
@@ -170,7 +170,7 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> _World:
                 label_i18n={"de": "GV"},
                 edit_allowed=False,
                 kind="vote",
-                config={"teamsource": "budget"},
+                config={"teamSource": "budget"},
             ),
             "asta": State(flow_version_id=flow.id, key="asta", label_i18n={"de": "AStA"}),
             "done": State(
@@ -269,7 +269,7 @@ async def _meeting(session: AsyncSession, team: uuid.UUID, days: int) -> uuid.UU
 async def test_dynamic_vote_state_end_to_end(
     maker: async_sessionmaker[AsyncSession],
 ) -> None:
-    """Run a vote state with `teamsource: "budget"` end to end.
+    """Run a vote state with `teamSource: "budget"` end to end.
 
     1. The snapshot is the Team that the leaf inherits from its parent, and it is the
        agenda Team of an action without `teamId`.

@@ -28,6 +28,7 @@ Create Date: 2026-12-15 12:00:00.000000
 
 from __future__ import annotations
 
+import logging
 import re
 import uuid
 from collections.abc import Sequence
@@ -35,6 +36,8 @@ from datetime import date
 
 import sqlalchemy as sa
 from alembic import op
+
+logger = logging.getLogger("alembic.runtime.migration")
 
 revision: str = "7b2b903d54bd"
 down_revision: str | None = "e376d9a66ce2"
@@ -463,6 +466,41 @@ def _member(
     return mid
 
 
+#: The condition that the account of a row is not merged: a merged account gets no
+#: membership (spec 003560). ``col`` is the column with the id of the account.
+_NOT_MERGED = (
+    "NOT EXISTS (SELECT 1 FROM principal mp WHERE mp.id = {col} AND mp.merged_into IS NOT NULL)"
+)
+
+
+def _missing_member_role(
+    conn: sa.Connection, team_id: uuid.UUID, member_of: dict[uuid.UUID, uuid.UUID]
+) -> uuid.UUID | None:
+    """Make the role ``member`` of a Gremium that has a member mapping but no such role.
+
+    A member mapping becomes an OIDC mapping to the role ``member`` of the team (spec
+    003560). Without the role the mapping would go without a sign, and the members of
+    the group would lose the read of their team. The new role holds the reads that
+    each role of the team of a Gremium gets (spec 003562), and the log names the team.
+    A mapping of a Gremium that is gone has no team and stays out.
+    """
+    exists = conn.execute(sa.text("SELECT 1 FROM team WHERE id = :t"), {"t": team_id}).scalar()
+    if exists is None:
+        logger.warning("member mapping of the unknown Gremium %s is dropped", team_id)
+        return None
+    role = _insert_role(
+        conn,
+        team_id,
+        "member",
+        {"de": MITGLIED[0], "en": MITGLIED[1]},
+        "oidc",
+        {"team.view", "meeting.view", "todo.read"},
+    )
+    member_of[team_id] = role
+    logger.warning("the Gremium %s had no role member; the migration made it", team_id)
+    return role
+
+
 def _today(conn: sa.Connection) -> date:
     return conn.execute(sa.text("SELECT CURRENT_DATE")).scalar_one()
 
@@ -566,7 +604,6 @@ def upgrade() -> None:
             new |= set(ORG_KEYS)
             admin_role = rid
         if key == "member":
-            new = set()
             member_role = rid
         _insert_role(conn, root_id, key, names or {}, "oidc", new, rid)
     if admin_role is None:
@@ -598,7 +635,10 @@ def upgrade() -> None:
     )
     # Gremium memberships (from the IdP) -> memberships with the source oidc.
     for pid, role_id in conn.execute(
-        sa.text("SELECT principal_id, gremium_role_id FROM gremium_membership")
+        sa.text(
+            "SELECT DISTINCT m.principal_id, m.gremium_role_id FROM gremium_membership m "
+            f"WHERE {_NOT_MERGED.format(col='m.principal_id')}"
+        )
     ).all():
         _member(conn, pid, role_id, "oidc", today)
 
@@ -607,7 +647,8 @@ def upgrade() -> None:
     for gid, member, sub, created in conn.execute(
         sa.text(
             "SELECT gremium_id, member_principal_id, substitute_principal_id, "
-            "created_at::date FROM delegation_substitute"
+            "created_at::date FROM delegation_substitute d "
+            f"WHERE {_NOT_MERGED.format(col='d.substitute_principal_id')}"
         )
     ).all():
         pools.setdefault((gid, sub), []).append((member, created))
@@ -680,13 +721,20 @@ def upgrade() -> None:
             {"team.view", "todo.read", "todo.write"},
         )
         for pid, role in conn.execute(
-            sa.text("SELECT principal_id, role FROM team_member WHERE team_id = :t"), {"t": tid}
+            sa.text(
+                "SELECT m.principal_id, m.role FROM team_member m WHERE m.team_id = :t "
+                f"AND {_NOT_MERGED.format(col='m.principal_id')}"
+            ),
+            {"t": tid},
         ).all():
             _member(conn, pid, lead if role == "manager" else member, "manual", today)
 
     # Bootstrap assignments -> memberships with the source bootstrap (not for member).
     for pid, rid in conn.execute(
-        sa.text("SELECT principal_id, role_id FROM role_assignment")
+        sa.text(
+            "SELECT DISTINCT a.principal_id, a.role_id FROM role_assignment a "
+            f"WHERE {_NOT_MERGED.format(col='a.principal_id')}"
+        )
     ).all():
         if rid != member_role:
             _member(conn, pid, rid, "bootstrap", today)
@@ -710,7 +758,7 @@ def upgrade() -> None:
     for gid, group in conn.execute(
         sa.text("SELECT gremium_id, oidc_group FROM gremium_membership_mapping")
     ).all():
-        role = member_of.get(gid)
+        role = member_of.get(gid) or _missing_member_role(conn, gid, member_of)
         if role is not None:
             conn.execute(
                 sa.text(
@@ -726,7 +774,10 @@ def upgrade() -> None:
         INSERT INTO team_membership (principal_id, role_id, valid_from, source, granted_by)
         SELECT DISTINCT p.id, gm.role_id, CURRENT_DATE, 'oidc', 'system'
         FROM principal p
-        CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(p.oidc_groups, '[]'::jsonb)) g
+        CROSS JOIN LATERAL jsonb_array_elements_text(
+            CASE WHEN jsonb_typeof(p.oidc_groups) = 'array' THEN p.oidc_groups
+                 ELSE '[]'::jsonb END
+        ) g
         JOIN group_mapping gm ON gm.oidc_group = g
         WHERE p.active AND p.merged_into IS NULL AND g NOT LIKE 'vote:%'
           AND gm.role_id <> '{member_role}'

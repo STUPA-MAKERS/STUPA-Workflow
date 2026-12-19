@@ -24,7 +24,7 @@ const RECIPIENT_KINDS: readonly RecipientKind[] = ['applicant', 'role', 'group']
  *
  * With mock mode off, the service calls the real sources: teams through `/teams`
  * (authenticated), application types through `/application-types`, roles through
- * `/admin/roles`.
+ * `/roles` of the root team.
  */
 @Injectable({ providedIn: 'root' })
 export class AdminOptionsService {

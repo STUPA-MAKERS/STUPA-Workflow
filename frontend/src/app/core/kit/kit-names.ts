@@ -10,9 +10,9 @@
  *
  * Delete this file once the ui-kit uses the new names.
  */
-import { KEYS, OLD, Old, withKitNames } from './kit-core';
+import { KEYS, KEYS_BACK, OLD, Old, invert, withKitNames, withoutKitNames } from './kit-core';
 
-export { OLD, kitTextKey, withKitNames } from './kit-core';
+export { OLD, kitTextKey, withKitNames, withoutKitNames } from './kit-core';
 
 /** Values of the flow language and of the link kinds: the app value and the kit value. */
 export const VALUES: Readonly<Record<string, string>> = {
@@ -33,9 +33,6 @@ const PLAIN = new Set(['team', OLD]);
 /** The fields whose string value is a name of the flow language or a kind. */
 const VALUE_FIELDS = new Set(['op', 'type', 'kind', 'rhsKind', 'lhs', 'rhs', 'action']);
 
-const invert = (m: Readonly<Record<string, string>>): Readonly<Record<string, string>> =>
-  Object.fromEntries(Object.entries(m).map(([a, b]) => [b, a]));
-const KEYS_BACK = invert(KEYS);
 export const VALUES_BACK = invert(VALUES);
 
 function map(
@@ -62,9 +59,13 @@ export function asKit<K>(x: unknown): K {
   return x as K;
 }
 
-/** An object of the app with the names of the kit (a deep copy of plain objects). */
+/**
+ * An object of the app with the names of the kit (a deep copy of plain objects). Only the
+ * fields of the app count: a twin that an answer of the API carries is dropped first, so
+ * a field that the app changed or removed never shows its old value in the kit.
+ */
 export function toKit<K>(x: unknown): K {
-  return map(x, KEYS, VALUES, null) as K;
+  return map(withoutKitNames(x), KEYS, VALUES, null) as K;
 }
 
 /** An object of the kit with the names of the app. */

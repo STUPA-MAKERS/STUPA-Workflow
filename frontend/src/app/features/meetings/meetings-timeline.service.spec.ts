@@ -26,7 +26,6 @@ function setup(
   };
   const reader = opts.reader ?? true;
   const auth = {
-    isAdmin: () => false,
     can: () => false,
     teams: () => (reader ? (opts.many ? [{ id: 'g1' }, { id: 'g2' }] : [{ id: 'g1' }]) : []),
     inSubstitutePool: () => false,

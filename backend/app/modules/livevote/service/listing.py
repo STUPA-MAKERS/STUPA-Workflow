@@ -350,7 +350,8 @@ class ListingOps(PermissionOps, VoteReadOps):
         windows = await self._open_windows(meetings)
         seats_by_meeting = await self._present_seats(meetings)
 
-        edits_all = principal.has("team.meeting.edit")
+        edit_ids = await ids_for("team.meeting.edit")
+        delete_final_ids = await ids_for("team.meeting.delete_final")
 
         def decorated(m: Meeting) -> MeetingOut:
             is_prot = m.protokollant_id is not None and m.protokollant_id == my_id
@@ -359,11 +360,11 @@ class ListingOps(PermissionOps, VoteReadOps):
                 m,
                 proto_by_meeting.get(m.id),
                 can_manage=m.team_id in manage_ids,
-                can_edit=edits_all,
+                can_edit=m.team_id in edit_ids,
                 can_delete=self._can_delete(
-                    principal,
                     can_manage=m.team_id in manage_ids,
                     final=m.id in final_ids,
+                    delete_final=m.team_id in delete_final_ids,
                 ),
                 protocol_final=m.id in final_ids,
                 can_write=can_write,

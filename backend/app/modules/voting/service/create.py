@@ -28,6 +28,7 @@ from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, Vali
 if TYPE_CHECKING:
     from app.modules.voting.service.service import VotingService
 
+from app.modules.teams.features import MEETINGS, require_active, require_on
 from app.modules.teams.models import TeamMeetingSettings
 from app.modules.voting.service.access import VoteAccessOps
 from app.modules.voting.service.base import (
@@ -138,6 +139,16 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
         return await self._insert(application_id, internal)
 
     async def _team_exists(self, team_id: UUID) -> bool:
+        """Tell if ``team_id`` names a team that can take a new vote.
+
+        The team of a new vote comes from the body, so the gate of the path does not
+        see it. A vote in a team with `meetings` off would be open with no route to
+        close it (spec 003534), and an archived team takes no write (spec 003568).
+
+        Raises:
+            NotFoundError: The meetings of the team are off (404).
+            ConflictError: The team is archived (409 ``team_archived``).
+        """
         from app.modules.teams.models import Team
 
         found = await self.session.scalar(
@@ -145,13 +156,17 @@ class VoteCreateOps(VotePlanOps, VoteAccessOps):
             .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
             .where(Team.id == team_id)
         )
-        return found is not None
+        if found is None:
+            return False
+        await require_on(self.session, team_id, MEETINGS)
+        await require_active(self.session, team_id)
+        return True
 
     async def _application_team_id(self, application: Application) -> UUID | None:
         """Return the team that decides on the application.
 
         In a vote state only the snapshot ``vote_team_id`` counts. It can be None
-        (a vote state with ``teamsource: "budget"`` whose Team went away); then
+        (a vote state with ``teamSource: "budget"`` whose Team went away); then
         no team decides and only the admin role creates a vote. There is no
         fall back to ``application.team_id``: that Team does not decide here.
         Outside a vote state the ``teamId`` of the current state counts when it is

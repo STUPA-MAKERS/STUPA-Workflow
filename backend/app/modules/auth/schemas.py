@@ -113,6 +113,3 @@ class MeOut(FrozenModel, frozen=True):
     #: to show the meeting timeline to pool substitutes. The live channel still needs a
     #: concrete delegation.
     in_substitute_pool: bool = False
-    #: True if the principal is a member of at least one team, an inherent or a free one
-    #: (F/collaboration/teams/003076). The frontend uses this to show the tab "Teams".
-    in_any_team: bool = False

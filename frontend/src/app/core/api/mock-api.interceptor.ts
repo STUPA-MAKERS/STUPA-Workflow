@@ -1175,7 +1175,13 @@ let MOCK_DELEGATIONS: readonly Delegation[] = [
   },
 ];
 
-/** GET /delegations/substitutes: the substitute pool of each Team. */
+/** The team of the substitute role of the mock (`gr-stupa-substitute`, `admin.mock.ts`). */
+const MOCK_SUBSTITUTE_TEAM = 'g0000000-0000-0000-0000-000000000001';
+
+/**
+ * GET /delegations/substitutes: the substitute pool of each team, one row for each member
+ * that a membership of the substitute role represents (spec 003524, 003563).
+ */
 let MOCK_SUBSTITUTES = [
   {
     id: 'f1000000-0000-0000-0000-000000000001',
@@ -1199,7 +1205,12 @@ let MOCK_SUBSTITUTES = [
 let MOCK_CALENDAR_URL: string | null = null;
 let MOCK_CALENDAR_SEQ = 0;
 
-/** The answer to `/delegations/substitutes` (GET, POST, DELETE), or null for another path. */
+/**
+ * The answer to the calendar subscription and to the substitute pool: its read
+ * (`GET /delegations/substitutes`) and the writes of the memberships of the substitute
+ * role (`POST /roles/{id}/memberships`, `PUT /memberships/{id}/represents`,
+ * `DELETE /memberships/{id}`), or null for another path.
+ */
 function mockSubstitutes(req: HttpRequest<unknown>, p: string): Observable<HttpEvent<unknown>> | null {
   const reply = <T>(body: T, status = 200) => of(new HttpResponse({ status, body })).pipe(delay(120));
   if (req.method === 'GET' && p.endsWith('/calendar/me')) return reply({ url: MOCK_CALENDAR_URL });
@@ -1212,24 +1223,35 @@ function mockSubstitutes(req: HttpRequest<unknown>, p: string): Observable<HttpE
     const teamId = req.params.get('teamId');
     return reply(MOCK_SUBSTITUTES.filter((s) => s.teamId === teamId));
   }
-  if (req.method === 'POST' && p.endsWith('/delegations/substitutes')) {
-    const body = req.body as { teamId: string; memberId?: string | null; substituteId: string };
-    const memberId = body.memberId ?? null;
-    if (MOCK_SUBSTITUTES.some((s) => s.teamId === body.teamId && s.substituteId === body.substituteId && s.memberId === memberId)) {
-      return mockProblem(409, 'substitute_exists', req.url);
+  if (req.method === 'POST' && p.endsWith('/roles/gr-stupa-substitute/memberships')) {
+    const body = req.body as { principalId: string };
+    const teamId = MOCK_SUBSTITUTE_TEAM;
+    if (MOCK_SUBSTITUTES.some((s) => s.teamId === teamId && s.substituteId === body.principalId)) {
+      return mockProblem(409, 'membership_exists', req.url);
     }
     const row = {
       id: `f1000000-0000-0000-0000-${String(MOCK_SUBSTITUTES.length + 100).padStart(12, '0')}`,
-      teamId: body.teamId,
-      memberId,
-      memberName: memberId,
-      substituteId: body.substituteId,
-      substituteName: body.substituteId,
+      teamId,
+      memberId: null,
+      memberName: null,
+      substituteId: body.principalId,
+      substituteName: body.principalId,
     };
     MOCK_SUBSTITUTES = [...MOCK_SUBSTITUTES, row];
-    return reply(row, 201);
+    return reply({ id: row.id, principalId: row.substituteId, represents: [] }, 201);
   }
-  const del = /\/delegations\/substitutes\/([^/]+)$/.exec(p);
+  const represents = /\/memberships\/([^/]+)\/represents$/.exec(p);
+  if (req.method === 'PUT' && represents) {
+    const first = MOCK_SUBSTITUTES.find((s) => s.id === represents[1]);
+    if (!first) return mockProblem(404, 'not_found', req.url);
+    const members = (req.body as { principalIds: readonly string[] }).principalIds;
+    MOCK_SUBSTITUTES = [
+      ...MOCK_SUBSTITUTES.filter((s) => s.id !== first.id),
+      ...(members.length ? members : [null]).map((memberId) => ({ ...first, memberId, memberName: memberId })),
+    ];
+    return reply({ id: first.id, principalId: first.substituteId, represents: members });
+  }
+  const del = /\/memberships\/([^/]+)$/.exec(p);
   if (req.method === 'DELETE' && del) {
     MOCK_SUBSTITUTES = MOCK_SUBSTITUTES.filter((s) => s.id !== del[1]);
     return reply(null, 204);

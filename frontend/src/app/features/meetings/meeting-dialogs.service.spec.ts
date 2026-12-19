@@ -31,7 +31,6 @@ function setup() {
         provide: AuthService,
         useValue: {
           can: () => false,
-          isAdmin: () => false,
           teams: () => [],
           inSubstitutePool: () => false,
         },

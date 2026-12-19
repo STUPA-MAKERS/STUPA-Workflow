@@ -431,6 +431,17 @@ class LinkResolver:
         teams, delegated = await self._meetings_scope(principal)
         return teams is None or meeting.team_id in teams or meeting.id in delegated
 
+    async def _meeting_shown(self, meeting: Meeting, granted: bool, principal: Principal) -> bool:
+        """Tell if a link shows the meeting, one of its agenda items or its protocol.
+
+        A link of a readable card grants the read (``granted``), but never for a team
+        with `meetings` off: no link shows an element of a feature that is off (spec
+        003536).
+        """
+        if meeting.team_id in await self._teams_without_meetings():
+            return False
+        return granted or await self._meeting_visible(meeting, principal)
+
     async def _teams_without_meetings(self) -> frozenset[uuid.UUID]:
         """The teams with ``meetings`` off: their meetings show nowhere (spec 003536)."""
         if self._no_meetings is None:
@@ -756,7 +767,7 @@ class LinkResolver:
                 detail=TodoLinkDetail(date=_iso(m.date)),
             )
             for m in meetings
-            if m.id in open_ids or await self._meeting_visible(m, principal)
+            if await self._meeting_shown(m, m.id in open_ids, principal)
         }
 
     async def _agenda_items(
@@ -775,7 +786,7 @@ class LinkResolver:
         visible = [
             (item, m)
             for item, m in rows
-            if item.id in open_ids or await self._meeting_visible(m, principal)
+            if await self._meeting_shown(m, item.id in open_ids, principal)
         ]
         if not visible:
             return {}
@@ -1143,7 +1154,7 @@ class LinkResolver:
                 detail=TodoLinkDetail(date=_iso(m.date)),
             )
             for pid, m in rows
-            if pid in open_ids or await self._meeting_visible(m, principal)
+            if await self._meeting_shown(m, pid in open_ids, principal)
         }
 
     async def _plan_versions(

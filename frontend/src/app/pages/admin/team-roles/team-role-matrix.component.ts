@@ -29,9 +29,9 @@ import {
   FabComponent,
   SectionComponent,
 } from '@stupa-makers/ui-kit';
+import { forkJoin } from 'rxjs';
 import { AdminApiService } from '../admin-api.service';
 import {
-  TEAM_PERMISSIONS,
   type TeamMembershipMapping,
   type TeamRole,
   type TeamRoleMapping,
@@ -48,9 +48,10 @@ let nextId = 0;
  *
  * One row per role: the name, "Pflichtrolle" for a forced role, the OIDC groups that give
  * the role (from the team role mappings; for `member` the membership groups), one box
- * per right of the fixed catalogue ("Protokoll freigeben" included) and the actions.
- * A box saves at once. In a narrow container the header goes away and the boxes become
- * chips with their names under the role.
+ * per key of the scope `team` of the permission catalogue of the API (spec 003537) and
+ * the actions. A box saves at once and changes only its own key: each other key of the
+ * role stays, also one that the catalogue does not list. In a narrow container the header
+ * goes away and the boxes become chips with their names under the role.
  *
  * - Edit and delete need `teams.team_roles`; without it the matrix is read-only.
  * - The group lines need `org.admin.role.manage`; without it they do not show.
@@ -98,7 +99,8 @@ export class TeamRoleMatrixComponent implements OnInit {
   readonly countChange = output<number>();
 
   protected readonly uid = `rm-${nextId++}`;
-  protected readonly permissions = TEAM_PERMISSIONS;
+  /** The keys of the scope `team` of the catalogue, in its order. */
+  protected readonly permissions = signal<readonly string[]>([]);
   protected readonly canEdit = computed(() => this.auth.can('org.admin.role.manage'));
   protected readonly canGroups = computed(() => this.auth.can('org.admin.role.manage'));
 
@@ -128,9 +130,13 @@ export class TeamRoleMatrixComponent implements OnInit {
     const id = this.teamId();
     this.loading.set(true);
     this.failed.set(false);
-    this.api.listTeamRoles(id, { quiet: true }).subscribe({
-      next: (r) => {
-        this.roles.set(r);
+    forkJoin({
+      roles: this.api.listTeamRoles(id, { quiet: true }),
+      permissions: this.api.listTeamPermissions(),
+    }).subscribe({
+      next: ({ roles, permissions }) => {
+        this.roles.set(roles);
+        this.permissions.set(permissions);
         this.loading.set(false);
       },
       error: () => {
@@ -155,7 +161,7 @@ export class TeamRoleMatrixComponent implements OnInit {
   }
 
   protected permLabel(p: string): TranslationKey {
-    return `admin.teamPerm.${p}` as TranslationKey;
+    return `admin.perm.${p}` as TranslationKey;
   }
 
   /** The part of a permission key before its dot (`protocol` of `team.protocol.finalize`). */
@@ -195,7 +201,7 @@ export class TeamRoleMatrixComponent implements OnInit {
     const on = box.checked;
     if (!this.canEdit() || this.busy().has(r.id)) return;
     const before = [...(r.permissions ?? [])];
-    const permissions = TEAM_PERMISSIONS.filter((x) => (x === p ? on : before.includes(x)));
+    const permissions = on ? [...before.filter((x) => x !== p), p] : before.filter((x) => x !== p);
     this.replace({ ...r, permissions });
     this.busy.update((b) => new Set(b).add(r.id));
     this.api.updateTeamRole(r.id, { permissions }).subscribe({

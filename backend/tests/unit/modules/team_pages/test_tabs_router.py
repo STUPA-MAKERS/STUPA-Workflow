@@ -38,6 +38,8 @@ SETTINGS = load_settings(
     cookie_secure=False,
 )
 GID = uuid.uuid4()
+#: A member whose role reads the team and its meetings (spec 003576).
+_READER = Principal(sub="u1", team_permissions={GID: frozenset({"team.view", "team.meeting.view"})})
 PID = uuid.uuid4()
 
 
@@ -112,21 +114,21 @@ def test_routes_need_a_login(calls: _Calls) -> None:
 )
 def test_hidden_team_is_404(calls: _Calls, path: str) -> None:
     calls.hidden.add(GID)
-    resp = _client(Principal(sub="u1")).get(f"/api/teams/{GID}/{path}")
+    resp = _client(_READER).get(f"/api/teams/{GID}/{path}")
     assert resp.status_code == 404
     assert resp.json()["code"] == "team_not_found"
     assert calls.seen == []
 
 
 def test_members_passes_former(calls: _Calls) -> None:
-    client = _client(Principal(sub="u1"))
+    client = _client(_READER)
     assert client.get(f"/api/teams/{GID}/members").status_code == 200
     assert client.get(f"/api/teams/{GID}/members?former=true").status_code == 200
     assert [c[2]["former"] for c in calls.seen] == [False, True]
 
 
 def test_meetings(calls: _Calls) -> None:
-    resp = _client(Principal(sub="u1")).get(f"/api/teams/{GID}/meetings")
+    resp = _client(_READER).get(f"/api/teams/{GID}/meetings")
     assert resp.status_code == 200
     assert resp.json() == []
     assert calls.seen[0][1][0] == GID
@@ -134,7 +136,7 @@ def test_meetings(calls: _Calls) -> None:
 
 
 def test_attendance_passes_the_range(calls: _Calls) -> None:
-    resp = _client(Principal(sub="u1")).get(f"/api/teams/{GID}/attendance?from=2026-01&to=2026-06")
+    resp = _client(_READER).get(f"/api/teams/{GID}/attendance?from=2026-01&to=2026-06")
     assert resp.status_code == 200
     assert resp.json()["fromMonth"] == "2026-05"
     assert calls.seen[0][2] == {"from_month": "2026-01", "to_month": "2026-06", "term": None}
@@ -142,7 +144,7 @@ def test_attendance_passes_the_range(calls: _Calls) -> None:
 
 def test_attendance_passes_the_term(calls: _Calls) -> None:
     """(spec 000941): the term is a day, inside the calendar."""
-    client = _client(Principal(sub="u1"))
+    client = _client(_READER)
     resp = client.get(f"/api/teams/{GID}/attendance?term=2024-10-01")
     assert resp.status_code == 200
     assert resp.json()["terms"] == ["2025-10-01"]
@@ -153,13 +155,13 @@ def test_attendance_passes_the_term(calls: _Calls) -> None:
 
 @pytest.mark.parametrize("query", ["from=2026-13", "to=26-01", "from=2026-1"])
 def test_attendance_rejects_a_bad_month(calls: _Calls, query: str) -> None:
-    resp = _client(Principal(sub="u1")).get(f"/api/teams/{GID}/attendance?{query}")
+    resp = _client(_READER).get(f"/api/teams/{GID}/attendance?{query}")
     assert resp.status_code == 422
     assert calls.seen == []
 
 
 def test_member_attendance(calls: _Calls) -> None:
-    client = _client(Principal(sub="u1"))
+    client = _client(_READER)
     resp = client.get(f"/api/teams/{GID}/attendance/{PID}?month=2026-10")
     assert resp.status_code == 200
     assert resp.json()["principalId"] == str(PID)
@@ -169,7 +171,7 @@ def test_member_attendance(calls: _Calls) -> None:
 
 
 def test_decisions_passes_the_filters(calls: _Calls) -> None:
-    client = _client(Principal(sub="u1"))
+    client = _client(_READER)
     resp = client.get(
         f"/api/teams/{GID}/decisions?cursor=abc&q=Etat&result=passed&kind=motion&since=2026-01-01"
     )
@@ -197,7 +199,7 @@ def test_decisions_passes_the_filters(calls: _Calls) -> None:
     ],
 )
 def test_decisions_rejects_bad_filters(calls: _Calls, query: str) -> None:
-    resp = _client(Principal(sub="u1")).get(f"/api/teams/{GID}/decisions?{query}")
+    resp = _client(_READER).get(f"/api/teams/{GID}/decisions?{query}")
     assert resp.status_code == 422
     assert calls.seen == []
 
@@ -206,3 +208,16 @@ def test_service_dependency_uses_the_local_timezone() -> None:
     db = fake_session()
     service = teams_router._service(db, SETTINGS)
     assert isinstance(service, TeamTabsService)
+
+
+@pytest.mark.parametrize(
+    "path", ["meetings", "attendance", f"attendance/{PID}?month=2026-10", "decisions"]
+)
+def test_the_meeting_tabs_need_meeting_view(calls: _Calls, path: str) -> None:
+    """(spec 003574): `team.view` reads the team but not its meetings (spec 003576)."""
+    viewer = Principal(sub="u2", team_permissions={GID: frozenset({"team.view"})})
+    resp = _client(viewer).get(f"/api/teams/{GID}/{path}")
+    assert resp.status_code == 404
+    assert calls.seen == []
+    root = Principal(sub="u3", permissions={"team.meeting.view"})
+    assert _client(root).get(f"/api/teams/{GID}/{path}").status_code == 200

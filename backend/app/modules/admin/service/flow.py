@@ -21,6 +21,7 @@ from app.modules.config_revision.service import (
 from app.modules.flow.models import FlowVersion, State, Transition
 from app.modules.site_config.feature_uses import flow_uses, uses_of
 from app.modules.site_config.features import ALL_FEATURES, active_features
+from app.modules.teams import holders
 from app.shared.config_schemas import (
     FlowGraph,
     FlowValidationError,
@@ -28,7 +29,7 @@ from app.shared.config_schemas import (
     validate_flow_graph,
 )
 from app.shared.errors import ValidationProblem
-from app.shared.guards import budget_ids_of_action
+from app.shared.guards import budget_ids_of_action, guard_role_refs
 
 
 def _parse_uuid(ref: str) -> UUID | None:
@@ -163,6 +164,7 @@ class FlowOps(ConfigServiceBase):
             ) from exc
         await self._check_features(payload.graph)
         await self._check_budget_refs(payload.graph)
+        await self._check_role_refs(payload.graph)
 
         app_rows = (
             await self.session.execute(
@@ -267,6 +269,25 @@ class FlowOps(ConfigServiceBase):
         await self.session.flush()
         return row
 
+    async def _check_role_refs(self, graph: FlowGraph) -> None:
+        """Refuse a graph whose guard names a role that does not exist (spec 003707).
+
+        `roleIs` and `applicantRoleIs` take the id of a role of any team or the key of a
+        role of the root team. A reference to no role would make a guard that is never
+        true, without a sign.
+
+        Raises:
+            ValidationProblem: A guard names no role (422 ``role_unknown``).
+        """
+        refs = sorted({ref for t in graph.transitions for ref in guard_role_refs(t.guard)})
+        unknown = [ref for ref in refs if not await holders.role_ids_by_ref(self.session, ref)]
+        if unknown:
+            raise ValidationProblem(
+                "A guard of the flow names a role that does not exist.",
+                code="role_unknown",
+                errors=[{"field": "graph", "msg": f"unknown role {ref!r}"} for ref in unknown],
+            )
+
     async def _check_budget_refs(self, graph: FlowGraph) -> None:
         """Refuse a graph whose cost-center actions name an unknown cost center.
 
@@ -310,7 +331,7 @@ class FlowOps(ConfigServiceBase):
         * a non-vote state clears it,
         * a vote state with a fixed `teamId` sets that Team (as the old code,
           which read the state config, did after an edit of the Team),
-        * a vote state with `teamsource: "budget"` keeps a snapshot that exists.
+        * a vote state with `teamSource: "budget"` keeps a snapshot that exists.
           The vote runs on, and the snapshot stays what the application got on entry.
           An application without a snapshot gets the effective deciding Team of
           its cost center, or none. Such an application stays in the state; nobody

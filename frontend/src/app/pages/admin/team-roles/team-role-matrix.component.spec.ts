@@ -9,7 +9,25 @@ import type { TeamRole } from '../admin.models';
 import { TeamRoleMatrixComponent } from './team-role-matrix.component';
 import { loadErrorToast, toastWith } from '../../../../testing/load-error';
 
-const ALL = ['team.meeting.run', 'team.vote.run', 'team.vote.cast', 'team.protocol.edit', 'team.protocol.finalize', 'team.info.edit', 'team.member.notify', 'team.manage'];
+/** The 16 keys of the scope `team` (spec 003537), as `GET /permissions` gives them. */
+const ALL = [
+  'team.view',
+  'team.role.manage',
+  'team.info.edit',
+  'team.member.notify',
+  'team.meeting.view',
+  'team.meeting.edit',
+  'team.meeting.run',
+  'team.meeting.delete_final',
+  'team.vote.run',
+  'team.vote.cast',
+  'team.protocol.edit',
+  'team.protocol.finalize',
+  'team.board.view',
+  'team.board.edit',
+  'team.board.configure',
+  'team.vote.substitute',
+];;
 const ROLES: TeamRole[] = [
   {
     id: 'gr-p',
@@ -43,6 +61,7 @@ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
   return {
     listTeamRoles: jest.fn(() => of(clone(ROLES))),
+    listTeamPermissions: jest.fn(() => of(ALL)),
     listRoleMappings: jest.fn(() =>
       of([
         { id: 'm1', teamId: 'g-1', teamRoleId: 'gr-v', oidcGroup: 'stupa-vorstand' },
@@ -97,25 +116,50 @@ const row = (name: string) =>
 describe('TeamRoleMatrixComponent', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  it('shows one column per right of the catalogue, "Protokoll finalisieren & senden" included', async () => {
+  it('shows one column per team key of the catalogue of the API (spec 003537)', async () => {
     await setup();
     const heads = screen
       .getAllByRole('columnheader')
       .map((h) => (h.querySelector('.rm__colLabel') ?? h).textContent?.trim());
     expect(heads).toEqual([
       'Rolle · OIDC-Gruppen',
-      'Sitzungen verwalten',
+      'Team lesen',
+      'Rollen des Teams verwalten',
+      'Info bearbeiten',
+      'Mitglieder benachrichtigen',
+      'Sitzungen lesen',
+      'Sitzungen vorbereiten',
+      'Sitzungen leiten',
+      'Abgeschlossene Sitzungen löschen',
       'Abstimmungen führen',
       'Abstimmen',
       'Protokoll führen',
       'Protokoll finalisieren & senden',
-      'Info bearbeiten',
-      'Mitglieder benachrichtigen',
-      'Team verwalten',
+      'Board lesen',
+      'Karten bearbeiten',
+      'Board einrichten',
+      'Stellvertretung',
       'Aktionen',
     ]);
     const keys = [...document.querySelectorAll('.rm__colKey')].map((k) => k.textContent);
     expect(keys).toEqual(ALL);
+    expect(keys).not.toContain('team.manage');
+  });
+
+  /** `PATCH /roles/{id}` replaces the whole list, so a box must send each other key of the role. */
+  it('changes only the key of the box and keeps each other key of the role', async () => {
+    const held = ['team.view', 'team.board.view', 'team.meeting.view', 'team.vote.substitute', 'team.later.key'];
+    const api = makeApi({
+      listTeamRoles: jest.fn(() => of([{ ...clone(ROLES[0]), permissions: held }])),
+      listTeamPermissions: jest.fn(() => of(ALL.filter((k) => k !== 'team.board.view'))),
+    });
+    await setup({ api });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Abstimmen: Protokoll' }));
+    expect(api.updateTeamRole).toHaveBeenCalledWith('gr-p', { permissions: [...held, 'team.vote.cast'] });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Team lesen: Protokoll' }));
+    expect(api.updateTeamRole).toHaveBeenLastCalledWith('gr-p', {
+      permissions: [...held.filter((k) => k !== 'team.view'), 'team.vote.cast'],
+    });
   });
 
   /** A grid with fewer columns than rights wraps every row into a second line (spec 003528). */
@@ -216,6 +260,15 @@ describe('TeamRoleMatrixComponent', () => {
     expect(toast.error).toHaveBeenCalledWith(
       'Eine Mitgliedschaft oder eine Gruppen-Zuordnung verwendet die Rolle noch.',
     );
+  });
+
+  it('names a failed delete for each other answer', async () => {
+    const api = makeApi({ deleteTeamRole: jest.fn(() => throwError(() => ({ status: 500 }))) });
+    const { toast } = await setup({ api });
+    await userEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen: Protokoll' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Rolle löschen' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Löschen' }));
+    expect(toast.error).toHaveBeenCalledWith('Die Rolle konnte nicht gelöscht werden.');
   });
 
   it('adds a role through the dialog and edits one', async () => {

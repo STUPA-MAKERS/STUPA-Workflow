@@ -24,6 +24,8 @@ const FORCED: TeamRole = {
   permissions: ['team.vote.cast'],
 };
 
+const CATALOGUE = ['team.view', 'team.meeting.run', 'team.vote.run', 'team.vote.cast', 'team.protocol.edit', 'team.protocol.finalize'];
+
 function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
   return {
     createTeamRole: jest.fn((gid: string, b: Partial<TeamRole>) =>
@@ -49,6 +51,7 @@ async function setup(
       teamName: 'Studierendenparlament',
       groups: ['stupa-protokoll'],
       showGroups: true,
+      permissions: CATALOGUE,
       ...inputs,
     },
   });
@@ -73,7 +76,8 @@ describe('TeamRoleDialogComponent', () => {
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Schlüssel' })).toBeDisabled());
     expect(screen.getByText('Berechtigungen im Studierendenparlament')).toBeInTheDocument();
     for (const name of [
-      'Sitzungen verwalten',
+      'Team lesen',
+      'Sitzungen leiten',
       'Abstimmungen führen',
       'Abstimmen',
       'Protokoll führen',
@@ -95,6 +99,19 @@ describe('TeamRoleDialogComponent', () => {
       permissions: ['team.vote.cast', 'team.protocol.edit', 'team.protocol.finalize'],
     });
     expect(saved).toHaveBeenCalled();
+  });
+
+  /** The save replaces the whole list, so a key that the dialog does not show must stay. */
+  it('keeps a key of the role that the catalogue of the dialog does not list', async () => {
+    const role = { ...OWN, permissions: ['team.board.view', 'team.vote.cast'] };
+    const { api } = await setup(role);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Abstimmen' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Team lesen' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(api.updateTeamRole).toHaveBeenCalledWith('gr-p', {
+      name: { de: 'Protokoll', en: 'Minutes' },
+      permissions: ['team.board.view', 'team.view'],
+    });
   });
 
   it('offers "Rolle löschen" for an own role and asks the parent', async () => {

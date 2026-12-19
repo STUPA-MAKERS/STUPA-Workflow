@@ -24,6 +24,13 @@ const MEMBER: Principal = {
   groups: [],
 };
 
+/** The role `admin` and the team keys that the rail reads, as a role of the root team holds them (spec 003538, 003539). */
+const ROOT_ADMIN: Principal = {
+  ...MEMBER,
+  roles: ['admin'],
+  permissions: [...MEMBER.permissions, 'team.meeting.run'],
+};
+
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: true, template: '<h1>Seite</h1>'
@@ -244,6 +251,7 @@ describe('ShellComponent', () => {
       expect(nav.queryByRole('link', { name: /^Start/ })).not.toBeInTheDocument();
       expect(nav.getByRole('link', { name: /^Anträge/ })).toBeInTheDocument();
       expect(nav.getByRole('link', { name: /^Aufgaben/ })).toBeInTheDocument();
+      expect(nav.getByRole('link', { name: /^Teams/ })).toHaveAttribute('href', '/teams');
       for (const hidden of [/^Haushalt/, /^Buchungen/, /^Belege/, /^Verwaltung/, /^Wahlen/, /^Sitzungen/]) {
         expect(nav.queryByRole('link', { name: hidden })).not.toBeInTheDocument();
       }
@@ -273,9 +281,19 @@ describe('ShellComponent', () => {
       expect(nav.queryByRole('link', { name: /^Buchungen/ })).not.toBeInTheDocument();
     });
 
+    /** The role `admin` holds no team key by itself (spec 003539). */
+    it('shows the admin without a team key no Sitzungen and no Wahlen', async () => {
+      await setup({ ...MEMBER, roles: ['admin'] });
+      const nav = within(mainNav() as HTMLElement);
+      expect(nav.getByRole('link', { name: /^Verwaltung/ })).toBeInTheDocument();
+      for (const hidden of [/^Sitzungen/, /^Wahlen/]) {
+        expect(nav.queryByRole('link', { name: hidden })).not.toBeInTheDocument();
+      }
+    });
+
     /** ui-kit 003133: the long labels show their short rail label, the full one as the title. */
     it('shows every entry to the admin, Verwaltung last', async () => {
-      await setup({ ...MEMBER, roles: ['admin'] });
+      await setup(ROOT_ADMIN);
       expect(within(mainNav() as HTMLElement).getByRole('link', { name: /^Events/ })).toHaveAttribute('title', 'Veranstaltungen');
       expect(labels()).toEqual([
         'Aktivität',
@@ -316,14 +334,14 @@ describe('ShellComponent', () => {
     });
 
     it('carries the task count and the live mark from the rail status', async () => {
-      await setup({ ...MEMBER, roles: ['admin'] }, { status: railStatusStub(4, true) });
+      await setup(ROOT_ADMIN, { status: railStatusStub(4, true) });
       const nav = within(mainNav() as HTMLElement);
       expect(nav.getByRole('link', { name: 'Aufgaben 4 offen' })).toBeInTheDocument();
       expect(nav.getByRole('link', { name: 'Sitzungen Sitzung läuft' })).toBeInTheDocument();
     });
 
     it('shows no marks without open tasks and without a live meeting', async () => {
-      const { container } = await setup({ ...MEMBER, roles: ['admin'] }, { status: railStatusStub(0, false) });
+      const { container } = await setup(ROOT_ADMIN, { status: railStatusStub(0, false) });
       expect(container.querySelector('.mark__count')).toBeNull();
       expect(container.querySelector('.mark__live')).toBeNull();
     });
@@ -348,7 +366,7 @@ describe('ShellComponent', () => {
 
     const bar = () => screen.getByRole('navigation', { name: 'Hauptnavigation' });
     const more = () => within(bar()).getByRole('button', { name: 'Mehr' });
-    const ADMIN: Principal = { ...MEMBER, display_name: 'Ada Admin', roles: ['admin'] };
+    const ADMIN: Principal = { ...ROOT_ADMIN, display_name: 'Ada Admin' };
 
     it('shows Aktivität, Anträge, Sitzungen and Aufgaben, then Mehr', async () => {
       await setup(ADMIN, { status: railStatusStub(8, true) });

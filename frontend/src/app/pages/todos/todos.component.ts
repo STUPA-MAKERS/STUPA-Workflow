@@ -98,7 +98,6 @@ import {
   type BoardFilter,
 } from '../../features/todos/todos.util';
 import { TodoArchiveSheetComponent } from './archive-sheet/todo-archive-sheet.component';
-import { TodoArchivedBoardsComponent } from './archived-boards/todo-archived-boards.component';
 import { TodoBoardPickerComponent } from './board-picker/todo-board-picker.component';
 import { TodoBoardRowsComponent, type RowDrop, type RowLead } from './board-rows/todo-board-rows.component';
 import { TodoBoardSettingsComponent } from './board-settings/todo-board-settings.component';
@@ -191,7 +190,6 @@ const DUE_TEXT: Record<BoardFilter['due'], TranslationKey> = {
     StickyBarComponent,
     SwipeBackDirective,
     TodoArchiveSheetComponent,
-    TodoArchivedBoardsComponent,
     TodoBoardPickerComponent,
     TodoBoardRowsComponent,
     TodoBoardSkeletonViewComponent,
@@ -304,10 +302,6 @@ export class TodosComponent implements OnDestroy {
   readonly newColumn = signal<Uuid | null>(null);
   readonly settingsOpen = signal(false);
   readonly archiveOpen = signal(false);
-  /** "Neues Board" (spec 003586) and "Archivierte Boards" (spec 003585). */
-  readonly archivedBoardsOpen = signal(false);
-  /** The person reads an archived free board: the picker offers the list. */
-  readonly hasArchivedBoards = signal(false);
   readonly today = signal(isoDay(new Date()));
 
   private readonly drawer = viewChild<ElementRef<HTMLElement>>('drawer');
@@ -595,10 +589,6 @@ export class TodosComponent implements OnDestroy {
 
   constructor() {
     pageItemTitle(() => this.board()?.name);
-    this.api.archivedBoards().subscribe({
-      next: (list) => this.hasArchivedBoards.set(list.length > 0),
-      error: () => this.hasArchivedBoards.set(false),
-    });
     this.api.boards().subscribe({
       next: (boards) => {
         this.boards.set(boards);
@@ -1338,21 +1328,6 @@ export class TodosComponent implements OnDestroy {
     this.wrote();
     this.board.set(board);
     this.boards.update((list) => list.map((b) => (b.id === board.id ? { ...b, name: board.name } : b)));
-  }
-
-  /** The board went to the archive: it leaves the picker, the page opens the default board. */
-  onBoardArchived(): void {
-    const id = this.boardId();
-    this.hasArchivedBoards.set(true);
-    const rest = this.boards().filter((b) => b.id !== id);
-    this.boards.set(rest);
-    this.refreshBoards();
-    this.openDefault(rest);
-  }
-
-  /** A restored board joins the picker again. */
-  onBoardRestored(): void {
-    this.refreshBoards();
   }
 
   /** Read the board again, not from the reads made before (the retry after an error). */

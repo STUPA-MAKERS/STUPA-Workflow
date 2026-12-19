@@ -70,6 +70,7 @@ _FINANCE = Principal(
         *_READ,
         "org.finance.order.manage",
         "org.finance.booking.manage",
+        "org.finance.invoice.manage",
         "org.finance.export",
     },
 )

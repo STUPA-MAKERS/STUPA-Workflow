@@ -24,7 +24,7 @@ from app.modules.auth.schemas import (
     ProfileOut,
     TeamRef,
 )
-from app.modules.teams.models import Team, TeamMeetingSettings
+from app.modules.teams.models import Team
 from app.settings import Settings
 from app.shared.errors import (
     ProblemDetail,
@@ -99,7 +99,6 @@ async def me(
         },
         has_scoped_budget_view=await _has_scoped_budget_view(db, principal.sub),
         in_substitute_pool=await _in_substitute_pool(db, principal.sub),
-        in_any_team=await _in_any_team(db, principal),
     )
 
 
@@ -159,13 +158,6 @@ async def _own_session_id_token(
     return session_row.id_token
 
 
-async def _in_any_team(db: DbSession, principal: Principal) -> bool:
-    """Tell if the principal is a member of at least one team (spec 003571)."""
-    from app.modules.teams.members import member_team_ids
-
-    return bool(await member_team_ids(db, principal))
-
-
 async def _in_substitute_pool(db: DbSession, sub: str) -> bool:
     """Tell if `sub` is a substitute in at least one team (spec 003524).
 
@@ -209,7 +201,8 @@ async def _session_manage_teams(db: DbSession, principal: Principal) -> list[UUI
 async def _team_permissions(db: DbSession, principal: Principal) -> dict[UUID, list[str]]:
     """Return the team permissions of the principal per Team.
 
-    Each membership counts. The OAuth scope cap removes each key that
+    Each membership counts, and the permissions of all roles of a person in one Team
+    add up (spec 003542). The OAuth scope cap removes each key that
     the token scope does not let through. A Team without a remaining key stays
     in the map with an empty list, because the membership itself still counts.
     """
@@ -218,8 +211,12 @@ async def _team_permissions(db: DbSession, principal: Principal) -> dict[UUID, l
 
     roles = await active_team_roles(db, principal.sub)
     return {
-        gid: _scoped_keys(principal, TEAM_PERMISSIONS, frozenset(role.permissions or []))
-        for gid, role in roles
+        gid: _scoped_keys(
+            principal,
+            TEAM_PERMISSIONS,
+            frozenset(p for g, role in roles if g == gid for p in role.permissions or []),
+        )
+        for gid in {g for g, _ in roles}
     }
 
 
@@ -234,7 +231,8 @@ async def _teams_for(db: DbSession, sub: str) -> list[TeamRef]:
     This reads the same source as the server-side visibility logic
     (`team_member_ids`). The frontend gate and the server filters therefore agree.
     The global `role_assignment` member role is NOT a team membership. A magic-link
-    applicant gets an empty list.
+    applicant gets an empty list. A team without meetings is in the list too: the
+    membership counts, not a feature of the team.
     """
     from app.modules.teams.held_roles import team_member_ids
 
@@ -242,11 +240,6 @@ async def _teams_for(db: DbSession, sub: str) -> list[TeamRef]:
     if not ids:
         return []
     rows = (
-        await db.execute(
-            select(Team.id, Team.name)
-            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-            .where(Team.id.in_(ids))
-            .order_by(Team.name)
-        )
+        await db.execute(select(Team.id, Team.name).where(Team.id.in_(ids)).order_by(Team.name))
     ).all()
     return [TeamRef(id=r.id, name=r.name) for r in rows]

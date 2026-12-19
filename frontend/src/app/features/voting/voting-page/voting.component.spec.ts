@@ -129,7 +129,6 @@ async function start(url: string, opts: Opts = {}) {
   };
   const auth = {
     teams: signal(opts.teams ?? [{ id: 'g1', name: 'Studierendenparlament' }]),
-    isAdmin: signal(false),
     canInAnyTeam: jest.fn((perm: string) => opts.manager === true && perm === 'team.vote.run'),
   };
   TestBed.configureTestingModule({
@@ -1296,7 +1295,7 @@ describe('VotingComponent', () => {
         { provide: ApiClient, useValue: { listVotes: () => of(page([])), listMeetingsTimeline } },
         {
           provide: AuthService,
-          useValue: { teams: signal([]), isAdmin: signal(false), canInAnyTeam: () => false },
+          useValue: { teams: signal([]), canInAnyTeam: () => false },
         },
         { provide: LiveVoteService, useValue: live },
       ],

@@ -4,7 +4,7 @@
  * `TeamRole`), so the pages need no change until the new team pages replace them.
  */
 import type { I18nMap, Uuid } from '@core/api/models';
-import type { Team, TeamRole } from './admin.models';
+import type { Role, Team, TeamRole } from './admin.models';
 
 /** `TeamOut`, the fields that the admin rows read. */
 export interface TeamWire {
@@ -44,6 +44,11 @@ export function teamRow(t: TeamWire): Team {
     memberCount: t.memberCount,
     allowVoteDelegation: false,
   };
+}
+
+/** A role of the root team as a row of the page "Rollen": its name is the label. */
+export function globalRole(r: RoleWire): Role {
+  return { id: r.id, key: r.key, label: r.name, permissions: r.permissions };
 }
 
 /** A role of a team as a row of the role pages; a protected role is a forced one. */

@@ -34,7 +34,7 @@
       >
         <div class="rm__row rm__row--head" role="row">
           <span class="rm__colRole" role="columnheader">{{ 'admin.teamRoles.colRole' | t }}</span>
-          @for (p of permissions; track p) {
+          @for (p of permissions(); track p) {
             <span class="rm__colPerm" role="columnheader">
               <span class="rm__colLabel">{{ permLabel(p) | t }}</span>
               <span class="mono rm__colKey">{{ keyHead(p) }}.<wbr />{{ keyTail(p) }}</span>
@@ -82,7 +82,7 @@
                 }
               }
             </div>
-            @for (p of permissions; track p) {
+            @for (p of permissions(); track p) {
               <div class="rm__cell hitrow__keep" role="cell">
                 <label
                   class="rm__chip"
@@ -125,6 +125,7 @@
   [role]="lastDialogRole()"
   [teamId]="teamId()"
   [teamName]="teamName()"
+  [permissions]="permissions()"
   [groups]="groupsOf(lastDialogRole())"
   [showGroups]="canGroups()"
   (closed)="closeDialog()"

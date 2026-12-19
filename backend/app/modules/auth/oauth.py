@@ -59,6 +59,8 @@ import hashlib
 import hmac
 import secrets
 
+from app.shared.permissions import with_implied
+
 FORBIDDEN_PERMISSIONS: frozenset[str] = frozenset(
     {"team.vote.cast", "org.backup.manage", "org.admin.user.merge", "org.admin.user.revoke_groups"}
 )
@@ -232,9 +234,12 @@ def scope_permissions(scopes: list[str]) -> frozenset[str]:
     `org.backup.manage` and `org.admin.user.merge`. The removal holds even when a scope ever
     contains one of them, and it holds for an admin. The scope cap in `Principal.has`
     stops the admin bypass.
+
+    A permission that writes includes the one that reads (spec 003577), also in a
+    scope: a token with only `todos:write` reads the boards that it writes.
     """
     granted = frozenset[str]().union(*(SCOPES.get(s, frozenset()) for s in scopes))
-    return granted - FORBIDDEN_PERMISSIONS
+    return frozenset(with_implied(set(granted))) - FORBIDDEN_PERMISSIONS
 
 
 def is_access_token(token: str) -> bool:

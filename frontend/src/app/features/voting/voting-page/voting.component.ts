@@ -374,7 +374,6 @@ export class VotingComponent implements OnDestroy {
   /** A manager sees the drafts of the votes. */
   private readonly canManage = computed(
     () =>
-      this.auth.isAdmin() ||
       this.auth.canInAnyTeam('team.vote.run') ||
       this.auth.canInAnyTeam('team.meeting.run'),
   );

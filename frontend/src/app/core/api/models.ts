@@ -156,16 +156,12 @@ export interface Principal {
   readonly teams?: TeamRef[];
   /** Teams the principal manages through a team role with `team.meeting.run`. */
   readonly session_manage_teams?: readonly Uuid[];
-  /** Team id to the team permissions of the active role in that team
-   *  (`team.meeting.run`, `team.protocol.edit`, `team.protocol.finalize`, `team.vote.run`,
-   *  `team.vote.cast`). */
+  /** Team id to the team permissions of the roles of the principal in that team. */
   readonly team_permissions?: Readonly<Record<Uuid, readonly string[]>>;
   /** At least one cost center belongs to a team of this principal. */
   readonly has_scoped_budget_view?: boolean;
   /** The principal is in at least one substitute pool. The meeting timeline shows. */
   readonly in_substitute_pool?: boolean;
-  /** The principal is a member of at least one team: the tab "Teams" shows (spec 003571). */
-  readonly in_any_team?: boolean;
 }
 
 /** Response of POST /api/auth/logout. An RP-initiated OIDC logout URL, or null. */

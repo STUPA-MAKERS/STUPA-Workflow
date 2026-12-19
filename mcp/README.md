@@ -52,11 +52,11 @@ clients.
 
 | Scope | Grants (capped by the user's own rights) |
 |-------|------------------------------------------|
-| `read` | read applications, budgets, votes, meetings (incl. `meeting.view_all`), teams (incl. `team.view_all`), every team and team to-do board (`todo.read_all`, read only), audit, exports |
+| `read` | read applications, budgets, votes, the meetings (`team.meeting.view`), the teams (`team.view`) and the team to-do boards (`team.board.view`, read only) where a role of yours gives the right (a role of the root team gives it in every team), audit, exports |
 | `applications:write` | comment / transition / manage applications, capture an application on behalf of an applicant (`org.application.create_on_behalf`) |
 | `votes:write` | create / open / close / cancel / manage votes through the team right `team.vote.run` (NEVER cast a ballot — only a human may do that. `team.vote.cast` is in `FORBIDDEN_PERMISSIONS` and is never grantable) |
 | `budget:write` | book expenses, manage cost centers, invoices (`org.finance.invoice.manage`) & Bestellungen |
-| `todos:write` | read and write the to-do boards through the team rights `team.board.edit` and `team.board.configure` (or the personal board), and every team and team board through the global `todo.all` (cards only, never the configuration) |
+| `todos:write` | read and write the to-do boards through the team rights `team.board.edit` and `team.board.configure` (or the personal board); a role of the root team with `team.board.edit` writes the cards of every team board |
 | `meetings:write` | the team rights `team.meeting.run` (meetings & agendas, and every vote of the team: the votes of its meetings and the application votes that no meeting holds), `team.protocol.edit` (minutes) and `team.protocol.finalize` (finalize & send the minutes) |
 
 The meeting and vote rights are team rights. No global permission grants them. The

@@ -76,6 +76,7 @@ _TO = uuid.uuid4()
 _ALL_PERMS = (
     "org.finance.budget.configure",
     "org.finance.booking.manage",
+    "org.finance.invoice.manage",
     "org.finance.budget.view",
     "org.finance.export",
     "org.application.edit",
@@ -796,12 +797,14 @@ _INVOICE_WRITES: tuple[tuple[str, str, dict[str, Any]], ...] = (
 
 
 @pytest.mark.parametrize(("method", "url", "body"), _INVOICE_WRITES)
-def test_invoice_write_needs_invoice_manage_or_book(
+def test_invoice_write_needs_invoice_manage(
     fake: _FakeService, method: str, url: str, body: dict[str, Any]
 ) -> None:
-    """(spec 003582): the invoice key or the booking key writes an invoice, no other key."""
-    for perms in (("org.finance.invoice.manage",), ("org.finance.booking.manage",)):
-        assert _client(fake, perms).request(method, url, **body).status_code < 300
+    """(spec 003582): only the invoice key writes an invoice, the booking key does not."""
+    keeper = _client(fake, ("org.finance.invoice.manage",))
+    assert keeper.request(method, url, **body).status_code < 300
+    booker = _client(fake, ("org.finance.booking.manage",))
+    assert booker.request(method, url, **body).status_code == 403
     denied = _client(
         fake,
         ("org.finance.budget.view", "org.finance.budget.configure", "org.finance.order.manage"),

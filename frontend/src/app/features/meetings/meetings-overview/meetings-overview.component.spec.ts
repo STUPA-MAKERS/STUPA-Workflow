@@ -27,7 +27,6 @@ async function setup(opts: { managed?: string[] } = {}) {
         provide: AuthService,
         useValue: {
           can: () => false,
-          isAdmin: () => false,
           teams: () => [{ id: 'g-1', name: 'StuPa' }],
           sessionManageTeams: () => opts.managed ?? ['g-1'],
           inSubstitutePool: () => false,

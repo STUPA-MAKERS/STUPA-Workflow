@@ -96,7 +96,7 @@ ACTION_TYPES: frozenset[str] = frozenset(
     }
 )
 
-#: ``config.teamsource`` of a vote state that takes its Team from the cost center.
+#: ``config.teamSource`` of a vote state that takes its Team from the cost center.
 TEAM_SOURCE_BUDGET = "budget"
 
 #: Actions that set the cost center of the application.
@@ -573,6 +573,24 @@ def guard_budget_ids(guard: dict[str, Any] | None) -> list[str]:
         children = value if isinstance(value, list) else [value]
         return [ref for c in children if isinstance(c, dict) for ref in guard_budget_ids(c)]
     return [str(value)] if op == "budgetIs" and value else []
+
+
+#: The guards that name a role by its id or by the key of a role of the root team.
+ROLE_GUARDS = frozenset({"roleIs", "applicantRoleIs"})
+
+
+def guard_role_refs(guard: dict[str, Any] | None) -> list[str]:
+    """Return the value of each `roleIs` and `applicantRoleIs` in a guard tree, in tree order.
+
+    A value is the id of a role or the key of a role of the root team (spec 003707).
+    """
+    if not isinstance(guard, dict) or len(guard) != 1:
+        return []
+    op, value = next(iter(guard.items()))
+    if op in GUARD_COMBINATORS:
+        children = value if isinstance(value, list) else [value]
+        return [ref for c in children if isinstance(c, dict) for ref in guard_role_refs(c)]
+    return [value] if op in ROLE_GUARDS and isinstance(value, str) and value else []
 
 
 def _validate_notify_recipients(recipients: object) -> None:

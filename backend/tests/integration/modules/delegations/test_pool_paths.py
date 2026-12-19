@@ -94,7 +94,8 @@ async def test_outsider_has_no_pool_standing(
 ) -> None:
     """Give an outsider no pool standing.
 
-    The faculty-group routes are gone.
+    The faculty-group routes are gone. The meeting of a different team answers 404
+    (spec 003576).
     """
     gid = await team(maker)
     out_sub, _ = await person(maker, "Out")
@@ -105,7 +106,7 @@ async def test_outsider_has_no_pool_standing(
         detail = client.get(f"/api/meetings/{mid}")
         groups = client.get("/api/delegations/substitute-groups", params={"teamId": str(gid)})
     assert me.json()["in_substitute_pool"] is False
-    assert detail.status_code == 403
+    assert detail.status_code == 404
     assert groups.status_code in {404, 405}
 
 
