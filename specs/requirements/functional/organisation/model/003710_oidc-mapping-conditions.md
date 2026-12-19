@@ -2,7 +2,7 @@
 id: "003710"
 title: An OIDC mapping can need a second group and can name groups that stop it
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-19
 structures:
