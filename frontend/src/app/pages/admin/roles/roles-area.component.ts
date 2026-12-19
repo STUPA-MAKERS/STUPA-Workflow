@@ -49,25 +49,31 @@ const NO_ROWS: LoadState<readonly ListRow[]> = { state: 'ready', data: [] };
     TranslatePipe,
   ],
   template: `
-    @if (mappings()) {
-      <app-group-mappings />
-    } @else if (team(); as chosen) {
-      <app-records-screen
-        [head]="{ title: 'admin.roles.title' | t }"
-        [rows]="noRows"
-        [filtersLabel]="'admin.roles.filters' | t"
-      >
-        <ng-template screenIntro><app-roles-tabs place="line" /></ng-template>
-        <ng-template screenHeadTools><app-roles-tabs /></ng-template>
-        <ng-template screenFilters>
-          <app-roles-team-filter [teams]="teams()" [teamId]="chosen.id" />
-        </ng-template>
-        <ng-template screenListFoot>
-          <app-team-role-matrix [teamId]="chosen.id" [teamName]="chosen.name" [heading]="false" [fab]="true" />
-        </ng-template>
-      </app-records-screen>
-    } @else {
-      <app-admin-roles [teams]="teams()" />
+    @switch (view()) {
+      @case ('mappings') {
+        <app-group-mappings />
+      }
+      @case ('team') {
+        @if (team(); as chosen) {
+          <app-records-screen
+            [head]="{ title: 'admin.roles.title' | t }"
+            [rows]="noRows"
+            [filtersLabel]="'admin.roles.filters' | t"
+          >
+            <ng-template screenIntro><app-roles-tabs place="line" /></ng-template>
+            <ng-template screenHeadTools><app-roles-tabs /></ng-template>
+            <ng-template screenFilters>
+              <app-roles-team-filter [teams]="teams()" [teamId]="chosen.id" />
+            </ng-template>
+            <ng-template screenListFoot>
+              <app-team-role-matrix [teamId]="chosen.id" [teamName]="chosen.name" [heading]="false" [fab]="true" />
+            </ng-template>
+          </app-records-screen>
+        }
+      }
+      @default {
+        <app-admin-roles [teams]="teams()" />
+      }
     }
   `,
 })
@@ -89,6 +95,11 @@ export class RolesAreaComponent {
     const id = (this.query()?.get('team') ?? '') as Uuid;
     return this.teams().find((t) => t.id === id && !t.isRoot) ?? null;
   });
+
+  /** The one view of the area: the mappings, the roles of a chosen team, or the root roles. */
+  protected readonly view = computed<'mappings' | 'team' | 'root'>(() =>
+    this.mappings() ? 'mappings' : this.team() ? 'team' : 'root',
+  );
 
   constructor() {
     this.api.listTeamsOptions().subscribe({

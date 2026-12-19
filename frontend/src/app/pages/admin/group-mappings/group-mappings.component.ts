@@ -34,7 +34,7 @@ import type { OidcMapping, TeamRoleOption } from '../admin.models';
 import { GroupListComponent } from './group-list.component';
 import { RolesTabsComponent } from '../roles/roles-tabs.component';
 
-/** The RBAC resolver reserves this group prefix. The backend refuses it with 422. */
+/** The page refuses a group name with this reserved prefix. */
 const RESERVED_GROUP_PREFIX = 'vote:';
 
 /**
@@ -95,7 +95,7 @@ export class GroupMappingsComponent {
 
   private readonly t = (key: TranslationKey): string => this.i18n.translate(key);
 
-  /** The group name uses the reserved prefix. The dialog says so before the 422. */
+  /** The group name uses the reserved prefix. The dialog says so and does not send it. */
   readonly groupError = computed(() =>
     this.oidcGroup().trim().startsWith(RESERVED_GROUP_PREFIX) ? this.t('admin.groupMappings.reserved') : '',
   );

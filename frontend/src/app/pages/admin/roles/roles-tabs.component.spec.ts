@@ -3,23 +3,7 @@ import { render } from '@testing-library/angular';
 import { AuthService } from '@core/auth/auth.service';
 import { MEDIA } from '@stupa-makers/ui-kit';
 import { RolesTabsComponent } from './roles-tabs.component';
-
-/** Answer the phone media query with `phone`. */
-function screenIs(phone: boolean): void {
-  jest.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: query === MEDIA.phone && phone,
-        media: query,
-        onchange: null,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-        addListener: () => undefined,
-        removeListener: () => undefined,
-        dispatchEvent: () => false,
-      }) as unknown as MediaQueryList,
-  );
-}
+import { matchMediaQueries } from '../../../../testing/meeting-fixtures';
 
 async function setup(can: boolean, url = '/admin/roles', place: 'head' | 'line' = 'head') {
   localStorage.setItem('ap.locale', 'de');
@@ -34,7 +18,8 @@ async function setup(can: boolean, url = '/admin/roles', place: 'head' | 'line' 
 }
 
 describe('RolesTabsComponent (spec 003528)', () => {
-  afterEach(() => jest.restoreAllMocks());
+  let restore = (): void => undefined;
+  afterEach(() => restore());
 
   it.each([
     [false, 'head', true],
@@ -42,7 +27,7 @@ describe('RolesTabsComponent (spec 003528)', () => {
     [true, 'head', false],
     [true, 'line', true],
   ] as const)('on a phone (%s) the place %s shows the tabs: %s', async (phone, place, shown) => {
-    screenIs(phone);
+    restore = matchMediaQueries(...(phone ? [MEDIA.phone] : []));
     const { container } = await setup(true, '/admin/roles', place);
     expect(!!container.querySelector('app-segmented')).toBe(shown);
   });
@@ -66,12 +51,22 @@ describe('RolesTabsComponent (spec 003528)', () => {
     const { cmp, router, fixture } = await setup(true);
     const go = jest.spyOn(router, 'navigate').mockResolvedValue(true);
     cmp.open('mappings');
-    expect(go.mock.calls[0][1]).toMatchObject({ queryParams: { tab: 'mappings' } });
+    expect(go.mock.calls[0][1]).toMatchObject({ queryParams: { tab: 'mappings' }, queryParamsHandling: 'merge' });
     cmp.open('roles');
-    expect(go.mock.calls[1][1]).toMatchObject({ queryParams: {} });
+    expect(go.mock.calls[1][1]).toMatchObject({ queryParams: { tab: null } });
     go.mockRestore();
     await router.navigateByUrl('/admin/roles?tab=mappings');
     fixture.detectChanges();
     expect(cmp.tab()).toBe('mappings');
+  });
+
+  it('keeps the chosen team when the tab changes', async () => {
+    const { cmp, router } = await setup(true, '/admin/roles?team=t1');
+    cmp.open('mappings');
+    await new Promise((done) => setTimeout(done));
+    expect(router.url).toBe('/admin/roles?team=t1&tab=mappings');
+    cmp.open('roles');
+    await new Promise((done) => setTimeout(done));
+    expect(router.url).toBe('/admin/roles?team=t1');
   });
 });

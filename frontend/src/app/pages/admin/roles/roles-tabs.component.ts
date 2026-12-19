@@ -8,12 +8,13 @@ import { MEDIA, mediaQuery, SegmentedComponent, type SegmentedOption } from '@st
 import { map } from 'rxjs';
 
 /** The tab of the area "Rollen": the roles or the OIDC mappings. */
-export type RolesTab = 'roles' | 'mappings';
+type RolesTab = 'roles' | 'mappings';
 
 /**
  * The tabs "Rollen" and "Zuordnungen" of the admin area "Rollen" (spec 003528), in the head of
  * each of its screens. The tab is the query parameter `tab`; "Zuordnungen" shows only with
- * `org.admin.role.manage`, and with one tab the control does not show. On a phone the
+ * `org.admin.role.manage`, and with one tab the control does not show. A change of the tab
+ * keeps the chosen team. On a phone the
  * tabs stand in a line of their own below the title, so the title is whole.
  */
 @Component({
@@ -67,7 +68,8 @@ export class RolesTabsComponent {
   protected open(tab: string | null): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: tab === 'mappings' ? { tab } : {},
+      queryParams: { tab: tab === 'mappings' ? tab : null },
+      queryParamsHandling: 'merge',
     });
   }
 }

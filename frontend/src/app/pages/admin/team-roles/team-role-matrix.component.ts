@@ -2,11 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
-  type OnInit,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import type { Uuid } from '@core/api/models';
 import { AuthService } from '@core/auth/auth.service';
@@ -81,7 +82,7 @@ let nextId = 0;
   templateUrl: './team-role-matrix.component.html',
   styleUrl: './team-role-matrix.component.scss',
 })
-export class TeamRoleMatrixComponent implements OnInit {
+export class TeamRoleMatrixComponent {
   private readonly api = inject(AdminApiService);
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
@@ -122,7 +123,20 @@ export class TeamRoleMatrixComponent implements OnInit {
 
   protected readonly sorted = computed(() => sortTeamRoles(this.roles(), (r) => this.label(r)));
 
-  ngOnInit(): void {
+  constructor() {
+    effect(() => {
+      this.teamId();
+      untracked(() => this.open());
+    });
+  }
+
+  /** Show the roles of the team of `teamId`; a change of the team closes each dialog. */
+  private open(): void {
+    this.roles.set([]);
+    this.roleMappings.set([]);
+    this.membershipMappings.set([]);
+    this.dialogRole.set(undefined);
+    this.confirmDelete.set(null);
     this.load();
   }
 
@@ -135,11 +149,13 @@ export class TeamRoleMatrixComponent implements OnInit {
       permissions: this.api.listTeamPermissions(),
     }).subscribe({
       next: ({ roles, permissions }) => {
+        if (id !== this.teamId()) return;
         this.roles.set(roles);
         this.permissions.set(permissions);
         this.loading.set(false);
       },
       error: () => {
+        if (id !== this.teamId()) return;
         this.failed.set(true);
         this.loading.set(false);
       },
