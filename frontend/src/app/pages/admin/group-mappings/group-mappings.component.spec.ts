@@ -106,10 +106,10 @@ describe('GroupMappingsComponent (spec 003704)', () => {
     const { cmp, api, toast } = await setup();
     cmp.onMenu(MAPPINGS[0], { id: 'edit', label: '' });
     expect(cmp.editing()).toBe(MAPPINGS[0]);
-    expect(cmp.requiredGroups()).toBe('stupa-mitglieder');
-    expect(cmp.excludedGroups()).toBe('stupa-gast, stupa-alt');
-    cmp.requiredGroups.set(' a , b,, a ');
-    cmp.excludedGroups.set('');
+    expect(cmp.requiredGroups()).toEqual(['stupa-mitglieder']);
+    expect(cmp.excludedGroups()).toEqual(['stupa-gast', 'stupa-alt']);
+    cmp.requiredGroups.set(['a', 'b']);
+    cmp.excludedGroups.set([]);
     cmp.save();
     expect(api.updateOidcMapping).toHaveBeenCalledWith('m1', { requiredGroups: ['a', 'b'], excludedGroups: [] });
     expect(api.createOidcMapping).not.toHaveBeenCalled();

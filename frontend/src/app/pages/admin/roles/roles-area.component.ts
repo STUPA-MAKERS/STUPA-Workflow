@@ -9,6 +9,7 @@ import {
   RecordsScreenComponent,
   ScreenFiltersDirective,
   ScreenHeadToolsDirective,
+  ScreenIntroDirective,
   ScreenListFootDirective,
 } from '@stupa-makers/ui-kit/screens';
 import { AdminApiService } from '../admin-api.service';
@@ -42,6 +43,7 @@ const NO_ROWS: LoadState<readonly ListRow[]> = { state: 'ready', data: [] };
     RolesTeamFilterComponent,
     ScreenFiltersDirective,
     ScreenHeadToolsDirective,
+    ScreenIntroDirective,
     ScreenListFootDirective,
     TeamRoleMatrixComponent,
     TranslatePipe,
@@ -55,6 +57,7 @@ const NO_ROWS: LoadState<readonly ListRow[]> = { state: 'ready', data: [] };
         [rows]="noRows"
         [filtersLabel]="'admin.roles.filters' | t"
       >
+        <ng-template screenIntro><app-roles-tabs place="line" /></ng-template>
         <ng-template screenHeadTools><app-roles-tabs /></ng-template>
         <ng-template screenFilters>
           <app-roles-team-filter [teams]="teams()" [teamId]="chosen.id" />

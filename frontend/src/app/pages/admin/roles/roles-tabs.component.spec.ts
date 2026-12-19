@@ -1,13 +1,32 @@
 import { provideRouter, Router } from '@angular/router';
 import { render } from '@testing-library/angular';
 import { AuthService } from '@core/auth/auth.service';
+import { MEDIA } from '@stupa-makers/ui-kit';
 import { RolesTabsComponent } from './roles-tabs.component';
 
-async function setup(can: boolean, url = '/admin/roles') {
+/** Answer the phone media query with `phone`. */
+function screenIs(phone: boolean): void {
+  jest.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        matches: query === MEDIA.phone && phone,
+        media: query,
+        onchange: null,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        dispatchEvent: () => false,
+      }) as unknown as MediaQueryList,
+  );
+}
+
+async function setup(can: boolean, url = '/admin/roles', place: 'head' | 'line' = 'head') {
   localStorage.setItem('ap.locale', 'de');
   const view = await render(RolesTabsComponent, {
     providers: [provideRouter([{ path: '**', component: RolesTabsComponent }]), { provide: AuthService, useValue: { can: () => can } }],
     initialRoute: url,
+    inputs: { place },
   });
   const router = view.fixture.debugElement.injector.get(Router);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -15,6 +34,19 @@ async function setup(can: boolean, url = '/admin/roles') {
 }
 
 describe('RolesTabsComponent (spec 003528)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    [false, 'head', true],
+    [false, 'line', false],
+    [true, 'head', false],
+    [true, 'line', true],
+  ] as const)('on a phone (%s) the place %s shows the tabs: %s', async (phone, place, shown) => {
+    screenIs(phone);
+    const { container } = await setup(true, '/admin/roles', place);
+    expect(!!container.querySelector('app-segmented')).toBe(shown);
+  });
+
   it('has the tabs Rollen and Zuordnungen with org.admin.role.manage', async () => {
     const { cmp } = await setup(true);
     expect(cmp.options()).toEqual([

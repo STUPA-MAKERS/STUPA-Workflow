@@ -34,6 +34,7 @@ import {
   RecordsScreenComponent,
   ScreenFiltersDirective,
   ScreenHeadToolsDirective,
+  ScreenIntroDirective,
   ScreenRecordDirective,
   ScreenSearchDirective,
 } from '@stupa-makers/ui-kit/screens';
@@ -98,6 +99,7 @@ const FIXED_ROLES = new Set(['admin', 'member']);
     RolesTeamFilterComponent,
     ScreenFiltersDirective,
     ScreenHeadToolsDirective,
+    ScreenIntroDirective,
     ScreenRecordDirective,
   ],
   templateUrl: './roles.component.html',

@@ -26,16 +26,13 @@ import {
 import {
   RecordsScreenComponent,
   ScreenHeadToolsDirective,
+  ScreenIntroDirective,
   ScreenRecordDirective,
 } from '@stupa-makers/ui-kit/screens';
 import { AdminApiService } from '../admin-api.service';
 import type { OidcMapping, TeamRoleOption } from '../admin.models';
+import { GroupListComponent } from './group-list.component';
 import { RolesTabsComponent } from '../roles/roles-tabs.component';
-
-/** The groups of a text with commas, without the empty parts and without a group twice. */
-function groupList(text: string): readonly string[] {
-  return [...new Set(text.split(',').map((g) => g.trim()).filter(Boolean))];
-}
 
 /** The RBAC resolver reserves this group prefix. The backend refuses it with 422. */
 const RESERVED_GROUP_PREFIX = 'vote:';
@@ -58,12 +55,14 @@ const RESERVED_GROUP_PREFIX = 'vote:';
     DialogBodyDirective,
     DialogComponent,
     FormsModule,
+    GroupListComponent,
     IconComponent,
     InputComponent,
     RecordsScreenComponent,
     RolesTabsComponent,
     RowMenuComponent,
     ScreenHeadToolsDirective,
+    ScreenIntroDirective,
     ScreenRecordDirective,
     SelectFieldComponent,
       TranslatePipe,
@@ -86,9 +85,9 @@ export class GroupMappingsComponent {
   readonly oidcGroup = signal('');
   readonly roleId = signal('');
   readonly saving = signal(false);
-  /** The required and the excluded groups in the dialog, as text with commas. */
-  readonly requiredGroups = signal('');
-  readonly excludedGroups = signal('');
+  /** The required and the excluded groups in the dialog. */
+  readonly requiredGroups = signal<readonly string[]>([]);
+  readonly excludedGroups = signal<readonly string[]>([]);
   /** The mapping whose lists the dialog changes; `null` while it makes a mapping. */
   readonly editing = signal<OidcMapping | null>(null);
   /** The mapping to delete, after the confirmation. */
@@ -192,8 +191,8 @@ export class GroupMappingsComponent {
     this.editing.set(null);
     this.oidcGroup.set('');
     this.roleId.set('');
-    this.requiredGroups.set('');
-    this.excludedGroups.set('');
+    this.requiredGroups.set([]);
+    this.excludedGroups.set([]);
     this.saving.set(false);
     this.dialogOpen.set(true);
   }
@@ -202,8 +201,8 @@ export class GroupMappingsComponent {
     this.editing.set(m);
     this.oidcGroup.set(m.oidcGroup);
     this.roleId.set(m.roleId);
-    this.requiredGroups.set(m.requiredGroups.join(', '));
-    this.excludedGroups.set(m.excludedGroups.join(', '));
+    this.requiredGroups.set(m.requiredGroups);
+    this.excludedGroups.set(m.excludedGroups);
     this.saving.set(false);
     this.dialogOpen.set(true);
   }
@@ -216,8 +215,8 @@ export class GroupMappingsComponent {
     if (!this.valid() || this.saving()) return;
     this.saving.set(true);
     const conditions = {
-      requiredGroups: groupList(this.requiredGroups()),
-      excludedGroups: groupList(this.excludedGroups()),
+      requiredGroups: this.requiredGroups(),
+      excludedGroups: this.excludedGroups(),
     };
     const editing = this.editing();
     const request = editing

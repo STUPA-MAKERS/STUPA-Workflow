@@ -6,6 +6,9 @@
   [listLabel]="'admin.groupMappings.listTitle' | t"
   (action)="openAdd()"
 >
+  <ng-template screenIntro>
+    <app-roles-tabs place="line" />
+  </ng-template>
   <ng-template screenHeadTools>
     <app-roles-tabs />
   </ng-template>
@@ -67,19 +70,15 @@
         (ngModelChange)="roleId.set($event)"
         name="role"
       />
-      <app-input
-        [label]="'admin.groupMappings.requiredGroups' | t"
-        [hint]="'admin.groupMappings.groupsHint' | t"
-        [ngModel]="requiredGroups()"
-        (ngModelChange)="requiredGroups.set($event)"
-        name="requiredGroups"
+      <app-group-list
+        name="requiredGroup"
+        [heading]="'admin.groupMappings.requiredGroups' | t"
+        [(groups)]="requiredGroups"
       />
-      <app-input
-        [label]="'admin.groupMappings.excludedGroups' | t"
-        [hint]="'admin.groupMappings.groupsHint' | t"
-        [ngModel]="excludedGroups()"
-        (ngModelChange)="excludedGroups.set($event)"
-        name="excludedGroups"
+      <app-group-list
+        name="excludedGroup"
+        [heading]="'admin.groupMappings.excludedGroups' | t"
+        [(groups)]="excludedGroups"
       />
       <button type="submit" hidden></button>
     </form>
