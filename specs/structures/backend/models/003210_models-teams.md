@@ -29,6 +29,7 @@ classDiagram
     +valid_until: DATE NULL
     +source: TEXT in oidc, manual, bootstrap
     +granted_by: TEXT NULL
+    +sync_stopped: BOOLEAN
     +id: CHAR PK
     +created_at: DATETIME
   }

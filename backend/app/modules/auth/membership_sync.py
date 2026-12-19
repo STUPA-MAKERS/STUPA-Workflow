@@ -5,7 +5,9 @@ The sync compares the cached OIDC groups of an account with the OIDC mappings (s
 maps to and that the account does not hold today through such a membership. It ends
 each membership with the source ``oidc`` that is valid today when no group maps to its
 role: the end date is yesterday, and a membership that started today goes. It never
-changes a membership with the source ``manual`` or ``bootstrap``.
+changes a membership with the source ``manual`` or ``bootstrap``. It starts no membership
+of a role for a person who has a membership of it with the mark ``sync_stopped`` (spec
+003563).
 
 The sync runs at each OIDC login and check at the IdP, for each account after a change
 of an OIDC mapping, for the account that stays after a merge, and after a clear of the
@@ -61,7 +63,12 @@ async def sync_principal_memberships(session: AsyncSession, row: PrincipalRow) -
     today = holders.local_today()
     yesterday = today - timedelta(days=1)
     groups = set() if row.merged_into is not None else {str(g) for g in (row.oidc_groups or [])}
-    desired = await _desired_roles(session, groups)
+    stopped = await session.scalars(
+        select(Membership.role_id).where(
+            Membership.principal_id == row.id, Membership.sync_stopped.is_(True)
+        )
+    )
+    desired = await _desired_roles(session, groups) - set(stopped.all())
     await session.execute(
         select(Role.id).where(Role.id.in_(desired)).order_by(Role.id).with_for_update()
     )

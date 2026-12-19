@@ -238,6 +238,7 @@ _DDL: tuple[str, ...] = (
     "CREATE TABLE team_membership ("
     "principal_id UUID NOT NULL, role_id UUID NOT NULL, valid_from DATE NOT NULL, "
     "valid_until DATE, source TEXT NOT NULL, granted_by TEXT, "
+    "sync_stopped BOOLEAN DEFAULT false NOT NULL, "
     "id UUID DEFAULT gen_random_uuid() NOT NULL, "
     "created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, "
     "CONSTRAINT pk_team_membership PRIMARY KEY (id), "

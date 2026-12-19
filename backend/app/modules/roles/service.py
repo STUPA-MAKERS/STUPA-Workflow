@@ -584,6 +584,7 @@ class RoleService:
                 source=m.source,  # type: ignore[arg-type]
                 granted_by=m.granted_by,
                 represents=sorted(reps.get(m.id, []), key=str),
+                sync_stopped=m.sync_stopped,
             )
             for m in items
         ]
@@ -881,17 +882,47 @@ class RoleService:
         strangers = [pid for pid in member_ids if pid not in voters]
         if strangers:
             raise _invalid("principalIds", "a represented person is no voting member today")
+        target = await self._started_again(principal, row, member_ids) if row.sync_stopped else row
         await self.session.execute(
-            delete(MembershipRepresents).where(MembershipRepresents.membership_id == row.id)
+            delete(MembershipRepresents).where(MembershipRepresents.membership_id == target.id)
         )
         self.session.add_all(
-            MembershipRepresents(membership_id=row.id, principal_id=pid) for pid in set(member_ids)
+            MembershipRepresents(membership_id=target.id, principal_id=pid)
+            for pid in set(member_ids)
         )
         await self.session.flush()
         await self._audit(
-            principal, "team_membership", row.id, change="represents", count=len(set(member_ids))
+            principal,
+            "team_membership",
+            target.id,
+            change="represents",
+            count=len(set(member_ids)),
         )
-        return (await self._membership_out([row]))[0]
+        return (await self._membership_out([target]))[0]
+
+    async def _started_again(
+        self, principal: Principal, stopped: Membership, member_ids: list[uuid.UUID]
+    ) -> Membership:
+        """Start a membership again that the OIDC sync does not start (spec 003563).
+
+        The new membership starts today with the source ``oidc`` and takes the new list,
+        which must hold a person. The mark leaves the ended membership.
+        """
+        if not member_ids:
+            raise _invalid("principalIds", "a membership starts again only with a list")
+        await self._check_account(stopped.principal_id)
+        row = Membership(
+            principal_id=stopped.principal_id,
+            role_id=stopped.role_id,
+            valid_from=holders.local_today(),
+            source="oidc",
+            granted_by=principal.sub,
+        )
+        self.session.add(row)
+        _write(stopped, sync_stopped=False)
+        await self.session.flush()
+        await self._membership_audit(principal, row, "added")
+        return row
 
     # ----- OIDC mappings -----
 

@@ -79,6 +79,8 @@ class MembershipOut(FrozenCamelModel, frozen=True):
     source: Literal["oidc", "manual", "bootstrap"]
     granted_by: str | None = Field(serialization_alias="grantedBy")
     represents: list[uuid.UUID] = Field(default_factory=list)
+    #: The OIDC sync does not start this ended membership again (spec 003563).
+    sync_stopped: bool = Field(default=False, serialization_alias="syncStopped")
 
 
 class MembershipCreate(FrozenStrictCamelModel, frozen=True):
