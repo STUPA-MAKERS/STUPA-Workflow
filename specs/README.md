@@ -1239,7 +1239,7 @@ specs/
 | [003559](requirements/functional/organisation/model/003559_flow-role-picker.md) | The flow editor offers the roles of all teams | approved |
 | [003560](requirements/functional/organisation/model/003560_migration-rows.md) | The migration makes roles, memberships and OIDC mappings from the old rows | approved |
 | [003561](requirements/functional/organisation/model/003561_migration-features.md) | The migration switches on the features that a team used | approved |
-| [003562](requirements/functional/organisation/model/003562_migration-permissions.md) | The migration renames, joins and splits the permissions of the old model | approved |
+| [003562](requirements/functional/organisation/model/003562_migration-permissions.md) | The migration renames, joins and splits the permissions of the old model | draft |
 | [003563](requirements/functional/organisation/model/003563_represented-members.md) | A substitute membership can name the voting members that it represents | approved |
 | [003564](requirements/functional/organisation/model/003564_old-tables-stay.md) | The team migration deletes the eleven old tables | approved |
 | [003565](requirements/functional/organisation/model/003565_make-team.md) | Only org.admin.team.manage makes a team and changes its name | approved |
@@ -1266,7 +1266,7 @@ specs/
 | [003706](requirements/functional/organisation/model/003706_holder-query.md) | One query answers who holds a role or a permission on a date | approved |
 | [003707](requirements/functional/organisation/model/003707_roleis-any-role.md) | The guards roleIs and applicantRoleIs check a role of any team | approved |
 | [003708](requirements/functional/organisation/model/003708_member-rights-need-team-view.md) | A member needs team.view for the rights that name no permission | approved |
-| [003709](requirements/functional/organisation/model/003709_old-member-role-basis.md) | The migration makes the role basis from the old global role member | approved |
+| [003709](requirements/functional/organisation/model/003709_old-member-role-basis.md) | The migration gives the permissions of the old global role member to the role member | draft |
 | [003710](requirements/functional/organisation/model/003710_oidc-mapping-conditions.md) | An OIDC mapping can need a second group and can name groups that stop it | approved |
 | [003711](requirements/functional/organisation/model/003711_migration-oidc-conditions.md) | The migration writes the OIDC mappings so that the sync gives the roles of before | approved |
 | [003712](requirements/functional/organisation/model/003712_downgrade-used-root-team.md) | The downgrade of the team migration keeps the data of a used root team | approved |
