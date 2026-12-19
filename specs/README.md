@@ -1216,7 +1216,7 @@ specs/
 | [003525](requirements/functional/organisation/model/003525_migration-keeps-ids.md) | The migration to teams keeps the ids | approved |
 | [003526](requirements/functional/organisation/model/003526_admin-teams.md) | org.admin.team.manage manages the teams | approved |
 | [003527](requirements/functional/organisation/model/003527_teams-page.md) | The page Teams lists the teams and each team has one page | approved |
-| [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen holds the roles and the OIDC mappings | approved |
+| [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen holds the roles and the OIDC mappings | draft |
 | [003529](requirements/functional/organisation/model/003529_root-team.md) | Exactly one team is the root team | approved |
 | [003530](requirements/functional/organisation/model/003530_parent-orders-list.md) | The parent of a team only orders the list of teams | approved |
 | [003531](requirements/functional/organisation/model/003531_team-slug.md) | Each team has a unique slug | removed |
@@ -1240,7 +1240,7 @@ specs/
 | [003560](requirements/functional/organisation/model/003560_migration-rows.md) | The migration makes roles, memberships and OIDC mappings from the old rows | approved |
 | [003561](requirements/functional/organisation/model/003561_migration-features.md) | The migration switches on the features that a team used | approved |
 | [003562](requirements/functional/organisation/model/003562_migration-permissions.md) | The migration renames, joins and splits the permissions of the old model | draft |
-| [003563](requirements/functional/organisation/model/003563_represented-members.md) | A substitute membership can name the voting members that it represents | approved |
+| [003563](requirements/functional/organisation/model/003563_represented-members.md) | A substitute membership can name the voting members that it represents | draft |
 | [003564](requirements/functional/organisation/model/003564_old-tables-stay.md) | The team migration deletes the eleven old tables | approved |
 | [003565](requirements/functional/organisation/model/003565_make-team.md) | Only org.admin.team.manage makes a team and changes its name | approved |
 | [003566](requirements/functional/organisation/model/003566_team-delete.md) | Only a team without history is deleted | approved |
@@ -1265,9 +1265,9 @@ specs/
 | [003704](requirements/functional/organisation/model/003704_one-oidc-mapping.md) | One kind of OIDC mapping links an OIDC group to a role | approved |
 | [003706](requirements/functional/organisation/model/003706_holder-query.md) | One query answers who holds a role or a permission on a date | approved |
 | [003707](requirements/functional/organisation/model/003707_roleis-any-role.md) | The guards roleIs and applicantRoleIs check a role of any team | approved |
-| [003708](requirements/functional/organisation/model/003708_member-rights-need-team-view.md) | A member needs team.view for the rights that name no permission | approved |
+| [003708](requirements/functional/organisation/model/003708_member-rights-need-team-view.md) | A member needs team.view for the rights that name no permission | draft |
 | [003709](requirements/functional/organisation/model/003709_old-member-role-basis.md) | The migration gives the permissions of the old global role member to the role member | draft |
-| [003710](requirements/functional/organisation/model/003710_oidc-mapping-conditions.md) | An OIDC mapping can need a second group and can name groups that stop it | approved |
+| [003710](requirements/functional/organisation/model/003710_oidc-mapping-conditions.md) | An OIDC mapping can need a second group and can name groups that stop it | draft |
 | [003711](requirements/functional/organisation/model/003711_migration-oidc-conditions.md) | The migration writes the OIDC mappings so that the sync gives the roles of before | approved |
 | [003712](requirements/functional/organisation/model/003712_downgrade-used-root-team.md) | The downgrade of the team migration keeps the data of a used root team | approved |
 | [000170](requirements/functional/public/public-pages/000170_no-public-meetings.md) | Meetings are never public | replaced |
