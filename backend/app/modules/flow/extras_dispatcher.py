@@ -42,7 +42,7 @@ from app.modules.audit.service import record as audit_record
 from app.modules.budget.tree.service import BudgetTreeService
 from app.modules.budget.tree_models import Budget, FiscalYear
 from app.modules.budget.tree_rules import _SEP, fiscal_year_display
-from app.modules.flow.context import team_ids_for_sub
+from app.modules.flow.context import member_team_ids_for_sub
 from app.modules.flow.dispatch import DispatchedAction
 from app.modules.flow.vote_team import fill_snapshot, in_budget_vote_state
 from app.modules.meetings.agenda_service import AgendaService
@@ -556,7 +556,7 @@ async def _is_internal(session: AsyncSession, node: Budget, seen: frozenset[UUID
 
 async def _applicant_teams(session: AsyncSession, sub: str | None) -> list[UUID]:
     """Return the Teams where the applicant is a member now (as `applicantTeamIs`)."""
-    return [UUID(g) for g in await team_ids_for_sub(session, sub)]
+    return [UUID(g) for g in await member_team_ids_for_sub(session, sub)]
 
 
 def _parse_budget_uuid(label: str, ref: object) -> UUID | None:
