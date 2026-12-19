@@ -2,9 +2,9 @@
 id: "003647"
 title: "The address of the page holds the level, the day and the person"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-18
+updated: 2026-12-19
 implementation: null
 scope:
   - frontend/src/app/
