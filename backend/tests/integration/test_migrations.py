@@ -3854,12 +3854,12 @@ def test_permission_keys_take_their_new_names(alembic_cfg: Config, engine: Engin
 def test_team_model_keeps_the_rights_and_skips_what_cannot_move(
     alembic_cfg: Config, engine: Engine
 ) -> None:
-    """7b2b903d54bd makes the role ``basis`` and passes each odd row of old data.
+    """7b2b903d54bd keeps the rights of the role ``member`` and passes each odd row of old data.
 
-    The old global role ``member`` becomes the ordinary role ``basis`` of the root team
-    (spec 003560, 003562, 003709), with its id, its permissions (without ``vote.cast``), its
-    holders and its group mappings. The role ``member`` of each account is a new role with
-    no permission. An active account whose ``oidc_groups``
+    The old global role ``member`` becomes the role ``member`` of the root team (spec
+    003560, 003562, 003709), with its id and its permissions (without ``vote.cast``). It
+    gets no membership and no OIDC mapping, because each active account holds it, and no
+    role ``basis`` exists. An active account whose ``oidc_groups``
     is JSON ``null`` or a string does not stop the upgrade. Two equal bootstrap
     assignments give one membership, and a merged account gets none. A member mapping
     of a Gremium without the role ``member`` makes the role, so the mapping stays.
@@ -3880,7 +3880,7 @@ def test_team_model_keeps_the_rights_and_skips_what_cannot_move(
             {"r": member},
         )
         role = one("INSERT INTO role (key) VALUES (:k) RETURNING id", k=f"dup-{tag}")
-        holder = one("INSERT INTO principal (sub) VALUES (:s) RETURNING id", s=f"basis-{tag}")
+        holder = one("INSERT INTO principal (sub) VALUES (:s) RETURNING id", s=f"held-{tag}")
         conn.execute(
             text("INSERT INTO role_assignment (principal_id, role_id) VALUES (:p, :r)"),
             {"p": holder, "r": member},
@@ -3926,27 +3926,21 @@ def test_team_model_keeps_the_rights_and_skips_what_cannot_move(
                 {"r": member},
             ).scalars()
         )
-        basis = conn.execute(
-            text("SELECT key, name_i18n FROM team_role WHERE id = :r"), {"r": member}
-        ).one()
-        basis_holders = conn.execute(
-            text("SELECT principal_id, source FROM team_membership WHERE role_id = :r"),
-            {"r": member},
-        ).all()
-        basis_groups = conn.execute(
+        member_rows = conn.execute(
             text(
-                "SELECT oidc_group, required_groups, excluded_groups FROM oidc_mapping "
-                "WHERE role_id = :r"
+                "SELECT (SELECT count(*) FROM team_membership m WHERE m.role_id = :r), "
+                "(SELECT count(*) FROM oidc_mapping o WHERE o.role_id = :r)"
             ),
             {"r": member},
-        ).all()
-        root_member = conn.execute(
+        ).one()
+        root_members = conn.execute(
             text(
-                "SELECT r.id, (SELECT count(*) FROM team_role_permission p WHERE p.role_id = r.id) "
-                "FROM team_role r JOIN team t ON t.id = r.team_id "
+                "SELECT r.id FROM team_role r JOIN team t ON t.id = r.team_id "
                 "WHERE t.is_root AND r.key = 'member'"
             )
-        ).one()
+        ).scalars()
+        root_member_ids = list(root_members)
+        basis = conn.execute(text("SELECT count(*) FROM team_role WHERE key = 'basis'")).scalar()
         holders = conn.execute(
             text("SELECT principal_id, source FROM team_membership WHERE role_id = :r"),
             {"r": role},
@@ -3958,11 +3952,9 @@ def test_team_model_keeps_the_rights_and_skips_what_cannot_move(
             ),
             {"o": f"bare-{tag}"},
         ).all()
-    assert tuple(basis) == ("basis", {"de": "Basisrechte", "en": "Basic rights"})
-    assert [tuple(row) for row in basis_holders] == [(holder, "bootstrap")]
-    assert [tuple(row) for row in basis_groups] == [(f"all-{tag}", [], [])]
-    assert root_member[0] != member
-    assert root_member[1] == 0
+    assert root_member_ids == [member]
+    assert tuple(member_rows) == (0, 0)
+    assert basis == 0
     assert "budget.view" in member_perms
     assert "vote.cast" not in member_perms
     assert [tuple(row) for row in holders] == [(twice, "bootstrap")]

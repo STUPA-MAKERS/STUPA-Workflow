@@ -149,7 +149,6 @@ CATALOGUE = set(TEAM_KEYS) | set(ORG_KEYS)
 LEITUNG = ("Leitung", "Lead")
 MITGLIED = ("Mitglied", "Member")
 VERTRETUNG = ("Vertretung", "Substitute")
-BASIS = ("Basisrechte", "Basic rights")
 
 
 def _new_keys(keys: set[str]) -> set[str]:
@@ -504,11 +503,6 @@ def _missing_member_role(
     return role
 
 
-def _free_key(key: str, taken: set[str]) -> str:
-    """Return ``key``, or ``key-2``, ``key-3`` ... when a role holds the key."""
-    return next(k for k in (key, *(f"{key}-{n}" for n in range(2, 1000))) if k not in taken)
-
-
 def _gremium_mappings(conn: sa.Connection, member_of: dict[uuid.UUID, uuid.UUID]) -> None:
     """Make the OIDC mappings of each Gremium with their conditions (spec 003711).
 
@@ -643,10 +637,11 @@ def upgrade() -> None:
         )
 
     # Global roles -> roles of the root team (same ids).
-    # The old role member becomes the ordinary role basis with its holders (spec 003709).
+    # The old role member becomes the role member of each account: it keeps its id and its
+    # permissions outside the scope team, and gets no membership and no mapping (spec 003709).
     admin_role: uuid.UUID | None = None
+    member_role: uuid.UUID | None = None
     old_roles = conn.execute(sa.text("SELECT id, key, name_i18n FROM role")).all()
-    basis_key = _free_key("basis", {key for _, key, _ in old_roles})
     for rid, key, names in old_roles:
         perms = set(
             conn.execute(
@@ -661,17 +656,17 @@ def upgrade() -> None:
             new |= set(ORG_KEYS)
             admin_role = rid
         if key == "member":
-            _insert_role(
-                conn, root_id, basis_key, {"de": BASIS[0], "en": BASIS[1]}, "oidc", new, rid
-            )
-        else:
-            _insert_role(conn, root_id, key, names or {}, "oidc", new, rid)
+            member_role = rid
+            new -= set(TEAM_KEYS)
+        _insert_role(conn, root_id, key, names or {}, "oidc", new, rid)
     if admin_role is None:
         admin_role = _insert_role(
             conn, root_id, "admin", {"de": "Admin", "en": "Admin"}, "oidc", set(ORG_KEYS)
         )
-    # The role member of each account starts with no permission (spec 003540, 003709).
-    _insert_role(conn, root_id, "member", {"de": "Mitglied", "en": "Member"}, "oidc", set())
+    if member_role is None:
+        member_role = _insert_role(
+            conn, root_id, "member", {"de": "Mitglied", "en": "Member"}, "oidc", set()
+        )
 
     # Gremium roles -> roles of the Gremium team (same ids).
     gremium_roles = conn.execute(
@@ -791,39 +786,47 @@ def upgrade() -> None:
     for pid, rid in conn.execute(
         sa.text(
             "SELECT DISTINCT a.principal_id, a.role_id FROM role_assignment a "
-            f"WHERE {_NOT_MERGED.format(col='a.principal_id')}"
-        )
+            f"WHERE a.role_id <> :member AND {_NOT_MERGED.format(col='a.principal_id')}"
+        ),
+        {"member": member_role},
     ).all():
         _member(conn, pid, rid, "bootstrap", today)
 
     # Group mappings -> OIDC mappings.
-    op.execute(
-        """
-        INSERT INTO oidc_mapping (oidc_group, role_id)
-        SELECT DISTINCT oidc_group, role_id FROM group_mapping
-        WHERE oidc_group NOT LIKE 'vote:%'
-        ON CONFLICT DO NOTHING
-        """
+    conn.execute(
+        sa.text(
+            """
+            INSERT INTO oidc_mapping (oidc_group, role_id)
+            SELECT DISTINCT oidc_group, role_id FROM group_mapping
+            WHERE oidc_group NOT LIKE 'vote:%' AND role_id <> :member
+            ON CONFLICT DO NOTHING
+            """
+        ),
+        {"member": member_role},
     )
     _gremium_mappings(conn, member_of)
 
     # Global roles from the groups of today -> memberships with the source oidc.
-    op.execute(
-        """
-        INSERT INTO team_membership (principal_id, role_id, valid_from, source, granted_by)
-        SELECT DISTINCT p.id, gm.role_id, CURRENT_DATE, 'oidc', 'system'
-        FROM principal p
-        CROSS JOIN LATERAL jsonb_array_elements_text(
-            CASE WHEN jsonb_typeof(p.oidc_groups) = 'array' THEN p.oidc_groups
-                 ELSE '[]'::jsonb END
-        ) g
-        JOIN group_mapping gm ON gm.oidc_group = g
-        WHERE p.active AND p.merged_into IS NULL AND g NOT LIKE 'vote:%'
-          AND NOT EXISTS (
-              SELECT 1 FROM team_membership m
-              WHERE m.principal_id = p.id AND m.role_id = gm.role_id
-          )
-        """
+    conn.execute(
+        sa.text(
+            """
+            INSERT INTO team_membership (principal_id, role_id, valid_from, source, granted_by)
+            SELECT DISTINCT p.id, gm.role_id, CURRENT_DATE, 'oidc', 'system'
+            FROM principal p
+            CROSS JOIN LATERAL jsonb_array_elements_text(
+                CASE WHEN jsonb_typeof(p.oidc_groups) = 'array' THEN p.oidc_groups
+                     ELSE '[]'::jsonb END
+            ) g
+            JOIN group_mapping gm ON gm.oidc_group = g
+            WHERE p.active AND p.merged_into IS NULL AND g NOT LIKE 'vote:%'
+              AND gm.role_id <> :member
+              AND NOT EXISTS (
+                  SELECT 1 FROM team_membership m
+                  WHERE m.principal_id = p.id AND m.role_id = gm.role_id
+              )
+            """
+        ),
+        {"member": member_role},
     )
 
     _free_boards(conn, today, slugs)
