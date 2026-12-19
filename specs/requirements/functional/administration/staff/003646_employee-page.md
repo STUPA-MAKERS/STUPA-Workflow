@@ -2,9 +2,9 @@
 id: "003646"
 title: "The employment of a person is a sub page with four sections"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-18
+updated: 2026-12-19
 implementation: null
 scope:
   - frontend/src/app/
