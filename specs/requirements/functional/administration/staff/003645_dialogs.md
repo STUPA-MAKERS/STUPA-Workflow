@@ -2,9 +2,9 @@
 id: "003645"
 title: "Each form of the page opens as a dialog"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-18
+updated: 2026-12-19
 implementation: null
 scope:
   - frontend/src/app/
