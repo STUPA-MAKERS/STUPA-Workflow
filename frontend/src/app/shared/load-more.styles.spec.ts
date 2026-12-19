@@ -6,7 +6,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const FEATURES = join(__dirname, '../features');
-const LISTS = ['calendar/calendar.component', 'meetings/meetings-list/meetings-list.component'];
+/** The list of days of the Kalender is in the calendar screen of the kit (ui-kit 002248). */
+const LISTS = [
+  '../../../vendor/ui-kit/views/calendar/src/calendar-screen.component',
+  'meetings/meetings-list/meetings-list.component',
+];
 
 /** The icon names of the load buttons of a template, in the order of the template. */
 function loadIcons(html: string): readonly string[] {

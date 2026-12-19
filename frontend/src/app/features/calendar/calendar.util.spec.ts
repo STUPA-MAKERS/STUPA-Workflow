@@ -25,10 +25,10 @@ import {
   mergeEntries,
   monthRows,
   onDay,
+  rangeChunks,
   readStoredView,
   singleDay,
   spanText,
-  storeView,
   toInput,
   visibleEntries,
   weekBars,
@@ -63,8 +63,7 @@ describe('calendar.util', () => {
 
     it('keeps the view per browser, the month by default', () => {
       expect(readStoredView()).toBe('month');
-      storeView('week');
-      expect(localStorage.getItem(VIEW_STORAGE_KEY)).toBe('week');
+      localStorage.setItem(VIEW_STORAGE_KEY, 'week');
       expect(readStoredView()).toBe('week');
       localStorage.setItem(VIEW_STORAGE_KEY, 'other');
       expect(readStoredView()).toBe('month');
@@ -74,11 +73,22 @@ describe('calendar.util', () => {
       jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
         throw new Error('blocked');
       });
-      jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-        throw new Error('blocked');
-      });
       expect(readStoredView()).toBe('month');
-      expect(() => storeView('week')).not.toThrow();
+    });
+  });
+
+  describe('reads', () => {
+    it('splits the days into parts of at most 60 days, the first from the first day', () => {
+      expect(rangeChunks({ from: '2026-10-26', to: '2026-12-06' })).toEqual([{ from: '2026-10-26', to: '2026-12-06' }]);
+      expect(rangeChunks({ from: '2026-09-12', to: '2027-03-10' })).toEqual([
+        { from: '2026-09-12', to: '2026-11-10' },
+        { from: '2026-11-11', to: '2027-01-09' },
+        { from: '2027-01-10', to: '2027-03-10' },
+      ]);
+      expect(rangeChunks({ from: '2026-11-01', to: '2026-11-03' }, 2)).toEqual([
+        { from: '2026-11-01', to: '2026-11-02' },
+        { from: '2026-11-03', to: '2026-11-03' },
+      ]);
     });
   });
 
@@ -120,6 +130,7 @@ describe('calendar.util', () => {
       expect(entryLink(entry('e', { kind: 'event' }))).toEqual({ commands: ['/events'], queryParams: { id: 'e' } });
       expect(entryLink(entry('a'))).toBeNull();
       expect(entryLink(entry('x', { kind: 'external' }))).toBeNull();
+      expect(entryLink({ kind: 'plain', id: 'p' })).toBeNull();
     });
   });
 

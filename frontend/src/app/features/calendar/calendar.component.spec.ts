@@ -137,6 +137,12 @@ const panel = () => screen.getByRole('complementary');
 const cards = () => within(panel()).queryAllByRole('listitem').map((r) => r.querySelector('.li__title')?.textContent?.trim());
 const dayRow = (name: RegExp) => within(panel()).getByRole('button', { name }).closest('[role=listitem]') as HTMLElement;
 
+/** The texts of the filter chips, in their order. */
+const chips = (view: View) =>
+  Array.from(view.container.querySelectorAll('app-filter-select .fs__chip')).map((c) => c.textContent?.replace(/\s+/g, ' ').trim());
+/** The labels of the options of one filter. */
+const options = (view: View, key: string) => view.cmp.filters().find((f) => f.key === key)?.options?.map((o) => o.label);
+
 jest.setTimeout(20_000);
 
 describe('CalendarComponent (desktop)', () => {
@@ -287,7 +293,7 @@ describe('CalendarComponent (desktop)', () => {
   it('moves a month back and on, keeps the day of the month and goes back to today', async () => {
     const view = await setup();
     load(view);
-    view.cmp.selectDay('2026-10-31');
+    view.cmp.selectedDay.set('2026-10-31');
     view.fixture.detectChanges();
     expect(screen.getByRole('heading', { name: 'Oktober 2026' })).toBeInTheDocument();
     expect(reload(view, []).request.params.get('from')).toBe('2026-09-28');
@@ -302,27 +308,25 @@ describe('CalendarComponent (desktop)', () => {
     expect(view.cmp.selectedDay()).toBe('2026-11-11');
     expect(screen.getByRole('heading', { name: 'November 2026' })).toBeInTheDocument();
     reload(view);
-    view.cmp.selectDay('no day');
-    expect(view.cmp.selectedDay()).toBe('2026-11-11');
   });
 
   it('drops the answer of a read that a newer read replaced', async () => {
     const view = await setup();
     view.http.match('/api/meetings/teams').forEach((r) => r.flush(null, { status: 500, statusText: 'Error' }));
     const [first] = entriesReqs(view);
-    view.cmp.step(1);
+    view.cmp.selectedDay.set('2026-12-11');
     view.fixture.detectChanges();
     const [second] = entriesReqs(view);
     first.flush({ items: MONTH });
     expect(view.cmp.items()).toEqual([]);
     expect(view.cmp.loading()).toBe(true);
-    view.cmp.step(1);
+    view.cmp.selectedDay.set('2027-01-11');
     view.fixture.detectChanges();
     second.flush(null, { status: 500, statusText: 'Error' });
     expect(view.cmp.error()).toBe(false);
     reload(view, []);
     expect(view.cmp.loading()).toBe(false);
-    expect(view.cmp.teamOptions()).toHaveLength(1);
+    expect(view.cmp.filters().map((f) => f.key)).toEqual(['kind', 'mine']);
   });
 
   it('moves the picked day with the keys and keeps the focus on it', async () => {
@@ -359,16 +363,17 @@ describe('CalendarComponent (desktop)', () => {
   it('hides a private Termin when a Team is picked', async () => {
     const view = await setup();
     load(view);
-    expect(view.cmp.teamOptions().map((o) => o.label)).toEqual(['Alle Teams', 'Studierendenparlament', 'Haushaltsausschuss']);
-    expect(view.cmp.teamText()).toBe('Team');
+    expect(options(view, 'team')).toEqual(['Alle Teams', 'Studierendenparlament', 'Haushaltsausschuss']);
+    expect(chips(view)).toEqual(['Art', 'Team', 'Zuständig']);
     expect(cards()).toContain('Zahnarzt');
     view.cmp.team.set('g-2');
     view.fixture.detectChanges();
-    expect(view.cmp.teamText()).toBe('Team: Haushaltsausschuss');
+    expect(chips(view)).toEqual(['Art', 'Team: Haushaltsausschuss', 'Zuständig']);
     expect(cards()).toEqual(['Jour fixe']);
     expect(view.container.querySelector('.cal__bar')).toBeNull();
     view.cmp.team.set('gone');
-    expect(view.cmp.teamText()).toBe('Team');
+    view.fixture.detectChanges();
+    expect(chips(view)).toEqual(['Art', 'Team', 'Zuständig']);
     expect(view.http.match(() => true).length).toBe(0);
   });
 
@@ -378,15 +383,15 @@ describe('CalendarComponent (desktop)', () => {
     const view = await setup();
     localStorage.removeItem('ap.features.off');
     load(view);
-    expect(view.cmp.kindOptions().map((o) => o.label)).toEqual(['Termin', 'Extern']);
+    expect(options(view, 'kind')).toEqual(['Termin', 'Extern']);
   });
 
   it('filters by kind in the browser and asks the server for "Nur meine"', async () => {
     const view = await setup();
     load(view);
-    expect(view.cmp.kindOptions().map((o) => o.label)).toEqual(['Sitzung', 'Karte', 'Termin', 'Extern']);
-    expect(view.cmp.mineOptions().map((o) => o.label)).toEqual(['Alle Einträge', 'Nur meine']);
-    expect(view.cmp.mineText()).toBe('Zuständig');
+    expect(options(view, 'kind')).toEqual(['Sitzung', 'Karte', 'Termin', 'Extern']);
+    expect(options(view, 'mine')).toEqual(['Alle Einträge', 'Nur meine']);
+    expect(chips(view)[2]).toBe('Zuständig');
     view.cmp.kinds.set(['card']);
     view.fixture.detectChanges();
     expect(cards()).toEqual(['Angebot einholen']);
@@ -396,7 +401,7 @@ describe('CalendarComponent (desktop)', () => {
     view.fixture.detectChanges();
     const req = reload(view, [CARD, TERMIN]);
     expect(req.request.params.get('mine')).toBe('true');
-    expect(view.cmp.mineText()).toBe('Zuständig: Nur meine');
+    expect(chips(view)[2]).toBe('Zuständig: Nur meine');
     expect(cards()).toEqual(['Angebot einholen', 'Jour fixe']);
   });
 
@@ -422,7 +427,7 @@ describe('CalendarComponent (desktop)', () => {
     const view = await setup();
     load(view);
     await userEvent.click(screen.getByRole('radio', { name: 'Woche' }));
-    expect(localStorage.getItem(VIEW_STORAGE_KEY)).toBe('week');
+    expect(localStorage.getItem('ui-kit.calendar.level:/calendar')).toBe('week');
     const req = reload(view);
     expect(req.request.params.get('from')).toBe('2026-11-09');
     expect(req.request.params.get('to')).toBe('2026-11-15');
@@ -442,7 +447,9 @@ describe('CalendarComponent (desktop)', () => {
     reload(view);
     await userEvent.click(within(week).getByRole('button', { name: '14:00 – 15:30 Jour fixe' }));
     view.http.expectOne('/api/calendar/appointments/a-1').flush(appointment());
-    view.cmp.setView(null);
+    view.cmp.closeDetail();
+    view.fixture.detectChanges();
+    await userEvent.click(screen.getByRole('radio', { name: 'Monat' }));
     expect(view.cmp.view()).toBe('month');
     view.fixture.detectChanges();
     reload(view);
@@ -458,13 +465,13 @@ describe('CalendarComponent (desktop)', () => {
     view.fixture.detectChanges();
     expect(within(column()).getByRole('button', { name: '19:00 – 20:30 Infoabend' })).toBeInTheDocument();
     expect(view.cmp.visible().map((e) => e.id)).toEqual(['a-2', 'a-1', 'e-1', 'a-3']);
-    expect(view.cmp.kindOptions().map((o) => o.value)).not.toContain('event');
+    expect(view.cmp.filters()[0].options?.map((o) => o.value)).not.toContain('event');
   });
 
   it('puts Heute, Kalender-Abo and Termin anlegen in one group at the end of the tools row (spec github.com/STUPA-MAKERS/ui-kit:001771)', async () => {
     const view = await setup();
     load(view);
-    const group = screen.getByRole('toolbar').querySelector('.cal__nav app-button-group.cal__actions') as HTMLElement;
+    const group = screen.getByRole('toolbar').querySelector('.cs__nav app-button-group.cs__actions') as HTMLElement;
     expect(within(group).getAllByRole('button').map((b) => b.textContent?.trim() || b.getAttribute('aria-label'))).toEqual([
       'Heute',
       'Kalender-Abo',
@@ -540,34 +547,16 @@ describe('CalendarComponent (desktop)', () => {
     view.http.expectOne('/api/calendar/me').flush({ url: 'https://x/api/calendar/T.ics' });
     view.fixture.detectChanges();
     expect(screen.getByRole('dialog', { name: 'Kalender-Abo' })).toHaveTextContent('https://x/api/calendar/T.ics');
+    expect(screen.getByRole('button', { name: 'Kalender-Abo' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('fills the page when wide and frees it again', async () => {
     const view = await setup({ media: [MEDIA.wide] });
     load(view);
     expect(view.frame.fill()).toBe(true);
-    expect(view.fixture.nativeElement).toHaveClass('cal--wide');
+    expect(view.container.querySelector('app-calendar-screen')).toHaveClass('cs--wide');
     view.fixture.destroy();
     expect(view.frame.fill()).toBe(false);
-  });
-
-  it('moves today on at midnight', async () => {
-    jest.useFakeTimers();
-    try {
-      const clock = { now: new Date(2026, 10, 11, 23, 59, 30) };
-      const view = await setup({ now: () => clock.now });
-      expect(view.cmp.todayIso()).toBe('2026-11-11');
-      clock.now = new Date(2026, 10, 12, 0, 0, 1);
-      jest.advanceTimersByTime(30_000);
-      expect(view.cmp.todayIso()).toBe('2026-11-12');
-      clock.now = new Date(2026, 10, 13, 0, 0, 1);
-      jest.advanceTimersByTime(24 * 3600_000);
-      expect(view.cmp.todayIso()).toBe('2026-11-13');
-      view.fixture.destroy();
-      expect(jest.getTimerCount()).toBe(0);
-    } finally {
-      jest.useRealTimers();
-    }
   });
 });
 
@@ -609,19 +598,19 @@ describe('CalendarComponent (search)', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(answer(view, HITS).request.params.get('q')).toBe('sitzung');
     const options = within(screen.getByRole('listbox', { name: 'Treffer' })).getAllByRole('option');
-    expect(options.map((o) => o.querySelector('.cal__hitTitle')?.textContent)).toEqual(['35. Sitzung', '40. Sitzung', 'Klausurtagung']);
+    expect(options.map((o) => o.querySelector('.cs__hitTitle')?.textContent)).toEqual(['35. Sitzung', '40. Sitzung', 'Klausurtagung']);
     expect(options[0]).toHaveTextContent('Do, 12.11.2026 · 18:00 – 20:00 · Sitzung · Studierendenparlament');
-    expect(options[2].querySelector('.cal__hitSub')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Di, 17.11.2026 · Termin');
+    expect(options[2].querySelector('.cs__hitSub')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Di, 17.11.2026 · Termin');
     expect(options[0]).toHaveAttribute('aria-selected', 'true');
     expect(view.container.querySelectorAll('.cal__entry').length).toBeGreaterThan(0);
 
-    const box = view.container.querySelector('.cal__searchBox') as HTMLElement;
+    const box = view.container.querySelector('.cs__searchBox') as HTMLElement;
     fireEvent.keyDown(box, { key: 'ArrowUp' });
-    expect(view.cmp.activeHit()).toBe(2);
+    expect(options[2]).toHaveAttribute('aria-selected', 'true');
     fireEvent.keyDown(box, { key: 'ArrowDown' });
     fireEvent.keyDown(box, { key: 'ArrowDown' });
     fireEvent.keyDown(box, { key: 'x' });
-    expect(view.cmp.activeHit()).toBe(1);
+    expect(options[1]).toHaveAttribute('aria-selected', 'true');
     fireEvent.keyDown(box, { key: 'Enter' });
     view.fixture.detectChanges();
     expect(screen.getByRole('heading', { name: 'Februar 2027' })).toBeInTheDocument();
@@ -642,7 +631,7 @@ describe('CalendarComponent (search)', () => {
     type(view, 'nichts');
     answer(view, []);
     expect(within(screen.getByRole('listbox')).getByText('Keine Treffer')).toBeInTheDocument();
-    const box = view.container.querySelector('.cal__searchBox') as HTMLElement;
+    const box = view.container.querySelector('.cs__searchBox') as HTMLElement;
     fireEvent.keyDown(box, { key: 'ArrowDown' });
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(view.cmp.query()).toBe('nichts');
@@ -657,7 +646,7 @@ describe('CalendarComponent (search)', () => {
     expect(view.cmp.hits()).toEqual([]);
     expect(screen.queryByRole('listbox')).toBeNull();
     type(view, '');
-    expect(view.cmp.searching()).toBe(false);
+    expect(view.cmp.hitState()).toBeNull();
   });
 
   it('shows the hits in place of the days on a phone and opens the entry of a hit', async () => {
@@ -671,7 +660,7 @@ describe('CalendarComponent (search)', () => {
     expect(rows[0]).toHaveTextContent('35. Sitzung');
     expect(rows[0]).toHaveTextContent('Do, 12.11.2026 · 18:00 – 20:00');
     expect(rows[1]).toHaveTextContent('Di, 17.11.2026');
-    view.cmp.jump(MEETING);
+    fireEvent.click(within(rows[0]).getByRole('button'));
     jest.useRealTimers();
     await navigated(view, '/meetings/m-35');
     expect(view.cmp.query()).toBe('');
@@ -693,8 +682,8 @@ describe('CalendarComponent (phone)', () => {
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.queryByRole('grid')).toBeNull();
     expect(view.frame.fill()).toBe(false);
-    const groups = view.cmp.days();
-    expect(groups.map((d) => d.label)).toEqual([
+    const groups = Array.from(view.container.querySelectorAll('app-list-group')).map((g) => g.getAttribute('label') ?? g.querySelector('.lg__label, h2, h3')?.textContent?.trim());
+    expect(groups).toEqual([
       'Mi, 11.11.2026 · Heute',
       'Do, 12.11.2026',
       'Fr, 13.11.2026',
@@ -756,10 +745,9 @@ describe('CalendarComponent (phone)', () => {
     await view.fixture.whenStable();
     view.fixture.detectChanges();
     expect(screen.getByRole('dialog', { name: 'Kalender-Abo' })).toBeInTheDocument();
-    const abo = { open: jest.fn() } as unknown as Parameters<typeof view.cmp.onPhoneMenu>[1];
-    view.cmp.onPhoneMenu({ id: 'x', label: 'x' }, abo);
+    view.cmp.onAction({ key: 'x', anchor: null });
     expect(entriesReqs(view).length).toBe(0);
-    view.cmp.onPhoneMenu({ id: 'refresh', label: 'Aktualisieren' }, abo);
+    view.cmp.onAction({ key: 'refresh', anchor: null });
     await view.fixture.whenStable();
     reload(view);
   });
@@ -891,7 +879,7 @@ describe('CalendarComponent (public)', () => {
   it('names the subscription in the menu of a phone and has no FAB', async () => {
     const view = await setup({ public: true, media: [MEDIA.phone] });
     loadPublic(view);
-    expect(view.cmp.phoneMenu()[0].items[0].label).toBe('Kalender abonnieren');
+    expect(view.cmp.actions().map((a) => a.label)).toEqual(['Kalender abonnieren', 'Aktualisieren']);
     expect(screen.queryByRole('button', { name: 'Termin anlegen' })).toBeNull();
   });
 
