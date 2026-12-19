@@ -2,9 +2,9 @@
 id: "003644"
 title: "The view of all employees shows the persons as rows, the queue and the months"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-18
+updated: 2026-12-19
 implementation: null
 scope:
   - frontend/src/app/
