@@ -2,9 +2,9 @@
 id: "003638"
 title: "The level Woche shows the time entries in an hour grid"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-18
+updated: 2026-12-19
 implementation: null
 scope:
   - frontend/src/app/
