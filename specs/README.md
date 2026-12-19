@@ -1216,7 +1216,7 @@ specs/
 | [003525](requirements/functional/organisation/model/003525_migration-keeps-ids.md) | The migration to teams keeps the ids | approved |
 | [003526](requirements/functional/organisation/model/003526_admin-teams.md) | org.admin.team.manage manages the teams | approved |
 | [003527](requirements/functional/organisation/model/003527_teams-page.md) | The page Teams lists the teams and each team has one page | approved |
-| [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen holds the roles and the OIDC mappings | approved |
+| [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen holds the roles and the OIDC mappings | draft |
 | [003529](requirements/functional/organisation/model/003529_root-team.md) | Exactly one team is the root team | approved |
 | [003530](requirements/functional/organisation/model/003530_parent-orders-list.md) | The parent of a team only orders the list of teams | approved |
 | [003531](requirements/functional/organisation/model/003531_team-slug.md) | Each team has a unique slug | removed |
@@ -1262,7 +1262,7 @@ specs/
 | [003598](requirements/functional/organisation/model/003598_admin-teams-settings.md) | The own page of a team in the Verwaltung changes each setting of the team | approved |
 | [003599](requirements/functional/organisation/model/003599_admin-teams-make-archive-delete.md) | The page Teams of the Verwaltung makes, archives and deletes a team | approved |
 | [003703](requirements/functional/organisation/model/003703_migration-stored-names.md) | The migration gives each stored name with Gremium or committee its new name | approved |
-| [003704](requirements/functional/organisation/model/003704_one-oidc-mapping.md) | One kind of OIDC mapping links an OIDC group to a role | approved |
+| [003704](requirements/functional/organisation/model/003704_one-oidc-mapping.md) | One kind of OIDC mapping links an OIDC group to a role | draft |
 | [003706](requirements/functional/organisation/model/003706_holder-query.md) | One query answers who holds a role or a permission on a date | approved |
 | [003707](requirements/functional/organisation/model/003707_roleis-any-role.md) | The guards roleIs and applicantRoleIs check a role of any team | approved |
 | [003708](requirements/functional/organisation/model/003708_member-rights-need-team-view.md) | A member needs team.view for the rights that name no permission | approved |
