@@ -30,22 +30,12 @@ class ErasureRequestOut(FrozenCamelModel, frozen=True):
     reason: str | None = None
 
 
-class KeptDocumentOut(FrozenCamelModel, frozen=True):
-    """A document that an erasure keeps: its number, title and count of versions."""
-
-    id: UUID
-    number: str
-    title: str
-    versions: int
-
-
 class StaffKeptOut(FrozenCamelModel, frozen=True):
     """The staff data that an erasure keeps until their time limit (spec 003634)."""
 
     employment_id: UUID = Field(serialization_alias="employmentId")
     last_year: int = Field(serialization_alias="lastYear")
     deleted_on: date = Field(serialization_alias="deletedOn")
-    documents: tuple[KeptDocumentOut, ...] = ()
 
 
 class PrincipalErasureOut(FrozenCamelModel, frozen=True):

@@ -68,6 +68,7 @@ dependencies = [
     # The manylinux wheels bundle libjpeg, libpng, zlib and libwebp, so the slim image
     # needs no system library for it.
     "pillow>=11.0",
+    "holidays>=0.60",
 ]
 
 [project.optional-dependencies]

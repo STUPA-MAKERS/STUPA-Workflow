@@ -2,8 +2,9 @@
 
 ``staff_export`` collects the staff data of a person for the Auskunft workbook: the
 employment with its value sets and start values, the time entries, the absences with
-their kind and remark, the requests with their decisions, the months, the corrections
-and the list of the documents.
+their kind and remark, the requests with their decisions, the months and the
+corrections. No document is in the export, and an erasure deletes, changes and names
+no document.
 
 ``erase_staff`` keeps all of it: the employer must keep the records of the working time
 for the time limit of (spec 003628). It ends an open employment, so the worker deletes
@@ -12,20 +13,15 @@ the data and then the employment at the time limit. ``staff_kept`` tells what st
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.document_store.models import (
-    Document,
-    DocumentVersion,
-    format_document_number,
-)
 from app.modules.staff.models import (
     StaffAbsence,
     StaffAbsenceKind,
@@ -48,7 +44,6 @@ PARTS: tuple[str, ...] = (
     "absences",
     "months",
     "corrections",
-    "documents",
 )
 
 
@@ -60,49 +55,11 @@ class StaffKept:
         employment_id: The id of the employment.
         last_year: The last year that the platform still keeps.
         deleted_on: The day from which the worker deletes that year and the employment.
-        documents: Each document of the feature of the person: its number, its title
-            and the count of its versions (spec 003358).
     """
 
     employment_id: UUID
     last_year: int
     deleted_on: date
-    documents: Sequence[Mapping[str, Any]] = ()
-
-
-async def staff_documents(
-    session: AsyncSession, employment_ids: Sequence[UUID]
-) -> list[dict[str, Any]]:
-    """List the documents of the feature of the employments, the oldest first.
-
-    Returns:
-        One row per document with its number, its title and the count of its versions.
-    """
-    absences = select(StaffAbsence.id).where(StaffAbsence.employment_id.in_(employment_ids))
-    months = select(StaffMonth.id).where(StaffMonth.employment_id.in_(employment_ids))
-    rows = (
-        await session.execute(
-            select(Document, func.count(DocumentVersion.id))
-            .outerjoin(DocumentVersion, DocumentVersion.document_id == Document.id)
-            .where(
-                or_(
-                    and_(Document.from_kind == "staff_absence", Document.from_id.in_(absences)),
-                    and_(Document.from_kind == "staff_month", Document.from_id.in_(months)),
-                )
-            )
-            .group_by(Document.id)
-            .order_by(Document.created_at, Document.id)
-        )
-    ).all()
-    return [
-        {
-            "id": document.id,
-            "number": format_document_number(document.number),
-            "title": document.title or "",
-            "versions": int(versions),
-        }
-        for document, versions in rows
-    ]
 
 
 async def staff_export(
@@ -232,7 +189,6 @@ async def staff_export(
             }
             for row in corrections
         ],
-        "documents": await staff_documents(session, ids),
     }
 
 
@@ -266,5 +222,4 @@ async def staff_kept(session: AsyncSession, principal_id: UUID) -> StaffKept | N
         employment_id=row.id,
         last_year=row.ends_on.year,
         deleted_on=date(row.ends_on.year + retention + 1, 1, 1),
-        documents=await staff_documents(session, [row.id]),
     )

@@ -80,12 +80,7 @@ async def fill_preset(session: AsyncSession, settings: StaffSettings, year: int)
             )
         ).all()
     )
-    texts = await TranslationService(session).default_texts("staff.holiday.")
-    new = [
-        StaffFreeDay(on_date=day, name=texts[f"staff.holiday.{key}"])
-        for day, key in days
-        if day not in known
-    ]
+    new = [StaffFreeDay(on_date=day, name=name) for day, name in days if day not in known]
     session.add_all(new)
     put(settings, preset_years=sorted({*settings.preset_years, year}))
     await session.flush()

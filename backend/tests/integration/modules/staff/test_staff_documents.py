@@ -26,8 +26,8 @@ from app.modules.site_config.features import FeatureSwitches
 from app.modules.site_config.models import SiteConfigVersion
 from app.modules.staff.access import MANAGE
 from app.modules.staff.documents import StaffDocuments, make_pending
-from app.modules.staff.models import StaffAbsence, StaffMonth
-from app.modules.staff.privacy import staff_documents
+from app.modules.staff.models import StaffAbsence, StaffEmployment, StaffMonth
+from app.modules.staff.privacy import staff_export
 from app.modules.staff.schemas import EntryIn
 from app.modules.todos.service import TodoService
 from app.settings import Settings, get_settings
@@ -255,8 +255,11 @@ async def test_a_document_of_the_feature_opens_only_by_the_rule_of_the_feature(
     assert await reader.manages(document, world.manager)
     other = await _account(session, "other", MANAGE)
     assert await reader.manages(document, other)
-    kept = await staff_documents(session, [world.employment])
-    assert [(d["title"], d["versions"]) for d in kept] == [("employee 05/2026", 1)]
+    employment = await session.get(StaffEmployment, world.employment)
+    assert employment is not None
+    exported = await staff_export(session, [employment.principal_id])
+    assert exported["months"]
+    assert "documents" not in exported
     await SiteConfigService(session).put_features(FeatureSwitches(staff=False), "test")
     await session.flush()
     assert not await reader.readable(document, world.employee)

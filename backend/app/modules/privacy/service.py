@@ -976,14 +976,6 @@ def build_auskunft_workbook(
         ],
     )
     _add_sheet(
-        "Personal-Dokumente",
-        ["Nummer", "Titel", "Versionen"],
-        [
-            [str(d.get("number") or ""), str(d.get("title") or ""), d.get("versions")]
-            for d in part.get("documents", ())
-        ],
-    )
-    _add_sheet(
         "Nextcloud-Konten",
         ["Cloud", "Benutzer in Nextcloud", "Verknüpft am"],
         [
