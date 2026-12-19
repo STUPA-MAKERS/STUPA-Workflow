@@ -33,20 +33,13 @@ SYNC_ACTOR = "system"
 
 
 async def _desired_roles(session: AsyncSession, groups: set[str]) -> set[UUID]:
-    """Return the roles that the groups map to.
-
-    A mapping counts when the person has one of its required groups, or it requires none,
-    and the person has none of its excluded groups (spec 003710).
-    """
+    """Return the roles that the groups map to (spec 003704)."""
     if not groups:
         return set()
-    rows = await session.scalars(select(OidcMapping).where(OidcMapping.oidc_group.in_(groups)))
-    return {
-        m.role_id
-        for m in rows.all()
-        if (not m.required_groups or groups & set(m.required_groups))
-        and not groups & set(m.excluded_groups)
-    }
+    rows = await session.scalars(
+        select(OidcMapping.role_id).where(OidcMapping.oidc_group.in_(groups))
+    )
+    return set(rows.all())
 
 
 async def sync_principal_memberships(session: AsyncSession, row: PrincipalRow) -> bool:

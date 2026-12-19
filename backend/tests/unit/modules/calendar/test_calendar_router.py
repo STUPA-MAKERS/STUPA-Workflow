@@ -147,10 +147,10 @@ def test_feed_returns_ics_with_meeting(monkeypatch: pytest.MonkeyPatch) -> None:
         created_at=datetime(2026, 1, 1, tzinfo=UTC),
     )
 
-    async def _teams(_db: object, _sub: str) -> set[uuid.UUID]:
+    async def _teams(_db: object, _sub: str, _perm: str) -> set[uuid.UUID]:
         return {gid}
 
-    monkeypatch.setattr(calendar_service, "team_member_ids", _teams)
+    monkeypatch.setattr(calendar_service, "team_ids_with_permission", _teams)
     db = fake_session(
         result(principal_row),
         result((meeting, "StuPa")),

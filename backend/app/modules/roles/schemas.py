@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import Field, StringConstraints
+from pydantic import Field
 
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
@@ -104,10 +104,6 @@ class RepresentsIn(FrozenStrictCamelModel, frozen=True):
     principal_ids: list[uuid.UUID] = Field(alias="principalIds", default_factory=list)
 
 
-#: The name of an OIDC group in a list of an OIDC mapping.
-GroupName = Annotated[str, StringConstraints(min_length=1, max_length=255)]
-
-
 class OidcMappingOut(FrozenCamelModel, frozen=True):
     """An OIDC group that gives a role (spec 003704)."""
 
@@ -117,8 +113,6 @@ class OidcMappingOut(FrozenCamelModel, frozen=True):
     role_key: str = Field(serialization_alias="roleKey")
     team_id: uuid.UUID = Field(serialization_alias="teamId")
     team_name: str = Field(serialization_alias="teamName")
-    required_groups: list[str] = Field(serialization_alias="requiredGroups")
-    excluded_groups: list[str] = Field(serialization_alias="excludedGroups")
 
 
 class OidcMappingCreate(FrozenStrictCamelModel, frozen=True):
@@ -126,12 +120,3 @@ class OidcMappingCreate(FrozenStrictCamelModel, frozen=True):
 
     oidc_group: str = Field(alias="oidcGroup", min_length=1, max_length=255)
     role_id: uuid.UUID = Field(alias="roleId")
-    required_groups: list[GroupName] = Field(alias="requiredGroups", default_factory=list)
-    excluded_groups: list[GroupName] = Field(alias="excludedGroups", default_factory=list)
-
-
-class OidcMappingPatch(FrozenStrictCamelModel, frozen=True):
-    """A change of the two lists of groups of an OIDC mapping (spec 003710)."""
-
-    required_groups: list[GroupName] | None = Field(alias="requiredGroups", default=None)
-    excluded_groups: list[GroupName] | None = Field(alias="excludedGroups", default=None)

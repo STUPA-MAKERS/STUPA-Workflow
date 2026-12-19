@@ -43,7 +43,6 @@ from app.modules.roles.schemas import (
     MembershipPatch,
     OidcMappingCreate,
     OidcMappingOut,
-    OidcMappingPatch,
     PermissionOut,
     RoleCreate,
     RoleOut,
@@ -948,8 +947,6 @@ class RoleService:
                 role_key=key,
                 team_id=team_id,
                 team_name=name or "",
-                required_groups=sorted(m.required_groups),
-                excluded_groups=sorted(m.excluded_groups),
             )
             for m, key, team_id, name in rows
         ]
@@ -969,12 +966,7 @@ class RoleService:
         )
         if found is not None:
             raise ConflictError("the mapping exists", code="oidc_mapping_exists")
-        row = OidcMapping(
-            oidc_group=body.oidc_group,
-            role_id=role.id,
-            required_groups=sorted(set(body.required_groups)),
-            excluded_groups=sorted(set(body.excluded_groups)),
-        )
+        row = OidcMapping(oidc_group=body.oidc_group, role_id=role.id)
         self.session.add(row)
         await self.session.flush()
         await self._audit(
@@ -984,33 +976,6 @@ class RoleService:
             change="created",
             roleId=str(role.id),
             oidcGroup=row.oidc_group,
-            requiredGroups=", ".join(row.required_groups),
-            excludedGroups=", ".join(row.excluded_groups),
-        )
-        await sync_all_memberships(self.session)
-        return next(m for m in await self.list_mappings() if m.id == row.id)
-
-    async def update_mapping(
-        self, principal: Principal, mapping_id: uuid.UUID, body: OidcMappingPatch
-    ) -> OidcMappingOut:
-        """Change the lists of groups of an OIDC mapping and run the sync (spec 003710, 003556)."""
-        row = await self.session.get(OidcMapping, mapping_id)
-        if row is None:
-            raise NotFoundError(f"mapping {mapping_id} not found")
-        role = await self._role(row.role_id)
-        await features.require_active(self.session, role.team_id)
-        required = row.required_groups if body.required_groups is None else body.required_groups
-        excluded = row.excluded_groups if body.excluded_groups is None else body.excluded_groups
-        _write(row, required_groups=sorted(set(required)), excluded_groups=sorted(set(excluded)))
-        await self.session.flush()
-        await self._audit(
-            principal,
-            "oidc_mapping",
-            row.id,
-            change="changed",
-            roleId=str(role.id),
-            requiredGroups=", ".join(row.required_groups),
-            excludedGroups=", ".join(row.excluded_groups),
         )
         await sync_all_memberships(self.session)
         return next(m for m in await self.list_mappings() if m.id == row.id)

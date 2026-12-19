@@ -261,21 +261,12 @@ class MembershipRepresents(Base):
 
 
 class OidcMapping(UUIDPkMixin, Base):
-    """An OIDC group gives a role with the source ``oidc`` (spec 003704, 003710)."""
+    """An OIDC group gives a role with the source ``oidc`` (spec 003704)."""
 
     __tablename__ = "oidc_mapping"
 
     oidc_group: Mapped[str] = mapped_column(Text)
     role_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("team_role.id", ondelete="CASCADE"))
-    #: The mapping counts only for a person with one of these groups; empty for each person
-    #: (spec 003710).
-    required_groups: Mapped[list[str]] = mapped_column(
-        ARRAY(Text), server_default="{}", default=list
-    )
-    #: The mapping does not count for a person with one of these groups (spec 003710).
-    excluded_groups: Mapped[list[str]] = mapped_column(
-        ARRAY(Text), server_default="{}", default=list
-    )
 
     __table_args__ = (
         UniqueConstraint("oidc_group", "role_id", name="uq_oidc_mapping_group_role"),

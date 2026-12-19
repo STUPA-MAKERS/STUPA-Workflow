@@ -259,8 +259,6 @@ _DDL: tuple[str, ...] = (
     "FOREIGN KEY (principal_id) REFERENCES principal (id) ON DELETE CASCADE)",
     "CREATE TABLE oidc_mapping ("
     "oidc_group TEXT NOT NULL, role_id UUID NOT NULL, "
-    "required_groups TEXT[] DEFAULT '{}' NOT NULL, "
-    "excluded_groups TEXT[] DEFAULT '{}' NOT NULL, "
     "id UUID DEFAULT gen_random_uuid() NOT NULL, "
     "CONSTRAINT pk_oidc_mapping PRIMARY KEY (id), "
     "CONSTRAINT uq_oidc_mapping_group_role UNIQUE (oidc_group, role_id), "
@@ -505,50 +503,29 @@ def _missing_member_role(
 
 
 def _gremium_mappings(conn: sa.Connection, member_of: dict[uuid.UUID, uuid.UUID]) -> None:
-    """Make the OIDC mappings of each Gremium with their conditions (spec 003711).
+    """Make an OIDC mapping from each group mapping of a Gremium (spec 003560, 003704).
 
-    The old sync gave a role of a Gremium only to a person in a member group, and only the
-    one role with the most permissions, then the lower key. A role mapping thus requires
-    a member group and excludes the groups of each role before its role. A member mapping
-    excludes each role group. A mapping whose group is in its own excluded groups never
-    counts, so the migration does not make it.
+    A role mapping gives its role. A member mapping gives the role ``member`` of the team.
     """
-    member_groups: dict[uuid.UUID, set[str]] = {}
+    op.execute(
+        """
+        INSERT INTO oidc_mapping (oidc_group, role_id)
+        SELECT DISTINCT oidc_group, gremium_role_id FROM gremium_role_mapping
+        ON CONFLICT DO NOTHING
+        """
+    )
     for gid, group in conn.execute(
         sa.text("SELECT gremium_id, oidc_group FROM gremium_membership_mapping")
     ).all():
-        member_groups.setdefault(gid, set()).add(group)
-    by_gremium: dict[uuid.UUID, list[tuple[int, str, uuid.UUID, str]]] = {}
-    for gid, rid, key, perms, group in conn.execute(
-        sa.text(
-            "SELECT r.gremium_id, r.id, r.key, r.permissions, m.oidc_group "
-            "FROM gremium_role_mapping m JOIN gremium_role r ON r.id = m.gremium_role_id"
-        )
-    ).all():
-        by_gremium.setdefault(gid, []).append((-len(set(perms or [])), key, rid, group))
-    rows: list[tuple[str, uuid.UUID, set[str], set[str]]] = []
-    for gid, mapped in by_gremium.items():
-        if gid not in member_groups:
-            logger.warning("the role mappings of the Gremium %s without a member group go", gid)
-            continue
-        for rank, key, rid, group in mapped:
-            before = {g for r, k, i, g in mapped if i != rid and (r, k) < (rank, key)}
-            rows.append((group, rid, member_groups[gid], before))
-    for gid, groups in member_groups.items():
         role = member_of.get(gid) or _missing_member_role(conn, gid, member_of)
         if role is not None:
-            role_groups = {g for _, _, _, g in by_gremium.get(gid, [])}
-            rows.extend((group, role, set(), role_groups) for group in groups)
-    for group, role, required, excluded in rows:
-        if group in excluded:
-            continue
-        conn.execute(
-            sa.text(
-                "INSERT INTO oidc_mapping (oidc_group, role_id, required_groups, "
-                "excluded_groups) VALUES (:g, :r, :req, :exc) ON CONFLICT DO NOTHING"
-            ),
-            {"g": group, "r": role, "req": sorted(required), "exc": sorted(excluded)},
-        )
+            conn.execute(
+                sa.text(
+                    "INSERT INTO oidc_mapping (oidc_group, role_id) VALUES (:g, :r) "
+                    "ON CONFLICT DO NOTHING"
+                ),
+                {"g": group, "r": role},
+            )
 
 
 def _today(conn: sa.Connection) -> date:

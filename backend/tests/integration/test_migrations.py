@@ -7,7 +7,6 @@ the default roles. A deleted application cascades to its applicant rows.
 
 from __future__ import annotations
 
-import asyncio
 import importlib.util
 import json
 import uuid
@@ -3961,19 +3960,17 @@ def test_team_model_keeps_the_rights_and_skips_what_cannot_move(
     assert [tuple(row) for row in mapped] == [("member", bare)]
 
 
-def test_team_model_gives_the_oidc_mappings_the_conditions_of_the_old_sync(
+def test_team_model_makes_a_plain_oidc_mapping_from_each_group_mapping_of_a_gremium(
     alembic_cfg: Config, engine: Engine
 ) -> None:
-    """7b2b903d54bd sets the required and the excluded groups (spec 003711, 003710).
+    """7b2b903d54bd maps each group of a Gremium to its role (spec 003560, 003704).
 
-    The old sync gave a role of a Gremium only to a person in a member group, and only one
-    role. After the migration the sync gives the same: only the role group gives no role,
-    the member group gives ``member``, and of two role groups the role with more
-    permissions wins. A Gremium without a member group gets no role mapping.
+    A role mapping gives its role and a member mapping the role ``member``. A mapping
+    holds only its group and its role, also for a Gremium without a member group.
     """
     _down(alembic_cfg, engine, "8c82b18747ce")
     tag = uuid.uuid4().hex[:8]
-    groups = {name: f"{name}-{tag}" for name in ("m", "g1", "g2", "lone")}
+    groups = {name: f"{name}-{tag}" for name in ("m", "g1", "lone")}
     with engine.begin() as conn:
 
         def one(sql: str, **params: object) -> uuid.UUID:
@@ -3993,8 +3990,7 @@ def test_team_model_gives_the_oidc_mappings_the_conditions_of_the_old_sync(
             )
             for key, gremium, perms in (
                 ("member", rat, ["vote.cast"]),
-                ("vorstand", rat, ["session.manage", "vote.cast", "protocol.write"]),
-                ("kasse", rat, ["protocol.write"]),
+                ("vorstand", rat, ["session.manage", "vote.cast"]),
                 ("allein", bare, ["vote.cast"]),
             )
         }
@@ -4005,90 +4001,34 @@ def test_team_model_gives_the_oidc_mappings_the_conditions_of_the_old_sync(
         conn.execute(
             text(
                 "INSERT INTO gremium_role_mapping (oidc_group, gremium_role_id) "
-                "VALUES (:a, :v), (:b, :k), (:c, :l)"
+                "VALUES (:a, :v), (:c, :l)"
             ),
-            {
-                "a": groups["g1"],
-                "v": roles["vorstand"],
-                "b": groups["g2"],
-                "k": roles["kasse"],
-                "c": groups["lone"],
-                "l": roles["allein"],
-            },
+            {"a": groups["g1"], "v": roles["vorstand"], "c": groups["lone"], "l": roles["allein"]},
         )
-        people = {
-            name: one(
-                "INSERT INTO principal (sub, oidc_groups) VALUES (:s, CAST(:g AS JSONB)) "
-                "RETURNING id",
-                s=f"{name}-{tag}",
-                g=json.dumps([groups[g] for g in held]),
-            )
-            for name, held in (
-                ("only_role", ["g1", "lone"]),
-                ("plain", ["m"]),
-                ("kasse", ["m", "g2"]),
-                ("both", ["m", "g1", "g2"]),
-            )
-        }
 
     command.upgrade(alembic_cfg, "head")
     with engine.connect() as conn:
         mappings = {
-            (group, role): (required, excluded)
-            for group, role, required, excluded in conn.execute(
-                text(
-                    "SELECT m.oidc_group, m.role_id, m.required_groups, m.excluded_groups "
-                    "FROM oidc_mapping m WHERE m.oidc_group = ANY(:g)"
-                ),
+            tuple(row)
+            for row in conn.execute(
+                text("SELECT oidc_group, role_id FROM oidc_mapping WHERE oidc_group = ANY(:g)"),
                 {"g": list(groups.values())},
             ).all()
         }
+        columns = set(
+            conn.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name = 'oidc_mapping'"
+                )
+            ).scalars()
+        )
     assert mappings == {
-        (groups["m"], roles["member"]): ([], sorted([groups["g1"], groups["g2"]])),
-        (groups["g1"], roles["vorstand"]): ([groups["m"]], []),
-        (groups["g2"], roles["kasse"]): ([groups["m"]], [groups["g1"]]),
+        (groups["m"], roles["member"]),
+        (groups["g1"], roles["vorstand"]),
+        (groups["lone"], roles["allein"]),
     }
-
-    async def held_after_the_sync() -> dict[str, set[uuid.UUID]]:
-        from sqlalchemy import select
-        from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-        from app.modules.auth.membership_sync import sync_principal_memberships
-        from app.modules.auth.models import Principal as PrincipalRow
-        from app.modules.teams.models import Membership
-
-        eng = create_async_engine(engine.url)
-        try:
-            async with async_sessionmaker(eng, expire_on_commit=False)() as session:
-                for pid in people.values():
-                    await sync_principal_memberships(
-                        session, await session.get_one(PrincipalRow, pid)
-                    )
-                await session.flush()
-                found = {
-                    name: set(
-                        (
-                            await session.scalars(
-                                select(Membership.role_id).where(
-                                    Membership.principal_id == pid,
-                                    Membership.valid_until.is_(None),
-                                )
-                            )
-                        ).all()
-                    )
-                    for name, pid in people.items()
-                }
-                await session.rollback()
-                return found
-        finally:
-            await eng.dispose()
-
-    assert asyncio.run(held_after_the_sync()) == {
-        "only_role": set(),
-        "plain": {roles["member"]},
-        "kasse": {roles["kasse"]},
-        "both": {roles["vorstand"]},
-    }
+    assert columns == {"id", "oidc_group", "role_id"}
 
 
 def test_team_model_downgrade_keeps_a_used_root_team(alembic_cfg: Config, engine: Engine) -> None:
