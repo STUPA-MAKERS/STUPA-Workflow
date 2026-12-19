@@ -2,9 +2,9 @@
 id: "003642"
 title: "A month closes from the panel of the month and from its row of the year"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-18
+updated: 2026-12-19
 implementation: null
 scope:
   - frontend/src/app/
