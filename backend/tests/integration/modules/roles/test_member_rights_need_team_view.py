@@ -58,7 +58,6 @@ async def test_a_member_without_team_view_gets_none_of_the_rights(
         )
         await session.commit()
 
-        # The person is a member of the team, with none of the rights of the rule.
         assert team.id in await team_member_ids(session, sub)
         assert team.id in await member_team_ids(session, Principal(sub=sub, permissions=set()))
         assert await _rights(session, sub, team.id) == [False, False, False, False]

@@ -946,7 +946,16 @@ class RoleService:
         )
         self.session.add(row)
         await self.session.flush()
-        await self._audit(principal, "oidc_mapping", row.id, change="created", roleId=str(role.id))
+        await self._audit(
+            principal,
+            "oidc_mapping",
+            row.id,
+            change="created",
+            roleId=str(role.id),
+            oidcGroup=row.oidc_group,
+            requiredGroups=", ".join(row.required_groups),
+            excludedGroups=", ".join(row.excluded_groups),
+        )
         await sync_all_memberships(self.session)
         return next(m for m in await self.list_mappings() if m.id == row.id)
 

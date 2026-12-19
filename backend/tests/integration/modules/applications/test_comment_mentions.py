@@ -213,6 +213,21 @@ async def test_the_mentionable_persons_are_the_internal_readers(session: AsyncSe
     assert plain == {w.ids["reader"], w.ids["read_all"]}
 
 
+async def test_a_member_without_team_view_is_not_mentionable(session: AsyncSession) -> None:
+    """A member of a team of the Antrag who lacks ``team.view`` is not offered (spec 003708)."""
+    w = await _seed(session)
+    row = PrincipalRow(sub=f"board-{uuid.uuid4().hex[:8]}", display_name="Bo Board")
+    session.add(row)
+    await session.flush()
+    await add_membership(
+        session, row.id, await team_role(session, w.teams["vote"], "board", ("team.board.view",))
+    )
+    await session.commit()
+    people = {p.principal_id for p in await mentionable_people(session, w.app)}
+    assert row.id not in people
+    assert w.ids["vote"] in people
+
+
 async def test_the_team_set_mirrors_the_read_check(session: AsyncSession) -> None:
     w = await _seed(session)
     teams = await actor_team_ids(session, w.app)

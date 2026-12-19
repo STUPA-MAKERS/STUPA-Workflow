@@ -3288,7 +3288,7 @@ def test_old_role_tables_go_and_come_back_with_the_role_admin(
 ) -> None:
     """89ccf09d67b8 deletes the eleven old tables; its downgrade makes them again.
 
-    Spec 003564: the downgrade gives each table back with its columns and constraints.
+    The downgrade gives each table back (spec 003564) with its columns and constraints.
     Nine have no row. ``role`` holds only the role ``admin``, with the id of the role
     ``admin`` of the root team and each key of the old catalogue, so the bootstrap of an
     older release makes an admin again.
@@ -3856,8 +3856,8 @@ def test_team_model_keeps_the_rights_and_skips_what_cannot_move(
 ) -> None:
     """7b2b903d54bd makes the role ``basis`` and passes each odd row of old data.
 
-    Spec 003560, 003562, 003709. The old global role ``member`` becomes the ordinary role
-    ``basis`` of the root team, with its id, its permissions (without ``vote.cast``), its
+    The old global role ``member`` becomes the ordinary role ``basis`` of the root team
+    (spec 003560, 003562, 003709), with its id, its permissions (without ``vote.cast``), its
     holders and its group mappings. The role ``member`` of each account is a new role with
     no permission. An active account whose ``oidc_groups``
     is JSON ``null`` or a string does not stop the upgrade. Two equal bootstrap
@@ -4102,7 +4102,7 @@ def test_team_model_gives_the_oidc_mappings_the_conditions_of_the_old_sync(
 def test_team_model_downgrade_keeps_a_used_root_team(alembic_cfg: Config, engine: Engine) -> None:
     """The downgrade of 7b2b903d54bd runs on a used root team and loses no row.
 
-    Spec 003712. A child team of the root team gets no parent. A root team with a board
+    A child team of the root team gets no parent (spec 003712). A root team with a board
     stays as a team of the old model, with the board and its card. A root team that no
     row uses goes.
     """
@@ -4160,8 +4160,6 @@ def test_team_model_downgrade_keeps_a_used_root_team(alembic_cfg: Config, engine
         ).scalar_one()
     assert parent is None
     assert kept == root
-    # The child team and the kept root team are the two teams that the first downgrade,
-    # on a root team that no row used, did not leave.
     assert after == teams + 2
 
 

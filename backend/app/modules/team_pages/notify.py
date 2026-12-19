@@ -4,7 +4,7 @@ The send needs the team permission ``team.member.notify`` from the own team role
 without the admin bypass, because a team right comes only from the membership. The
 message goes to each member of the Team and to each person in its substitute pool,
 with an active account and an address, the sender included. A former member has no
-membership row, so it gets none. A person who is member and pool substitute gets one
+membership of today, so it gets none. A person who is member and pool substitute gets one
 mail.
 
 Each recipient gets an own mail, so no member sees the addresses of the others. The

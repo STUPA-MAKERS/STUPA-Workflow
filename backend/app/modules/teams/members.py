@@ -64,7 +64,7 @@ async def view_team_ids(session: AsyncSession, principal: Account) -> frozenset[
     account = await holders.account_id_of_sub(session, principal.sub)
     if account is None:
         return frozenset()
-    return await holders.team_ids_of_account(session, account, permission="team.view")
+    return await holders.team_ids_of_account(session, account, permission=holders.TEAM_VIEW)
 
 
 def team_name() -> Select[uuid.UUID, str | None]:

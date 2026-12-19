@@ -738,7 +738,7 @@ async def test_booking_scope_without_full_view_uses_the_member_teams(
         assert sub == "member-1"
         return {gid}
 
-    monkeypatch.setattr(tree_router, "_member_team_ids", _members)
+    monkeypatch.setattr(tree_router, "_view_team_ids", _members)
     principal = Principal(sub="member-1", permissions=set())
     scope = await tree_router._booking_scope(cast(Any, object()), principal)
     assert scope == {gid}
@@ -764,7 +764,7 @@ async def test_budget_years_follow_the_view_of_the_reader(
     async def _members(_service: object, _sub: str) -> set[uuid.UUID]:
         return {gid}
 
-    monkeypatch.setattr(tree_router, "_member_team_ids", _members)
+    monkeypatch.setattr(tree_router, "_view_team_ids", _members)
     service = cast(Any, _Pairs())
     full = Principal(sub="kasse", permissions={"org.finance.budget.view"})
     member = Principal(sub="member-1", permissions=set())

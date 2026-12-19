@@ -62,7 +62,7 @@ async def _candidates_with_transition_permission(
     membership_rows = [
         (pid, str(team))
         for pid in ids
-        for team in await holders.team_ids_of_account(session, pid, permission="team.view")
+        for team in await holders.team_ids_of_account(session, pid, permission=holders.TEAM_VIEW)
     ]
     teams = _grouped(membership_rows)
     return [

@@ -27,7 +27,7 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/votes/{}/ballot"),
         ("POST", "/votes/{}/objection"),
         ("POST", "/public/meetings/{}/votes/{}/ballot"),
-        # Teams, roles, memberships and OIDC mappings are read only for a token (spec 003554).
+        # Teams, roles, memberships are read only for a token (spec 003554).
         ("POST", "/teams"),
         ("PATCH", "/teams/{}"),
         ("PATCH", "/teams/{}/meeting-settings"),

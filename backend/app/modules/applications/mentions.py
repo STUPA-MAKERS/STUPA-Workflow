@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, union
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.applications.access import (
@@ -42,13 +42,19 @@ Row = tuple[UUID, str | None, str | None]
 
 
 async def _team_members(session: AsyncSession, teams: set[UUID]) -> list[Row]:
-    """Return the active members (any role) of the Teams."""
+    """Return the members of the Teams who hold ``team.view`` in their team (spec 003708)."""
     if not teams:
         return []
+    readers = union(
+        *(
+            holders.permission_holder_ids_stmt(holders.TEAM_VIEW, team_id=team, through_root=False)
+            for team in sorted(teams)
+        )
+    ).subquery()
     rows = (
         await session.execute(
             select(PrincipalRow.id, PrincipalRow.display_name, PrincipalRow.email).where(
-                PrincipalRow.id.in_(holders.member_ids_stmt(teams))
+                PrincipalRow.id.in_(select(readers.c[0]))
             )
         )
     ).all()

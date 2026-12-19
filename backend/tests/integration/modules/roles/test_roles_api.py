@@ -260,7 +260,6 @@ async def test_oidc_mapping_counts_only_with_its_conditions(
         assert listed[second.json()["id"]]["excludedGroups"] == [x]
         assert client.patch(f"/api/admin/oidc-mappings/{uuid.uuid4()}", json={}).status_code == 404
 
-    # The excluded group goes: the first sync after it gives the role.
     async with maker() as session:
         row = await session.get_one(PrincipalRow, barred)
         row.oidc_groups = [g]

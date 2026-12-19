@@ -125,7 +125,7 @@ ServiceDep = Annotated[BudgetTreeService, Depends(get_budget_tree_service)]
 _has_full_view = has_budget_read
 
 
-async def _member_team_ids(service: BudgetTreeService, sub: str) -> set[UUID]:
+async def _view_team_ids(service: BudgetTreeService, sub: str) -> set[UUID]:
     from app.modules.teams.held_roles import team_view_ids
 
     return await team_view_ids(service.session, sub)
@@ -136,7 +136,8 @@ async def _require_node_view(
 ) -> None:
     """Require the full view, or a node in a subtree of a Team of the principal.
 
-    The Teams are the memberships and the substitute pools (`team_view_ids`, spec 003708).
+    The Teams are those where a role of the team gives the principal ``team.view``
+    (``team_view_ids``, spec 003708).
 
     Raises:
         ForbiddenError: The principal has neither the full view nor the team
@@ -144,7 +145,7 @@ async def _require_node_view(
     """
     if _has_full_view(principal):
         return
-    member = await _member_team_ids(service, principal.sub)
+    member = await _view_team_ids(service, principal.sub)
     if not await service.can_view_node(budget_id, member):
         raise ForbiddenError("no access to this cost centre")
 
@@ -153,7 +154,7 @@ async def _booking_scope(service: BudgetTreeService, principal: Principal) -> se
     """Return the team scope for linked bookings, or ``None`` for the full view."""
     if _has_full_view(principal):
         return None
-    return await _member_team_ids(service, principal.sub)
+    return await _view_team_ids(service, principal.sub)
 
 
 @router.get(
@@ -176,7 +177,7 @@ async def list_budget_tree(
     """
     if _has_full_view(principal):
         return await service.get_tree(team_id=team_id)
-    member = await _member_team_ids(service, principal.sub)
+    member = await _view_team_ids(service, principal.sub)
     return await service.get_tree(team_id=team_id, visible_team_ids=member)
 
 
@@ -863,7 +864,7 @@ async def list_budget_years(
     """
     if _has_full_view(principal):
         return await service.choosable_pairs(None, late=late)
-    return await service.choosable_pairs(await _member_team_ids(service, principal.sub), late=late)
+    return await service.choosable_pairs(await _view_team_ids(service, principal.sub), late=late)
 
 
 @router.get(

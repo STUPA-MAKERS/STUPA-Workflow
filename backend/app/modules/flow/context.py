@@ -52,7 +52,7 @@ async def team_ids_for_sub(session: AsyncSession, sub: str | None) -> frozenset[
     account = await holders.account_id_of_sub(session, sub)
     if account is None:
         return frozenset()
-    teams = await holders.team_ids_of_account(session, account, permission="team.view")
+    teams = await holders.team_ids_of_account(session, account, permission=holders.TEAM_VIEW)
     return frozenset(str(g) for g in teams)
 
 

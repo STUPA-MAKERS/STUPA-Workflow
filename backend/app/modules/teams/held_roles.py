@@ -78,4 +78,4 @@ async def team_view_ids(session: AsyncSession, sub: str) -> set[UUID]:
     of the Anträge and of the Kostenstellen of the team (spec 003708). A role with one
     small right, for example only ``team.board.view``, gives none of them.
     """
-    return await team_ids_with_permission(session, sub, "team.view")
+    return await team_ids_with_permission(session, sub, holders.TEAM_VIEW)
