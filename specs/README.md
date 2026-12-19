@@ -1268,7 +1268,7 @@ specs/
 | [003708](requirements/functional/organisation/model/003708_member-rights-need-team-view.md) | A member needs team.view for the rights that name no permission | approved |
 | [003709](requirements/functional/organisation/model/003709_old-member-role-basis.md) | The migration gives the permissions of the old global role member to the role member | approved |
 | [003710](requirements/functional/organisation/model/003710_oidc-mapping-conditions.md) | An OIDC mapping can need a second group and can name groups that stop it | removed |
-| [003711](requirements/functional/organisation/model/003711_migration-oidc-conditions.md) | The migration writes the OIDC mappings so that the sync gives the roles of before | approved |
+| [003711](requirements/functional/organisation/model/003711_migration-oidc-conditions.md) | The migration writes the OIDC mappings so that the sync gives the roles of before | removed |
 | [003712](requirements/functional/organisation/model/003712_downgrade-used-root-team.md) | The downgrade of the team migration keeps the data of a used root team | approved |
 | [000170](requirements/functional/public/public-pages/000170_no-public-meetings.md) | Meetings are never public | replaced |
 | [000171](requirements/functional/public/public-pages/000171_public-protocols.md) | Only final protocols of teams with public protocols are public | approved |
