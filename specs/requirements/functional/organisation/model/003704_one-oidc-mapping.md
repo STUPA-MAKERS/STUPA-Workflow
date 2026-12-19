@@ -2,7 +2,7 @@
 id: "003704"
 title: One kind of OIDC mapping links an OIDC group to a role
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-19
 structures:

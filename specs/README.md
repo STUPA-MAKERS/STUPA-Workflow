@@ -1262,7 +1262,7 @@ specs/
 | [003598](requirements/functional/organisation/model/003598_admin-teams-settings.md) | The own page of a team in the Verwaltung changes each setting of the team | approved |
 | [003599](requirements/functional/organisation/model/003599_admin-teams-make-archive-delete.md) | The page Teams of the Verwaltung makes, archives and deletes a team | approved |
 | [003703](requirements/functional/organisation/model/003703_migration-stored-names.md) | The migration gives each stored name with Gremium or committee its new name | approved |
-| [003704](requirements/functional/organisation/model/003704_one-oidc-mapping.md) | One kind of OIDC mapping links an OIDC group to a role | draft |
+| [003704](requirements/functional/organisation/model/003704_one-oidc-mapping.md) | One kind of OIDC mapping links an OIDC group to a role | approved |
 | [003706](requirements/functional/organisation/model/003706_holder-query.md) | One query answers who holds a role or a permission on a date | approved |
 | [003707](requirements/functional/organisation/model/003707_roleis-any-role.md) | The guards roleIs and applicantRoleIs check a role of any team | approved |
 | [003708](requirements/functional/organisation/model/003708_member-rights-need-team-view.md) | A member needs team.view for the rights that name no permission | approved |
