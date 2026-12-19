@@ -2,9 +2,9 @@
 id: "003633"
 title: "Each text of the feature is a UI text in German and English"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-18
+updated: 2026-12-19
 implementation: null
 scope:
   - backend/app/modules/translations
