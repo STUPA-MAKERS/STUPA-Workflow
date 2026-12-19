@@ -48,34 +48,7 @@ const NO_ROWS: LoadState<readonly ListRow[]> = { state: 'ready', data: [] };
     TeamRoleMatrixComponent,
     TranslatePipe,
   ],
-  template: `
-    @switch (view()) {
-      @case ('mappings') {
-        <app-group-mappings />
-      }
-      @case ('team') {
-        @if (team(); as chosen) {
-          <app-records-screen
-            [head]="{ title: 'admin.roles.title' | t }"
-            [rows]="noRows"
-            [filtersLabel]="'admin.roles.filters' | t"
-          >
-            <ng-template screenIntro><app-roles-tabs place="line" /></ng-template>
-            <ng-template screenHeadTools><app-roles-tabs /></ng-template>
-            <ng-template screenFilters>
-              <app-roles-team-filter [teams]="teams()" [teamId]="chosen.id" />
-            </ng-template>
-            <ng-template screenListFoot>
-              <app-team-role-matrix [teamId]="chosen.id" [teamName]="chosen.name" [heading]="false" [fab]="true" />
-            </ng-template>
-          </app-records-screen>
-        }
-      }
-      @default {
-        <app-admin-roles [teams]="teams()" />
-      }
-    }
-  `,
+  templateUrl: './roles-area.component.html',
 })
 export class RolesAreaComponent {
   private readonly api = inject(AdminApiService);

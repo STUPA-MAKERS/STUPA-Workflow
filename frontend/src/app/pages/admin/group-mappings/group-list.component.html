@@ -1,0 +1,32 @@
+<app-section [heading]="heading()" [level]="3" [meta]="'admin.groupMappings.groupsHint' | t">
+  @if (groups().length) {
+    <app-field-group [surface]="3">
+      @for (group of groups(); track group) {
+        <app-field-row [label]="'admin.groupMappings.group' | t" [value]="group" [mono]="true">
+          <app-button-group trail>
+            <app-button
+              variant="text"
+              size="sm"
+              [iconOnly]="true"
+              [ariaLabel]="('admin.common.remove' | t) + ': ' + group"
+              (click)="remove(group)"
+            ><app-icon name="trash" /></app-button>
+          </app-button-group>
+        </app-field-row>
+      }
+    </app-field-group>
+  }
+  <app-input
+    [name]="name()"
+    [label]="'admin.groupMappings.group' | t"
+    [ngModel]="entry()"
+    (ngModelChange)="entry.set($event)"
+    (keydown.enter)="$event.preventDefault(); add()"
+    (focusout)="add()"
+  />
+  <app-button-group>
+    <app-button variant="secondary" [disabled]="!fresh()" (click)="add()">
+      <app-icon name="plus" /> {{ 'admin.groupMappings.addGroup' | t }}
+    </app-button>
+  </app-button-group>
+</app-section>
