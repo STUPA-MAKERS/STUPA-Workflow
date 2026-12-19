@@ -2,7 +2,7 @@
 id: "003554"
 title: The MCP only reads teams, roles and holders
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-19
 structures:
