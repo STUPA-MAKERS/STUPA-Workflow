@@ -2,7 +2,7 @@
 id: "003709"
 title: The migration gives the permissions of the old global role member to the role member
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-19
 structures:
