@@ -2,9 +2,9 @@
 id: "003641"
 title: "The panel of Jahr shows the balances and the absences of the year"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-18
+updated: 2026-12-19
 implementation: null
 scope:
   - frontend/src/app/
