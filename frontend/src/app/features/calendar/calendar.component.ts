@@ -54,7 +54,7 @@ import {
 } from './calendar.util';
 
 /**
- * The Kalender (`/calendar`, (spec 000710, 000711, 000712, 000713, 000714, 000727, 000737) and of the ui-kit (spec github.com/STUPA-MAKERS/ui-kit:000726, github.com/STUPA-MAKERS/ui-kit:000728)): the meetings, the
+ * The Kalender (`/calendar`, (spec 000710, 000711, 000712, 000713, 000714, 000727) and of the ui-kit (spec github.com/STUPA-MAKERS/ui-kit:000726, github.com/STUPA-MAKERS/ui-kit:000728)): the meetings, the
  * due cards, the Events and the Termine that the person reads, in one page.
  *
  * The page is the calendar screen of the kit (`app-calendar-screen`, ui-kit 002248): the
@@ -114,7 +114,7 @@ export class CalendarComponent {
   readonly head = computed<ScreenHead>(() => ({
     title: this.i18n.translate(this.isPublic ? 'calendar.public.title' : 'nav.calendar'),
   }));
-  /** `Woche | Monat` (spec 000728). */
+  /** `Woche | Monat` (spec github.com/STUPA-MAKERS/ui-kit:000728). */
   readonly levels = computed<readonly CalendarLevel[]>(() => [
     { key: 'week', label: this.i18n.translate('calendar.view.week'), grid: 'week', step: 'week' },
     { key: 'month', label: this.i18n.translate('calendar.view.month'), grid: 'month', step: 'month' },
