@@ -1,54 +1,55 @@
-<app-section heading="Vergabe">
-  <app-field-group>
-    <app-field-row label="Herkunft" [value]="manual() ? 'Von Hand vergeben' : 'Aus OIDC-Gruppen (Zuordnungen)'" />
-  </app-field-group>
-  @if (manual()) {
-    <div class="rh__fields">
-      <app-input label="Höchstzahl der Inhaber" type="number" [ngModel]="'1'" name="limit" hint="Leer: keine Grenze" />
-      <app-input label="Amtszeit endet am: Tag" type="number" [ngModel]="'31'" name="day" />
-      <app-select label="Amtszeit endet am: Monat" [options]="months" [ngModel]="'3'" name="month" />
-    </div>
-  }
-</app-section>
-
-<app-section heading="Inhaber">
-  @if (!manual()) {
-    <app-note icon="lock">Die Inhaber dieser Rolle kommen aus den Zuordnungen der OIDC-Gruppen.</app-note>
-  }
-  <app-field-group>
-    @for (h of current(); track h.name) {
-      <app-field-row [label]="h.name" [value]="h.term">
+<app-dialog
+  [open]="open()"
+  [heading]="'Inhaber: ' + roleName()"
+  closeLabel="Schließen"
+  (closed)="closed.emit()"
+  [actions]="[{ key: 'close', label: 'Schließen' }]"
+  (action)="closed.emit()"
+>
+  <ng-template dialogBody>
+    <div class="rh">
+      <app-section heading="Aktuell" [level]="3">
+        @if (!manual()) {
+          <app-note icon="lock">Die Inhaber dieser Rolle kommen aus den Zuordnungen der OIDC-Gruppen.</app-note>
+        }
+        <app-field-group>
+          @for (h of current(); track h.name) {
+            <app-field-row [label]="h.name" [value]="h.term">
+              @if (manual()) {
+                <app-button-group trail>
+                  <app-button variant="text" size="sm" [iconOnly]="true" [ariaLabel]="'Amtszeit ändern: ' + h.name"
+                    ><app-icon name="edit"
+                  /></app-button>
+                  <app-button variant="text" size="sm" [iconOnly]="true" [ariaLabel]="'Entfernen: ' + h.name"
+                    ><app-icon name="trash"
+                  /></app-button>
+                </app-button-group>
+              }
+            </app-field-row>
+          }
+        </app-field-group>
         @if (manual()) {
-          <app-button-group trail>
-            <app-button variant="text" size="sm" [iconOnly]="true" [ariaLabel]="'Amtszeit ändern: ' + h.name"
-              ><app-icon name="edit"
-            /></app-button>
-            <app-button variant="text" size="sm" [iconOnly]="true" [ariaLabel]="'Entfernen: ' + h.name"
-              ><app-icon name="trash"
-            /></app-button>
+          <app-button-group>
+            <app-button variant="secondary" (click)="addOpen.set(true)"><app-icon name="plus" /> Inhaber hinzufügen</app-button>
           </app-button-group>
         }
-      </app-field-row>
-    }
-  </app-field-group>
-  @if (manual()) {
-    <app-button-group>
-      <app-button variant="secondary" (click)="addOpen.set(true)"><app-icon name="plus" /> Inhaber hinzufügen</app-button>
-    </app-button-group>
-  }
-</app-section>
+      </app-section>
 
-<app-section heading="Frühere Inhaber">
-  <app-field-group>
-    @for (h of former; track h.name) {
-      <app-field-row [label]="h.name" [value]="h.term" />
-    }
-  </app-field-group>
-</app-section>
+      <app-section heading="Früher" [level]="3">
+        <app-field-group>
+          @for (h of former; track h.name) {
+            <app-field-row [label]="h.name" [value]="h.term" />
+          }
+        </app-field-group>
+      </app-section>
+    </div>
+  </ng-template>
+</app-dialog>
 
 <app-dialog
   [open]="addOpen()"
   heading="Inhaber hinzufügen"
+  [subtitle]="roleName()"
   closeLabel="Schließen"
   (closed)="addOpen.set(false)"
   [actions]="[

@@ -42,16 +42,14 @@
         @if (isFixed(r)) {
           <app-status-text status kind="muted" [title]="'admin.roles.fixedHint' | t">{{ 'admin.roles.fixed' | t }}</app-status-text>
         }
-        @if (!isFixed(r)) {
-          <app-button-group ngProjectAs="[trail]">
-            <app-row-menu
-              trail
-              [sections]="rowMenu()"
-              [label]="('ui.rowMenu.trigger' | t) + ': ' + (roleLabel(r) | capitalize)"
-              (selected)="askDelete(r)"
-            />
-          </app-button-group>
-        }
+        <app-button-group ngProjectAs="[trail]">
+          <app-row-menu
+            trail
+            [sections]="isFixed(r) ? holdersMenu : rowMenu()"
+            [label]="('ui.rowMenu.trigger' | t) + ': ' + (roleLabel(r) | capitalize)"
+            (selected)="$event.id === 'holders' ? holdersOf.set(r) : askDelete(r)"
+          />
+        </app-button-group>
       @if (isOpen(r)) {
         <div class="ar__body">
           <div class="ar__names">
@@ -65,7 +63,14 @@
             <app-i18n-input [value]="nameDraft(r)" (valueChange)="patchName(r, $event)" />
           </div>
 
-          <app-role-holders [manual]="!isFixed(r)" gridClass="ar__names" />
+          <div class="ar__role">
+            <app-input label="Herkunft" [ngModel]="isFixed(r) ? 'Aus OIDC-Gruppen' : 'Von Hand vergeben'" [disabled]="true" [name]="r.id + '-source'" />
+            @if (!isFixed(r)) {
+              <app-input label="Höchstzahl" type="number" ngModel="1" [name]="r.id + '-limit'" />
+              <app-input label="Amtsende: Tag" type="number" ngModel="31" [name]="r.id + '-day'" />
+              <app-select label="Amtsende: Monat" [options]="months" ngModel="3" [name]="r.id + '-month'" />
+            }
+          </div>
 
           @if (isLocked(r)) {
             <app-note icon="lock">{{ 'admin.roles.adminLocked' | t }}</app-note>
@@ -163,3 +168,10 @@
     </form>
   </ng-template>
 </app-dialog>
+
+<app-role-holders
+  [open]="!!holdersOf()"
+  [roleName]="holdersOf() ? (roleLabel(holdersOf()!) | capitalize) : ''"
+  [manual]="!!holdersOf() && !isFixed(holdersOf()!)"
+  (closed)="holdersOf.set(null)"
+/>

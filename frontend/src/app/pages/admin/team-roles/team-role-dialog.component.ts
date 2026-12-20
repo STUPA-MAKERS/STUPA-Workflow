@@ -28,6 +28,7 @@ import {
   NoteComponent,
   SectionComponent,
   ToastService,
+  SelectFieldComponent,
 } from '@stupa-makers/ui-kit';
 import { AdminApiService } from '../admin-api.service';
 import { ROLE_KEY_PATTERN, type TeamRole } from '../admin.models';
@@ -51,14 +52,13 @@ const NEW_ROLE_PERMISSIONS = ['team.vote.cast'];
  * opens that page. "Rolle löschen" shows for an own role only, never for a forced role.
  * The dialog saves the role itself, so a 409 or 422 of the server shows under the key.
  */
-import { RoleHoldersComponent } from '../roles/role-holders.component';
 @Component({
   selector: 'app-team-role-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ContentLangState],
   imports: [
-    RoleHoldersComponent,
+    SelectFieldComponent,
     DialogBodyDirective,
     SectionComponent,
     ContentLangSwitchComponent,
@@ -76,6 +76,7 @@ import { RoleHoldersComponent } from '../roles/role-holders.component';
   styleUrl: './team-role-dialog.component.scss',
 })
 export class TeamRoleDialogComponent {
+  protected readonly months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'].map((label, i) => ({ value: String(i + 1), label }));
   protected readonly contentLang = inject(ContentLangState);
   private readonly api = inject(AdminApiService);
   private readonly i18n = inject(I18nService);

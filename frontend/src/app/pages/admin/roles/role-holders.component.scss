@@ -1,14 +1,10 @@
 :host {
+  display: contents;
+}
+.rh {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-.rh__fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  align-items: start;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
 }
 .rh__form {
   display: flex;

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   ButtonComponent,
@@ -9,7 +9,6 @@ import {
   FieldGroupComponent,
   FieldRowComponent,
   IconComponent,
-  InputComponent,
   NoteComponent,
   SectionComponent,
   SelectFieldComponent,
@@ -19,8 +18,6 @@ interface Holder {
   readonly name: string;
   readonly term: string;
 }
-
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
 /** MOCKUP of the holders section of a role (spec 003549): fixed data, no API. */
 @Component({
@@ -37,8 +34,7 @@ const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'A
     FieldGroupComponent,
     FieldRowComponent,
     IconComponent,
-    InputComponent,
-    NoteComponent,
+      NoteComponent,
     SectionComponent,
     SelectFieldComponent,
   ],
@@ -47,9 +43,10 @@ const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'A
 })
 export class RoleHoldersComponent {
   readonly manual = input(true);
-  readonly gridClass = input('');
+  readonly open = input(false);
+  readonly roleName = input('');
+  readonly closed = output<void>();
   protected readonly addOpen = signal(false);
-  protected readonly months = MONTHS.map((label, i) => ({ value: String(i + 1), label }));
   protected readonly persons = [
     { value: 'p-1', label: 'Alex Beispiel', person: { name: 'Alex Beispiel' } },
     { value: 'p-2', label: 'Kim Muster', person: { name: 'Kim Muster' } },

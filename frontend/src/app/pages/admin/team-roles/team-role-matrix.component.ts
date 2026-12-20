@@ -59,11 +59,13 @@ let nextId = 0;
  * - A forced role cannot be deleted (the server answers 409); a role that a membership or
  *   a group mapping uses cannot be deleted either (409, named in the toast).
  */
+import { RoleHoldersComponent } from '../roles/role-holders.component';
 @Component({
   selector: 'app-team-role-matrix',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RoleHoldersComponent,
     LoadStateComponent,
     SectionComponent,
     ConfirmDialogComponent,
@@ -276,6 +278,7 @@ export class TeamRoleMatrixComponent {
     return [
       {
         items: [
+          { id: 'holders', label: 'Inhaber', icon: 'users' },
           {
             id: 'delete',
             label: this.i18n.translate('admin.teamRoles.delete'),
@@ -287,6 +290,8 @@ export class TeamRoleMatrixComponent {
       },
     ];
   }
+
+  protected readonly holdersOf = signal<TeamRole | null>(null);
 
   protected askDelete(r: TeamRole): void {
     if (r.forced) return;

@@ -51,6 +51,17 @@
         />
       </div>
 
+      @if (!isNew()) {
+        <div class="rd__fields">
+          <app-input label="Herkunft" [ngModel]="role()?.forced ? 'Aus OIDC-Gruppen' : 'Von Hand vergeben'" [disabled]="true" name="source" />
+          @if (!role()?.forced) {
+            <app-input label="Höchstzahl" type="number" ngModel="1" name="limit" />
+            <app-input label="Amtsende: Tag" type="number" ngModel="31" name="day" />
+            <app-select label="Amtsende: Monat" [options]="months" ngModel="3" name="month" />
+          }
+        </div>
+      }
+
       @if (role()?.forced) {
         <app-note icon="lock">{{ 'admin.teamRoles.forcedNote' | t }}</app-note>
       }
@@ -71,10 +82,6 @@
           </div>
         }
       </fieldset>
-
-      @if (!isNew()) {
-        <app-role-holders [manual]="!role()?.forced" gridClass="rd__names" />
-      }
 
       @if (showGroups()) {
         <app-section class="rd__groups" [heading]="'admin.teamRoles.groups' | t">

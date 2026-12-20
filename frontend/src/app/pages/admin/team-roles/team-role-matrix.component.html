@@ -107,7 +107,7 @@
                   <app-row-menu
                     [sections]="rowMenu(r)"
                     [label]="('ui.rowMenu.trigger' | t) + ': ' + (label(r) | capitalize)"
-                    (selected)="askDelete(r)"
+                    (selected)="$event.id === 'holders' ? holdersOf.set(r) : askDelete(r)"
                   />
                 </app-button-group>
               }
@@ -140,4 +140,11 @@
   [busy]="deleting()"
   (confirm)="doDelete()"
   (cancel)="confirmDelete.set(null)"
+/>
+
+<app-role-holders
+  [open]="!!holdersOf()"
+  [roleName]="holdersOf() ? (label(holdersOf()!) | capitalize) : ''"
+  [manual]="!!holdersOf() && !holdersOf()!.forced"
+  (closed)="holdersOf.set(null)"
 />

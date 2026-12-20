@@ -30,6 +30,7 @@ import {
   ToastService,
   UnsavedChanges,
   SearchPillComponent,
+  SelectFieldComponent,
 } from '@stupa-makers/ui-kit';
 import {
   RecordsScreenComponent,
@@ -99,6 +100,7 @@ const FIXED_ROLES = new Set(['admin', 'member']);
     RecordsScreenComponent,
     RolesTabsComponent,
     RoleHoldersComponent,
+    SelectFieldComponent,
     RolesTeamFilterComponent,
     ScreenFiltersDirective,
     ScreenHeadToolsDirective,
@@ -279,10 +281,15 @@ export class AdminRolesComponent {
   protected readonly rowMenu = computed<readonly RowMenuSection[]>(() => [
     {
       items: [
+        { id: 'holders', label: 'Inhaber', icon: 'users' },
         { id: 'delete', label: this.i18n.translate('admin.roles.deleteRole'), icon: 'trash', danger: true },
       ],
     },
   ]);
+
+  protected readonly holdersMenu: readonly RowMenuSection[] = [{ items: [{ id: 'holders', label: 'Inhaber', icon: 'users' }] }];
+  protected readonly holdersOf = signal<Role | null>(null);
+  protected readonly months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'].map((label, i) => ({ value: String(i + 1), label }));
 
   /** A permission key in parts that may break after a "." or a "_". */
   protected readonly permParts = keyParts;
