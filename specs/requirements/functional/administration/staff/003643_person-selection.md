@@ -2,7 +2,7 @@
 id: "003643"
 title: "An approver and a manager choose the employees at the start of the head"
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-19
 implementation: null

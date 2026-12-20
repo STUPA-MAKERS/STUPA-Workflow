@@ -2,7 +2,7 @@
 id: "003640"
 title: "The panel of Woche and Monat shows the clock, the chosen day and the sums of the month"
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-19
 implementation: null

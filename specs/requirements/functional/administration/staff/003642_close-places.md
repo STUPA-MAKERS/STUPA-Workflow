@@ -2,7 +2,7 @@
 id: "003642"
 title: "A month closes from the panel of the month and from its row of the year"
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-19
 implementation: null

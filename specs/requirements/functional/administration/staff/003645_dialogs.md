@@ -2,7 +2,7 @@
 id: "003645"
 title: "Each form of the page opens as a dialog"
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
 updated: 2026-12-19
 implementation: null
