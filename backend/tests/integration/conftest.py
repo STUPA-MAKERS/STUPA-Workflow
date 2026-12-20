@@ -173,9 +173,10 @@ _DATA_TABLES = (
 def plain_member(engine: Engine) -> Iterator[None]:
     """Take the permissions of the role ``member`` of the root team away for one test.
 
-    The seed gives the role ``application.read``, and the migration of the team model
-    keeps it, so each active account reads each Antrag (spec 003560). A test of a
-    person without this read asks for this fixture; the rows come back after the test.
+    The seed gives the old role ``member`` the read of each Antrag, and the migration of
+    the team model keeps it on the role ``member`` of the root team, which each account
+    holds (spec 003709, 003562). A test of a person without this read asks for this
+    fixture; the rows come back after the test.
     """
     member = (
         "SELECT r.id FROM team_role r JOIN team t ON t.id = r.team_id "

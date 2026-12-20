@@ -388,7 +388,7 @@ def test_list_tree_team_scoped(fake: _FakeService, monkeypatch: pytest.MonkeyPat
     async def _members(session: Any, sub: Any, now: Any = None) -> set[uuid.UUID]:
         return {_GID}
 
-    monkeypatch.setattr(gr, "team_member_ids", _members)
+    monkeypatch.setattr(gr, "team_view_ids", _members)
     resp = _client(fake, ()).get("/api/budgets")
     assert resp.status_code == 200
     assert fake.calls["scope"] == {_GID}
@@ -517,7 +517,7 @@ def test_list_applications_scoped_allowed(
     async def _members(session: Any, sub: Any, now: Any = None) -> set[uuid.UUID]:
         return {_GID}
 
-    monkeypatch.setattr(gr, "team_member_ids", _members)
+    monkeypatch.setattr(gr, "team_view_ids", _members)
     fake.can_view = True
     resp = _client(fake, ()).get(f"/api/budgets/{_BID}/applications")
     assert resp.status_code == 200
@@ -531,7 +531,7 @@ def test_list_expenses_scoped_denied(fake: _FakeService, monkeypatch: pytest.Mon
     async def _members(session: Any, sub: Any, now: Any = None) -> set[uuid.UUID]:
         return set()
 
-    monkeypatch.setattr(gr, "team_member_ids", _members)
+    monkeypatch.setattr(gr, "team_view_ids", _members)
     fake.can_view = False
     resp = _client(fake, ()).get(f"/api/budgets/{_BID}/expenses")
     assert resp.status_code == 403
@@ -544,7 +544,7 @@ def test_list_expenses_scoped_allowed(fake: _FakeService, monkeypatch: pytest.Mo
     async def _members(session: Any, sub: Any, now: Any = None) -> set[uuid.UUID]:
         return {_GID}
 
-    monkeypatch.setattr(gr, "team_member_ids", _members)
+    monkeypatch.setattr(gr, "team_view_ids", _members)
     fake.can_view = True
     resp = _client(fake, ()).get(f"/api/budgets/{_BID}/expenses")
     assert resp.status_code == 200
@@ -559,7 +559,7 @@ def test_list_fiscal_years_scoped_allowed(
     async def _members(session: Any, sub: Any, now: Any = None) -> set[uuid.UUID]:
         return {_GID}
 
-    monkeypatch.setattr(gr, "team_member_ids", _members)
+    monkeypatch.setattr(gr, "team_view_ids", _members)
     fake.can_view = True
     resp = _client(fake, ()).get(f"/api/budgets/{_BID}/fiscal-years")
     assert resp.status_code == 200
@@ -738,7 +738,7 @@ async def test_booking_scope_without_full_view_uses_the_member_teams(
         assert sub == "member-1"
         return {gid}
 
-    monkeypatch.setattr(tree_router, "_member_team_ids", _members)
+    monkeypatch.setattr(tree_router, "_view_team_ids", _members)
     principal = Principal(sub="member-1", permissions=set())
     scope = await tree_router._booking_scope(cast(Any, object()), principal)
     assert scope == {gid}
@@ -764,7 +764,7 @@ async def test_budget_years_follow_the_view_of_the_reader(
     async def _members(_service: object, _sub: str) -> set[uuid.UUID]:
         return {gid}
 
-    monkeypatch.setattr(tree_router, "_member_team_ids", _members)
+    monkeypatch.setattr(tree_router, "_view_team_ids", _members)
     service = cast(Any, _Pairs())
     full = Principal(sub="kasse", permissions={"org.finance.budget.view"})
     member = Principal(sub="member-1", permissions=set())

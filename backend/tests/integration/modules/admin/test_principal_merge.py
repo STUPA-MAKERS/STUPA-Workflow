@@ -76,7 +76,8 @@ from app.modules.paperless.models import PaperlessSettings
 from app.modules.pretix.models import PretixEventLink
 from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
-from app.modules.teams.holders import root_team_id
+from app.modules.teams.erase import end_memberships_of
+from app.modules.teams.holders import local_today, root_team_id
 from app.modules.teams.models import Membership, MembershipRepresents, OidcMapping, Team, TeamInfo
 from app.modules.todos.models import (
     Link,
@@ -105,6 +106,7 @@ from tests._support.teams_db import (
     add_member,
     add_membership,
     add_substitute,
+    drop_memberships,
     give_root_role,
     meeting_team_role,
     team_role,
@@ -786,6 +788,37 @@ async def test_duplicates_are_combined(maker: async_sessionmaker[AsyncSession]) 
             )
         ).all()
         assert represented == [w.other_id]
+
+
+async def test_an_emptied_list_of_represented_persons_ends_the_membership(
+    maker: async_sessionmaker[AsyncSession],
+) -> None:
+    """A substitute for one person does not become the substitute of each member.
+
+    The merge and the erasure end the membership whose list loses its last person. A list
+    that was always empty keeps its meaning (spec 003563).
+    """
+    w = await _seed(maker)
+    async with maker() as session:
+        await drop_memberships(session, w.new_id)
+        await drop_memberships(session, w.old_id, w.team_id)
+        only_old = await add_substitute(session, w.team_id, w.new_id, (w.old_id,))
+        only_new = await add_substitute(session, w.team_id, w.other_id, (w.new_id,))
+        await session.commit()
+    async with maker() as session:
+        await PrincipalMergeService(session).merge(w.old_id, w.new_id, actor=ADMIN_SUB)
+    yesterday = local_today() - timedelta(days=1)
+    async with maker() as session:
+        assert (await session.get_one(Membership, only_old)).valid_until == yesterday
+        assert (await session.get_one(Membership, only_new)).valid_until is None
+        await end_memberships_of(session, w.new_id)
+        await session.commit()
+    async with maker() as session:
+        assert (await session.get_one(Membership, only_new)).valid_until == yesterday
+        other_for_all = await add_substitute(session, w.team_id, w.other_id)
+        await end_memberships_of(session, w.old_id)
+        await session.commit()
+        assert (await session.get_one(Membership, other_for_all)).valid_until is None
 
 
 async def test_legacy_self_absent_attendance_becomes_a_lead_entry(

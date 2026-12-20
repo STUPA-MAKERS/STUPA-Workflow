@@ -45,14 +45,34 @@ def _compare_type(field_type: str) -> str:
     return _FIELD_TYPE_MAP.get(field_type, "text")
 
 
-async def team_ids_for_sub(session: AsyncSession, sub: str | None) -> frozenset[str]:
-    """Return the Team ids where `sub` is a member."""
+async def _team_ids(
+    session: AsyncSession, sub: str | None, permission: str | None
+) -> frozenset[str]:
     if not sub:
         return frozenset()
     account = await holders.account_id_of_sub(session, sub)
     if account is None:
         return frozenset()
-    return frozenset(str(g) for g in await holders.team_ids_of_account(session, account))
+    teams = await holders.team_ids_of_account(session, account, permission=permission)
+    return frozenset(str(g) for g in teams)
+
+
+async def team_ids_for_sub(session: AsyncSession, sub: str | None) -> frozenset[str]:
+    """Return the Team ids where a role of the team gives `sub` ``team.view`` (spec 003708).
+
+    The guard ``isInTeam`` reads this set.
+    """
+    return await _team_ids(session, sub, holders.TEAM_VIEW)
+
+
+async def member_team_ids_for_sub(session: AsyncSession, sub: str | None) -> frozenset[str]:
+    """Return the ids of the Teams of `sub`, with each membership.
+
+    The guards ``applicantTeamIs`` and ``isInVoteTeam`` and the action
+    ``assignBudgetFromApplicantTeam`` read this set: spec 003708 puts ``team.view`` only
+    on ``isInTeam``.
+    """
+    return await _team_ids(session, sub, None)
 
 
 async def _budget_fits(session: AsyncSession, app: Application) -> bool:
@@ -206,7 +226,7 @@ async def build_base_context(
     them per actor with `with_actor`.
     """
     applicant_roles = await holders.role_refs_of_sub(session, app.created_by)
-    applicant_teams = await team_ids_for_sub(session, app.created_by)
+    applicant_teams = await member_team_ids_for_sub(session, app.created_by)
     application_type_key = await _application_type_key(session, app)
     has_attachment = await _has_attachment(session, app)
     data: dict[str, Any] = app.data if isinstance(app.data, dict) else {}
@@ -237,6 +257,7 @@ def with_actor(
     roles: frozenset[str],
     teams: frozenset[str],
     is_applicant: bool,
+    member_teams: frozenset[str] = frozenset(),
 ) -> GuardContext:
     """Overlay the actor facts on a base context (pure, no I/O).
 
@@ -248,12 +269,14 @@ def with_actor(
             ctx,
             roles=frozenset(),
             actor_teams=frozenset(),
+            actor_member_teams=frozenset(),
             actor_is_applicant=False,
         )
     return replace(
         ctx,
         roles=roles,
         actor_teams=teams,
+        actor_member_teams=member_teams,
         actor_is_applicant=is_applicant,
     )
 
@@ -273,6 +296,7 @@ async def build_context(
     """
     base = await build_base_context(session, app, manual=manual)
     actor_teams = await team_ids_for_sub(session, principal.sub) if manual else frozenset()
+    member_teams = await member_team_ids_for_sub(session, principal.sub) if manual else frozenset()
     return with_actor(
         base,
         roles=(
@@ -281,6 +305,7 @@ async def build_context(
             else frozenset(principal.roles)
         ),
         teams=actor_teams,
+        member_teams=member_teams,
         is_applicant=as_applicant
         or (app.created_by is not None and principal.sub == app.created_by),
     )

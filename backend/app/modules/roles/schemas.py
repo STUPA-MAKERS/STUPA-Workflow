@@ -79,6 +79,8 @@ class MembershipOut(FrozenCamelModel, frozen=True):
     source: Literal["oidc", "manual", "bootstrap"]
     granted_by: str | None = Field(serialization_alias="grantedBy")
     represents: list[uuid.UUID] = Field(default_factory=list)
+    #: The OIDC sync does not start this ended membership again (spec 003563).
+    sync_stopped: bool = Field(default=False, serialization_alias="syncStopped")
 
 
 class MembershipCreate(FrozenStrictCamelModel, frozen=True):
@@ -100,6 +102,14 @@ class RepresentsIn(FrozenStrictCamelModel, frozen=True):
     """The voting members that a substitute membership represents (spec 003563)."""
 
     principal_ids: list[uuid.UUID] = Field(alias="principalIds", default_factory=list)
+
+
+class RoleTeamOut(FrozenCamelModel, frozen=True):
+    """A team in the filter of the admin area "Rollen" (spec 003528)."""
+
+    id: uuid.UUID
+    name: str
+    is_root: bool = Field(serialization_alias="isRoot")
 
 
 class OidcMappingOut(FrozenCamelModel, frozen=True):

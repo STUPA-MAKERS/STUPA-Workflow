@@ -1193,9 +1193,9 @@ class LinkResolver:
         if has_budget_read(principal):
             return True
         from app.modules.budget.tree.service import BudgetTreeService
-        from app.modules.teams.held_roles import team_member_ids
+        from app.modules.teams.held_roles import team_view_ids
 
-        member = await team_member_ids(self.session, principal.sub)
+        member = await team_view_ids(self.session, principal.sub)
         return bool(member) and await BudgetTreeService(self.session).can_view_node(
             budget_id, member
         )

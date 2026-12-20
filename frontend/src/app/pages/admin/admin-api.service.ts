@@ -90,6 +90,7 @@ import {
   type TeamRoleMapping,
   type OidcMapping,
   type OidcMappingBody,
+  type RoleTeam,
   type TeamRoleOption,
   type ErasureRequest,
   type PrincipalErasure,
@@ -316,6 +317,12 @@ export class AdminApiService {
       .pipe(map((teams) => teams.map((t) => teamRow(t))));
   }
 
+  /** Each team that is not archived, the root team first; only `org.admin.role.manage` (spec 003528). */
+  listRoleTeams(): Observable<RoleTeam[]> {
+    if (this.mock) return of(this.store.teams.map((t) => ({ id: t.id, name: t.name, isRoot: t.isRoot })));
+    return this.http.get<RoleTeam[]>(`${this.base}/admin/role-teams`);
+  }
+
   /**
    * GET /admin/cd-variants — the variants with their title and footer logos.
    *
@@ -428,7 +435,10 @@ export class AdminApiService {
     if (this.mock) {
       const teamId = this.mockRoleTeam(body.roleId);
       const id = `grm-${this.store.roleMappings.length + 1}-${Date.now()}`;
-      this.store.roleMappings = [...this.store.roleMappings, { id, teamId, teamRoleId: body.roleId, oidcGroup: body.oidcGroup }];
+      this.store.roleMappings = [
+        ...this.store.roleMappings,
+        { id, teamId, teamRoleId: body.roleId, oidcGroup: body.oidcGroup },
+      ];
       return of(this.mockOidcMappings().find((m) => m.id === id)!);
     }
     return this.http.post<OidcMapping>(`${this.base}/admin/oidc-mappings`, body);
@@ -489,7 +499,14 @@ export class AdminApiService {
     const teamName = (id: Uuid) => this.store.teams.find((t) => t.id === id)?.name ?? '';
     const members = this.store.membershipMappings.map((m) => {
       const r = this.store.teamRoles.find((x) => x.teamId === m.teamId && x.key === 'member');
-      return { id: m.id, oidcGroup: m.oidcGroup, roleId: r?.id ?? '', roleKey: 'member', teamId: m.teamId, teamName: teamName(m.teamId) };
+      return {
+        id: m.id,
+        oidcGroup: m.oidcGroup,
+        roleId: r?.id ?? '',
+        roleKey: 'member',
+        teamId: m.teamId,
+        teamName: teamName(m.teamId),
+      };
     });
     const roles = this.store.roleMappings.map((m) => ({
       id: m.id,

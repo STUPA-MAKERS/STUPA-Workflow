@@ -87,9 +87,9 @@ describe('TeamRoleDialogComponent', () => {
     }
     expect(screen.getByRole('checkbox', { name: 'Protokoll führen' })).toBeChecked();
     expect(screen.getByText('stupa-protokoll')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'In der Gruppen-Zuordnung ändern' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'In den Zuordnungen ändern' })).toHaveAttribute(
       'href',
-      '/admin/group-mappings',
+      '/admin/roles?tab=mappings',
     );
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Protokoll finalisieren & senden' }));

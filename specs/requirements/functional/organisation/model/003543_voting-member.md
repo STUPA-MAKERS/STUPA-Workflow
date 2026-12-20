@@ -2,7 +2,7 @@
 id: "003543"
 title: A voting member holds team.vote.cast in the team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-18
 structures:

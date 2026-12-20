@@ -61,10 +61,10 @@ async def test_principal_by_token_miss() -> None:
 
 
 def _teams(monkeypatch: pytest.MonkeyPatch, ids: set[uuid.UUID]) -> None:
-    async def _ids(_db: object, _sub: str) -> set[uuid.UUID]:
+    async def _ids(_db: object, _sub: str, _perm: str) -> set[uuid.UUID]:
         return ids
 
-    monkeypatch.setattr(service, "team_member_ids", _ids)
+    monkeypatch.setattr(service, "team_ids_with_permission", _ids)
 
 
 async def test_member_meetings_no_teams(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -151,7 +151,10 @@ class GuardContext:
         actor_is_applicant: True when the actor is the applicant. The applicant is the
             logged-in creator or the holder of the magic link.
         roles: The roles of the actor, which is the triggering principal.
-        actor_teams: The Teams of the actor.
+        actor_teams: The Teams where a role of the team gives the actor ``team.view``.
+            It serves `isInTeam`.
+        actor_member_teams: The Teams of the actor, with each membership. It serves
+            `isInVoteTeam`.
         applicant_roles: The roles of the applicant.
         applicant_teams: The Teams of the applicant.
         budget_id: The assigned cost center of the budget tree, as a string.
@@ -178,6 +181,7 @@ class GuardContext:
     actor_is_applicant: bool = False
     roles: frozenset[str] = frozenset()
     actor_teams: frozenset[str] = frozenset()
+    actor_member_teams: frozenset[str] = frozenset()
     applicant_roles: frozenset[str] = frozenset()
     applicant_teams: frozenset[str] = frozenset()
     budget_id: str | None = None
@@ -352,7 +356,7 @@ _LEAF_EVALUATORS: dict[str, Callable[[object, GuardContext], bool]] = {
     "budgetFitsApplication": lambda value, ctx: ctx.budget_fits == bool(value),
     "attachmentPresent": lambda value, ctx: ctx.has_attachment == bool(value),
     "isInVoteTeam": lambda value, ctx: (
-        (ctx.vote_team_id is not None and ctx.vote_team_id in ctx.actor_teams) == bool(value)
+        (ctx.vote_team_id is not None and ctx.vote_team_id in ctx.actor_member_teams) == bool(value)
     ),
     "budgetHasDecisionTeam": lambda value, ctx: ctx.budget_has_decision_team == bool(value),
     "hasField": _has_field,

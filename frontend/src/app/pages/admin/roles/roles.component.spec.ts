@@ -2,7 +2,7 @@ import { of, throwError } from 'rxjs';
 import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { loadErrorToast, retryLoadError, toastWith } from '../../../../testing/load-error';
-import { ToastService } from '@stupa-makers/ui-kit';
+import { ToastService, UnsavedChanges } from '@stupa-makers/ui-kit';
 import type { Role } from '../admin.models';
 import { AdminApiService } from '../admin-api.service';
 import { AdminRolesComponent } from './roles.component';
@@ -446,5 +446,32 @@ describe('AdminRolesComponent', () => {
     expect(inst.rows()).toEqual({ state: 'loading' });
     inst.onAction('save');
     expect(api.saveRolePermissions).not.toHaveBeenCalled();
+  });
+
+  it('asks "Änderungen verwerfen?" while a role has changes (spec 003528)', async () => {
+    const { fixture } = await setup();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const inst = fixture.componentInstance as any;
+    const unsaved = fixture.debugElement.injector.get(UnsavedChanges);
+    expect(unsaved.dirty()).toBe(false);
+    inst.togglePerm(ROLES[1], 'org.admin.flow.manage', true);
+    fixture.detectChanges();
+    expect(unsaved.dirty()).toBe(true);
+
+    const stay = unsaved.confirmLeave();
+    await Promise.resolve();
+    expect(inst.leaveAnswer()).not.toBeNull();
+    inst.answerLeave(false);
+    expect(await stay).toBe(false);
+    expect(inst.rolesDirty()).toBe(true);
+
+    const leave = unsaved.confirmLeave();
+    await Promise.resolve();
+    inst.answerLeave(true);
+    expect(await leave).toBe(true);
+    expect(inst.rolesDirty()).toBe(false);
+    fixture.detectChanges();
+    expect(unsaved.dirty()).toBe(false);
+    inst.answerLeave(true);
   });
 });

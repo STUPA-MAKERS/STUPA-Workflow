@@ -27,7 +27,7 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/votes/{}/ballot"),
         ("POST", "/votes/{}/objection"),
         ("POST", "/public/meetings/{}/votes/{}/ballot"),
-        # Teams, roles, memberships and OIDC mappings are read only for a token (spec 003554).
+        # Teams, roles, memberships are read only for a token (spec 003554).
         ("POST", "/teams"),
         ("PATCH", "/teams/{}"),
         ("PATCH", "/teams/{}/meeting-settings"),
@@ -41,6 +41,9 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("PATCH", "/memberships/{}"),
         ("DELETE", "/memberships/{}"),
         ("PUT", "/memberships/{}/represents"),
+        # No scope carries org.admin.role.manage (spec 003590), so no tool reads them.
+        ("GET", "/admin/role-teams"),
+        ("GET", "/admin/oidc-mappings"),
         ("POST", "/admin/oidc-mappings"),
         ("DELETE", "/admin/oidc-mappings/{}"),
         # Human-only permissions (spec 000462): backups, account merge, group revoke.

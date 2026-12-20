@@ -7,57 +7,72 @@ import type { TranslationKey } from '@core/i18n/translations';
 import { i18nLabel } from '@shared/forms/i18n-text';
 import {
   type Action,
+  ButtonComponent,
   ButtonGroupComponent,
   ConfirmDialogComponent,
   DialogBodyDirective,
   DialogComponent,
+  FieldGroupComponent,
+  FieldRowComponent,
   IconComponent,
   InputComponent,
   type ListRow,
   type LoadState,
-  RowMenuComponent,
-  type RowMenuSection,
+  SectionComponent,
   SelectFieldComponent,
   type SelectOption,
   ToastService,
-  TruncatedDirective,
 } from '@stupa-makers/ui-kit';
 import {
-  RecordSectionComponent,
-  ScreenRecordDirective,
-  SectionsScreenComponent,
+  RecordsScreenComponent,
+  ScreenHeadToolsDirective,
+  ScreenIntroDirective,
+  ScreenListFootDirective,
 } from '@stupa-makers/ui-kit/screens';
 import { AdminApiService } from '../admin-api.service';
 import type { OidcMapping, TeamRoleOption } from '../admin.models';
+import { RolesTabsComponent } from '../roles/roles-tabs.component';
 
-/** The RBAC resolver reserves this group prefix. The backend refuses it with 422. */
+/** The page refuses a group name with this reserved prefix. */
 const RESERVED_GROUP_PREFIX = 'vote:';
 
+/** One OIDC group with the mappings that it has. */
+interface GroupEntry {
+  readonly group: string;
+  readonly mappings: readonly OidcMapping[];
+}
+
 /**
- * The OIDC mappings at `/admin/group-mappings` (P `org.admin.role.manage`, spec 003704): one list of
- * rows "group → team · role". At each login the platform reads the OIDC groups of the person
- * and gives each mapped role; a role with the source `manual` takes no mapping. A mapping is
- * made and deleted, never changed. The backend stays authoritative.
+ * The tab "Zuordnungen" of the admin area "Rollen" (`/admin/roles?tab=mappings`, P
+ * `org.admin.role.manage`, spec 003528, 003704): one entry for each OIDC group, and below the group each
+ * role that it gives, with the team of the role. At each login the platform reads the OIDC
+ * groups of the person and gives each mapped role; a role with the source `manual` takes no
+ * mapping. A person adds a role to a group and removes one in the entry. A mapping holds only
+ * its group and its role. The backend stays authoritative.
  */
 @Component({
   selector: 'app-group-mappings',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ButtonComponent,
     ButtonGroupComponent,
     ConfirmDialogComponent,
     DialogBodyDirective,
     DialogComponent,
+    FieldGroupComponent,
+    FieldRowComponent,
     FormsModule,
     IconComponent,
     InputComponent,
-    RecordSectionComponent,
-    RowMenuComponent,
-    ScreenRecordDirective,
-    SectionsScreenComponent,
+    RecordsScreenComponent,
+    RolesTabsComponent,
+    ScreenHeadToolsDirective,
+    ScreenIntroDirective,
+    ScreenListFootDirective,
+    SectionComponent,
     SelectFieldComponent,
     TranslatePipe,
-    TruncatedDirective,
   ],
   templateUrl: './group-mappings.component.html',
   styleUrl: './group-mappings.component.scss',
@@ -76,41 +91,63 @@ export class GroupMappingsComponent {
   readonly oidcGroup = signal('');
   readonly roleId = signal('');
   readonly saving = signal(false);
+  /** The group that gets a role in the dialog; `null` while the dialog makes a new entry. */
+  readonly forGroup = signal<string | null>(null);
   /** The mapping to delete, after the confirmation. */
   readonly confirm = signal<OidcMapping | null>(null);
 
   private readonly t = (key: TranslationKey): string => this.i18n.translate(key);
 
-  /** The group name uses the reserved prefix. The dialog says so before the 422. */
+  /** The group name uses the reserved prefix. The dialog says so and does not send it. */
   readonly groupError = computed(() =>
     this.oidcGroup().trim().startsWith(RESERVED_GROUP_PREFIX) ? this.t('admin.groupMappings.reserved') : '',
   );
 
   readonly valid = computed(() => !!this.oidcGroup().trim() && !this.groupError() && !!this.roleId());
 
-  /** The roles that take an OIDC mapping: those with the source `oidc`, by team. */
+  /** The entries of the tab: the groups by name, each with its mappings by team and role. */
+  protected readonly groups = computed<readonly GroupEntry[]>(() =>
+    [...new Set(this.mappings().map((m) => m.oidcGroup))]
+      .sort((a, b) => a.localeCompare(b))
+      .map((group) => ({
+        group,
+        mappings: this.mappings()
+          .filter((m) => m.oidcGroup === group)
+          .sort((a, b) => this.targetOf(a).localeCompare(this.targetOf(b))),
+      })),
+  );
+
+  protected readonly dialogHeading = computed(() =>
+    this.t(this.forGroup() ? 'admin.groupMappings.addRole' : 'admin.groupMappings.create'),
+  );
+
+  /**
+   * The roles that take an OIDC mapping: those with the source `oidc`, by team, without the
+   * roles that the group of the dialog already gives.
+   */
   readonly roleOptions = computed<readonly SelectOption[]>(() =>
     this.roles()
-      .filter((r) => r.source === 'oidc')
+      .filter((r) => r.source === 'oidc' && !this.given().has(r.id))
       .map((r) => ({ value: r.id, label: `${r.teamName} · ${this.roleName(r.id, r.key)}` }))
       .sort((a, b) => a.label.localeCompare(b.label)),
   );
 
+  /** The roles that the group of the dialog already gives. */
+  private readonly given = computed<ReadonlySet<string>>(() => {
+    const group = this.forGroup();
+    return new Set(this.mappings().filter((m) => m.oidcGroup === group).map((m) => m.roleId));
+  });
+
   protected readonly rows = computed<LoadState<readonly ListRow[]>>(() => {
     if (this.loading()) return { state: 'loading' };
     if (this.failed()) return { state: 'error', message: this.t('admin.groupMappings.loadFailed'), retry: () => this.load() };
-    const rows = this.mappings().map((m) => ({ id: m.id, title: m.oidcGroup }));
-    return rows.length
-      ? { state: 'ready', data: rows }
+    return this.mappings().length
+      ? { state: 'ready', data: [] }
       : { state: 'empty', icon: 'link', heading: this.t('admin.groupMappings.empty') };
   });
 
   protected readonly actions = computed<readonly Action[]>(() => [
-    { key: 'create', label: this.t('admin.groupMappings.create'), icon: 'plus', priority: 'head' },
-  ]);
-
-  protected readonly rowMenu = computed<readonly RowMenuSection[]>(() => [
-    { items: [{ id: 'delete', label: this.t('action.delete'), icon: 'trash', danger: true }] },
+    { key: 'create', label: this.t('admin.groupMappings.create'), icon: 'plus', priority: 'fab' },
   ]);
 
   constructor() {
@@ -135,13 +172,16 @@ export class GroupMappingsComponent {
     });
   }
 
-  protected mappingOf(id: string): OidcMapping {
-    return this.mappings().find((m) => m.id === id)!;
+  protected teamOf(m: OidcMapping): string {
+    return m.teamName || this.t('admin.groupMappings.unknown');
   }
 
-  /** The target of a row: the team and the name of the role. */
-  protected targetOf(m: OidcMapping): string {
-    return `${m.teamName || this.t('admin.groupMappings.unknown')} · ${this.roleName(m.roleId, m.roleKey)}`;
+  protected roleOf(m: OidcMapping): string {
+    return this.roleName(m.roleId, m.roleKey);
+  }
+
+  private targetOf(m: OidcMapping): string {
+    return `${this.teamOf(m)} · ${this.roleOf(m)}`;
   }
 
   private roleName(id: string, key: string): string {
@@ -149,8 +189,10 @@ export class GroupMappingsComponent {
     return role ? i18nLabel(role.name, this.i18n.uiLocale(), role.key) : key;
   }
 
-  openAdd(): void {
-    this.oidcGroup.set('');
+  /** Open the dialog for a new entry, or for one more role of `group`. */
+  openAdd(group: string | null): void {
+    this.forGroup.set(group);
+    this.oidcGroup.set(group ?? '');
     this.roleId.set('');
     this.saving.set(false);
     this.dialogOpen.set(true);

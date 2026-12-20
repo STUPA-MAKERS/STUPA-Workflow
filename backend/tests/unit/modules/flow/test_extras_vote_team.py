@@ -117,7 +117,7 @@ def teams(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     async def _teams(_session: Any, _sub: str | None) -> frozenset[str]:
         return frozenset(box)
 
-    monkeypatch.setattr(extras_mod, "team_ids_for_sub", _teams)
+    monkeypatch.setattr(extras_mod, "member_team_ids_for_sub", _teams)
     return box
 
 

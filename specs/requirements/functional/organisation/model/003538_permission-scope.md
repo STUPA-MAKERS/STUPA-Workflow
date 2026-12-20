@@ -2,7 +2,7 @@
 id: "003538"
 title: A permission of the scope team acts only in the team of its role
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-18
 replaces:

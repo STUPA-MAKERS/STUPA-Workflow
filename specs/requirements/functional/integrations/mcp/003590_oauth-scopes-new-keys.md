@@ -2,7 +2,7 @@
 id: "003590"
 title: The OAuth scopes carry the keys of the new catalogue
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-18
 implementation: null

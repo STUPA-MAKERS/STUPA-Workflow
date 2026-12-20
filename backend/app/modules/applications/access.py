@@ -224,8 +224,8 @@ async def _team_can_read(db: AsyncSession, application_id: UUID, principal: Prin
        (the snapshot ``application.vote_team_id``).
     3. A meeting of one of those Teams voted on the application.
 
-    The Teams of the principal are the memberships and the substitute pools
-    (``team_member_ids``): a pool substitute reads like a member.
+    The Teams of the principal are those where a role of the team gives ``team.view``
+    (``team_view_ids``, spec 003708): a substitute with such a role reads like a member.
 
     This mirrors ``ApplicationsService._team_read_clauses``, the list query.
     Both must cover the same paths. A listed application must open in the detail
@@ -237,9 +237,9 @@ async def _team_can_read(db: AsyncSession, application_id: UUID, principal: Prin
     Case 1 reuses the canonical ancestor logic of the budget tree instead of a second prefix
     query.
     """
-    from app.modules.teams.held_roles import team_member_ids
+    from app.modules.teams.held_roles import team_view_ids
 
-    teams = await team_member_ids(db, principal.sub)
+    teams = await team_view_ids(db, principal.sub)
     if not teams:
         return False
 
@@ -275,9 +275,10 @@ async def _team_can_read(db: AsyncSession, application_id: UUID, principal: Prin
 async def actor_team_ids(db: AsyncSession, application_id: UUID) -> set[UUID]:
     """Return the Teams whose members read the application through the team scope.
 
-    This is the inverse of `_team_can_read`: a member of a Team in the result
-    passes `_team_can_read` for this application, and a member of no Team in
-    the result does not. Both functions must cover the same three paths:
+    This is the inverse of `_team_can_read`: a member of a Team in the result who
+    holds ``team.view`` in it (spec 003708) passes `_team_can_read` for this
+    application, and a member of no Team in the result does not. Both functions must
+    cover the same three paths:
 
     1. the ``view_team_id`` of the cost center of the application and of each of
        its ancestors (the prefixes of the tree path, as ``can_view_node`` reads them), and

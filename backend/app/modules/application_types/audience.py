@@ -4,7 +4,7 @@ While "Öffentlich" is on, every person is in the audience, a visitor too. While
 off, a signed-in person is in it when the type has no team or when the person is a
 member of one of its teams (the membership of the team pages). The module ``teams`` sits
 in the same layer, so the read of the teams of a person comes in as ``TeamsRead``: the
-app wires ``teams.members.member_team_ids`` (spec 000651).
+app wires ``teams.members.view_team_ids`` (spec 000651).
 """
 
 from __future__ import annotations

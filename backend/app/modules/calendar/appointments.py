@@ -37,7 +37,7 @@ from app.modules.calendar.schemas import (
     PersonOut,
     TeamRefOut,
 )
-from app.modules.teams.members import meeting_teams_of, member_ids, member_team_ids, team_infos
+from app.modules.teams.members import meeting_teams_of, member_ids, team_infos, view_team_ids
 from app.modules.teams.models import Team
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 from app.shared.search import escape_like
@@ -177,7 +177,7 @@ class AppointmentService:
             id=await self.session.scalar(
                 select(PrincipalRow.id).where(PrincipalRow.sub == principal.sub)
             ),
-            team_ids=await member_team_ids(self.session, principal),
+            team_ids=await view_team_ids(self.session, principal),
             manages=principal.has(CALENDAR_MANAGE),
             publishes=principal.has(CALENDAR_PUBLISH),
         )

@@ -238,6 +238,7 @@ _DDL: tuple[str, ...] = (
     "CREATE TABLE team_membership ("
     "principal_id UUID NOT NULL, role_id UUID NOT NULL, valid_from DATE NOT NULL, "
     "valid_until DATE, source TEXT NOT NULL, granted_by TEXT, "
+    "sync_stopped BOOLEAN DEFAULT false NOT NULL, "
     "id UUID DEFAULT gen_random_uuid() NOT NULL, "
     "created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, "
     "CONSTRAINT pk_team_membership PRIMARY KEY (id), "
@@ -501,6 +502,32 @@ def _missing_member_role(
     return role
 
 
+def _gremium_mappings(conn: sa.Connection, member_of: dict[uuid.UUID, uuid.UUID]) -> None:
+    """Make an OIDC mapping from each group mapping of a Gremium (spec 003560, 003704).
+
+    A role mapping gives its role. A member mapping gives the role ``member`` of the team.
+    """
+    op.execute(
+        """
+        INSERT INTO oidc_mapping (oidc_group, role_id)
+        SELECT DISTINCT oidc_group, gremium_role_id FROM gremium_role_mapping
+        ON CONFLICT DO NOTHING
+        """
+    )
+    for gid, group in conn.execute(
+        sa.text("SELECT gremium_id, oidc_group FROM gremium_membership_mapping")
+    ).all():
+        role = member_of.get(gid) or _missing_member_role(conn, gid, member_of)
+        if role is not None:
+            conn.execute(
+                sa.text(
+                    "INSERT INTO oidc_mapping (oidc_group, role_id) VALUES (:g, :r) "
+                    "ON CONFLICT DO NOTHING"
+                ),
+                {"g": group, "r": role},
+            )
+
+
 def _today(conn: sa.Connection) -> date:
     return conn.execute(sa.text("SELECT CURRENT_DATE")).scalar_one()
 
@@ -588,9 +615,12 @@ def upgrade() -> None:
         )
 
     # Global roles -> roles of the root team (same ids).
+    # The old role member becomes the role member of each account: it keeps its id and its
+    # permissions outside the scope team, and gets no membership and no mapping (spec 003709).
     admin_role: uuid.UUID | None = None
     member_role: uuid.UUID | None = None
-    for rid, key, names in conn.execute(sa.text("SELECT id, key, name_i18n FROM role")).all():
+    old_roles = conn.execute(sa.text("SELECT id, key, name_i18n FROM role")).all()
+    for rid, key, names in old_roles:
         perms = set(
             conn.execute(
                 sa.text("SELECT permission FROM role_permission WHERE role_id = :r"), {"r": rid}
@@ -605,6 +635,7 @@ def upgrade() -> None:
             admin_role = rid
         if key == "member":
             member_role = rid
+            new -= set(TEAM_KEYS)
         _insert_role(conn, root_id, key, names or {}, "oidc", new, rid)
     if admin_role is None:
         admin_role = _insert_role(
@@ -729,63 +760,51 @@ def upgrade() -> None:
         ).all():
             _member(conn, pid, lead if role == "manager" else member, "manual", today)
 
-    # Bootstrap assignments -> memberships with the source bootstrap (not for member).
+    # Bootstrap assignments -> memberships with the source bootstrap.
     for pid, rid in conn.execute(
         sa.text(
             "SELECT DISTINCT a.principal_id, a.role_id FROM role_assignment a "
-            f"WHERE {_NOT_MERGED.format(col='a.principal_id')}"
-        )
+            f"WHERE a.role_id <> :member AND {_NOT_MERGED.format(col='a.principal_id')}"
+        ),
+        {"member": member_role},
     ).all():
-        if rid != member_role:
-            _member(conn, pid, rid, "bootstrap", today)
+        _member(conn, pid, rid, "bootstrap", today)
 
     # Group mappings -> OIDC mappings.
-    op.execute(
-        f"""
-        INSERT INTO oidc_mapping (oidc_group, role_id)
-        SELECT DISTINCT oidc_group, role_id FROM group_mapping
-        WHERE role_id <> '{member_role}' AND oidc_group NOT LIKE 'vote:%'
-        ON CONFLICT DO NOTHING
-        """
+    conn.execute(
+        sa.text(
+            """
+            INSERT INTO oidc_mapping (oidc_group, role_id)
+            SELECT DISTINCT oidc_group, role_id FROM group_mapping
+            WHERE oidc_group NOT LIKE 'vote:%' AND role_id <> :member
+            ON CONFLICT DO NOTHING
+            """
+        ),
+        {"member": member_role},
     )
-    op.execute(
-        """
-        INSERT INTO oidc_mapping (oidc_group, role_id)
-        SELECT DISTINCT oidc_group, gremium_role_id FROM gremium_role_mapping
-        ON CONFLICT DO NOTHING
-        """
-    )
-    for gid, group in conn.execute(
-        sa.text("SELECT gremium_id, oidc_group FROM gremium_membership_mapping")
-    ).all():
-        role = member_of.get(gid) or _missing_member_role(conn, gid, member_of)
-        if role is not None:
-            conn.execute(
-                sa.text(
-                    "INSERT INTO oidc_mapping (oidc_group, role_id) VALUES (:g, :r) "
-                    "ON CONFLICT DO NOTHING"
-                ),
-                {"g": group, "r": role},
-            )
+    _gremium_mappings(conn, member_of)
 
     # Global roles from the groups of today -> memberships with the source oidc.
-    op.execute(
-        f"""
-        INSERT INTO team_membership (principal_id, role_id, valid_from, source, granted_by)
-        SELECT DISTINCT p.id, gm.role_id, CURRENT_DATE, 'oidc', 'system'
-        FROM principal p
-        CROSS JOIN LATERAL jsonb_array_elements_text(
-            CASE WHEN jsonb_typeof(p.oidc_groups) = 'array' THEN p.oidc_groups
-                 ELSE '[]'::jsonb END
-        ) g
-        JOIN group_mapping gm ON gm.oidc_group = g
-        WHERE p.active AND p.merged_into IS NULL AND g NOT LIKE 'vote:%'
-          AND gm.role_id <> '{member_role}'
-          AND NOT EXISTS (
-              SELECT 1 FROM team_membership m
-              WHERE m.principal_id = p.id AND m.role_id = gm.role_id
-          )
-        """
+    conn.execute(
+        sa.text(
+            """
+            INSERT INTO team_membership (principal_id, role_id, valid_from, source, granted_by)
+            SELECT DISTINCT p.id, gm.role_id, CURRENT_DATE, 'oidc', 'system'
+            FROM principal p
+            CROSS JOIN LATERAL jsonb_array_elements_text(
+                CASE WHEN jsonb_typeof(p.oidc_groups) = 'array' THEN p.oidc_groups
+                     ELSE '[]'::jsonb END
+            ) g
+            JOIN group_mapping gm ON gm.oidc_group = g
+            WHERE p.active AND p.merged_into IS NULL AND g NOT LIKE 'vote:%'
+              AND gm.role_id <> :member
+              AND NOT EXISTS (
+                  SELECT 1 FROM team_membership m
+                  WHERE m.principal_id = p.id AND m.role_id = gm.role_id
+              )
+            """
+        ),
+        {"member": member_role},
     )
 
     _free_boards(conn, today, slugs)
@@ -1076,6 +1095,32 @@ def _gremien_back(conn: sa.Connection) -> None:
     op.execute("UPDATE team SET gremium_id = id WHERE id IN (SELECT id FROM gremium)")
 
 
+def _root_team_back(conn: sa.Connection) -> None:
+    """Take the root team out of the old model and lose no row (spec 003712).
+
+    A child team of the root team becomes a team without a parent. A root team that a
+    board, an Event or a different row refers to stays as a team without a member, with
+    these rows. A root team that no row uses goes.
+    """
+    op.execute(
+        "UPDATE team SET parent_id = NULL WHERE parent_id IN (SELECT id FROM team WHERE is_root)"
+    )
+    used = any(
+        conn.execute(
+            sa.text(
+                f'SELECT 1 FROM "{table}" WHERE "{column}" IN '
+                "(SELECT id FROM team WHERE is_root) LIMIT 1"
+            )
+        ).first()
+        for table, column in _team_fks(conn)
+        if table != "team_id_alias"
+    )
+    if used:
+        op.execute("UPDATE team SET name = COALESCE(name, 'Organisation') WHERE is_root")
+    else:
+        op.execute("DELETE FROM team WHERE is_root")
+
+
 def downgrade() -> None:
     """Drop the organisation model and give the old rows their old shape."""
     conn = op.get_bind()
@@ -1146,7 +1191,7 @@ def downgrade() -> None:
         "WHERE NOT EXISTS (SELECT 1 FROM team t WHERE t.gremium_id = g.id)"
     )
     op.execute("UPDATE team SET name = NULL WHERE gremium_id IS NOT NULL")
-    op.execute("DELETE FROM team WHERE is_root")
+    _root_team_back(conn)
     op.execute("DROP TABLE team_id_alias")
     op.execute("DROP INDEX uq_team_root")
     op.execute(

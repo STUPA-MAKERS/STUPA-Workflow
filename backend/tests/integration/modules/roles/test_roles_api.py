@@ -8,6 +8,8 @@
 (spec 003539): a role with memberships cannot be deleted.
 (spec 000158): the revoke ends the memberships with the source oidc.
 (spec 003558): the erasure keeps the memberships as history.
+(spec 003528): ``org.admin.role.manage`` lists each team that is not archived.
+(spec 003563): the sync does not start a substitute membership again that lost its list.
 (spec 003551): a membership change by hand is audited and reverts.
 (spec 003547): ``team.role.manage`` assigns no role with a voting permission; only
 ``org.admin.role.manage`` assigns a role with a key of the area ``org.admin.``.
@@ -16,7 +18,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -33,7 +35,14 @@ from app.modules.privacy.service import PrincipalService
 from app.modules.teams.holders import local_today, root_team_id
 from app.modules.teams.members import ensure_meeting_team
 from app.modules.teams.models import Membership, OidcMapping, Role
-from tests._support.teams_db import add_meeting_team, add_membership, principal_of, team_role
+from tests._support.teams_db import (
+    add_meeting_team,
+    add_member,
+    add_membership,
+    add_substitute,
+    principal_of,
+    team_role,
+)
 from tests.integration.app_support import ADMIN, Api, add_principal
 
 pytestmark = pytest.mark.integration
@@ -210,6 +219,44 @@ async def test_oidc_mapping_gives_and_ends_the_role(
         assert membership.valid_until == local_today() - timedelta(days=1)
 
 
+async def test_one_group_gives_each_of_its_roles(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """One OIDC group maps to several roles, and a mapping has no other field (spec 003704)."""
+    tag = uuid.uuid4().hex[:8]
+    group = f"g-{tag}"
+    person = await add_principal(maker, groups=[group])
+    async with maker() as session:
+        root = await root_team_id(session)
+    assert root is not None
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        first = _role(client, root, f"eins-{tag}", source="oidc")
+        second = _role(client, root, f"zwei-{tag}", source="oidc")
+        made = [
+            client.post("/api/admin/oidc-mappings", json={"oidcGroup": group, "roleId": role})
+            for role in (first, second)
+        ]
+        assert [res.status_code for res in made] == [201, 201]
+        assert set(made[0].json()) == {"id", "oidcGroup", "roleId", "roleKey", "teamId", "teamName"}
+        with_field = client.post(
+            "/api/admin/oidc-mappings",
+            json={"oidcGroup": f"x-{tag}", "roleId": first, "requiredGroups": ["m"]},
+        )
+        assert with_field.status_code == 422
+        assert (
+            client.patch(f"/api/admin/oidc-mappings/{made[0].json()['id']}", json={}).status_code
+            == 405
+        )
+    async with maker() as session:
+        held = await session.scalars(
+            select(Membership.role_id).where(
+                Membership.principal_id == person, Membership.valid_until.is_(None)
+            )
+        )
+        assert {uuid.UUID(first), uuid.UUID(second)} <= set(held.all())
+
+
 async def test_oidc_membership_of_today_goes_with_its_group(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
@@ -331,6 +378,85 @@ async def test_erasure_keeps_the_memberships_as_history(
         ]
     )
     assert all(m["displayName"] != "Ada Erased" for m in history)
+
+
+async def test_the_sync_leaves_an_emptied_substitute_membership_ended(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """(spec 003563): only a person with a new list starts the membership again."""
+    group = f"grp-{uuid.uuid4().hex[:8]}"
+    ada = await add_principal(maker, name="Ada", groups=[group])
+    max_ = await add_principal(maker, name="Max")
+    mia = await add_principal(maker, name="Mia")
+    team = await _team(maker)
+    today = local_today()
+    async with maker() as session:
+        await add_member(session, team, max_)
+        await add_member(session, team, mia)
+        old = await add_substitute(session, team, ada, [max_])
+        membership = await session.get(Membership, old)
+        assert membership is not None
+        membership.source = "oidc"
+        role = await session.get(Role, membership.role_id)
+        assert role is not None
+        role.source = "oidc"
+        session.add(OidcMapping(oidc_group=group, role_id=role.id))
+        await session.commit()
+    async with maker() as session:
+        await PrincipalService(session).erase(max_, actor="admin-sub")
+    async with maker() as session:
+        row = await session.get(PrincipalRow, ada)
+        assert row is not None
+        assert await sync_principal_memberships(session, row) is False
+        await session.commit()
+        rows = (
+            await session.scalars(select(Membership).where(Membership.principal_id == ada))
+        ).all()
+        assert [(m.valid_until, m.sync_stopped) for m in rows] == [
+            (today - timedelta(days=1), True)
+        ]
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        empty = client.put(f"/api/memberships/{old}/represents", json={"principalIds": []})
+        assert empty.status_code == 422, empty.text
+        res = client.put(f"/api/memberships/{old}/represents", json={"principalIds": [str(mia)]})
+        assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["id"] != str(old)
+    assert (body["source"], body["validFrom"], body["syncStopped"]) == (
+        "oidc",
+        today.isoformat(),
+        False,
+    )
+    async with maker() as session:
+        row = await session.get(PrincipalRow, ada)
+        assert row is not None
+        assert await sync_principal_memberships(session, row) is False
+        marks = await session.scalars(
+            select(Membership.sync_stopped).where(Membership.principal_id == ada)
+        )
+        assert sorted(marks.all()) == [False, False]
+
+
+async def test_role_manage_lists_each_team_that_is_not_archived(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """(spec 003528): the filter needs no role of a team; an archived team is not in it."""
+    team = await _team(maker)
+    async with maker() as session:
+        gone = await add_meeting_team(session, name="Altes Team")
+        gone.archived_at = datetime.now(UTC)
+        await session.commit()
+        gone_id = gone.id
+    with TestClient(api.app) as client:
+        api.login(Principal(sub="rollen", permissions={"org.admin.role.manage"}))
+        teams = client.get("/api/admin/role-teams").json()
+        assert teams[0]["isRoot"] is True
+        ids = {t["id"] for t in teams}
+        assert str(team) in ids and str(gone_id) not in ids
+        assert [t["name"] for t in teams[1:]] == sorted(t["name"] for t in teams[1:])
+        api.login(Principal(sub="amt", permissions={"org.admin.office.assign"}))
+        assert client.get("/api/admin/role-teams").status_code == 403
 
 
 async def test_membership_changes_are_audited_and_revert(

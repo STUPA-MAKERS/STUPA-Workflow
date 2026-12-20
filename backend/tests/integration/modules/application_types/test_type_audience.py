@@ -23,7 +23,7 @@ from app.modules.applications.type_audience import check_may_file, may_read_form
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.forms.models import FormVersion
-from app.modules.teams.members import member_team_ids
+from app.modules.teams.members import view_team_ids
 from app.modules.teams.models import Membership, Role, Team
 from app.shared.errors import NotFoundError, ValidationProblem
 from tests._support.teams_db import add_membership, team_role
@@ -77,11 +77,23 @@ async def _team_with_member(session: AsyncSession) -> tuple[uuid.UUID, Principal
     return team.id, Principal(sub=sub)
 
 
+async def _member_with(session: AsyncSession, team: uuid.UUID, permission: str) -> Principal:
+    """A second member of the team whose only role holds ``permission``."""
+    sub = f"s-{uuid.uuid4()}"
+    account = PrincipalRow(sub=sub, display_name="Bo")
+    session.add(account)
+    await session.flush()
+    key = f"rolle-{uuid.uuid4().hex[:6]}"
+    await add_membership(session, account.id, await team_role(session, team, key, (permission,)))
+    await session.commit()
+    return Principal(sub=sub)
+
+
 async def _names(session: AsyncSession, principal: Principal | None) -> dict[str, bool]:
     page = await ApplicationTypesService(session).list_types(
         limit=100,
         offset=0,
-        teams=await teams_of(session, principal, member_team_ids),
+        teams=await teams_of(session, principal, view_team_ids),
         see_all=sees_all(principal),
     )
     return {item.name: item.usable for item in page.items}
@@ -164,9 +176,9 @@ async def test_the_list_holds_the_audience_of_the_caller(session: AsyncSession) 
     assert every[f"Team {tag}"] is False
     assert every[f"Offen {tag}"] is True
 
-    assert await may_file(session, member, teamed, member_team_ids)
-    assert not await may_file(session, other, teamed, member_team_ids)
-    assert not await may_file(session, None, internal, member_team_ids)
+    assert await may_file(session, member, teamed, view_team_ids)
+    assert not await may_file(session, other, teamed, view_team_ids)
+    assert not await may_file(session, None, internal, view_team_ids)
     with pytest.raises(NotFoundError):
         await check_may_file(session, other, teamed)
     await check_may_file(session, member, teamed)
@@ -174,3 +186,25 @@ async def test_the_list_holds_the_audience_of_the_caller(session: AsyncSession) 
     capturer = Principal(sub=f"s-{uuid.uuid4()}", permissions={"org.application.create_on_behalf"})
     assert await may_read_form(session, capturer, teamed)
     assert not await may_read_form(session, other, teamed)
+
+
+async def test_a_member_without_team_view_is_not_in_the_audience(session: AsyncSession) -> None:
+    """A team of the audience counts only for a holder of ``team.view`` (spec 003708)."""
+    svc = ConfigService(session)
+    team, reader = await _team_with_member(session)
+    board_only = await _member_with(session, team, "team.board.view")
+    tag = uuid.uuid4().hex[:6]
+    teamed = await _type(svc, f"Sicht {tag}")
+    await _offer(session, teamed)
+    await svc.update_application_type(
+        teamed,
+        ApplicationTypeUpdate.model_validate({"public": False, "teamIds": [str(team)]}),
+        _ACTOR,
+    )
+
+    assert (await _names(session, reader))[f"Sicht {tag}"] is True
+    assert f"Sicht {tag}" not in await _names(session, board_only)
+    assert not await may_read_form(session, board_only, teamed)
+    with pytest.raises(NotFoundError):
+        await check_may_file(session, board_only, teamed)
+    await check_may_file(session, reader, teamed)

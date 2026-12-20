@@ -9,6 +9,7 @@ import { GroupMappingsComponent } from './group-mappings.component';
 const MAPPINGS: OidcMapping[] = [
   { id: 'm1', oidcGroup: 'stupa-praesidium', roleId: 'gr1', roleKey: 'board', teamId: 'g1', teamName: 'StuPa' },
   { id: 'm2', oidcGroup: 'stupa-alt', roleId: 'gr-x', roleKey: 'old', teamId: 'g1', teamName: '' },
+  { id: 'm3', oidcGroup: 'stupa-praesidium', roleId: 'gr2', roleKey: 'member', teamId: 'g2', teamName: 'AStA' },
 ];
 
 const ROLES: TeamRoleOption[] = [
@@ -40,11 +41,15 @@ const conflict = (status: number) => throwError(() => ({ status, error: {} }));
 describe('GroupMappingsComponent (spec 003704)', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('lists each OIDC mapping as group → team · role', async () => {
-    const { container } = await setup();
-    expect(screen.getByText('stupa-praesidium')).toBeInTheDocument();
-    expect(container.textContent).toContain('StuPa · Präsidium');
-    expect(container.textContent).toContain('(unbekannt) · old');
+  it('shows one entry for each OIDC group, with its roles below (spec 003528)', async () => {
+    const { container, cmp } = await setup();
+    expect(cmp.groups().map((g: { group: string }) => g.group)).toEqual(['stupa-alt', 'stupa-praesidium']);
+    const entries = [...container.querySelectorAll('app-section')];
+    expect(entries.map((e) => e.querySelector('h2')?.textContent?.trim())).toEqual(['stupa-alt', 'stupa-praesidium']);
+    expect(entries[0].textContent).toContain('(unbekannt)');
+    expect(entries[1].querySelectorAll('app-field-row')).toHaveLength(2);
+    expect(entries[1].textContent).toContain('AStA');
+    expect(entries[1].textContent).toContain('Präsidium');
   });
 
   it('offers only the roles with the source oidc, by team', async () => {
@@ -55,9 +60,26 @@ describe('GroupMappingsComponent (spec 003704)', () => {
     ]);
   });
 
+  it('adds a role to a group, without the roles that the group gives', async () => {
+    const { cmp, api } = await setup({ listOidcMappings: jest.fn(() => of(MAPPINGS.slice(0, 2))) });
+    screen.getByRole('button', { name: 'Rolle hinzufügen: stupa-praesidium' }).click();
+    expect(cmp.forGroup()).toBe('stupa-praesidium');
+    expect(cmp.dialogHeading()).toBe('Rolle hinzufügen');
+    expect(cmp.roleOptions()).toEqual([{ value: 'gr2', label: 'AStA · Mitglied' }]);
+    cmp.roleId.set('gr2');
+    cmp.save();
+    expect(api.createOidcMapping).toHaveBeenCalledWith({ oidcGroup: 'stupa-praesidium', roleId: 'gr2' });
+  });
+
+  it('asks before it removes a role of a group', async () => {
+    const { cmp } = await setup();
+    screen.getByRole('button', { name: 'Entfernen: stupa-alt, (unbekannt) · old' }).click();
+    expect(cmp.confirm()).toBe(MAPPINGS[1]);
+  });
+
   it('makes a mapping, and refuses the reserved prefix', async () => {
     const { cmp, api, toast } = await setup();
-    cmp.openAdd();
+    cmp.openAdd(null);
     cmp.oidcGroup.set('vote:x');
     cmp.roleId.set('gr1');
     expect(cmp.groupError()).toBe('Das Präfix „vote:“ ist reserviert.');
@@ -66,7 +88,10 @@ describe('GroupMappingsComponent (spec 003704)', () => {
     expect(api.createOidcMapping).not.toHaveBeenCalled();
     cmp.oidcGroup.set(' stupa-neu ');
     cmp.save();
-    expect(api.createOidcMapping).toHaveBeenCalledWith({ oidcGroup: 'stupa-neu', roleId: 'gr1' });
+    expect(api.createOidcMapping).toHaveBeenCalledWith({
+      oidcGroup: 'stupa-neu',
+      roleId: 'gr1',
+    });
     expect(cmp.dialogOpen()).toBe(false);
     expect(toast).toHaveBeenCalledWith('Zuordnung gespeichert.', 'success');
     expect(api.listOidcMappings).toHaveBeenCalledTimes(2);
@@ -79,7 +104,7 @@ describe('GroupMappingsComponent (spec 003704)', () => {
     [500, 'Aktion fehlgeschlagen.'],
   ])('names the cause of a refused save (%s)', async (status, text) => {
     const { cmp, toast } = await setup({ createOidcMapping: jest.fn(() => conflict(status)) });
-    cmp.openAdd();
+    cmp.openAdd(null);
     cmp.oidcGroup.set('g');
     cmp.roleId.set('gr1');
     cmp.save();
