@@ -72,6 +72,10 @@
         }
       </fieldset>
 
+      @if (!isNew()) {
+        <app-role-holders [manual]="!role()?.forced" gridClass="rd__names" />
+      }
+
       @if (showGroups()) {
         <app-section class="rd__groups" [heading]="'admin.teamRoles.groups' | t">
           <div class="rd__groupBox">

@@ -51,12 +51,14 @@ const NEW_ROLE_PERMISSIONS = ['team.vote.cast'];
  * opens that page. "Rolle löschen" shows for an own role only, never for a forced role.
  * The dialog saves the role itself, so a 409 or 422 of the server shows under the key.
  */
+import { RoleHoldersComponent } from '../roles/role-holders.component';
 @Component({
   selector: 'app-team-role-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ContentLangState],
   imports: [
+    RoleHoldersComponent,
     DialogBodyDirective,
     SectionComponent,
     ContentLangSwitchComponent,

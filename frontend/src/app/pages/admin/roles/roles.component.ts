@@ -41,6 +41,7 @@ import {
 } from '@stupa-makers/ui-kit/screens';
 import { AdminApiService } from '../admin-api.service';
 import { ROLE_KEY_PATTERN, type Role, type RoleTeam } from '../admin.models';
+import { RoleHoldersComponent } from './role-holders.component';
 import { RolesTabsComponent } from './roles-tabs.component';
 import { RolesTeamFilterComponent } from './roles-team-filter.component';
 import { permissionSections } from './permission-sections';
@@ -97,6 +98,7 @@ const FIXED_ROLES = new Set(['admin', 'member']);
     StatusTextComponent,
     RecordsScreenComponent,
     RolesTabsComponent,
+    RoleHoldersComponent,
     RolesTeamFilterComponent,
     ScreenFiltersDirective,
     ScreenHeadToolsDirective,
