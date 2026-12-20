@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -21,7 +21,7 @@ import type { RoleTeam } from '../admin.models';
       [text]="chosen()?.label ?? null"
       [active]="!!teamId()"
       [options]="options()"
-      [value]="chosen()?.value ?? ''"
+      [value]="picked()"
       (valueChange)="open($event)"
     />
   `,
@@ -53,9 +53,13 @@ export class RolesTeamFilterComponent {
     () => this.options().find((o) => o.value === this.teamId()) ?? this.options()[0],
   );
 
+  /** The team that the control marks: the chosen one, or the picked one while the page asks. */
+  protected readonly picked = linkedSignal(() => this.chosen()?.value ?? '');
+
   /** Open the roles of a team; with changes that are not saved the page asks first. */
   protected async open(id: string): Promise<void> {
-    if (!(await this.unsaved.confirmLeave())) return;
+    this.picked.set(id);
+    if (!(await this.unsaved.confirmLeave())) return this.picked.set(this.chosen()?.value ?? '');
     void this.router.navigate([], { relativeTo: this.route, queryParams: id ? { team: id } : {} });
   }
 }

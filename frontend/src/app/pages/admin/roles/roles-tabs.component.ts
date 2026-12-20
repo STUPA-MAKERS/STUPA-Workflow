@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
@@ -29,7 +29,7 @@ type RolesTab = 'roles' | 'mappings';
         [size]="place() === 'line' ? 'compact' : 'control'"
         [ariaLabel]="'admin.roles.tabs' | t"
         [options]="options()"
-        [value]="tab()"
+        [value]="picked()"
         (valueChange)="open($event)"
       />
     }
@@ -66,9 +66,13 @@ export class RolesTabsComponent {
     () => this.options().length > 1 && this.phone() === (this.place() === 'line'),
   );
 
+  /** The tab that the control shows: the open one, or the picked one while the page asks. */
+  protected readonly picked = linkedSignal<string | null>(() => this.tab());
+
   /** Open a tab; with changes that are not saved the page asks first (spec 003528). */
   protected async open(tab: string | null): Promise<void> {
-    if (!(await this.unsaved.confirmLeave())) return;
+    this.picked.set(tab);
+    if (!(await this.unsaved.confirmLeave())) return this.picked.set(this.tab());
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { tab: tab === 'mappings' ? tab : null },
