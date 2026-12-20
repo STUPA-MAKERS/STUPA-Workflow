@@ -26,12 +26,6 @@
 }
 
 
-.ar__role {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
 .ar__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
@@ -63,9 +57,6 @@
 @include w.columns {
   .ar__body {
     padding: var(--space-2) var(--space-4) var(--space-4);
-  }
-  .ar__role {
-    grid-template-columns: 1fr;
   }
   .ar__names {
     grid-template-columns: 1fr;

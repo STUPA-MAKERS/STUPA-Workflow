@@ -28,16 +28,19 @@ import {
   NoteComponent,
   SectionComponent,
   ToastService,
-  SelectFieldComponent,
 } from '@stupa-makers/ui-kit';
 import { AdminApiService } from '../admin-api.service';
-import { ROLE_KEY_PATTERN, type TeamRole } from '../admin.models';
+import { NO_ROLE_TERMS, ROLE_KEY_PATTERN, type RoleTerms, type TeamRole } from '../admin.models';
+import { RoleTermsComponent } from '../roles/role-terms.component';
+import { roleError, sameTerms, termsComplete } from '../roles/role-terms';
 
 /** The form state of the dialog. */
 interface RoleDraft {
   readonly key: string;
   readonly label: I18nMap;
   readonly permissions: readonly string[];
+  /** The source, the holder limit and the default end of the term (spec 003528). */
+  readonly terms: RoleTerms;
 }
 
 /** The rights of a new role: a new role can vote. */
@@ -58,7 +61,7 @@ const NEW_ROLE_PERMISSIONS = ['team.vote.cast'];
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ContentLangState],
   imports: [
-    SelectFieldComponent,
+    RoleTermsComponent,
     DialogBodyDirective,
     SectionComponent,
     ContentLangSwitchComponent,
@@ -76,7 +79,6 @@ const NEW_ROLE_PERMISSIONS = ['team.vote.cast'];
   styleUrl: './team-role-dialog.component.scss',
 })
 export class TeamRoleDialogComponent {
-  protected readonly months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'].map((label, i) => ({ value: String(i + 1), label }));
   protected readonly contentLang = inject(ContentLangState);
   private readonly api = inject(AdminApiService);
   private readonly i18n = inject(I18nService);
@@ -102,6 +104,7 @@ export class TeamRoleDialogComponent {
     key: '',
     label: {},
     permissions: [],
+    terms: NO_ROLE_TERMS,
   });
   protected readonly saving = signal(false);
   /** The answer of the server to the last save, shown under the key (409, 422). */
@@ -122,6 +125,14 @@ export class TeamRoleDialogComponent {
       : '';
   });
 
+  /** The key is valid and a default end of the term has its day and its month. */
+  protected readonly valid = computed(
+    () =>
+      this.keyValid() &&
+      (!this.isNew() || !!this.draft().key.trim()) &&
+      termsComplete(this.draft().terms),
+  );
+
   protected readonly title = computed<TranslationKey>(() =>
     this.isNew() ? 'admin.teamRoles.create' : 'admin.teamRoles.edit',
   );
@@ -139,8 +150,9 @@ export class TeamRoleDialogComponent {
                 key: role.key,
                 label: { ...role.name },
                 permissions: [...(role.permissions ?? [])],
+                terms: role.terms ?? NO_ROLE_TERMS,
               }
-            : { key: '', label: {}, permissions: [...NEW_ROLE_PERMISSIONS] },
+            : { key: '', label: {}, permissions: [...NEW_ROLE_PERMISSIONS], terms: NO_ROLE_TERMS },
         );
       });
     });
@@ -157,6 +169,10 @@ export class TeamRoleDialogComponent {
   protected patch<K extends 'key' | 'label'>(key: K, value: RoleDraft[K]): void {
     if (key === 'key') this.serverKeyError.set('');
     this.draft.update((d) => ({ ...d, [key]: value }));
+  }
+
+  protected patchTerms(terms: RoleTerms): void {
+    this.draft.update((d) => ({ ...d, terms }));
   }
 
   protected togglePerm(p: string, on: boolean): void {
@@ -177,15 +193,16 @@ export class TeamRoleDialogComponent {
 
   protected save(): void {
     const d = this.draft();
-    if (!this.keyValid() || this.saving()) return;
+    if (!this.valid() || this.saving()) return;
     const key = d.key.trim();
     const label = trimI18n(d.label);
     const de = label['de'] || key;
     const name = { ...label, de, en: label['en'] || de };
     const permissions = [...d.permissions];
     const role = this.role();
+    const terms = role && !sameTerms(d.terms, role.terms ?? NO_ROLE_TERMS) ? { terms: d.terms } : {};
     const req = role
-      ? this.api.updateTeamRole(role.id, { name, permissions })
+      ? this.api.updateTeamRole(role.id, { name, permissions, ...terms })
       : this.api.createTeamRole(this.teamId(), { key, name, permissions });
     this.saving.set(true);
     req.subscribe({
@@ -195,7 +212,9 @@ export class TeamRoleDialogComponent {
       },
       error: (err: { status?: number }) => {
         this.saving.set(false);
-        if (this.isNew() && (err.status === 409 || err.status === 422)) {
+        if (!this.isNew()) {
+          this.toast.show(this.i18n.translate(roleError(err)), 'error');
+        } else if (err.status === 409 || err.status === 422) {
           this.serverKeyError.set(
             this.i18n.translate(
               err.status === 409 ? 'admin.teamRoles.keyTaken' : 'admin.common.roleKeyInvalid',

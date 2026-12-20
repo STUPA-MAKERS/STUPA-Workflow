@@ -14,7 +14,7 @@
             key: 'save',
             label: ('action.save' | t),
             kind: 'main',
-            disabled: !keyValid() || (isNew() && !draft().key.trim()),
+            disabled: !valid(),
             busy: saving(),
           },
         ]
@@ -24,7 +24,7 @@
             key: 'save',
             label: ('action.save' | t),
             kind: 'main',
-            disabled: !keyValid() || (isNew() && !draft().key.trim()),
+            disabled: !valid(),
             busy: saving(),
           },
         ]
@@ -52,14 +52,7 @@
       </div>
 
       @if (!isNew()) {
-        <div class="rd__fields">
-          <app-input label="Herkunft" [ngModel]="role()?.forced ? 'Aus OIDC-Gruppen' : 'Von Hand vergeben'" [disabled]="true" name="source" />
-          @if (!role()?.forced) {
-            <app-input label="Höchstzahl" type="number" ngModel="1" name="limit" />
-            <app-input label="Amtsende: Tag" type="number" ngModel="31" name="day" />
-            <app-select label="Amtsende: Monat" [options]="months" ngModel="3" name="month" />
-          }
-        </div>
+        <app-role-terms [terms]="draft().terms" [sourceLocked]="!!role()?.forced" (termsChange)="patchTerms($event)" />
       }
 
       @if (role()?.forced) {

@@ -5,7 +5,6 @@ import type { Uuid } from '@core/api/models';
 import { AuthService } from '@core/auth/auth.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { ListRow, LoadState } from '@stupa-makers/ui-kit';
-import type { Observable } from 'rxjs';
 import {
   RecordsScreenComponent,
   ScreenFiltersDirective,
@@ -16,6 +15,7 @@ import {
 import { AdminApiService } from '../admin-api.service';
 import type { RoleTeam } from '../admin.models';
 import { GroupMappingsComponent } from '../group-mappings/group-mappings.component';
+import { OfficeRolesComponent } from './office-roles.component';
 import { TeamRoleMatrixComponent } from '../team-roles/team-role-matrix.component';
 import { RolesTabsComponent } from './roles-tabs.component';
 import { RolesTeamFilterComponent } from './roles-team-filter.component';
@@ -40,6 +40,7 @@ const NO_ROWS: LoadState<readonly ListRow[]> = { state: 'ready', data: [] };
   imports: [
     AdminRolesComponent,
     GroupMappingsComponent,
+    OfficeRolesComponent,
     RecordsScreenComponent,
     RolesTabsComponent,
     RolesTeamFilterComponent,
@@ -71,16 +72,18 @@ export class RolesAreaComponent {
     return this.teams().find((t) => t.id === id && !t.isRoot) ?? null;
   });
 
-  /** The one view of the area: the mappings, the roles of a chosen team, or the root roles. */
-  protected readonly view = computed<'mappings' | 'team' | 'root'>(() =>
-    this.mappings() ? 'mappings' : this.team() ? 'team' : 'root',
-  );
+  /**
+   * The one view of the area: the mappings, the roles of a chosen team, or the root roles;
+   * without `org.admin.role.manage` the list of the roles with the source `manual` (spec 003549).
+   */
+  protected readonly view = computed<'offices' | 'mappings' | 'team' | 'root'>(() => {
+    if (!this.auth.can('org.admin.role.manage')) return 'offices';
+    return this.mappings() ? 'mappings' : this.team() ? 'team' : 'root';
+  });
 
   constructor() {
-    const teams$: Observable<readonly RoleTeam[]> = this.auth.can('org.admin.role.manage')
-      ? this.api.listRoleTeams()
-      : this.api.listTeamsOptions();
-    teams$.subscribe({
+    if (!this.auth.can('org.admin.role.manage')) return;
+    this.api.listRoleTeams().subscribe({
       next: (teams) => this.teams.set(teams),
       error: () => this.teams.set([]),
     });

@@ -608,7 +608,11 @@ export const routes: Routes = [
           },
           {
             path: 'roles',
-            data: { title: 'admin.roles.title', permission: 'org.admin.role.manage', parent: ['admin'] },
+            data: {
+              title: 'admin.roles.title',
+              permission: ['org.admin.role.manage', 'org.admin.office.assign'],
+              parent: ['admin'],
+            },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/roles/roles-area.component').then((m) => m.RolesAreaComponent),

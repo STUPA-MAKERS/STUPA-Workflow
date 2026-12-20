@@ -4,10 +4,12 @@ import { render, screen, waitFor } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { of, throwError } from 'rxjs';
 import { AdminApiService } from '../admin-api.service';
-import type { TeamRole } from '../admin.models';
+import type { RoleTerms, TeamRole } from '../admin.models';
 import { TeamRoleDialogComponent } from './team-role-dialog.component';
 
+const MANUAL: RoleTerms = { source: 'manual', holderLimit: null, termEndDay: null, termEndMonth: null };
 const OWN: TeamRole = {
+  terms: MANUAL,
   id: 'gr-p',
   teamId: 'g-1',
   key: 'protokoll',
@@ -184,6 +186,36 @@ describe('TeamRoleDialogComponent', () => {
    * The test clicks the text button of the footer, because the close icon of the dialog has the
    * same name.
    */
+  it('shows the fields of the role and sends them only when they change (spec 003528)', async () => {
+    const { api, fixture } = await setup(OWN);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const inst = fixture.componentInstance as any;
+    expect(screen.getByText('Herkunft')).toBeInTheDocument();
+    inst.save();
+    expect(api.updateTeamRole.mock.calls[0][1]).not.toHaveProperty('terms');
+    inst.patchTerms({ ...MANUAL, termEndDay: 30 });
+    expect(inst.valid()).toBe(false);
+    inst.save();
+    expect(api.updateTeamRole).toHaveBeenCalledTimes(1);
+    const terms = { ...MANUAL, holderLimit: 1, termEndDay: 30, termEndMonth: 9 };
+    inst.patchTerms(terms);
+    inst.save();
+    expect(api.updateTeamRole.mock.calls[1][1]).toMatchObject({ terms });
+  });
+
+  it('shows no fields of the role for a new role', async () => {
+    await setup(null);
+    expect(screen.queryByText('Herkunft')).toBeNull();
+  });
+
+  it('names a refused change of an existing role', async () => {
+    const err = { status: 409, error: { code: 'holder_limit_exceeded' } };
+    const { fixture } = await setup(OWN, makeApi({ updateTeamRole: jest.fn(() => throwError(() => err)) }));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (fixture.componentInstance as any).save();
+    expect(errorToasts()).toContain('Die Höchstzahl der Inhaber ist in dieser Zeit schon erreicht.');
+  });
+
   it('hides the groups without the mappings permission and closes on cancel', async () => {
     const { closed } = await setup(OWN, makeApi(), { showGroups: false });
     expect(screen.queryByText('OIDC-Gruppen')).toBeNull();

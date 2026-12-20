@@ -47,6 +47,23 @@ describe('AdminApiService — mock mode', () => {
     });
   });
 
+  it('keeps the memberships and the terms of a role in mock mode (spec 003549, 003528)', async () => {
+    const s = svc();
+    expect((await firstValueFrom(s.listRoleMemberships('r-vorstand'))).map((m) => m.id)).toEqual(['ms-1', 'ms-2', 'ms-3']);
+    const made = await firstValueFrom(s.addMembership('r-vorstand', 'p-2', '2027-01-01'));
+    expect(made).toMatchObject({ displayName: 'Robin Mitglied', validUntil: null, source: 'manual' });
+    expect((await firstValueFrom(s.addMembership('r-vorstand', 'ghost', '2027-01-01', '2027-02-01'))).displayName).toBeNull();
+    const changed = await firstValueFrom(s.updateMembership(made.id, { validFrom: '2027-01-01', validUntil: '2027-03-31' }));
+    expect(changed.validUntil).toBe('2027-03-31');
+    await firstValueFrom(s.removeMembership(made.id));
+    expect((await firstValueFrom(s.listRoleMemberships('r-vorstand'))).some((m) => m.id === made.id)).toBe(false);
+
+    const terms = { source: 'manual', holderLimit: 3, termEndDay: 31, termEndMonth: 3 } as const;
+    expect((await firstValueFrom(s.saveRoleTerms('r-referent', terms))).terms).toEqual(terms);
+    expect((await firstValueFrom(s.listRoles())).find((r) => r.id === 'r-vorstand')?.terms?.holderLimit).toBe(2);
+    expect((await firstValueFrom(s.listAllRoles())).find((r) => r.id === 'gr-stupa-protokoll')?.source).toBe('manual');
+  });
+
   it('reads the team keys of the catalogue in mock mode (spec 003537)', async () => {
     const keys = await firstValueFrom(svc().listTeamPermissions());
     expect(keys).toHaveLength(16);
@@ -243,13 +260,37 @@ describe('AdminApiService — real mode (contract)', () => {
     http.expectOne('/api/teams').flush([{ id: 't-sub', isRoot: false }, { id: 't-root', isRoot: true }]);
     http
       .expectOne('/api/roles?teamId=t-root')
-      .flush([{ id: 'r1', teamId: 't-root', key: 'admin', name: { de: 'Admin' }, permissions: ['org.audit.view'] }]);
-    expect(roles).toEqual([{ id: 'r1', key: 'admin', label: { de: 'Admin' }, permissions: ['org.audit.view'] }]);
+      .flush([{ id: 'r1', teamId: 't-root', key: 'admin', name: { de: 'Admin' }, permissions: ['org.audit.view'], source: 'oidc' }]);
+    expect(roles).toEqual([
+      {
+        id: 'r1',
+        key: 'admin',
+        label: { de: 'Admin' },
+        permissions: ['org.audit.view'],
+        terms: { source: 'oidc', holderLimit: null, termEndDay: null, termEndMonth: null },
+      },
+    ]);
 
     s.createRole({ key: 'k', label: { de: 'K' }, permissions: ['org.audit.view'] }).subscribe();
     const made = http.expectOne('/api/teams/t-root/roles');
     expect(made.request.method).toBe('POST');
     expect(made.request.body).toEqual({ key: 'k', name: { de: 'K' }, permissions: ['org.audit.view'] });
+  });
+
+  it('saves the source, the holder limit and the default end of a role (spec 003528)', () => {
+    const terms = { source: 'manual', holderLimit: 2, termEndDay: 30, termEndMonth: 9 } as const;
+    let saved: unknown;
+    s.saveRoleTerms('r1', terms).subscribe((r) => (saved = r));
+    const patch = http.expectOne('/api/roles/r1');
+    expect(patch.request.method).toBe('PATCH');
+    expect(patch.request.body).toEqual(terms);
+    patch.flush({ id: 'r1', teamId: 't-root', key: 'k', name: {}, permissions: [], ...terms });
+    expect(saved).toEqual({ id: 'r1', key: 'k', label: {}, permissions: [], terms });
+
+    s.updateTeamRole('r2', { name: { de: 'N' }, terms }).subscribe();
+    expect(http.expectOne('/api/roles/r2').request.body).toEqual({ name: { de: 'N' }, ...terms });
+    s.updateTeamRole('r2', { permissions: [] }).subscribe();
+    expect(http.expectOne('/api/roles/r2').request.body).toEqual({ permissions: [] });
   });
 
   it('reads the team keys from the permission catalogue (spec 003537)', () => {
@@ -267,7 +308,17 @@ describe('AdminApiService — real mode (contract)', () => {
     s.addMembership('r-1', 'p-1', '2026-01-01').subscribe();
     const add = http.expectOne('/api/roles/r-1/memberships');
     expect(add.request.method).toBe('POST');
-    expect(add.request.body).toEqual({ principalId: 'p-1', validFrom: '2026-01-01' });
+    expect(add.request.body).toEqual({ principalId: 'p-1', validFrom: '2026-01-01', validUntil: null });
+    s.addMembership('r-1', 'p-1', '2026-01-01', '2026-09-30').subscribe();
+    expect(http.expectOne('/api/roles/r-1/memberships').request.body.validUntil).toBe('2026-09-30');
+
+    s.listRoleMemberships('r-1').subscribe();
+    expect(http.expectOne('/api/roles/r-1/memberships').request.method).toBe('GET');
+
+    s.updateMembership('m-1', { validFrom: '2026-01-01', validUntil: null }).subscribe();
+    const term = http.expectOne('/api/memberships/m-1');
+    expect(term.request.method).toBe('PATCH');
+    expect(term.request.body).toEqual({ validFrom: '2026-01-01', validUntil: null });
 
     s.setRepresents('m-1', ['p-2']).subscribe();
     const put = http.expectOne('/api/memberships/m-1/represents');

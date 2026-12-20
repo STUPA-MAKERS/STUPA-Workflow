@@ -38,6 +38,7 @@ import {
   type TeamRoleMapping,
   MEMBER_TEAM_ROLE_KEY,
   sortTeamRoles,
+  NO_ROLE_TERMS,
 } from '../admin.models';
 import { TeamRoleDialogComponent } from './team-role-dialog.component';
 import { LoadStateComponent, loadStateOf } from '@shared/ui/load-state/load-state.component';
@@ -271,14 +272,14 @@ export class TeamRoleMatrixComponent {
   }
 
   /**
-   * The ⋮ menu of a role: delete is its only action. The row itself opens the edit. A
+   * The ⋮ menu of a role: its holders and the delete. The row itself opens the edit. A
    * required role (`forced`) cannot be deleted, and the item says why.
    */
   protected rowMenu(r: TeamRole): RowMenuSection[] {
     return [
       {
         items: [
-          { id: 'holders', label: 'Inhaber', icon: 'users' },
+          { id: 'holders', label: this.i18n.translate('admin.holders.action'), icon: 'users' },
           {
             id: 'delete',
             label: this.i18n.translate('admin.teamRoles.delete'),
@@ -291,7 +292,9 @@ export class TeamRoleMatrixComponent {
     ];
   }
 
+  /** The role of the open dialog "Inhaber" (spec 003549). */
   protected readonly holdersOf = signal<TeamRole | null>(null);
+  protected readonly noTerms = NO_ROLE_TERMS;
 
   protected askDelete(r: TeamRole): void {
     if (r.forced) return;

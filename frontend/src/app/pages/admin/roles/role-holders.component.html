@@ -1,68 +1,128 @@
 <app-dialog
-  [open]="open()"
-  [heading]="'Inhaber: ' + roleName()"
-  closeLabel="Schließen"
+  [open]="!!roleId()"
+  [heading]="'admin.holders.title' | t: { role: roleName() }"
+  [closeLabel]="'action.close' | t"
   (closed)="closed.emit()"
-  [actions]="[{ key: 'close', label: 'Schließen' }]"
+  [actions]="[{ key: 'close', label: ('action.close' | t) }]"
   (action)="closed.emit()"
 >
   <ng-template dialogBody>
-    <div class="rh">
-      <app-section heading="Aktuell" [level]="3">
-        @if (!manual()) {
-          <app-note icon="lock">Die Inhaber dieser Rolle kommen aus den Zuordnungen der OIDC-Gruppen.</app-note>
-        }
-        <app-field-group>
-          @for (h of current(); track h.name) {
-            <app-field-row [label]="h.name" [value]="h.term">
-              @if (manual()) {
-                <app-button-group trail>
-                  <app-button variant="text" size="sm" [iconOnly]="true" [ariaLabel]="'Amtszeit ändern: ' + h.name"
-                    ><app-icon name="edit"
-                  /></app-button>
-                  <app-button variant="text" size="sm" [iconOnly]="true" [ariaLabel]="'Entfernen: ' + h.name"
-                    ><app-icon name="trash"
-                  /></app-button>
-                </app-button-group>
-              }
-            </app-field-row>
-          }
-        </app-field-group>
-        @if (manual()) {
-          <app-button-group>
-            <app-button variant="secondary" (click)="addOpen.set(true)"><app-icon name="plus" /> Inhaber hinzufügen</app-button>
-          </app-button-group>
-        }
-      </app-section>
+    <app-load-state [state]="loadState()" [lines]="3" [errorText]="'admin.holders.loadFailed' | t" (retry)="load()">
+      <ng-template #content>
+        <app-section [heading]="'admin.holders.title' | t: { role: roleName() }" [hideHeading]="true">
+          <app-section [heading]="'admin.holders.current' | t" [level]="3">
+            @if (!manual()) {
+              <app-note icon="lock">{{ 'admin.holders.oidcNote' | t }}</app-note>
+            }
+            @if (lists().current.length) {
+              <app-field-group>
+                @for (m of lists().current; track m.id) {
+                  <app-field-row [label]="name(m)" [value]="term(m)">
+                    @if (changeable(m)) {
+                      <app-button-group trail>
+                        <app-button
+                          variant="text"
+                          size="sm"
+                          [iconOnly]="true"
+                          [ariaLabel]="('admin.holders.editTerm' | t) + ': ' + name(m)"
+                          (click)="openEdit(m)"
+                          ><app-icon name="edit"
+                        /></app-button>
+                        <app-button
+                          variant="text"
+                          size="sm"
+                          [iconOnly]="true"
+                          [ariaLabel]="('action.remove' | t) + ': ' + name(m)"
+                          (click)="removing.set(m)"
+                          ><app-icon name="trash"
+                        /></app-button>
+                      </app-button-group>
+                    }
+                  </app-field-row>
+                }
+              </app-field-group>
+            } @else {
+              <app-note>{{ 'admin.holders.none' | t }}</app-note>
+            }
+            @if (editable()) {
+              <app-button-group>
+                <app-button variant="secondary" (click)="openAdd()"
+                  ><app-icon name="plus" /> {{ 'admin.holders.add' | t }}</app-button
+                >
+              </app-button-group>
+            }
+          </app-section>
 
-      <app-section heading="Früher" [level]="3">
-        <app-field-group>
-          @for (h of former; track h.name) {
-            <app-field-row [label]="h.name" [value]="h.term" />
+          @if (lists().former.length) {
+            <app-section [heading]="'admin.holders.former' | t" [level]="3">
+              <app-field-group>
+                @for (m of lists().former; track m.id) {
+                  <app-field-row [label]="name(m)" [value]="term(m)" />
+                }
+              </app-field-group>
+            </app-section>
           }
-        </app-field-group>
-      </app-section>
-    </div>
+        </app-section>
+      </ng-template>
+    </app-load-state>
   </ng-template>
 </app-dialog>
 
 <app-dialog
-  [open]="addOpen()"
-  heading="Inhaber hinzufügen"
-  [subtitle]="roleName()"
-  closeLabel="Schließen"
-  (closed)="addOpen.set(false)"
+  [open]="!!form()"
+  [heading]="(form()?.id ? 'admin.holders.editTerm' : 'admin.holders.add') | t"
+  [subtitle]="form()?.name || roleName()"
+  [closeLabel]="'action.close' | t"
+  (closed)="form.set(null)"
   [actions]="[
-    { key: 'cancel', label: 'Abbrechen' },
-    { key: 'save', label: 'Speichern', kind: 'main' },
+    { key: 'cancel', label: ('action.cancel' | t) },
+    { key: 'save', label: ('action.save' | t), kind: 'main', disabled: !formValid(), busy: saving() },
   ]"
-  (action)="addOpen.set(false)"
+  (action)="$event.key === 'save' ? save() : form.set(null)"
 >
   <ng-template dialogBody>
-    <form class="rh__form">
-      <app-select label="Person" placeholder="Name oder E-Mail suchen" [options]="persons" [ngModel]="'p-2'" name="person" />
-      <app-datepicker label="Beginn" [ngModel]="'2027-04-01'" name="from" />
-      <app-datepicker label="Ende" [ngModel]="'2028-03-31'" name="until" hint="Vorschlag aus der Rolle. Leer: ohne Ende" />
-    </form>
+    @if (form(); as f) {
+      <app-section [heading]="'admin.holders.add' | t" [hideHeading]="true">
+        @if (!f.id) {
+          <app-lookup
+            [label]="'admin.holders.person' | t"
+            [placeholder]="'admin.holders.personSearch' | t"
+            [clearLabel]="'admin.holders.personClear' | t"
+            [emptyLabel]="'admin.holders.personNone' | t"
+            icon="user"
+            [required]="true"
+            [search]="persons"
+            [value]="f.person"
+            (valueChange)="patch({ person: $event })"
+          />
+        }
+        <app-datepicker
+          [label]="'admin.holders.from' | t"
+          [required]="true"
+          [ngModel]="f.from"
+          (ngModelChange)="setFrom($event)"
+          name="from"
+        />
+        <app-datepicker
+          [label]="'admin.holders.until' | t"
+          [hint]="'admin.holders.untilHint' | t"
+          [error]="datesValid() || !f.from ? '' : ('admin.holders.untilBefore' | t)"
+          [min]="f.from"
+          [ngModel]="f.until"
+          (ngModelChange)="patch({ until: $event ?? '' })"
+          name="until"
+        />
+      </app-section>
+    }
   </ng-template>
 </app-dialog>
+
+<app-confirm-dialog
+  [open]="!!removing()"
+  [title]="'admin.holders.removeTitle' | t"
+  [body]="removing() ? ('admin.holders.removeBody' | t: { name: name(removing()!), role: roleName() }) : ''"
+  [confirmLabel]="'action.remove' | t"
+  [busy]="saving()"
+  (confirm)="remove()"
+  (cancel)="removing.set(null)"
+/>

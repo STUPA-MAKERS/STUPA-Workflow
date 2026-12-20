@@ -3,15 +3,17 @@ import { render, screen, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { loadErrorToast, retryLoadError, toastWith } from '../../../../testing/load-error';
 import { ToastService, UnsavedChanges } from '@stupa-makers/ui-kit';
-import type { Role } from '../admin.models';
+import type { Role, RoleTerms } from '../admin.models';
 import { AdminApiService } from '../admin-api.service';
 import { AdminRolesComponent } from './roles.component';
 import { toastMock } from '../../../../testing/toast';
 
+const MANUAL: RoleTerms = { source: 'manual', holderLimit: null, termEndDay: null, termEndMonth: null };
+
 const ROLES: Role[] = [
   { id: 'r-admin', key: 'admin', label: { de: 'administrator', en: 'administrator' }, permissions: ['org.admin.role.manage'] },
   { id: 'r-member', key: 'member', label: { de: 'mitglied', en: 'member' }, permissions: ['org.application.view'] },
-  { id: 'r-ref', key: 'referent', label: { en: 'officer' }, permissions: [] },
+  { id: 'r-ref', key: 'referent', label: { en: 'officer' }, permissions: [], terms: MANUAL },
 ];
 
 function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
@@ -23,6 +25,8 @@ function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     createRole: jest.fn((body: any) => of({ id: 'r-new', key: body.key, label: body.label, permissions: [] })),
     deleteRole: jest.fn(() => of(void 0)),
+    saveRoleTerms: jest.fn((id: string, terms: RoleTerms) => of({ ...ROLES[2], id, terms })),
+    listRoleMemberships: jest.fn(() => of([])),
     ...over,
   };
 }
@@ -74,7 +78,7 @@ describe('AdminRolesComponent', () => {
     expect(inst.isLocked({ key: 'member' })).toBe(false);
   });
 
-  /** Only the referent row has a ⋮ menu, and delete is its one item. */
+  /** The member row has no ⋮ menu; the admin row has only "Inhaber" (spec 003549). */
   it('marks admin and member as fixed, without a delete menu', async () => {
     const { inst } = await setup();
     expect(inst.isFixed({ key: 'admin' })).toBe(true);
@@ -82,11 +86,73 @@ describe('AdminRolesComponent', () => {
     expect(inst.isFixed({ key: 'referent' })).toBe(false);
     expect(screen.getAllByText('fest')).toHaveLength(2);
     const menus = screen.getAllByRole('button', { name: /^Weitere Aktionen: / });
-    expect(menus).toHaveLength(1);
-    expect(menus[0]).toHaveAccessibleName('Weitere Aktionen: Referent');
+    expect(menus.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Weitere Aktionen: Administrator',
+      'Weitere Aktionen: Referent',
+    ]);
     await userEvent.click(menus[0]);
+    expect(await screen.findByRole('menuitem', { name: 'Inhaber' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Rolle löschen' })).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(menus[1]);
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Rolle löschen' }));
     expect(inst.confirmRole()).toEqual(ROLES[2]);
+  });
+
+  it('opens the dialog of the holders from the row menu (spec 003549)', async () => {
+    const { inst } = await setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen: Referent' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Inhaber' }));
+    expect(inst.holdersOf()).toMatchObject({ id: 'r-ref' });
+    expect(await screen.findByRole('dialog', { name: 'Inhaber: Referent' })).toBeInTheDocument();
+    expect(inst.savedTerms(inst.holdersOf())).toEqual(MANUAL);
+  });
+
+  it('shows the source, the holder limit and the default end in the opened role and saves them (spec 003528)', async () => {
+    const { inst, api, fixture } = await setup();
+    inst.toggle('r-ref');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(screen.getByText('Herkunft')).toBeInTheDocument();
+    const terms = { ...MANUAL, holderLimit: 3, termEndDay: 31 };
+    inst.patchTerms(ROLES[2], terms);
+    expect(inst.rolesDirty()).toBe(true);
+    expect(inst.actions().find((a: { key: string }) => a.key === 'save').disabled).toBe(true);
+    inst.saveRoles();
+    expect(api.saveRoleTerms).not.toHaveBeenCalled();
+    const whole = { ...terms, termEndMonth: 3 };
+    inst.patchTerms(ROLES[2], whole);
+    inst.saveRoles();
+    expect(api.saveRoleTerms).toHaveBeenCalledWith('r-ref', whole);
+    expect(api.saveRolePermissions).not.toHaveBeenCalled();
+    expect(inst.rolesDirty()).toBe(false);
+    expect(inst.savedTerms(ROLES[2])).toEqual(whole);
+  });
+
+  it('saves the rights, then the fields, then the name of the same role', async () => {
+    const calls: string[] = [];
+    const api = makeApi({
+      saveRolePermissions: jest.fn((id: string, perms: string[]) => (calls.push('perms'), of({ ...ROLES[2], id, permissions: perms }))),
+      saveRoleTerms: jest.fn((id: string, terms: RoleTerms) => (calls.push('terms'), of({ ...ROLES[2], id, terms }))),
+      renameRole: jest.fn((id: string, label: Record<string, string>) => (calls.push('name'), of({ ...ROLES[2], id, label }))),
+    });
+    const { inst } = await setup(api);
+    inst.togglePerm(inst.roleOf('r-ref'), 'org.application.view', true);
+    inst.patchTerms(ROLES[2], { ...MANUAL, holderLimit: 1 });
+    inst.patchName(ROLES[2], { de: 'Neu' });
+    inst.saveRoles();
+    expect(calls).toEqual(['perms', 'terms', 'name']);
+  });
+
+  it('names a refused change of the source', async () => {
+    const err = { status: 409, error: { code: 'role_source_in_use' } };
+    const { inst, toast } = await setup(makeApi({ saveRoleTerms: jest.fn(() => throwError(() => err)) }));
+    inst.patchTerms(ROLES[2], { source: 'oidc', holderLimit: null, termEndDay: null, termEndMonth: null });
+    inst.saveRoles();
+    expect(toast.error).toHaveBeenCalledWith(
+      'Die Herkunft lässt sich nicht ändern, solange die Rolle Inhaber oder eine Zuordnung hat.',
+    );
+    expect(inst.rolesDirty()).toBe(true);
   });
 
   it('breaks a permission key only after a dot or an underscore', async () => {

@@ -77,6 +77,7 @@ function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
       of({ id: 'gr-new', teamId: gid, forced: false, ...b }),
     ),
     deleteTeamRole: jest.fn(() => of(void 0)),
+    listRoleMemberships: jest.fn(() => of([])),
     ...over,
   };
 }
@@ -237,6 +238,14 @@ describe('TeamRoleMatrixComponent', () => {
     expect(await screen.findByRole('menuitem', { name: 'Rolle löschen' })).not.toHaveAttribute(
       'aria-disabled',
     );
+  });
+
+  it('opens the dialog of the holders from the row menu (spec 003549)', async () => {
+    const { api } = await setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen: Protokoll' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Inhaber' }));
+    expect(await screen.findByRole('dialog', { name: 'Inhaber: Protokoll' })).toBeInTheDocument();
+    expect(api.listRoleMemberships).toHaveBeenCalledWith('gr-p');
   });
 
   it('deletes an own role after the confirmation', async () => {

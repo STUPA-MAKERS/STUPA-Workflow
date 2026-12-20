@@ -30,7 +30,6 @@ import {
   ToastService,
   UnsavedChanges,
   SearchPillComponent,
-  SelectFieldComponent,
 } from '@stupa-makers/ui-kit';
 import {
   RecordsScreenComponent,
@@ -41,8 +40,10 @@ import {
   ScreenSearchDirective,
 } from '@stupa-makers/ui-kit/screens';
 import { AdminApiService } from '../admin-api.service';
-import { ROLE_KEY_PATTERN, type Role, type RoleTeam } from '../admin.models';
+import { NO_ROLE_TERMS, ROLE_KEY_PATTERN, type Role, type RoleTeam, type RoleTerms } from '../admin.models';
 import { RoleHoldersComponent } from './role-holders.component';
+import { RoleTermsComponent } from './role-terms.component';
+import { roleError, sameTerms, termsComplete } from './role-terms';
 import { RolesTabsComponent } from './roles-tabs.component';
 import { RolesTeamFilterComponent } from './roles-team-filter.component';
 import { permissionSections } from './permission-sections';
@@ -100,7 +101,7 @@ const FIXED_ROLES = new Set(['admin', 'member']);
     RecordsScreenComponent,
     RolesTabsComponent,
     RoleHoldersComponent,
-    SelectFieldComponent,
+    RoleTermsComponent,
     RolesTeamFilterComponent,
     ScreenFiltersDirective,
     ScreenHeadToolsDirective,
@@ -192,7 +193,7 @@ export class AdminRolesComponent {
             icon: 'check',
             priority: 'fab',
             busy: this.savingRoles(),
-            disabled: !this.permissions().length,
+            disabled: !this.permissions().length || !this.termsValid(),
           },
         ]
       : [{ key: 'add', label: this.i18n.translate('fab.role'), priority: 'fab' }],
@@ -277,19 +278,44 @@ export class AdminRolesComponent {
     return this.expanded.has(role.id);
   }
 
-  /** The ⋮ menu of a role that is not fixed: delete is its only action. */
-  protected readonly rowMenu = computed<readonly RowMenuSection[]>(() => [
-    {
-      items: [
-        { id: 'holders', label: 'Inhaber', icon: 'users' },
-        { id: 'delete', label: this.i18n.translate('admin.roles.deleteRole'), icon: 'trash', danger: true },
-      ],
-    },
-  ]);
+  /** The ⋮ menu of a role: its holders (spec 003549), and the delete of a role that is not fixed. */
+  private readonly menus = computed(() => {
+    const holders = { id: 'holders', label: this.i18n.translate('admin.holders.action'), icon: 'users' } as const;
+    const remove = { id: 'delete', label: this.i18n.translate('admin.roles.deleteRole'), icon: 'trash', danger: true } as const;
+    return {
+      fixed: [{ items: [holders] }] as readonly RowMenuSection[],
+      free: [{ items: [holders, remove] }] as readonly RowMenuSection[],
+    };
+  });
 
-  protected readonly holdersMenu: readonly RowMenuSection[] = [{ items: [{ id: 'holders', label: 'Inhaber', icon: 'users' }] }];
+  /** The role `member` has no memberships and so no menu (spec 003562). */
+  protected menuOf(role: Role): readonly RowMenuSection[] | null {
+    if (role.key === 'member') return null;
+    return this.isFixed(role) ? this.menus().fixed : this.menus().free;
+  }
+
+  /** The role of the open dialog "Inhaber". */
   protected readonly holdersOf = signal<Role | null>(null);
-  protected readonly months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'].map((label, i) => ({ value: String(i + 1), label }));
+  protected readonly noTerms = NO_ROLE_TERMS;
+
+  protected termsOf(role: Role): RoleTerms {
+    return role.terms ?? NO_ROLE_TERMS;
+  }
+
+  /** The fields of the role as the server has them: the dialog "Inhaber" follows them. */
+  protected savedTerms(role: Role): RoleTerms {
+    return this.termsOf(this.savedRoles().get(role.id) ?? role);
+  }
+
+  protected patchTerms(role: Role, terms: RoleTerms): void {
+    this.roles.update((list) => list.map((r) => (r.id === role.id ? { ...r, terms } : r)));
+  }
+
+  /** The source, the holder limit or the default end of the role differ from the server. */
+  private termsChanged(role: Role): boolean {
+    const saved = this.savedRoles().get(role.id);
+    return !!saved && !sameTerms(this.termsOf(role), this.termsOf(saved));
+  }
 
   /** A permission key in parts that may break after a "." or a "_". */
   protected readonly permParts = keyParts;
@@ -353,9 +379,11 @@ export class AdminRolesComponent {
 
   /** The roles with a name or rights that are not saved. */
   private readonly dirtyRoles = computed(() =>
-    this.roles().filter((r) => this.permsChanged(r) || this.nameChanged(r)),
+    this.roles().filter((r) => this.permsChanged(r) || this.nameChanged(r) || this.termsChanged(r)),
   );
   protected readonly rolesDirty = computed(() => this.dirtyRoles().length > 0);
+  /** A default end of the term needs its day and its month (spec 003512). */
+  private readonly termsValid = computed(() => this.dirtyRoles().every((r) => termsComplete(this.termsOf(r))));
 
   /** "Verwerfen": every role goes back to its stored name and rights (spec github.com/STUPA-MAKERS/ui-kit:000635). */
   protected discardRoles(): void {
@@ -375,7 +403,7 @@ export class AdminRolesComponent {
    */
   protected saveRoles(): void {
     const dirty = this.dirtyRoles();
-    if (!dirty.length || this.savingRoles() || !this.permissions().length) return;
+    if (!dirty.length || this.savingRoles() || !this.permissions().length || !this.termsValid()) return;
     const catalogue = new Set(this.permissions());
     const jobs = dirty.map((role) => {
       const perms$: Observable<Role> = this.permsChanged(role)
@@ -384,9 +412,12 @@ export class AdminRolesComponent {
             role.permissions.filter((p) => catalogue.has(p)),
           )
         : of(role);
-      if (!this.nameChanged(role)) return perms$;
+      const terms$ = this.termsChanged(role)
+        ? perms$.pipe(switchMap(() => this.api.saveRoleTerms(role.id, this.termsOf(role))))
+        : perms$;
+      if (!this.nameChanged(role)) return terms$;
       const label = this.nameDraft(role);
-      return perms$.pipe(switchMap(() => this.api.renameRole(role.id, label)));
+      return terms$.pipe(switchMap(() => this.api.renameRole(role.id, label)));
     });
     this.savingRoles.set(true);
     forkJoin(jobs).subscribe({
@@ -401,9 +432,9 @@ export class AdminRolesComponent {
         );
         this.toast.show(this.i18n.translate('admin.common.saved'), 'success');
       },
-      error: () => {
+      error: (err: unknown) => {
         this.savingRoles.set(false);
-        this.toast.show(this.i18n.translate('admin.common.saveFailed'), 'error');
+        this.toast.show(this.i18n.translate(roleError(err)), 'error');
       },
     });
   }
