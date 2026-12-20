@@ -50,7 +50,10 @@ describe('RolesTeamFilterComponent (spec 003528)', () => {
     const free = fixture.debugElement.injector.get(UnsavedChanges).hold(() => Promise.resolve(answers.shift()!));
     await cmp.open('t1');
     expect(go).not.toHaveBeenCalled();
-    expect(cmp.picked()).toBe('');
+    expect(cmp.shownTeam()).toBe('t1');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(cmp.shownTeam()).toBe('');
     await cmp.open('t1');
     expect(go).toHaveBeenCalledTimes(1);
     free();

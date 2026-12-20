@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  Injector,
+  input,
+  linkedSignal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
@@ -29,7 +38,7 @@ type RolesTab = 'roles' | 'mappings';
         [size]="place() === 'line' ? 'compact' : 'control'"
         [ariaLabel]="'admin.roles.tabs' | t"
         [options]="options()"
-        [value]="picked()"
+        [value]="shownTab()"
         (valueChange)="open($event)"
       />
     }
@@ -41,6 +50,7 @@ export class RolesTabsComponent {
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
   private readonly unsaved = inject(UnsavedChanges);
+  private readonly injector = inject(Injector);
   private readonly phone = mediaQuery(MEDIA.phone);
 
   /**
@@ -66,13 +76,21 @@ export class RolesTabsComponent {
     () => this.options().length > 1 && this.phone() === (this.place() === 'line'),
   );
 
-  /** The tab that the control shows: the open one, or the picked one while the page asks. */
-  protected readonly picked = linkedSignal<string | null>(() => this.tab());
+  /**
+   * The tab that the control marks. It is the open tab: a pick goes back at once, and the
+   * mark moves only when the address changes, so it stays while the page asks.
+   */
+  protected readonly shownTab = linkedSignal<string | null>(() => this.tab());
 
   /** Open a tab; with changes that are not saved the page asks first (spec 003528). */
   protected async open(tab: string | null): Promise<void> {
-    this.picked.set(tab);
-    if (!(await this.unsaved.confirmLeave())) return this.picked.set(this.tab());
+    if (this.unsaved.dirty()) {
+      // The control marked the pick itself. Give it the pick, then the open value again after
+      // the render, so the mark goes back while the page asks.
+      this.shownTab.set(tab);
+      afterNextRender(() => this.shownTab.set(this.tab()), { injector: this.injector });
+    }
+    if (!(await this.unsaved.confirmLeave())) return;
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { tab: tab === 'mappings' ? tab : null },

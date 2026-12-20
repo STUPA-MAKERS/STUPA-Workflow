@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  Injector,
+  input,
+  linkedSignal,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
@@ -21,7 +30,7 @@ import type { RoleTeam } from '../admin.models';
       [text]="chosen()?.label ?? null"
       [active]="!!teamId()"
       [options]="options()"
-      [value]="picked()"
+      [value]="shownTeam()"
       (valueChange)="open($event)"
     />
   `,
@@ -31,6 +40,7 @@ export class RolesTeamFilterComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly i18n = inject(I18nService);
   private readonly unsaved = inject(UnsavedChanges);
+  private readonly injector = inject(Injector);
 
   /** Each team that is not archived. */
   readonly teams = input.required<readonly RoleTeam[]>();
@@ -53,13 +63,21 @@ export class RolesTeamFilterComponent {
     () => this.options().find((o) => o.value === this.teamId()) ?? this.options()[0],
   );
 
-  /** The team that the control marks: the chosen one, or the picked one while the page asks. */
-  protected readonly picked = linkedSignal(() => this.chosen()?.value ?? '');
+  /**
+   * The team that the control marks. It is the chosen team: a pick goes back at once, and
+   * the mark moves only when the address changes, so it stays while the page asks.
+   */
+  protected readonly shownTeam = linkedSignal(() => this.chosen().value);
 
   /** Open the roles of a team; with changes that are not saved the page asks first. */
   protected async open(id: string): Promise<void> {
-    this.picked.set(id);
-    if (!(await this.unsaved.confirmLeave())) return this.picked.set(this.chosen()?.value ?? '');
+    if (this.unsaved.dirty()) {
+      // The control marked the pick itself. Give it the pick, then the open value again after
+      // the render, so the mark goes back while the page asks.
+      this.shownTeam.set(id);
+      afterNextRender(() => this.shownTeam.set(this.chosen().value), { injector: this.injector });
+    }
+    if (!(await this.unsaved.confirmLeave())) return;
     void this.router.navigate([], { relativeTo: this.route, queryParams: id ? { team: id } : {} });
   }
 }

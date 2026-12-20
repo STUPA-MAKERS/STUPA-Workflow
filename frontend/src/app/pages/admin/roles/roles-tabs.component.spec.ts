@@ -76,7 +76,10 @@ describe('RolesTabsComponent (spec 003528)', () => {
     const free = fixture.debugElement.injector.get(UnsavedChanges).hold(() => Promise.resolve(false));
     await cmp.open('mappings');
     expect(go).not.toHaveBeenCalled();
-    expect(cmp.picked()).toBe('roles');
+    expect(cmp.shownTab()).toBe('mappings');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(cmp.shownTab()).toBe('roles');
     free();
   });
 });
