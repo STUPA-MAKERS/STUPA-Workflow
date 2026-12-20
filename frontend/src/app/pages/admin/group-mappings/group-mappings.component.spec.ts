@@ -64,7 +64,7 @@ describe('GroupMappingsComponent (spec 003704)', () => {
     const { cmp, api } = await setup({ listOidcMappings: jest.fn(() => of(MAPPINGS.slice(0, 2))) });
     screen.getByRole('button', { name: 'Rolle hinzufügen: stupa-praesidium' }).click();
     expect(cmp.forGroup()).toBe('stupa-praesidium');
-    expect(cmp.dialogHeading()).toBe('Rolle hinzufügen: stupa-praesidium');
+    expect(cmp.dialogHeading()).toBe('Rolle hinzufügen');
     expect(cmp.roleOptions()).toEqual([{ value: 'gr2', label: 'AStA · Mitglied' }]);
     cmp.roleId.set('gr2');
     cmp.save();

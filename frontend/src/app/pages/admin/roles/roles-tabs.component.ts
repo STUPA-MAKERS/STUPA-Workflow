@@ -26,7 +26,7 @@ type RolesTab = 'roles' | 'mappings';
     @if (shown()) {
       <app-segmented
         [width]="place() === 'line' ? 'fill' : 'equal'"
-        size="control"
+        [size]="place() === 'line' ? 'compact' : 'control'"
         [ariaLabel]="'admin.roles.tabs' | t"
         [options]="options()"
         [value]="tab()"

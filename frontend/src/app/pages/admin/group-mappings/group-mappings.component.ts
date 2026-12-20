@@ -117,10 +117,9 @@ export class GroupMappingsComponent {
       })),
   );
 
-  protected readonly dialogHeading = computed(() => {
-    const group = this.forGroup();
-    return group ? `${this.t('admin.groupMappings.addRole')}: ${group}` : this.t('admin.groupMappings.create');
-  });
+  protected readonly dialogHeading = computed(() =>
+    this.t(this.forGroup() ? 'admin.groupMappings.addRole' : 'admin.groupMappings.create'),
+  );
 
   /**
    * The roles that take an OIDC mapping: those with the source `oidc`, by team, without the
