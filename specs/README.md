@@ -221,7 +221,7 @@ specs/
 | [003643](requirements/functional/administration/staff/003643_person-selection.md) | An approver and a manager choose the employees at the start of the head | approved |
 | [003644](requirements/functional/administration/staff/003644_all-employees.md) | The view of all employees shows the persons as rows, the queue and the months | draft |
 | [003645](requirements/functional/administration/staff/003645_dialogs.md) | Each form of the page opens as a dialog | approved |
-| [003646](requirements/functional/administration/staff/003646_employee-page.md) | The employments are a page of the administration with a sub page per employment | draft |
+| [003646](requirements/functional/administration/staff/003646_employee-page.md) | The employments are a page of the administration with a sub page per employment | approved |
 | [003647](requirements/functional/administration/staff/003647_address.md) | The address of the page holds the level, the day and the person | draft |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | replaced |
