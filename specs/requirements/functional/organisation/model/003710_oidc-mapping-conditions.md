@@ -7,7 +7,6 @@ owner: frederikbeimgraben
 updated: 2026-12-19
 structures:
   - "003513"
-implementation: null
 scope:
   - backend/app/modules/teams
   - backend/app/modules/auth
