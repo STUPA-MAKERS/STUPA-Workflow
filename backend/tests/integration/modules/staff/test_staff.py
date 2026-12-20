@@ -29,6 +29,7 @@ from app.modules.staff.models import StaffAbsenceKind
 from app.modules.staff.schemas import (
     AbsenceIn,
     EmploymentCreate,
+    EmploymentUpdate,
     EntryIn,
     FreeDayIn,
     KindIn,
@@ -779,3 +780,52 @@ async def test_the_export_holds_the_staff_data_and_an_erasure_waits_for_the_time
     session.expire_all()
     assert not (await session.scalars(select(StaffMonth))).all()
     assert await session.get(StaffEmployment, world.employment) is None
+
+
+async def test_an_approver_lists_the_employments_that_did_not_end(
+    session: AsyncSession, world: World
+) -> None:
+    """(spec 003643) An approver chooses each employee; an ended one only a manager."""
+    gone = await _account(session, "gone")
+    gone_id = await _employ(session, world.manager, gone)
+    await _staff(session, world.manager).update_employment(
+        gone_id, EmploymentUpdate(startsOn=date(2026, 1, 1), endsOn=date(2026, 3, 31))
+    )
+    seen = await _staff(session, world.approver).employments()
+    assert [e.id for e in seen] == [world.employment]
+    assert {e.id for e in await _staff(session, world.manager).employments()} == {
+        world.employment,
+        gone_id,
+    }
+
+
+async def test_a_manager_reads_the_queue_and_a_request_names_the_balance_after_it(
+    session: AsyncSession, world: World
+) -> None:
+    """(spec 003644) The queue shows to a manager, with the balance after each request."""
+    await _staff(session, world.employee).settings()
+    vacation = await _kind(session, "vacation")
+    await _absences(session, world.employee).create(
+        world.employment, _span(vacation, date(2026, 7, 6), date(2026, 7, 7))
+    )
+    queue = await _absences(session, world.manager).approvals()
+    assert [(r.vacation_after, r.credit_after) for r in queue.requests] == [(Decimal(28), None)]
+    with pytest.raises(NotFoundError):
+        await _absences(session, world.employee).approvals()
+
+
+async def test_a_day_names_its_free_day_and_the_detail_lists_the_entitlements(
+    session: AsyncSession, world: World
+) -> None:
+    """(spec 003637, 003646) The name of a free day and the entitlement of each year."""
+    admin = await _account(session, "setup", SETTINGS)
+    await StaffSetup(session, admin, today=NOW.date()).add_free_day(
+        FreeDayIn.model_validate({"date": date(2026, 6, 4), "name": "Fronleichnam"})
+    )
+    month = await _staff(session, world.employee).month(world.employment, 2026, 6)
+    names = {d.day: d.free_name for d in month.days if d.free_name}
+    assert names == {date(2026, 6, 4): "Fronleichnam"}
+    detail = await _staff(session, world.manager).detail(world.employment)
+    assert [(e.year, e.days, e.proposal) for e in detail.entitlements] == [
+        (2026, Decimal(30), False)
+    ]

@@ -83,6 +83,7 @@ class Ledger:
     starts: Sequence[StaffStartValue]
     corrections: Sequence[StaffCorrection]
     entitlements: Mapping[int, Decimal]
+    free_names: Mapping[date, str] = field(default_factory=dict)
     _works: dict[date, list[rules.Work]] = field(default_factory=dict)
     _spans: list[rules.Span] = field(default_factory=list)
 
@@ -243,4 +244,5 @@ async def load(session: AsyncSession, row: StaffEmployment, limits: rules.Limits
         starts=await rows(StaffStartValue),
         corrections=await rows(StaffCorrection),
         entitlements={e.year: e.days for e in await rows(StaffEntitlement)},
+        free_names={f.on_date: f.name for f in free},
     )

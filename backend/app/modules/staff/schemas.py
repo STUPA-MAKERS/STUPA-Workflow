@@ -153,12 +153,21 @@ class PersonOut(FrozenCamelModel, frozen=True):
     name: str
 
 
+class EntitlementOut(FrozenCamelModel, frozen=True):
+    """The entitlement of one calendar year; a proposal waits for a manager (spec 003617)."""
+
+    year: int
+    days: Decimal
+    proposal: bool
+
+
 class EmploymentDetailOut(EmploymentOut, frozen=True):
-    """An employment with its value sets, start values and corrections."""
+    """An employment with its value sets, start values, corrections and entitlements."""
 
     value_sets: list[ValueSetOut] = Field(serialization_alias="valueSets")
     start_values: list[StartValueOut] = Field(serialization_alias="startValues")
     corrections: list[CorrectionOut]
+    entitlements: list[EntitlementOut]
     balances: BalancesOut
 
 
@@ -210,6 +219,7 @@ class DayOut(FrozenCamelModel, frozen=True):
     ist: int
     difference: int
     free: bool
+    free_name: str | None = Field(serialization_alias="freeName")
     marks: list[str]
     entries: list[EntryOut]
     absences: list[DayAbsenceOut]
@@ -326,6 +336,8 @@ class AbsenceOut(FrozenCamelModel, frozen=True):
     reason: str | None
     sender: str | None
     document_id: UUID | None = Field(serialization_alias="documentId")
+    vacation_after: Decimal | None = Field(serialization_alias="vacationAfter")
+    credit_after: int | None = Field(serialization_alias="creditAfter")
 
 
 class ApprovalsOut(FrozenCamelModel, frozen=True):

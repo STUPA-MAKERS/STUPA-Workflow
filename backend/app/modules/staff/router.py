@@ -214,7 +214,7 @@ async def search_people(
     "/employments", response_model=list[EmploymentOut], responses=_ERRORS, dependencies=_HUMAN
 )
 async def list_employments(service: ServiceDep) -> list[EmploymentOut]:
-    """List the employments for a holder of ``org.staff.manage`` (spec 003604)."""
+    """List the employments for a manager or an approver (spec 003604, 003643)."""
     return await service.employments()
 
 

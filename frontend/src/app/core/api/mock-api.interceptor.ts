@@ -1815,6 +1815,9 @@ const MOCK_ACCOUNT_PATH =
 const MOCK_CALENDAR_PATH =
   /(^|\/)api\/(calendar\/(entries|search|people|external\/[^/]+|appointments(\/[^/]+(\/answer)?)?)|public\/calendar\/(teams|entries|search|(appointments|meetings)\/[^/]+)|admin\/calendars(\/[^/]+(\/fetch)?)?)$/;
 
+/** The routes of the feature Personal and of its settings (`mock-staff.ts`). */
+const MOCK_STAFF_PATH = /(^|\/)api\/(admin\/)?staff(\/|$)/;
+
 /** The routes of the public meeting: the guest side and the lead side. */
 const PUBLIC_MEETING_PATH =
   /\/public\/meetings\/|\/meetings\/join\/[^/]+$|\/meetings\/[^/]+\/(guests(\/[^/]+)*|join-link|join-code\/rotate)$/;
@@ -1934,6 +1937,18 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
         const reply = m.mockCalendar(req.method, p, req.params, req.body);
         if (!reply) return throwError(() => new HttpErrorResponse({ status: 404, url: req.url }));
         return ok(reply.body, reply.status);
+      }),
+    );
+  }
+
+  if (MOCK_STAFF_PATH.test(p)) {
+    return from(import('./mock-staff')).pipe(
+      mergeMap((m) => {
+        const reply = m.mockStaff(req.method, p, req.params, req.body);
+        if (!reply) return throwError(() => new HttpErrorResponse({ status: 404, url: req.url }));
+        return reply.status < 400
+          ? ok(reply.body, reply.status)
+          : throwError(() => new HttpErrorResponse({ status: reply.status, url: req.url, error: reply.body }));
       }),
     );
   }

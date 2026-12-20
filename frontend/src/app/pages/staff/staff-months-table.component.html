@@ -1,0 +1,22 @@
+<app-section [heading]="'staff.view.months' | t">
+  <app-data-table
+    surface="rowgroup"
+    [loading]="!store.allData()"
+    [loadingText]="'common.loading' | t"
+    [columns]="columns()"
+    [rows]="rows()"
+    [rowKey]="rowKey"
+  >
+    <ng-template appCell="name" let-row>{{ name(row) }}</ng-template>
+    @for (key of keys(); track key) {
+      <ng-template [appCell]="key" let-row>
+        @if (cell(row, key); as c) {
+          <a [routerLink]="[]" [queryParams]="c.params"
+            ><app-status-text [kind]="c.status.kind">{{ c.status.label }}</app-status-text></a
+          >
+          {{ c.difference }}
+        }
+      </ng-template>
+    }
+  </app-data-table>
+</app-section>

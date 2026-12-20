@@ -50,6 +50,7 @@ export const DETAIL: StaffEmploymentDetail = {
   ],
   startValues: [{ id: 's-1', onDate: '2026-01-01', creditMinutes: 120, vacationDays: '2.0' }],
   corrections: [{ id: 'c-1', onDate: '2026-02-01', creditMinutes: -30, vacationDays: '0.0', reason: 'Nachtrag' }],
+  entitlements: [{ year: 2026, days: '30.0', proposal: false }],
   balances: BALANCES,
 };
 
@@ -81,6 +82,7 @@ export function day(patch: Partial<StaffDay> = {}): StaffDay {
     ist: 480,
     difference: 0,
     free: false,
+    freeName: null,
     marks: [],
     entries: [entry()],
     absences: [],
@@ -147,6 +149,8 @@ export function absence(patch: Partial<StaffAbsence> = {}): StaffAbsence {
     reason: null,
     sender: null,
     documentId: null,
+    vacationAfter: null,
+    creditAfter: null,
     ...patch,
   };
 }

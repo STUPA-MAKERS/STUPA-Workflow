@@ -58,6 +58,7 @@ from app.modules.staff.schemas import (
     EmploymentDetailOut,
     EmploymentOut,
     EmploymentUpdate,
+    EntitlementOut,
     EntryIn,
     EntryOut,
     MeOut,
@@ -267,11 +268,21 @@ class StaffService:
         )
 
     async def employments(self) -> list[EmploymentOut]:
-        """List every employment, for a holder of the staff data."""
+        """List the employments that the caller chooses from (spec 003643).
+
+        A holder of the staff data gets every employment. An approver who is no such
+        holder gets the employments that did not end: the name is part of each request
+        and month that the approver reads (spec 003602).
+        """
         actor = await self.actor()
-        if not actor.manages:
+        if not (actor.manages or actor.approves):
             raise not_found()
-        rows = (await self.session.scalars(select(StaffEmployment))).all()
+        today = self.today
+        rows = [
+            row
+            for row in (await self.session.scalars(select(StaffEmployment))).all()
+            if actor.manages or row.ends_on is None or row.ends_on >= today
+        ]
         names = await self._names([r.principal_id for r in rows])
         return sorted((self._out(r, names) for r in rows), key=lambda e: e.name.casefold())
 
@@ -370,6 +381,18 @@ class StaffService:
                     reason=c.reason,
                 )
                 for c in sorted(ledger.corrections, key=lambda c: c.on_date)
+            ],
+            entitlements=[
+                EntitlementOut(year=year, days=days, proposal=proposal)
+                for year, (days, proposal) in (
+                    (year, ledger.entitlement(year))
+                    for year in range(
+                        row.starts_on.year,
+                        min(row.ends_on.year, self.today.year) + 1
+                        if row.ends_on
+                        else self.today.year + 1,
+                    )
+                )
             ],
             balances=await self.balances(ledger, self.today),
         )
@@ -845,6 +868,7 @@ class StaffService:
                 ist=item.ist,
                 difference=item.difference,
                 free=item.day in ledger.free,
+                free_name=ledger.free_names.get(item.day),
                 marks=sorted(item.marks),
                 entries=[
                     self.entry_out(e)

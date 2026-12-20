@@ -1,0 +1,64 @@
+@if (missing()) {
+  <app-not-found />
+} @else {
+  <app-detail-screen [head]="head()" [state]="state()" [actions]="actions()" (action)="act($event.key)">
+    <ng-template screenBody>
+     <app-section [heading]="head().title" [hideHeading]="true">
+      <app-section [heading]="'staff.employee.heading' | t" [level]="2">
+        @if (span(); as s) {
+          <dl appFacts [card]="true">
+            <div>
+              <dt>{{ 'staff.field.startsOn' | t }}</dt>
+              <dd>{{ s.startsOn }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'staff.field.endsOn' | t }}</dt>
+              <dd>{{ s.endsOn }}</dd>
+            </div>
+          </dl>
+        }
+        <app-record-section
+          [heading]="'staff.valueSet.heading' | t"
+          [level]="3"
+          [rows]="valueSets()"
+          [actions]="add()"
+          (action)="valueSet(null)"
+          (rowAction)="valueSet($event.id, $event.key)"
+        />
+      </app-section>
+      <app-record-section
+        [heading]="'staff.startValue.heading' | t"
+        [rows]="startValues()"
+        [actions]="add()"
+        (action)="startValue(null)"
+        (rowAction)="startValue($event.id, $event.key)"
+      />
+      <app-record-section
+        [heading]="'staff.correction.heading' | t"
+        [rows]="corrections()"
+        [actions]="add()"
+        (action)="correction()"
+      />
+      <app-record-section
+        [heading]="'staff.entitlement.heading' | t"
+        [rows]="entitlements()"
+        (rowAction)="entitlement($event.id)"
+      >
+        <ng-template screenListFoot>
+          <app-staff-marks [marks]="proposalMarks()" />
+        </ng-template>
+      </app-record-section>
+     </app-section>
+    </ng-template>
+  </app-detail-screen>
+  <app-staff-form-dialog
+    [dialog]="ui.dialog()"
+    [busy]="ui.busy()"
+    [errors]="ui.errors()"
+    [facts]="ui.facts()"
+    [marks]="ui.marks()"
+    [cancelLabel]="'action.cancel' | t"
+    [saveLabel]="'action.save' | t"
+    (closed)="ui.close()"
+  />
+}

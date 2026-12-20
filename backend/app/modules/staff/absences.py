@@ -247,6 +247,8 @@ class AbsenceService:
             if absence.requested_by != row.principal_id
             else None,
             document_id=absence.document_id,
+            vacation_after=vacation,
+            credit_after=credit,
         )
 
     async def _one(self, actor: Actor, row: StaffEmployment, absence: StaffAbsence) -> AbsenceOut:
@@ -310,9 +312,12 @@ class AbsenceService:
         ]
 
     async def approvals(self) -> ApprovalsOut:
-        """List what waits for the caller: open requests and closed months of the others."""
+        """List what waits for a decision: open requests and closed months of the others.
+
+        An approver decides on them; a holder of the staff data reads them (spec 003644).
+        """
         actor = await self.staff.actor()
-        if not actor.approves:
+        if not (actor.approves or actor.manages):
             raise not_found()
         asked = [
             (absence, row)

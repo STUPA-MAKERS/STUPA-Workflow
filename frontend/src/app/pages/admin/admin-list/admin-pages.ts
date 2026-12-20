@@ -59,6 +59,7 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
   { link: 'roles', title: 'admin.nav.roles', desc: 'admin.nav.rolesDesc', icon: 'shield', group: 'people', permissions: ['org.admin.role.manage'] },
   { link: 'group-mappings', title: 'admin.nav.groupMappings', desc: 'admin.nav.groupMappingsDesc', icon: 'link', group: 'people', permissions: ['org.admin.role.manage'] },
   { link: 'oauth-grants', title: 'admin.nav.oauthGrants', desc: 'admin.nav.oauthGrantsDesc', icon: 'handshake', group: 'people', permissions: ['org.admin.user.manage'] },
+  { link: 'staff', title: 'admin.nav.staff', desc: 'admin.nav.staffDesc', icon: 'user', group: 'people', permissions: ['org.admin.staff.manage'], feature: 'staff' },
   { link: 'teams', title: 'admin.nav.teams', desc: 'admin.nav.teamsDesc', icon: 'landmark', group: 'teams', permissions: ['org.admin.team.manage'] },
   { link: 'delegations', title: 'admin.nav.delegations', desc: 'admin.nav.delegationsDesc', icon: 'repeat', group: 'teams', permissions: ['org.admin.office.assign'], feature: 'meetings' },
   { link: 'calendars', title: 'admin.nav.calendars', desc: 'admin.nav.calendarsDesc', icon: 'cal', group: 'teams', permissions: ['org.admin.integration.manage'], feature: 'calendar' },

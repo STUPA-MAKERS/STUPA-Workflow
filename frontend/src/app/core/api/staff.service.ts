@@ -81,11 +81,19 @@ export interface StaffBalances {
   readonly vacation: StaffVacation;
 }
 
+/** The entitlement of one calendar year; a proposal waits for a manager (spec 003617). */
+export interface StaffEntitlement {
+  readonly year: number;
+  readonly days: string;
+  readonly proposal: boolean;
+}
+
 /** An employment with all its values. */
 export interface StaffEmploymentDetail extends StaffEmployment {
   readonly valueSets: readonly StaffValueSet[];
   readonly startValues: readonly StaffStartValue[];
   readonly corrections: readonly StaffCorrection[];
+  readonly entitlements: readonly StaffEntitlement[];
   readonly balances: StaffBalances;
 }
 
@@ -132,6 +140,8 @@ export interface StaffDay {
   readonly ist: number;
   readonly difference: number;
   readonly free: boolean;
+  /** The name of the free day of the list (spec 003608), else null. */
+  readonly freeName: string | null;
   readonly marks: readonly string[];
   readonly entries: readonly StaffEntry[];
   readonly absences: readonly StaffDayAbsence[];
@@ -225,6 +235,9 @@ export interface StaffAbsence {
   readonly reason: string | null;
   readonly sender: string | null;
   readonly documentId: Uuid | null;
+  /** The remaining vacation or the time credit after an open request, else null (spec 003614). */
+  readonly vacationAfter: string | null;
+  readonly creditAfter: number | null;
 }
 
 /** What waits for an approver. */

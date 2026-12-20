@@ -1,4 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
+import { StaffAccessService } from '@core/staff/staff-access.service';
 import { AuthService } from '@core/auth/auth.service';
 import { type FeatureKey, FeatureService } from '@core/features/feature.service';
 import type { TranslationKey } from '@core/i18n/translations';
@@ -42,6 +43,7 @@ export const ADMIN_AREA_PERMISSIONS = [
   'org.admin.status.manage',
   'org.admin.feature.manage',
   'org.admin.doc_template.manage',
+  'org.admin.staff.manage',
   'org.audit.view',
   'org.backup.manage',
   'org.finance.budget.configure',
@@ -67,6 +69,7 @@ export type NavKey =
   | 'invoices'
   | 'orders'
   | 'events'
+  | 'staff'
   | 'protocols'
   | 'decisions'
   | 'publicCalendar'
@@ -88,6 +91,8 @@ export interface NavItem {
   readonly teamMember?: boolean;
   /** Also visible with a scoped budget view. */
   readonly scopedBudgetView?: boolean;
+  /** Visible only where the page Personal has a view for the person (spec 003632). */
+  readonly staffPage?: boolean;
   /** Match the active route exactly. */
   readonly exact?: boolean;
   /**
@@ -169,6 +174,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'graph', path: '/graph', labelKey: 'nav.graph', icon: 'shapes', permissions: ['org.graph.view'], feature: 'graph', place: 'main' },
   /** The documents of the document service that the person reads (spec 003313). */
   { key: 'documents', path: '/documents', labelKey: 'nav.documents', icon: 'file', permissions: [], feature: 'documents', place: 'main' },
+  /** Personal: for a person with an employment or a key to approve or to manage (spec 003632). */
+  { key: 'staff', path: '/staff', labelKey: 'nav.staff', icon: 'clock', permissions: [], staffPage: true, feature: 'staff', place: 'main' },
   { key: 'admin', path: '/admin', labelKey: 'nav.admin', railLabelKey: 'nav.rail.admin', icon: 'shield', permissions: ADMIN_AREA_PERMISSIONS, place: 'end' },
 ];
 
@@ -192,12 +199,13 @@ export const BOTTOM_BAR_KEYS: readonly NavKey[] = ['activity', 'applications', '
 export class NavService {
   private readonly auth = inject(AuthService);
   private readonly features = inject(FeatureService);
+  private readonly staff = inject(StaffAccessService);
 
   readonly visible = computed<NavItem[]>(() => {
     if (!this.auth.isAuthenticated()) return [];
     return NAV_ITEMS.filter((item) => this.features.isOn(...featuresOf(item))).filter(
       (item) =>
-        this.globalAllows(item) ||
+        (item.staffPage ? this.staff.hasPage() : this.globalAllows(item)) ||
         (item.teamPermissions ?? []).some((p) => this.auth.canInAnyTeam(p)) ||
         (!!item.teamMember && this.auth.teams().length > 0) ||
         (!!item.scopedBudgetView && this.auth.hasScopedBudgetView()),

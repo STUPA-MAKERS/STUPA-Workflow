@@ -455,6 +455,22 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'staff',
+        canMatch: [featureMatch('staff')],
+        data: { title: 'nav.staff', wide: true },
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/staff/staff-page.component').then((m) => m.StaffPageComponent),
+      },
+      {
+        path: 'staff/employees/:id',
+        canMatch: [featureMatch('staff')],
+        data: { title: 'nav.staff', parent: ['staff'] },
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/staff/staff-employee.component').then((m) => m.StaffEmployeeComponent),
+      },
+      {
         path: 'documents',
         canMatch: [featureMatch('documents')],
         data: { title: 'nav.documents', wide: true },
@@ -829,6 +845,16 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/admin/documents/document-assignment.component').then(
                 (m) => m.DocumentAssignmentComponent,
+              ),
+          },
+          {
+            path: 'staff',
+            canMatch: [featureMatch('staff')],
+            data: { title: 'admin.staff.title', permission: ['org.admin.staff.manage'], parent: ['admin'] },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/staff/staff-settings.component').then(
+                (m) => m.StaffSettingsComponent,
               ),
           },
           {

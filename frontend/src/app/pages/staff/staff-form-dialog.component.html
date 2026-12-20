@@ -1,0 +1,28 @@
+@if (dialog(); as d) {
+  <app-dialog
+    [open]="true"
+    size="md"
+    [heading]="d.heading"
+    [subtitle]="d.subtitle ?? ''"
+    [closeLabel]="'action.close' | t"
+    [actions]="$any(actions())"
+    (closed)="closed.emit()"
+    (action)="act($event.key)"
+  >
+    <ng-template dialogBody>
+      <app-section [heading]="d.heading" [hideHeading]="true">
+        @if (!empty()) {
+          <app-form [form]="form()" [value]="value()" [errors]="errors()" (valueChange)="change($event)" />
+        }
+        @if (facts().length) {
+          <app-field-group>
+            @for (fact of facts(); track fact.label) {
+              <app-field-row [label]="fact.label" [value]="fact.value" [mono]="true" />
+            }
+          </app-field-group>
+        }
+        <app-staff-marks [marks]="marks()" />
+      </app-section>
+    </ng-template>
+  </app-dialog>
+}
