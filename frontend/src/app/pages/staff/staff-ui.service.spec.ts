@@ -5,6 +5,9 @@ import { NEVER, of, throwError } from 'rxjs';
 import { toastMock } from '../../../testing/toast';
 import { StaffUiService, errorKey } from './staff-ui.service';
 
+const firstField = (ui: StaffUiService): unknown =>
+  (ui.dialog()?.form as unknown as { sections: { fields: unknown[] }[] }).sections[0].fields[0];
+
 const refused = (code: string, errors?: readonly { field: string; message: string }[]) =>
   new HttpErrorResponse({ status: 409, error: { code, type: `app://error/${code}`, errors } });
 
@@ -44,12 +47,12 @@ describe('StaffUiService', () => {
     expect(step).toHaveBeenCalled();
     const why = jest.fn();
     ui.reason('Ablehnen', 'Jonas Muster', why);
-    expect(ui.dialog()?.form.sections[0].fields[0]).toMatchObject({ key: 'reason', required: true });
+    expect(firstField(ui)).toMatchObject({ key: 'reason', required: true });
     ui.dialog()?.save?.({ reason: '  zu viele fehlen ' });
     expect(why).toHaveBeenCalledWith('zu viele fehlen');
     ui.reason('Stornieren', 'Urlaub', why, false, true);
     expect(ui.dialog()).toMatchObject({ danger: true, errorField: 'reason' });
-    expect(ui.dialog()?.form.sections[0].fields[0]).toMatchObject({ required: false });
+    expect(firstField(ui)).toMatchObject({ required: false });
     ui.dialog()?.save?.({});
     expect(why).toHaveBeenLastCalledWith('');
   });

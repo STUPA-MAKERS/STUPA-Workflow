@@ -70,7 +70,7 @@ describe('StaffDialogs', () => {
       of({ workDays: '3.0', effect: 'vacation', vacationAfter: '-1.0', creditAfter: null, overBalance: true }),
     );
     dialogs.absence(SCOPE, null);
-    const form = open().form as (value: Record<string, unknown>) => { sections: unknown[] };
+    const form = open().form as unknown as (value: Record<string, unknown>) => { sections: unknown[] };
     expect(form({ kindId: 'k-vac' }).sections).toHaveLength(1);
     open().changed?.({ kindId: 'k-vac' });
     expect(ui.facts()).toEqual([]);
@@ -188,7 +188,7 @@ describe('StaffDialogs', () => {
     api['people'].mockReturnValue(of([{ id: 'p-1', name: 'Aylin Kaya' }]));
     api['createEmployment'].mockReturnValue(of({ id: 'e-9' }));
     dialogs.employment();
-    const lookup = (open().form as { sections: { fields: { search: (q: string) => Observable<unknown> }[] }[] })
+    const lookup = (open().form as unknown as { sections: { fields: { search: (q: string) => Observable<unknown> }[] }[] })
       .sections[0].fields[0];
     expect(await firstValueFrom(lookup.search('ay'))).toEqual([{ value: 'p-1', label: 'Aylin Kaya' }]);
     open().save?.({ person: { value: 'p-1', label: 'Aylin Kaya' }, startsOn: '2027-01-01' });
