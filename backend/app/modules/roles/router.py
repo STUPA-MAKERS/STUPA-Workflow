@@ -22,6 +22,7 @@ from app.modules.roles.schemas import (
     RoleCreate,
     RoleOut,
     RolePatch,
+    RoleTeamOut,
 )
 from app.modules.roles.service import ADMIN_ROLES, RoleService
 from app.modules.todos.router import MailSenderDep
@@ -206,6 +207,13 @@ async def set_represents(
     out = await service.set_represents(principal, membership_id, body.principal_ids)
     await session.commit()
     return out
+
+
+@router.get("/admin/role-teams", response_model=list[RoleTeamOut], responses=_errors(401, 403))
+async def list_role_teams(service: ServiceDep, principal: RolesAdmin) -> list[RoleTeamOut]:
+    """List the teams of the filter of the admin area "Rollen" (spec 003528)."""
+    del principal
+    return await service.list_role_teams()
 
 
 @router.get(

@@ -25,7 +25,7 @@ from app.modules.calendar.ics import AppointmentEvent, CardEvent, DueCard, Exter
 from app.modules.meetings.models import Meeting
 from app.modules.site_config.features import Feature, feature_on
 from app.modules.teams.features import MEETINGS, on_clause
-from app.modules.teams.held_roles import team_member_ids
+from app.modules.teams.held_roles import team_ids_with_permission
 from app.modules.teams.models import Team, TeamMeetingSettings
 
 #: 32 bytes give about 43 URL-safe characters. An unguessable token needs no rate limit.
@@ -87,8 +87,8 @@ async def principal_by_calendar_token(db: AsyncSession, token: str) -> Principal
 async def member_meetings(db: AsyncSession, sub: str) -> list[tuple[Meeting, str]]:
     """List the dated meetings of the Teams that `sub` is a member of.
 
-    A substitute of a team counts as a member (`team_member_ids`, spec 003563), as in
-    the meeting list of the app.
+    A team counts when an own role of the team gives the person ``team.meeting.view``
+    (spec 003576), as in the meeting list of the app.
 
     The query drops meetings without a date.
 
@@ -98,7 +98,7 @@ async def member_meetings(db: AsyncSession, sub: str) -> list[tuple[Meeting, str
     """
     if not await feature_on(db, Feature.MEETINGS):
         return []
-    team_ids = await team_member_ids(db, sub)
+    team_ids = await team_ids_with_permission(db, sub, "team.meeting.view")
     if not team_ids:
         return []
     rows = (

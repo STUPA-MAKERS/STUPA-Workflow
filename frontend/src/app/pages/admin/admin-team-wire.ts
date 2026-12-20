@@ -14,6 +14,7 @@ export interface TeamWire {
   readonly features: readonly string[];
   readonly defaultLang: string;
   readonly cdVariantId: Uuid | null;
+  readonly isRoot?: boolean;
 }
 
 /** `RoleOut`. */
@@ -43,6 +44,7 @@ export function teamRow(t: TeamWire): Team {
     defaultLang: t.defaultLang,
     memberCount: t.memberCount,
     allowVoteDelegation: false,
+    isRoot: !!t.isRoot,
   };
 }
 

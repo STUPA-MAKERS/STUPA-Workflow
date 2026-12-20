@@ -4,7 +4,7 @@ title: An old address of a role page or of the admin page of the teams opens the
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-16
+updated: 2026-12-18
 structures:
   - "003513"
 implementation: null
@@ -26,7 +26,7 @@ The frontend must redirect each old address of the table to its new address and 
 | `/admin/committees/<id>/roles` | `/admin/roles?team=<id>` |
 | `/admin/committees/<id>/members` | `/teams/<id>?tab=members` |
 | `/admin/committees/<id>/substitutes` | `/teams/<id>?tab=members` |
-| `/admin/delegations` | `/admin/roles` |
+| `/admin/teams/<id>/roles` | `/admin/roles?team=<id>` |
 
 Each row with `committees` must be in the table of the old page addresses (spec 000592), and in no other file of the frontend.
 

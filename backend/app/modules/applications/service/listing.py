@@ -340,7 +340,7 @@ class ListingOps(ApplicationsServiceBase):
         """Build the Team read scope as SQL clauses.
 
         The caller combines these clauses with the owner filter through OR. A member
-        Team is a membership or a substitute pool (`team_member_ids`). The three
+        Team is a membership or a substitute pool (`team_view_ids`, spec 003708). The three
         paths mirror `access._team_can_read`, which the detail view uses:
 
         * a cost center (the node or an ancestor) with `view_team_id` in a member
@@ -361,9 +361,9 @@ class ListingOps(ApplicationsServiceBase):
             An empty list when the principal holds no active membership. The caller
             then adds no extra scope.
         """
-        from app.modules.teams.held_roles import team_member_ids
+        from app.modules.teams.held_roles import team_view_ids
 
-        member_ids = await team_member_ids(self.session, sub)
+        member_ids = await team_view_ids(self.session, sub)
         if not member_ids:
             return []
         root_paths = (

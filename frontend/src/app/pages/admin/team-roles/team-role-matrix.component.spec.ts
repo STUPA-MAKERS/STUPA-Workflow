@@ -304,6 +304,19 @@ describe('TeamRoleMatrixComponent', () => {
     expect(screen.getByRole('dialog', { name: 'Team-Rolle löschen?' })).toBeInTheDocument();
   });
 
+  it('reads the roles of the new team when the team changes', async () => {
+    const api = makeApi();
+    const { fixture } = await setup({ api });
+    const other: TeamRole[] = [{ id: 'gr-o', teamId: 'g-2', key: 'leitung', name: { de: 'Leitung' }, forced: false, permissions: [] }];
+    api.listTeamRoles.mockReturnValue(of(other));
+    fixture.componentRef.setInput('teamId', 'g-2');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(api.listTeamRoles).toHaveBeenLastCalledWith('g-2', { quiet: true });
+    expect(screen.getByRole('rowheader', { name: /^Leitung/ })).toBeTruthy();
+    expect(screen.queryByRole('rowheader', { name: /^Protokoll/ })).toBeNull();
+  });
+
   it('names a failed load', async () => {
     await setup({
       api: makeApi({ listTeamRoles: jest.fn(() => throwError(() => ({ status: 403 }))) }),

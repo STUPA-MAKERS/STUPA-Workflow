@@ -80,6 +80,7 @@ def _pure_helpers(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(flow_context.holders, "role_refs_of_sub", _refs)
     monkeypatch.setattr(flow_context, "team_ids_for_sub", _cs)
+    monkeypatch.setattr(flow_context, "member_team_ids_for_sub", _cs)
     monkeypatch.setattr(flow_context, "_field_types", _ft)
     monkeypatch.setattr(flow_context, "_budget_fits", _bf)
     monkeypatch.setattr(flow_context, "_application_type_key", _atk)

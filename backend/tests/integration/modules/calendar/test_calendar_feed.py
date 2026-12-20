@@ -23,7 +23,12 @@ from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.calendar import service
 from app.modules.meetings.models import Meeting
 from app.modules.teams.models import Team
-from tests._support.teams_db import add_meeting_team, add_membership, meeting_team_role
+from tests._support.teams_db import (
+    add_meeting_team,
+    add_membership,
+    meeting_team_role,
+    team_role,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -103,3 +108,17 @@ async def test_member_meetings_filters(session: AsyncSession) -> None:
 
     pairs = await service.member_meetings(session, member.sub)
     assert [(m.title, name) for m, name in pairs] == [("GV", "StuPa")]
+
+
+async def test_member_meetings_need_the_meeting_read(session: AsyncSession) -> None:
+    """(spec 003576): a member without ``team.meeting.view`` gets no meeting of the team."""
+    home = await add_meeting_team(session, name="StuPa")
+    await session.flush()
+    person = PrincipalRow(sub=f"s-{uuid.uuid4()}", display_name="Nora", email="n@x.de")
+    session.add(person)
+    session.add(Meeting(team_id=home.id, title="GV", date=_date(2026, 7, 1), status="planned"))
+    await session.flush()
+    await add_membership(session, person.id, await team_role(session, home.id, "blind"))
+    await session.commit()
+
+    assert await service.member_meetings(session, person.sub) == []

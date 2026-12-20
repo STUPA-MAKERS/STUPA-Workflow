@@ -47,9 +47,9 @@ def test_the_read_tools_are_registered() -> None:
         "get_role",
         "list_role_holders",
         "list_role_memberships",
-        "list_oidc_mappings",
     ):
         assert present in names
+    assert "list_oidc_mappings" not in names
 
 
 def test_no_tool_writes_a_team_a_role_or_a_membership() -> None:
@@ -82,14 +82,12 @@ def test_the_read_tools_call_their_routes(fake_api: _FakeApi) -> None:
     asyncio.run(admin.get_role("r1"))
     asyncio.run(admin.list_role_holders("r1", "2026-12-15"))
     asyncio.run(admin.list_role_memberships("r1"))
-    asyncio.run(admin.list_oidc_mappings())
     assert [(m, p) for m, p, _ in fake_api.calls] == [
         ("GET", "/permissions"),
         ("GET", "/roles"),
         ("GET", "/roles/r1"),
         ("GET", "/roles/r1/holders"),
         ("GET", "/roles/r1/memberships"),
-        ("GET", "/admin/oidc-mappings"),
     ]
     assert fake_api.calls[1][2] == {"teamId": "t1"}
     assert fake_api.calls[3][2] == {"date": "2026-12-15"}

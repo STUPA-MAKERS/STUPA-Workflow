@@ -64,7 +64,7 @@ def _no_teams(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _none(*_a: Any) -> set[Any]:
         return set()
 
-    monkeypatch.setattr(held_roles, "team_member_ids", _none)
+    monkeypatch.setattr(held_roles, "team_view_ids", _none)
 
 
 def _db(created_by: str | None = None) -> AsyncSession:

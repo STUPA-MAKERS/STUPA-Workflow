@@ -82,7 +82,7 @@ function lastLoginFilters(lastLogin: LastLoginFilter, now: number): PrincipalFil
  *
  * A row shows the person, the global roles, the OIDC groups and the last login, and
  * "Deaktivieren" or "Aktivieren". The roles are read-only. They come from the OIDC
- * groups through the group mappings (`/admin/group-mappings`), plus the bootstrap
+ * groups through the OIDC mappings (`/admin/roles?tab=mappings`), plus the bootstrap
  * assignments (`admin` from the settings and the implicit `member`). Team membership
  * and team roles have their own mappings on the same page. The frontend only gates
  * the UX. The server stays authoritative.

@@ -1,10 +1,10 @@
 ---
 id: "003709"
-title: The migration makes the role basis from the old global role member
+title: The migration gives the permissions of the old global role member to the role member
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-18
+updated: 2026-12-19
 structures:
   - "003513"
 implementation: null
@@ -13,10 +13,10 @@ scope:
   - backend/app/modules/teams
 ---
 
-# The migration makes the role basis from the old global role member
+# The migration gives the permissions of the old global role member to the role member
 
-The migration must make an ordinary role of the root team from the old global role `member`. The role must keep its id (spec 003525). It must get the key `basis` and the names "Basisrechte" (DE) and "Basic rights" (EN). It must hold the permissions of the old role, changed as spec 003562 says. Each `role_assignment` of the old role must become a membership of the role `basis`, and each `group_mapping` to the old role an OIDC mapping to it (spec 003560). A person with `org.admin.role.manage` must be able to change and delete the role `basis` like each other role. The migration must make the role `member` of spec 003540 as a new role with no permission.
+The migration must make the role `member` of the root team (spec 003540) from the old global role `member`. The role must keep its id (spec 003525). It must hold the permissions of the old role, changed as spec 003562 says, without a permission of the scope `team`. The migration must make no membership from a `role_assignment` of the old role and no OIDC mapping from a `group_mapping` to it, because each active account holds the role without a membership (spec 003540). The migration must make no role `basis`.
 
-Reason: Each account held the old role `member` through a row, and an admin could give it permissions. As an ordinary role, it keeps these rights for each person who had them. The role `member` of each account (spec 003540) starts with no right, so an admin decides with intent what each account can do.
+Reason: Each account got the old role `member` at its first login, so the role held the rights of each account. The role `member` of the root team is the role of each active account, so each old and each new account has the same rights as before the migration. The owner decided this on 2026-12-19.
 
-Test: A migration test gives the old role `member` the key `application.read`, one `role_assignment` and one `group_mapping`. After the migration, the role with the old id has the key `basis`, the new key for `application.read`, one membership with the source `bootstrap` and one OIDC mapping. The role `member` of the root team holds no permission.
+Test: A migration test gives the old role `member` the key `application.read`, one `role_assignment` and one `group_mapping`. After the migration, the role `member` of the root team has the old id and the new key for `application.read`. It has no membership and no OIDC mapping. No role has the key `basis`. An account that logs in for the first time after the migration holds the permission.

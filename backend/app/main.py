@@ -121,7 +121,7 @@ from app.modules.statuses.router import router as statuses_router
 from app.modules.team_pages.meeting_settings_router import router as meeting_settings_router
 from app.modules.team_pages.router import router as teams_router
 from app.modules.team_pages.tabs_router import router as team_tabs_router
-from app.modules.teams.members import member_team_ids
+from app.modules.teams.members import view_team_ids
 from app.modules.todos.links_router import router as links_router
 from app.modules.todos.router import router as todos_router
 from app.modules.todos.socket import ws_router as todos_ws_router
@@ -320,7 +320,7 @@ def _form_gate() -> FormGate:
 
 def _teams_read() -> TeamsRead:
     """Give `application_types` the read of the teams of a person (spec 003451)."""
-    return member_team_ids
+    return view_team_ids
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

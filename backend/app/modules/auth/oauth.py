@@ -31,6 +31,8 @@ the view over every team. ``read`` also holds ``org.graph.view``, the page "Grap
 the writes of the documents, and ``admin:write`` holds ``org.admin.doc_template.manage``, their
 mappings.
 ``admin:write`` also holds ``org.admin.feature.manage``, the page "Funktionen" (spec 003431).
+No scope holds ``org.admin.role.manage``: who may do what changes only in the browser
+(spec 003590).
 ``todos:write`` holds ``team.board.edit``, the global write key of
 the to-do cards. The to-dos read with any of ``team.board.edit``, ``team.board.edit`` and
 ``team.board.view`` in the scope and write with ``team.board.edit`` or ``team.board.edit``.
@@ -113,7 +115,6 @@ SCOPES: dict[str, frozenset[str]] = {
             "org.admin.site.manage",
             "org.admin.team.manage",
             "org.admin.type.manage",
-            "org.admin.role.manage",
             "org.admin.user.manage",
             "org.admin.cd_variant.manage",
             "org.admin.deadline.manage",

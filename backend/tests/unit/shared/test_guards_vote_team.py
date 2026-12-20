@@ -22,9 +22,9 @@ def test_is_in_vote_team_needs_a_member_of_the_snapshot() -> None:
 
     Without a vote Team nobody is a member, so the guard fails closed.
     """
-    member = GuardContext(vote_team_id="g-1", actor_teams=frozenset({"g-1"}))
-    other = GuardContext(vote_team_id="g-1", actor_teams=frozenset({"g-2"}))
-    no_vote = GuardContext(vote_team_id=None, actor_teams=frozenset({"g-1"}))
+    member = GuardContext(vote_team_id="g-1", actor_member_teams=frozenset({"g-1"}))
+    other = GuardContext(vote_team_id="g-1", actor_member_teams=frozenset({"g-2"}))
+    no_vote = GuardContext(vote_team_id=None, actor_member_teams=frozenset({"g-1"}))
     assert eval_guard({"isInVoteTeam": True}, member) is True
     assert eval_guard({"isInVoteTeam": True}, other) is False
     assert eval_guard({"isInVoteTeam": True}, no_vote) is False

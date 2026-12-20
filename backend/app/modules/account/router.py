@@ -171,15 +171,16 @@ async def _in_substitute_pool(db: DbSession, sub: str) -> bool:
 async def _has_scoped_budget_view(db: DbSession, sub: str) -> bool:
     """Tell if a Team of the principal owns a cost center as visibility root.
 
-    The Teams are the memberships and the substitute pools (`team_member_ids`).
+    The Teams are those where a role of the team gives the principal ``team.view``
+    (``team_view_ids``, spec 003708).
 
     The frontend uses the flag to show the budget tab.
     """
     from app.modules.budget.access import viewed_by
     from app.modules.budget.tree_models import Budget
-    from app.modules.teams.held_roles import team_member_ids
+    from app.modules.teams.held_roles import team_view_ids
 
-    member = await team_member_ids(db, sub)
+    member = await team_view_ids(db, sub)
     if not member:
         return False
     hit = await db.scalar(select(Budget.id).where(viewed_by(member)).limit(1))
@@ -228,8 +229,8 @@ def _scoped_keys(principal: Principal, keys: Iterable[str], held: frozenset[str]
 async def _teams_for(db: DbSession, sub: str) -> list[TeamRef]:
     """Return the Teams that `sub` is a member of (`team_membership`).
 
-    This reads the same source as the server-side visibility logic
-    (`team_member_ids`). The frontend gate and the server filters therefore agree.
+    This is the plain membership (`team_member_ids`). The server filters of the team
+    scope need ``team.view`` on top of it (spec 003708).
     The global `role_assignment` member role is NOT a team membership. A magic-link
     applicant gets an empty list. A team without meetings is in the list too: the
     membership counts, not a feature of the team.

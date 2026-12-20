@@ -135,6 +135,7 @@ from app.modules.staff.models import (
     StaffEmployment,
     StaffMonth,
 )
+from app.modules.teams.erase import leave_lists
 from app.modules.teams.holders import ADMIN_ROLE_KEY, local_today, role_permissions
 from app.modules.teams.models import Membership, MembershipRepresents, Role, Team, TeamInfo
 from app.modules.teams.terms import join_terms, most_on_one_day
@@ -899,15 +900,12 @@ class PrincipalMergeService:
             for role_id in by_role:
                 await self._check_limit(role_id)
         if apply:
-            await self.session.execute(
-                delete(MembershipRepresents)
-                .where(
-                    MembershipRepresents.principal_id == new,
-                    MembershipRepresents.membership_id.in_(
-                        select(Membership.id).where(Membership.principal_id == new)
-                    ),
-                )
-                .execution_options(synchronize_session=False)
+            await leave_lists(
+                self.session,
+                (MembershipRepresents.principal_id == new)
+                & MembershipRepresents.membership_id.in_(
+                    select(Membership.id).where(Membership.principal_id == new)
+                ),
             )
 
     async def _join(

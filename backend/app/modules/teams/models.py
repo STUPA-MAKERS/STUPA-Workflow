@@ -234,6 +234,10 @@ class Membership(UUIDPkMixin, CreatedAtMixin, Base):
     source: Mapped[str] = mapped_column(Text)
     #: The sub of the person who made the membership by hand, or ``system``.
     granted_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: True for an ended membership with the source ``oidc`` whose list of represented
+    #: persons got empty: the OIDC sync starts no membership of its role for its person
+    #: again (spec 003563).
+    sync_stopped: Mapped[bool] = mapped_column(Boolean, server_default="false", default=False)
 
     __table_args__ = (
         CheckConstraint(f"source IN ({_in(MEMBERSHIP_SOURCES)})", name="source"),

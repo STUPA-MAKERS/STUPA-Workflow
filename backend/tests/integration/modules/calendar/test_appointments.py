@@ -24,6 +24,7 @@ from app.modules.meetings.models import Meeting
 from app.modules.notifications.mail import MailMessage
 from app.modules.notifications.models import NotificationPreference
 from app.settings import Settings
+from tests._support.teams_db import add_membership, team_role
 from tests.integration.modules.calendar.conftest import CalendarApi
 from tests.integration.modules.todos.conftest import add_member, add_person, add_team, team_of
 
@@ -104,7 +105,7 @@ async def test_only_creator_or_manager_changes(
 async def test_invited_team_follows_its_members(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """(spec 003069): a new member reads; a foreign Team is refused."""
+    """(spec 003069, 003708): a new member with ``team.view`` reads; a foreign Team is refused."""
     anna, anna_id = await add_person(maker, "Anna")
     cleo, cleo_id = await add_person(maker, "Cleo")
     stupa, _ = await add_team(maker, "StuPa")
@@ -134,6 +135,11 @@ async def test_invited_team_follows_its_members(
         assert [g["name"] for g in made["teams"]] == ["StuPa"]
         url = f"/api/calendar/appointments/{made['id']}"
         api.login(cleo)
+        _ok(client.get(url), 404)
+        async with maker() as session:
+            blind = await team_role(session, stupa_t, "blind")
+            await add_membership(session, cleo_id, blind)
+            await session.commit()
         _ok(client.get(url), 404)
         await add_member(maker, stupa, cleo_id)
         seen = _ok(client.get(url))

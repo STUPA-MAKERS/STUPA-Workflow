@@ -78,7 +78,7 @@ from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.meetings.rules import MeetingRules
 from app.modules.site_config.features import Feature, active_features
 from app.modules.teams.features import MEETINGS, on_clause
-from app.modules.teams.members import member_team_ids
+from app.modules.teams.held_roles import team_ids_with_permission
 from app.modules.todos.access import BoardAccess, token_reads
 from app.modules.todos.links import card_url
 from app.modules.todos.models import TodoAssignee, TodoBoard, TodoCard, TodoComment, TodoEvent
@@ -482,7 +482,7 @@ class ActivityService:
     # ------------------------------------------------------------------ the reader
 
     async def _me(self, principal: Principal, lang: str = "de") -> Me:
-        """Load the row id, the e-mail and the Teams of the reader."""
+        """Load the row id, the e-mail and the Teams with meetings for the reader (spec 003576)."""
         row = (
             await self.session.execute(
                 select(PrincipalRow.id, PrincipalRow.email).where(PrincipalRow.sub == principal.sub)
@@ -490,8 +490,8 @@ class ActivityService:
         ).first()
         if row is None:
             return Me(principal, None, principal.email, lang)
-        teams = await member_team_ids(self.session, principal)
-        return Me(principal, row.id, row.email or principal.email, lang, teams)
+        teams = await team_ids_with_permission(self.session, principal.sub, "team.meeting.view")
+        return Me(principal, row.id, row.email or principal.email, lang, frozenset(teams))
 
     async def _seen_at(self, me: Me) -> datetime | None:
         """The last visit of the reader, or ``None``."""

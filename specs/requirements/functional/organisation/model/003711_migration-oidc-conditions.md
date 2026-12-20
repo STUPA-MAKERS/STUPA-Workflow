@@ -2,12 +2,11 @@
 id: "003711"
 title: The migration writes the OIDC mappings so that the sync gives the roles of before
 kind: functional
-status: draft
+status: removed
 owner: frederikbeimgraben
-updated: 2026-12-18
+updated: 2026-12-19
 structures:
   - "003513"
-implementation: null
 scope:
   - backend/migrations
   - backend/app/modules/teams

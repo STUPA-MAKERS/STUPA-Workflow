@@ -60,7 +60,9 @@ async def _candidates_with_transition_permission(
     ids = {pid for pid, _sub, _email, _groups in seeds}
     refs = await holders.role_refs_by_account(session, ids)
     membership_rows = [
-        (pid, str(team)) for pid in ids for team in await holders.team_ids_of_account(session, pid)
+        (pid, str(team))
+        for pid in ids
+        for team in await holders.team_ids_of_account(session, pid, permission=holders.TEAM_VIEW)
     ]
     teams = _grouped(membership_rows)
     return [

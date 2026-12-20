@@ -25,6 +25,7 @@ from app.modules.calendar.external import ExternalCalendarService
 from app.modules.calendar.external_fetch import Fetched
 from app.modules.calendar.ics import build_calendar
 from app.modules.calendar.models import ExternalCalendar, ExternalEntry
+from tests._support.teams_db import add_membership, team_role
 from tests.integration.modules.calendar.conftest import CalendarApi
 from tests.integration.modules.todos.conftest import add_member, add_person, add_team, team_of
 from worker.calendars import fetch_external_calendars
@@ -240,12 +241,16 @@ async def test_empty_feed_and_unknown_calendar(
 async def test_scope_of_a_team_calendar(
     api: CalendarApi, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """(spec 000721) and 000711: a non-member does not find the entry."""
+    """(spec 000721, 000711, 003708): only a member with ``team.view`` finds the entry."""
     team_id, _ = await add_team(maker, "Senat")
     team_id = await team_of(maker, team_id)
     member, member_id = await add_person(maker, "Mia")
     outsider, outsider_id = await add_person(maker, "Otto")
+    blind, blind_id = await add_person(maker, "Nora")
     await add_member(maker, team_id, member_id)
+    async with maker() as session:
+        await add_membership(session, blind_id, await team_role(session, team_id, "blind"))
+        await session.commit()
     api.login(ADMIN)
     with TestClient(api.app) as client:
         for_all = _subscribe(client, "uni")
@@ -280,6 +285,10 @@ async def test_scope_of_a_team_calendar(
         api.login(outsider)
         assert sorted({e["title"] for e in _entries(client)}) == ["Senat", "Vorlesungsfrei"]
         _ok(client.get(f"/api/calendar/external/{intern['id']}"), 404)
+        api.login(blind)
+        assert sorted({e["title"] for e in _entries(client)}) == ["Senat", "Vorlesungsfrei"]
+        _ok(client.get(f"/api/calendar/external/{intern['id']}"), 404)
+        api.login(outsider)
         hits = _ok(client.get("/api/calendar/search", params={"q": "klausur"}))["items"]
         assert hits == []
         _ok(client.get("/api/admin/calendars"), 403)

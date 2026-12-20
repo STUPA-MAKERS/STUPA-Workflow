@@ -257,6 +257,8 @@ export interface Team {
   readonly protocolsPublic?: boolean;
   /** The role of the team whose one holder signs as the Vorsitz (spec 003381). */
   readonly chairRoleId?: Uuid | null;
+  /** The team of the organisation: its roles hold the organisation permissions. */
+  readonly isRoot?: boolean;
 }
 
 /**
@@ -999,6 +1001,9 @@ export interface TeamRoleMapping {
   readonly teamRoleId: Uuid;
   readonly oidcGroup: string;
 }
+
+/** `RoleTeamOut`: a team in the filter of the admin area "Rollen" (spec 003528). */
+export type RoleTeam = Pick<Team, 'id' | 'name' | 'isRoot'>;
 
 /** `OidcMappingOut`: one OIDC group to one role of a team (spec 003704). */
 export interface OidcMapping {

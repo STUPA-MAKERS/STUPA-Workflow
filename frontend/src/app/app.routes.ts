@@ -630,16 +630,7 @@ export const routes: Routes = [
             data: { title: 'admin.roles.title', permission: 'org.admin.role.manage', parent: ['admin'] },
             canActivate: SIGNED_IN,
             loadComponent: () =>
-              import('./pages/admin/roles/roles.component').then((m) => m.AdminRolesComponent),
-          },
-          {
-            path: 'group-mappings',
-            data: { title: 'admin.groupMappings.title', permission: 'org.admin.role.manage', parent: ['admin'] },
-            canActivate: SIGNED_IN,
-            loadComponent: () =>
-              import('./pages/admin/group-mappings/group-mappings.component').then(
-                (m) => m.GroupMappingsComponent,
-              ),
+              import('./pages/admin/roles/roles-area.component').then((m) => m.RolesAreaComponent),
           },
           {
             path: 'mail-templates',
@@ -899,15 +890,6 @@ export const routes: Routes = [
             canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/help/help.component').then((m) => m.HelpComponent),
-          },
-          {
-            path: 'teams/:id/roles',
-            data: { title: 'admin.teamRoles.title', permission: 'org.admin.role.manage', parent: ['admin', 'admin/teams'] },
-            canActivate: SIGNED_IN,
-            loadComponent: () =>
-              import('./pages/admin/team-roles/team-roles.component').then(
-                (m) => m.TeamRolesComponent,
-              ),
           },
           {
             path: 'oauth-grants',

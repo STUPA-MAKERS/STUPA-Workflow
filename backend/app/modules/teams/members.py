@@ -56,6 +56,17 @@ async def member_team_ids(session: AsyncSession, principal: Account) -> frozense
     return frozenset() if account is None else await team_ids_of_account(session, account)
 
 
+async def view_team_ids(session: AsyncSession, principal: Account) -> frozenset[uuid.UUID]:
+    """Return the teams where a role of the team gives the principal ``team.view``.
+
+    The rights of a member that name no permission need it (spec 003708).
+    """
+    account = await holders.account_id_of_sub(session, principal.sub)
+    if account is None:
+        return frozenset()
+    return await holders.team_ids_of_account(session, account, permission=holders.TEAM_VIEW)
+
+
 def team_name() -> Select[uuid.UUID, str | None]:
     """Select the id and the name of every team."""
     return select(Team.id, Team.name)

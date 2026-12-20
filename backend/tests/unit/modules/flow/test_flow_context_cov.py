@@ -180,6 +180,7 @@ def _no_teams(monkeypatch: pytest.MonkeyPatch) -> None:
         return frozenset()
 
     monkeypatch.setattr(flow_context, "team_ids_for_sub", _cs)
+    monkeypatch.setattr(flow_context, "member_team_ids_for_sub", _cs)
 
 
 @pytest.fixture
@@ -276,6 +277,7 @@ async def test_build_context_teams_propagate(monkeypatch: pytest.MonkeyPatch) ->
         return frozenset({"g-1"})
 
     monkeypatch.setattr(flow_context, "team_ids_for_sub", _cs)
+    monkeypatch.setattr(flow_context, "member_team_ids_for_sub", _cs)
     app = _ctx_app(data={}, created_by="actor-1")
     ctx = await build_context(fake_session(), cast("Any", app), _principal(), manual=True)
     assert ctx.actor_teams == frozenset({"g-1"})
