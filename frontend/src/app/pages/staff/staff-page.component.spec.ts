@@ -15,7 +15,10 @@ import {
   monthRow,
 } from '../../../testing/staff-fixtures';
 import { type StaffPageSetup, monthOf, staffPage } from '../../../testing/staff-page';
+import { StaffDayPanel } from './staff-day-panel';
 import { StaffPageComponent } from './staff-page.component';
+import { StaffStore } from './staff-store';
+import { StaffYearPanel } from './staff-year-panel';
 
 const EMPLOYEE: StaffMe = { ...ME, views: false };
 const APPROVER: StaffMe = { ...EMPLOYEE, approves: true };
@@ -593,4 +596,38 @@ describe('StaffPageComponent', () => {
       expect(view.api['exportUrl']).toHaveBeenCalledWith('e-1', 2026, 'de');
     });
   });
+  describe('the edges of the panels (spec 003640, 003641, 003645)', () => {
+    it('shows the empty lists of a year without an absence and without a correction', async () => {
+      const view = await setup({ query: { view: 'year' } }, (api) => {
+        api['employment'].mockReturnValue(of({ ...DETAIL, corrections: [] }));
+      });
+      restore = view.restore;
+      const text = view.text();
+      expect(text).toContain('Keine Abwesenheit in diesem Jahr');
+      expect(text).toContain('Keine Korrektur');
+    });
+
+    it('shows a rejected absence without a reason and opens no dialog for an unknown row', async () => {
+      const view = await setup({ query: { view: 'year' } }, (api) => {
+        api['absences'].mockReturnValue(
+          of([absence({ id: 'a-7', state: 'rejected', reason: null, firstDay: '2026-05-04', lastDay: '2026-05-04' })]),
+        );
+      });
+      restore = view.restore;
+      expect(view.text()).toContain('Abgelehnt');
+      const injector = view.fixture.debugElement.injector;
+      injector.get(StaffYearPanel).open('none');
+      injector.get(StaffDayPanel).open('none');
+      await view.settle();
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('has no employment for a person that the lists do not name', async () => {
+      const view = await setup({ me: MANAGER, query: { person: 'e-9' } });
+      restore = view.restore;
+      const store = view.fixture.debugElement.injector.get(StaffStore);
+      expect(store.employment()).toBeNull();
+    });
+  });
+
 });
