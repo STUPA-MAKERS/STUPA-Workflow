@@ -46,8 +46,8 @@ from app.modules.roles.schemas import (
     PermissionOut,
     RoleCreate,
     RoleOut,
-    RoleTeamOut,
     RolePatch,
+    RoleTeamOut,
 )
 from app.modules.teams import features, holders
 from app.modules.teams.models import (
