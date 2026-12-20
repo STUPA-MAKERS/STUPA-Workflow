@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import { MEDIA, mediaQuery, SegmentedComponent, type SegmentedOption } from '@stupa-makers/ui-kit';
+import { MEDIA, mediaQuery, SegmentedComponent, type SegmentedOption, UnsavedChanges } from '@stupa-makers/ui-kit';
 import { map } from 'rxjs';
 
 /** The tab of the area "Rollen": the roles or the OIDC mappings. */
@@ -40,6 +40,7 @@ export class RolesTabsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
+  private readonly unsaved = inject(UnsavedChanges);
   private readonly phone = mediaQuery(MEDIA.phone);
 
   /**
@@ -65,7 +66,9 @@ export class RolesTabsComponent {
     () => this.options().length > 1 && this.phone() === (this.place() === 'line'),
   );
 
-  protected open(tab: string | null): void {
+  /** Open a tab; with changes that are not saved the page asks first (spec 003528). */
+  protected async open(tab: string | null): Promise<void> {
+    if (!(await this.unsaved.confirmLeave())) return;
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { tab: tab === 'mappings' ? tab : null },

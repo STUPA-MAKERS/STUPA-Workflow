@@ -101,6 +101,15 @@
 </app-records-screen>
 
 <app-confirm-dialog
+  [open]="!!leaveAnswer()"
+  [title]="'admin.roles.leaveTitle' | t"
+  [body]="'admin.roles.leaveBody' | t"
+  [confirmLabel]="'action.discard' | t"
+  (confirm)="answerLeave(true)"
+  (cancel)="answerLeave(false)"
+/>
+
+<app-confirm-dialog
   [open]="!!confirmRole()"
   [title]="'admin.roles.deleteTitle' | t"
   [body]="confirmRole() ? ('admin.roles.deleteConfirm' | t: { role: roleLabel(confirmRole()!) }) : ''"

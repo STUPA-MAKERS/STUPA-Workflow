@@ -90,6 +90,7 @@ import {
   type TeamRoleMapping,
   type OidcMapping,
   type OidcMappingBody,
+  type RoleTeam,
   type TeamRoleOption,
   type ErasureRequest,
   type PrincipalErasure,
@@ -314,6 +315,12 @@ export class AdminApiService {
     return this.http
       .get<readonly TeamWire[]>(`${this.base}/teams`)
       .pipe(map((teams) => teams.map((t) => teamRow(t))));
+  }
+
+  /** Each team that is not archived, the root team first; only `org.admin.role.manage` (spec 003528). */
+  listRoleTeams(): Observable<RoleTeam[]> {
+    if (this.mock) return of(this.store.teams.map((t) => ({ id: t.id, name: t.name, isRoot: t.isRoot })));
+    return this.http.get<RoleTeam[]>(`${this.base}/admin/role-teams`);
   }
 
   /**

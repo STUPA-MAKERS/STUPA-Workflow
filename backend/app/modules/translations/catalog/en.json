@@ -3207,6 +3207,8 @@
   "admin.roles.roleKey": "Key",
   "admin.roles.deleteRole": "Delete role",
   "admin.roles.deleteTitle": "Delete role?",
+  "admin.roles.leaveTitle": "Discard changes?",
+  "admin.roles.leaveBody": "The changes of the roles are not saved and will be lost.",
   "admin.roles.deleteConfirm": "The role “{role}” is deleted. Group mappings to this role are lost. This cannot be undone.",
   "admin.roles.deleted": "Role deleted.",
   "admin.roles.created": "Role created.",

@@ -3207,6 +3207,8 @@
   "admin.roles.roleKey": "Schlüssel",
   "admin.roles.deleteRole": "Rolle löschen",
   "admin.roles.deleteTitle": "Rolle löschen?",
+  "admin.roles.leaveTitle": "Änderungen verwerfen?",
+  "admin.roles.leaveBody": "Die Änderungen an den Rollen sind nicht gespeichert und gehen verloren.",
   "admin.roles.deleteConfirm": "Die Rolle „{role}“ wird gelöscht. Gruppen-Zuordnungen auf diese Rolle gehen verloren. Das lässt sich nicht rückgängig machen.",
   "admin.roles.deleted": "Rolle gelöscht.",
   "admin.roles.created": "Rolle angelegt.",

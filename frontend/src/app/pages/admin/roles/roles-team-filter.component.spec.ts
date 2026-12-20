@@ -1,5 +1,6 @@
 import { provideRouter, Router } from '@angular/router';
 import { render } from '@testing-library/angular';
+import { UnsavedChanges } from '@stupa-makers/ui-kit';
 import type { Team } from '../admin.models';
 import { RolesTeamFilterComponent } from './roles-team-filter.component';
 
@@ -37,9 +38,20 @@ describe('RolesTeamFilterComponent (spec 003528)', () => {
   it('sets the query parameter team, and none for the root team', async () => {
     const { cmp, go } = await setup(TEAMS, 't2');
     expect(cmp.chosen().label).toBe('StuPa');
-    cmp.open('t1');
+    await cmp.open('t1');
     expect(go.mock.calls[0][1]).toMatchObject({ queryParams: { team: 't1' } });
-    cmp.open('');
+    await cmp.open('');
     expect(go.mock.calls[1][1]).toMatchObject({ queryParams: {} });
+  });
+
+  it('asks before it leaves changes that are not saved', async () => {
+    const { cmp, go, fixture } = await setup(TEAMS);
+    const answers = [false, true];
+    const free = fixture.debugElement.injector.get(UnsavedChanges).hold(() => Promise.resolve(answers.shift()!));
+    await cmp.open('t1');
+    expect(go).not.toHaveBeenCalled();
+    await cmp.open('t1');
+    expect(go).toHaveBeenCalledTimes(1);
+    free();
   });
 });

@@ -1,5 +1,5 @@
 import { ExpandRowComponent } from '@shared/ui/expand-row/expand-row.component';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, type Observable, of, switchMap } from 'rxjs';
 import { I18nService } from '@core/i18n/i18n.service';
@@ -28,6 +28,7 @@ import {
   SectionComponent,
   StatusTextComponent,
   ToastService,
+  UnsavedChanges,
   SearchPillComponent,
 } from '@stupa-makers/ui-kit';
 import {
@@ -39,7 +40,7 @@ import {
   ScreenSearchDirective,
 } from '@stupa-makers/ui-kit/screens';
 import { AdminApiService } from '../admin-api.service';
-import { ROLE_KEY_PATTERN, type Role, type Team } from '../admin.models';
+import { ROLE_KEY_PATTERN, type Role, type RoleTeam } from '../admin.models';
 import { RolesTabsComponent } from './roles-tabs.component';
 import { RolesTeamFilterComponent } from './roles-team-filter.component';
 import { permissionSections } from './permission-sections';
@@ -110,9 +111,10 @@ export class AdminRolesComponent {
   private readonly api = inject(AdminApiService);
   private readonly toast = inject(ToastService);
   private readonly i18n = inject(I18nService);
+  private readonly unsaved = inject(UnsavedChanges);
 
   /** The teams of the filter by team (spec 003528). */
-  readonly teams = input<readonly Team[]>([]);
+  readonly teams = input<readonly RoleTeam[]>([]);
 
   protected readonly roles = signal<Role[]>([]);
   /** The roles as the server has them, by id. The dirty check compares against them. */
@@ -204,7 +206,24 @@ export class AdminRolesComponent {
     else this.openAdd();
   }
 
+  /** The answer of the open question "Änderungen verwerfen?"; `null` while nobody asks. */
+  protected readonly leaveAnswer = signal<((leave: boolean) => void) | null>(null);
+
+  /** Answer the question: "Verwerfen" drops the changes and lets the filter or the tab change. */
+  protected answerLeave(leave: boolean): void {
+    const answer = this.leaveAnswer();
+    this.leaveAnswer.set(null);
+    if (leave) this.discardRoles();
+    answer?.(leave);
+  }
+
   constructor() {
+    // While a role has a change that is not saved, a change of the filter or of the tab asks
+    // first (spec 003528).
+    effect((onCleanup) => {
+      if (!this.rolesDirty()) return;
+      onCleanup(this.unsaved.hold(() => new Promise<boolean>((resolve) => this.leaveAnswer.set(resolve))));
+    });
     this.load();
     this.api.listPermissions().subscribe((p) => this.permissions.set(p));
   }

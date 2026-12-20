@@ -33,12 +33,12 @@ class MatrixStub {
 const team = (id: string, name: string, isRoot = false) => ({ id, name, isRoot }) as unknown as Team;
 const TEAMS = [team('r', 'Musterschaft', true), team('t1', 'AStA')];
 
-async function setup(url: string, can = true, teams = jest.fn(() => of(TEAMS))) {
+async function setup(url: string, can = true, teams = jest.fn(() => of(TEAMS)), readable = jest.fn(() => of([TEAMS[0]]))) {
   localStorage.setItem('ap.locale', 'de');
   return render(RolesAreaComponent, {
     providers: [
       provideRouter([{ path: '**', component: RolesAreaComponent }]),
-      { provide: AdminApiService, useValue: { listTeamsOptions: teams } },
+      { provide: AdminApiService, useValue: { listRoleTeams: can ? teams : readable, listTeamsOptions: can ? readable : teams } },
       { provide: AuthService, useValue: { can: () => can } },
     ],
     configureTestBed: (bed) =>
@@ -83,6 +83,14 @@ describe('RolesAreaComponent (spec 003528)', () => {
     [false, 'root-roles'],
   ])('opens the tab Zuordnungen for the address only with org.admin.role.manage (%s)', async (can, text) => {
     expect((await setup('/admin/roles?tab=mappings', can)).container.textContent).toContain(text);
+  });
+
+  it('lists each team for org.admin.role.manage, else the teams that the person reads (spec 003528)', async () => {
+    const all = jest.fn(() => of(TEAMS));
+    const readable = jest.fn(() => of([TEAMS[0]]));
+    await setup('/admin/roles', true, all, readable);
+    expect(all).toHaveBeenCalledTimes(1);
+    expect(readable).not.toHaveBeenCalled();
   });
 
   it('keeps the roles of the root team when the teams do not load', async () => {

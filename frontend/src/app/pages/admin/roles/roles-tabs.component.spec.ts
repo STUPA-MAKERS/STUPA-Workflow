@@ -1,7 +1,7 @@
 import { provideRouter, Router } from '@angular/router';
 import { render } from '@testing-library/angular';
 import { AuthService } from '@core/auth/auth.service';
-import { MEDIA } from '@stupa-makers/ui-kit';
+import { MEDIA, UnsavedChanges } from '@stupa-makers/ui-kit';
 import { RolesTabsComponent } from './roles-tabs.component';
 import { matchMediaQueries } from '../../../../testing/meeting-fixtures';
 
@@ -50,9 +50,9 @@ describe('RolesTabsComponent (spec 003528)', () => {
   it('opens a tab through the query parameter tab', async () => {
     const { cmp, router, fixture } = await setup(true);
     const go = jest.spyOn(router, 'navigate').mockResolvedValue(true);
-    cmp.open('mappings');
+    await cmp.open('mappings');
     expect(go.mock.calls[0][1]).toMatchObject({ queryParams: { tab: 'mappings' }, queryParamsHandling: 'merge' });
-    cmp.open('roles');
+    await cmp.open('roles');
     expect(go.mock.calls[1][1]).toMatchObject({ queryParams: { tab: null } });
     go.mockRestore();
     await router.navigateByUrl('/admin/roles?tab=mappings');
@@ -62,11 +62,20 @@ describe('RolesTabsComponent (spec 003528)', () => {
 
   it('keeps the chosen team when the tab changes', async () => {
     const { cmp, router } = await setup(true, '/admin/roles?team=t1');
-    cmp.open('mappings');
+    await cmp.open('mappings');
     await new Promise((done) => setTimeout(done));
     expect(router.url).toBe('/admin/roles?team=t1&tab=mappings');
-    cmp.open('roles');
+    await cmp.open('roles');
     await new Promise((done) => setTimeout(done));
     expect(router.url).toBe('/admin/roles?team=t1');
+  });
+
+  it('asks before it leaves changes that are not saved', async () => {
+    const { cmp, router, fixture } = await setup(true);
+    const go = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const free = fixture.debugElement.injector.get(UnsavedChanges).hold(() => Promise.resolve(false));
+    await cmp.open('mappings');
+    expect(go).not.toHaveBeenCalled();
+    free();
   });
 });

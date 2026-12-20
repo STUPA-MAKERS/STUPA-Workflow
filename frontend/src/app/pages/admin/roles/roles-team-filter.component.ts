@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { ActivatedRoute, Router } from '@angular/router';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import { FilterSelectComponent, type FilterSelectOption } from '@stupa-makers/ui-kit';
-import type { Team } from '../admin.models';
+import { FilterSelectComponent, type FilterSelectOption, UnsavedChanges } from '@stupa-makers/ui-kit';
+import type { RoleTeam } from '../admin.models';
 
 /**
  * The filter by team of the tab "Rollen" (spec 003528): a chip with each team, the root team
@@ -30,9 +30,10 @@ export class RolesTeamFilterComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly i18n = inject(I18nService);
+  private readonly unsaved = inject(UnsavedChanges);
 
   /** Each team that is not archived. */
-  readonly teams = input.required<readonly Team[]>();
+  readonly teams = input.required<readonly RoleTeam[]>();
   /** The id of the chosen team; empty for the root team. */
   readonly teamId = input('');
 
@@ -52,7 +53,9 @@ export class RolesTeamFilterComponent {
     () => this.options().find((o) => o.value === this.teamId()) ?? this.options()[0],
   );
 
-  protected open(id: string): void {
+  /** Open the roles of a team; with changes that are not saved the page asks first. */
+  protected async open(id: string): Promise<void> {
+    if (!(await this.unsaved.confirmLeave())) return;
     void this.router.navigate([], { relativeTo: this.route, queryParams: id ? { team: id } : {} });
   }
 }
