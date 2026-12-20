@@ -104,6 +104,14 @@ class RepresentsIn(FrozenStrictCamelModel, frozen=True):
     principal_ids: list[uuid.UUID] = Field(alias="principalIds", default_factory=list)
 
 
+class RoleTeamOut(FrozenCamelModel, frozen=True):
+    """A team in the filter of the admin area "Rollen" (spec 003528)."""
+
+    id: uuid.UUID
+    name: str
+    is_root: bool = Field(serialization_alias="isRoot")
+
+
 class OidcMappingOut(FrozenCamelModel, frozen=True):
     """An OIDC group that gives a role (spec 003704)."""
 

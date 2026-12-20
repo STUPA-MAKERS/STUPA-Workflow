@@ -46,6 +46,7 @@ from app.modules.roles.schemas import (
     PermissionOut,
     RoleCreate,
     RoleOut,
+    RoleTeamOut,
     RolePatch,
 )
 from app.modules.teams import features, holders
@@ -922,6 +923,15 @@ class RoleService:
         await self.session.flush()
         await self._membership_audit(principal, row, "added")
         return row
+
+    # ----- teams of the admin area -----
+
+    async def list_role_teams(self) -> list[RoleTeamOut]:
+        """List each team that is not archived, the root team first (spec 003528)."""
+        teams = await self.session.scalars(
+            select(Team).where(Team.archived_at.is_(None)).order_by(Team.is_root.desc(), Team.name)
+        )
+        return [RoleTeamOut(id=t.id, name=t.name, is_root=t.is_root) for t in teams.all()]
 
     # ----- OIDC mappings -----
 

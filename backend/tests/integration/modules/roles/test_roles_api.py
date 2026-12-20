@@ -8,6 +8,7 @@
 (spec 003539): a role with memberships cannot be deleted.
 (spec 000158): the revoke ends the memberships with the source oidc.
 (spec 003558): the erasure keeps the memberships as history.
+(spec 003528): ``org.admin.role.manage`` lists each team that is not archived.
 (spec 003563): the sync does not start a substitute membership again that lost its list.
 (spec 003551): a membership change by hand is audited and reverts.
 (spec 003547): ``team.role.manage`` assigns no role with a voting permission; only
@@ -17,7 +18,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -435,6 +436,27 @@ async def test_the_sync_leaves_an_emptied_substitute_membership_ended(
             select(Membership.sync_stopped).where(Membership.principal_id == ada)
         )
         assert sorted(marks.all()) == [False, False]
+
+
+async def test_role_manage_lists_each_team_that_is_not_archived(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """(spec 003528): the filter needs no role of a team; an archived team is not in it."""
+    team = await _team(maker)
+    async with maker() as session:
+        gone = await add_meeting_team(session, name="Altes Team")
+        gone.archived_at = datetime.now(UTC)
+        await session.commit()
+        gone_id = gone.id
+    with TestClient(api.app) as client:
+        api.login(Principal(sub="rollen", permissions={"org.admin.role.manage"}))
+        teams = client.get("/api/admin/role-teams").json()
+        assert teams[0]["isRoot"] is True
+        ids = {t["id"] for t in teams}
+        assert str(team) in ids and str(gone_id) not in ids
+        assert [t["name"] for t in teams[1:]] == sorted(t["name"] for t in teams[1:])
+        api.login(Principal(sub="amt", permissions={"org.admin.office.assign"}))
+        assert client.get("/api/admin/role-teams").status_code == 403
 
 
 async def test_membership_changes_are_audited_and_revert(
