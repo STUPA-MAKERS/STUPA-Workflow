@@ -162,7 +162,7 @@ describe('StaffPageComponent', () => {
       const legend = view.container.querySelector('app-calendar-legend')?.textContent ?? '';
       expect(legend).toContain('Urlaub');
       expect(legend).toContain('Beantragt');
-      expect(legend).toContain('Tag ohne Soll');
+      expect(legend).toContain('Frei');
     });
 
     it('chooses a day on a press', async () => {

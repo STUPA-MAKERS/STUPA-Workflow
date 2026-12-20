@@ -5823,7 +5823,7 @@
   "staff.scope.own": "Meine Zeiten",
   "staff.scope.all": "Alle Beschäftigten",
   "staff.entry.title": "Arbeitszeit",
-  "staff.legend.off": "Tag ohne Soll",
+  "staff.legend.off": "Frei",
   "staff.row.weekSoll": "{hours} Std. pro Woche",
   "staff.clock.heading": "Stempeluhr",
   "staff.clock.since": "Eingestempelt seit",

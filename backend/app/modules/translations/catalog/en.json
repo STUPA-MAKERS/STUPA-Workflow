@@ -5823,7 +5823,7 @@
   "staff.scope.own": "My times",
   "staff.scope.all": "All employees",
   "staff.entry.title": "Working time",
-  "staff.legend.off": "Day without target",
+  "staff.legend.off": "Off",
   "staff.row.weekSoll": "{hours} h per week",
   "staff.clock.heading": "Clock",
   "staff.clock.since": "Clocked in since",
