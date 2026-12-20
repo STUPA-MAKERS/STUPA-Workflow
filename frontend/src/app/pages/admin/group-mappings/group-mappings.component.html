@@ -4,7 +4,7 @@
   [rows]="rows()"
   [actions]="actions()"
   [listLabel]="'admin.groupMappings.listTitle' | t"
-  (action)="openAdd()"
+  (action)="openAdd(null)"
 >
   <ng-template screenIntro>
     <app-roles-tabs place="line" />
@@ -12,33 +12,37 @@
   <ng-template screenHeadTools>
     <app-roles-tabs />
   </ng-template>
-  <ng-template screenRecord let-row>
-    @let m = mappingOf(row.id);
-    <li class="gm__row">
-      <code class="mono gm__group">{{ m.oidcGroup }}</code>
-      <app-icon class="gm__arrow" name="arrow" [size]="16" />
-      <span class="gm__target ell" [appTruncated]="targetOf(m)" #cut="appTruncated" [attr.title]="cut.truncated() ? targetOf(m) : null">{{
-        targetOf(m)
-      }}</span>
-      <span class="gm__actions">
+  <ng-template screenListFoot>
+    @for (entry of groups(); track entry.group) {
+      <app-section [heading]="entry.group" [level]="2">
+        <app-field-group>
+          @for (m of entry.mappings; track m.id) {
+            <app-field-row [label]="teamOf(m)" [value]="roleOf(m)">
+              <app-button-group trail>
+                <app-button
+                  variant="text"
+                  size="sm"
+                  [iconOnly]="true"
+                  [ariaLabel]="('admin.common.remove' | t) + ': ' + entry.group + ', ' + teamOf(m) + ' · ' + roleOf(m)"
+                  (click)="confirm.set(m)"
+                ><app-icon name="trash" /></app-button>
+              </app-button-group>
+            </app-field-row>
+          }
+        </app-field-group>
         <app-button-group>
-          <app-row-menu
-            [sections]="rowMenu()"
-            [label]="('ui.rowMenu.trigger' | t) + ': ' + m.oidcGroup"
-            (selected)="onMenu(m, $event)"
-          />
+          <app-button variant="secondary" [ariaLabel]="('admin.groupMappings.addRole' | t) + ': ' + entry.group" (click)="openAdd(entry.group)">
+            <app-icon name="plus" /> {{ 'admin.groupMappings.addRole' | t }}
+          </app-button>
         </app-button-group>
-      </span>
-      @if (conditionsOf(m); as conditions) {
-        <span class="gm__conditions">{{ conditions }}</span>
-      }
-    </li>
+      </app-section>
+    }
   </ng-template>
 </app-records-screen>
 
 <app-dialog
   [open]="dialogOpen()"
-  [heading]="(editing() ? 'admin.groupMappings.edit' : 'admin.groupMappings.create') | t"
+  [heading]="dialogHeading()"
   [closeLabel]="'action.close' | t"
   (closed)="closeDialog()"
   [actions]="[
@@ -49,36 +53,26 @@
 >
   <ng-template dialogBody>
     <form class="gm__form" (submit)="$event.preventDefault(); save()">
-      <app-input
-        class="gm__groupInput"
-        [label]="'admin.groupMappings.oidcGroup' | t"
-        [placeholder]="'admin.groupMappings.oidcGroupPlaceholder' | t"
-        [required]="true"
-        [error]="groupError()"
-        [disabled]="!!editing()"
-        [ngModel]="oidcGroup()"
-        (ngModelChange)="oidcGroup.set($event)"
-        name="oidcGroup"
-      />
+      @if (!forGroup()) {
+        <app-input
+          class="gm__groupInput"
+          [label]="'admin.groupMappings.oidcGroup' | t"
+          [placeholder]="'admin.groupMappings.oidcGroupPlaceholder' | t"
+          [required]="true"
+          [error]="groupError()"
+          [ngModel]="oidcGroup()"
+          (ngModelChange)="oidcGroup.set($event)"
+          name="oidcGroup"
+        />
+      }
       <app-select
         [label]="'admin.groupMappings.role' | t"
         [placeholder]="'admin.groupMappings.rolePlaceholder' | t"
         [options]="roleOptions()"
         [search]="true"
-        [disabled]="!!editing()"
         [ngModel]="roleId()"
         (ngModelChange)="roleId.set($event)"
         name="role"
-      />
-      <app-group-list
-        name="requiredGroup"
-        [heading]="'admin.groupMappings.requiredGroups' | t"
-        [(groups)]="requiredGroups"
-      />
-      <app-group-list
-        name="excludedGroup"
-        [heading]="'admin.groupMappings.excludedGroups' | t"
-        [(groups)]="excludedGroups"
       />
       <button type="submit" hidden></button>
     </form>

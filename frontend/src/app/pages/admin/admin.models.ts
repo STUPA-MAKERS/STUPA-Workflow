@@ -1010,22 +1010,12 @@ export interface OidcMapping {
   readonly roleKey: string;
   readonly teamId: Uuid;
   readonly teamName: string;
-  /** The mapping counts only for a person with one of these groups; empty for each person. */
-  readonly requiredGroups: readonly string[];
-  /** The mapping does not count for a person with one of these groups (spec 003710). */
-  readonly excludedGroups: readonly string[];
 }
 
 /** `OidcMappingCreate`. */
-export interface OidcMappingBody extends Partial<OidcMappingConditions> {
+export interface OidcMappingBody {
   readonly oidcGroup: string;
   readonly roleId: Uuid;
-}
-
-/** `OidcMappingPatch`: the two lists of groups of a mapping (spec 003710). */
-export interface OidcMappingConditions {
-  readonly requiredGroups: readonly string[];
-  readonly excludedGroups: readonly string[];
 }
 
 /** A role of a team with its team name and its source, as an option of an OIDC mapping. */

@@ -346,10 +346,6 @@ describe('AdminApiService — real mode (contract)', () => {
     const post = http.expectOne('/api/admin/oidc-mappings');
     expect(post.request.method).toBe('POST');
     expect(post.request.body).toEqual({ oidcGroup: 'g', roleId: 'r1' });
-    s.updateOidcMapping('om-9', { requiredGroups: ['a'], excludedGroups: [] }).subscribe();
-    const patch = http.expectOne('/api/admin/oidc-mappings/om-9');
-    expect(patch.request.method).toBe('PATCH');
-    expect(patch.request.body).toEqual({ requiredGroups: ['a'], excludedGroups: [] });
     s.deleteOidcMapping('om-9').subscribe();
     expect(http.expectOne('/api/admin/oidc-mappings/om-9').request.method).toBe('DELETE');
     s.listAllRoles().subscribe();
