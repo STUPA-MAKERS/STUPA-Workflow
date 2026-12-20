@@ -201,8 +201,7 @@ describe('the mock routes of the feature Personal', () => {
     as('manager');
     const settings = await get(api.settings());
     expect(settings.regions.length).toBeGreaterThan(0);
-    const { regions: _regions, ...plain } = settings;
-    expect((await get(api.putSettings({ ...plain, retentionYears: 3 } as never))).retentionYears).toBe(3);
+    expect((await get(api.putSettings({ ...settings, retentionYears: 3 } as never))).retentionYears).toBe(3);
     expect((await get(api.adminKinds())).some((k) => !k.active)).toBe(true);
     const kind = await get(api.addKind({ name: 'Fortbildung', effect: 'ist_equals_soll', needsDecision: true, active: true } as never));
     expect((await get(api.updateKind(kind.id, { ...kind, name: 'Schulung' } as never))).name).toBe('Schulung');
