@@ -17,6 +17,7 @@ import type {
   StaffValueSet,
 } from '@core/api/staff.service';
 import type { Translate, TranslationKey } from '@core/i18n/translations';
+import { kitView } from '@core/kit/kit-names';
 import { clock, dayMonthYear, isoDay, monthYear } from '@shared/date-format';
 import type { IconName, StatusChip } from '@stupa-makers/ui-kit';
 import {
@@ -299,21 +300,22 @@ const plain = (
   startsOn: string,
   endsOn: string,
   look: EntryLook,
-): CalendarEntry => ({
-  kind: 'plain',
-  id,
-  title,
-  startsOn,
-  endsOn,
-  startTime: null,
-  endTime: null,
-  place: null,
-  source: null,
-  gremiumIds: [],
-  mine: false,
-  myAnswer: null,
-  look,
-});
+): CalendarEntry =>
+  kitView<CalendarEntry>({
+    kind: 'plain',
+    id,
+    title,
+    startsOn,
+    endsOn,
+    startTime: null,
+    endTime: null,
+    place: null,
+    source: null,
+    teamIds: [],
+    mine: false,
+    myAnswer: null,
+    look,
+  });
 
 /**
  * The bands of the absences (spec 003637): one per requested or approved absence, also of one
