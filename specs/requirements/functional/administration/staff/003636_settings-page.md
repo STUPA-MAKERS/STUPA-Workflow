@@ -2,9 +2,9 @@
 id: "003636"
 title: "The settings of the feature are one page of the administration with four sections"
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-19
+updated: 2026-12-20
 implementation: null
 scope:
   - backend/app/
@@ -13,7 +13,7 @@ scope:
 
 # The settings of the feature are one page of the administration with four sections
 
-The administration must have exactly one entry "Personal" and one page `/admin/staff` for a holder of `org.admin.staff.manage`, while the feature is on. The page must hold all settings of the feature and no data of an employee, in four sections in this order:
+The administration must have one entry "Personal" and one page `/admin/staff` for a holder of `org.admin.staff.manage`, while the feature is on. The employments have an entry of their own (spec 003646). The page must hold all settings of the feature and no data of an employee, in four sections in this order:
 
 | Section | Content |
 | --- | --- |
@@ -26,4 +26,4 @@ The page must have no sub page and no tab. A kind and a free day must open as a 
 
 Reason: The settings are a setup of the platform, so they belong to the administration and to the area `admin` of the catalogue. One page shows the whole setup of the feature. A person who sets up the feature does not need the data of the employees.
 
-Test: A frontend unit test opens `/admin/staff` as a holder of `org.admin.staff.manage` and finds the four sections in this order and one entry in the administration. A backend unit test reads the settings as a holder of only `org.staff.manage` and gets 404.
+Test: A frontend unit test opens `/admin/staff` as a holder of `org.admin.staff.manage` and finds the four sections in this order and the entry "Personal" in the administration. A backend unit test reads the settings as a holder of only `org.staff.manage` and gets 404.
