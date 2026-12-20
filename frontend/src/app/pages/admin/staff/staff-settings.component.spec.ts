@@ -54,7 +54,7 @@ describe('StaffSettingsComponent', () => {
       await view.fixture.whenStable();
     };
     const save = async (value: Record<string, unknown>): Promise<void> => {
-      ui.dialog()?.save(value);
+      ui.dialog()?.save?.(value);
       await waitFor(() => expect(ui.busy()).toBe(false));
       await settle();
     };

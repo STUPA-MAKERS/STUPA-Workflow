@@ -71,7 +71,7 @@ describe('StaffEmployeeComponent', () => {
       .spyOn(view.fixture.debugElement.injector.get(Router), 'navigate')
       .mockResolvedValue(true);
     const save = async (value: Record<string, unknown>): Promise<void> => {
-      page.ui.dialog()?.save(value);
+      page.ui.dialog()?.save?.(value);
       await waitFor(() => expect(page.ui.busy()).toBe(false));
       await new Promise((done) => setTimeout(done, 0));
       view.fixture.detectChanges();
