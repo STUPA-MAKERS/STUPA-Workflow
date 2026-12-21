@@ -438,10 +438,10 @@ async def test_the_sync_leaves_an_emptied_substitute_membership_ended(
         assert sorted(marks.all()) == [False, False]
 
 
-async def test_role_manage_lists_each_team_that_is_not_archived(
+async def test_the_roles_area_lists_each_team_that_is_not_archived(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:
-    """(spec 003528): the filter needs no role of a team; an archived team is not in it."""
+    """(spec 003902): the filter needs no role of a team; an archived team is not in it."""
     team = await _team(maker)
     async with maker() as session:
         gone = await add_meeting_team(session, name="Altes Team")
@@ -456,6 +456,8 @@ async def test_role_manage_lists_each_team_that_is_not_archived(
         assert str(team) in ids and str(gone_id) not in ids
         assert [t["name"] for t in teams[1:]] == sorted(t["name"] for t in teams[1:])
         api.login(Principal(sub="amt", permissions={"org.admin.office.assign"}))
+        assert client.get("/api/admin/role-teams").json() == teams
+        api.login(Principal(sub="niemand", permissions={"org.admin.user.manage"}))
         assert client.get("/api/admin/role-teams").status_code == 403
 
 

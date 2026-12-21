@@ -3,7 +3,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import type { Uuid } from '@core/api/models';
 import { AuthService } from '@core/auth/auth.service';
-import { forkJoin, map, type Observable } from 'rxjs';
 import { AdminApiService } from '../admin-api.service';
 import type { RoleTeam } from '../admin.models';
 import { GroupMappingsComponent } from '../group-mappings/group-mappings.component';
@@ -13,9 +12,8 @@ import { RolesListComponent } from './roles-list.component';
  * The admin area "Rollen" (`/admin/roles`, spec 003528): the tabs "Rollen" and "Zuordnungen".
  *
  * The tab "Rollen" lists the roles of the team of the filter (spec 003902); `?team=<id>`
- * chooses the team, and without it the list shows the roles of the root team. With
- * `org.admin.role.manage` the filter lists each team that is not archived. A person who only
- * gives offices finds the teams that have a role with the source `manual` (spec 003549).
+ * chooses the team, and without it the list shows the roles of the root team. The filter
+ * lists each team that is not archived, for each person.
  * `?tab=mappings` opens the OIDC mappings, only with `org.admin.role.manage`.
  */
 @Component({
@@ -44,17 +42,6 @@ export class RolesAreaComponent {
   });
 
   constructor() {
-    const teams = this.office ? this.officeTeams() : this.api.listRoleTeams();
-    teams.subscribe({ next: (list) => this.teams.set(list), error: () => this.teams.set([]) });
-  }
-
-  /** The teams of the roles with the source `manual` that the person reads. */
-  private officeTeams(): Observable<RoleTeam[]> {
-    return forkJoin({ roles: this.api.listAllRoles(), rootId: this.api.rootTeamId() }).pipe(
-      map(({ roles, rootId }) => {
-        const names = new Map(roles.filter((r) => r.source === 'manual').map((r) => [r.teamId, r.teamName]));
-        return [...names].map(([id, name]) => ({ id, name, isRoot: id === rootId }));
-      }),
-    );
+    this.api.listRoleTeams().subscribe({ next: (list) => this.teams.set(list), error: () => this.teams.set([]) });
   }
 }

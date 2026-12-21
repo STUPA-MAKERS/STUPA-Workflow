@@ -29,14 +29,11 @@ const TEAMS: RoleTeam[] = [
   { id: 'r', name: 'Musterschaft', isRoot: true },
   { id: 't1', name: 'AStA', isRoot: false },
 ];
-const all = (teamId: string, teamName: string, source: 'oidc' | 'manual') => ({ id: teamId + source, teamId, teamName, source });
 
 async function setup(url: string, can = true, over: Partial<Record<string, jest.Mock>> = {}) {
   localStorage.setItem('ap.locale', 'de');
   const api = {
     listRoleTeams: jest.fn(() => of(TEAMS)),
-    listAllRoles: jest.fn(() => of([all('r', 'Musterschaft', 'manual'), all('t1', 'AStA', 'manual'), all('t2', 'Kultur', 'oidc')])),
-    rootTeamId: jest.fn(() => of('r')),
     ...over,
   };
   const view = await render(RolesAreaComponent, {
@@ -73,10 +70,10 @@ describe('RolesAreaComponent (spec 003528)', () => {
     expect((await setup('/admin/roles?tab=mappings', can)).container.textContent).toContain(text);
   });
 
-  it('gives a person who gives offices the teams with a role to give by hand (spec 003549)', async () => {
+  it('gives a person who gives offices each team in the filter (spec 003902)', async () => {
     const { container, api } = await setup('/admin/roles?team=t1', false);
     expect(container.textContent).toContain('list [t1] office Musterschaft*,AStA');
-    expect(api.listRoleTeams).not.toHaveBeenCalled();
+    expect(api.listRoleTeams).toHaveBeenCalled();
   });
 
   it('shows the roles of the root team when the teams cannot be read', async () => {
