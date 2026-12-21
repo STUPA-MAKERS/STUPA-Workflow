@@ -226,7 +226,7 @@ export class RoleHoldersComponent {
 
   /** A membership by hand that the person can change; an ended one stays as history. */
   protected changeable(m: RoleMembership): boolean {
-    return this.editable() && m.source === 'manual';
+    return this.editable() && m.source === 'manual' && this.lists().current.includes(m);
   }
 
   /** A new membership starts today and ends on the default end of the role (spec 003512). */

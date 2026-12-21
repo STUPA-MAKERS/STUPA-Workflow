@@ -98,6 +98,7 @@ describe('RoleHoldersComponent (spec 003549)', () => {
     expect(screen.getByText('Ohne Namen')).toBeInTheDocument();
     expect(screen.getByText('01.01.2019 – 31.12.2019')).toBeInTheDocument();
     expect(screen.queryByText('Alex Admin')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Amtszeit ändern: / })).toBeNull();
   });
 
   it('lists no holders in a dialog', async () => {
