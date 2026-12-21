@@ -3246,7 +3246,6 @@
   "admin.roleTerms.source.manual": "Von Hand vergeben",
   "admin.roleTerms.source.oidc": "Aus OIDC-Gruppen",
   "admin.roleTerms.limit": "Höchstzahl",
-  "admin.roleTerms.limitHint": "Leer: ohne Grenze",
   "admin.roleTerms.endDay": "Amtsende: Tag",
   "admin.roleTerms.endMonth": "Amtsende: Monat",
   "admin.roleTerms.endBoth": "Tag und Monat gehören zusammen.",

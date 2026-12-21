@@ -3246,7 +3246,6 @@
   "admin.roleTerms.source.manual": "Assigned by hand",
   "admin.roleTerms.source.oidc": "From OIDC groups",
   "admin.roleTerms.limit": "Holder limit",
-  "admin.roleTerms.limitHint": "Empty: no limit",
   "admin.roleTerms.endDay": "Term end: day",
   "admin.roleTerms.endMonth": "Term end: month",
   "admin.roleTerms.endBoth": "Day and month go together.",

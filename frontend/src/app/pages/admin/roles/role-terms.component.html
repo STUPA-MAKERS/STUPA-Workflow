@@ -13,7 +13,6 @@
       <app-input
         type="number"
         [label]="'admin.roleTerms.limit' | t"
-        [hint]="'admin.roleTerms.limitHint' | t"
         [disabled]="locked()"
         [ngModel]="text(terms().holderLimit)"
         (ngModelChange)="set('holderLimit', $event)"
