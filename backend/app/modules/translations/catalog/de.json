@@ -3230,7 +3230,6 @@
   "admin.holders.personNone": "Kein Konto gefunden.",
   "admin.holders.from": "Beginn",
   "admin.holders.until": "Ende",
-  "admin.holders.untilHint": "Leer: ohne Ende",
   "admin.holders.untilBefore": "Das Ende liegt vor dem Beginn.",
   "admin.holders.removeTitle": "Inhaber entfernen?",
   "admin.holders.removeBody": "{name} hat die Rolle „{role}“ dann nicht mehr. Eine laufende Amtszeit endet gestern und bleibt unter „Früher“ stehen.",

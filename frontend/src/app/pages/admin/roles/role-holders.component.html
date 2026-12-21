@@ -105,7 +105,6 @@
         />
         <app-datepicker
           [label]="'admin.holders.until' | t"
-          [hint]="'admin.holders.untilHint' | t"
           [error]="datesValid() || !f.from ? '' : ('admin.holders.untilBefore' | t)"
           [min]="f.from"
           [ngModel]="f.until"

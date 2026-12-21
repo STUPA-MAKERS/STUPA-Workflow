@@ -3230,7 +3230,6 @@
   "admin.holders.personNone": "No account found.",
   "admin.holders.from": "Start",
   "admin.holders.until": "End",
-  "admin.holders.untilHint": "Empty: no end",
   "admin.holders.untilBefore": "The end is before the start.",
   "admin.holders.removeTitle": "Remove holder?",
   "admin.holders.removeBody": "{name} then no longer holds the role “{role}”. A running term ends yesterday and stays under “Former”.",
