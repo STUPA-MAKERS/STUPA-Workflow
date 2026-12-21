@@ -33,7 +33,7 @@
     </nav>
 
     <div detail class="adl__detail">
-      <div #body class="adl__body" [attr.tabindex]="split() ? 0 : null">
+      <div #body class="adl__body" [attr.tabindex]="split() ? 0 : null" [attr.data-round-frame]="split() ? '' : null">
         <router-outlet />
       </div>
     </div>
