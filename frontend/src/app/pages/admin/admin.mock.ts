@@ -286,7 +286,7 @@ export const MOCK_TEAM_ROLES: readonly TeamRole[] = [
   { id: 'gr-stupa-substitute', teamId: MOCK_TEAM_STUPA_ID, key: 'stellvertretung', name: { de: 'Stellvertretung', en: 'Substitute' }, forced: false, permissions: ['team.view', 'team.meeting.view', 'team.vote.substitute'] },
 ];
 
-/** The memberships of the roles that the dialog "Inhaber" shows (spec 003549). */
+/** The memberships of the roles that the page "Inhaber" shows (spec 003549). */
 export const MOCK_ROLE_MEMBERSHIPS: readonly RoleMembership[] = [
   { id: 'ms-1', roleId: 'r-vorstand', principalId: 'p-1', displayName: 'Alex Admin', validFrom: '2026-10-01', validUntil: '2027-09-30', source: 'manual', represents: [] },
   { id: 'ms-2', roleId: 'r-vorstand', principalId: 'p-4', displayName: 'Kim Kasse', validFrom: '2026-10-01', validUntil: null, source: 'manual', represents: [] },

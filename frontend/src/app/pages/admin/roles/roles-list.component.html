@@ -49,7 +49,7 @@
               trail
               [sections]="menu"
               [label]="('ui.rowMenu.trigger' | t) + ': ' + name"
-              (selected)="$event.id === 'holders' ? holdersOf.set(r) : confirmRole.set(r)"
+              (selected)="$event.id === 'holders' ? holders(r) : confirmRole.set(r)"
             />
           }
         </app-button-group>
@@ -64,12 +64,4 @@
   [body]="confirmRole() ? ('admin.roles.deleteConfirm' | t: { role: label(confirmRole()!) }) : ''"
   (confirm)="confirmDelete()"
   (cancel)="confirmRole.set(null)"
-/>
-
-<app-role-holders
-  [roleId]="holdersOf()?.id ?? null"
-  [roleName]="holdersOf() ? (label(holdersOf()!) | capitalize) : ''"
-  [terms]="holdersOf()?.terms ?? noTerms"
-  [canAssign]="!!holdersOf() && assignable(holdersOf()!)"
-  (closed)="holdersOf.set(null)"
 />

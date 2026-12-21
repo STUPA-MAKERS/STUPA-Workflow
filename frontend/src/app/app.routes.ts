@@ -18,6 +18,8 @@ import {
 /** Keys that several routes need (spec 003537). */
 const INTEGRATION_MANAGE = 'org.admin.integration.manage';
 const TEAM_ADMIN = 'org.admin.team.manage';
+/** The area "Rollen" opens for a person who changes roles or gives offices (spec 003528). */
+const ROLES_AREA = ['org.admin.role.manage', 'org.admin.office.assign'];
 const MEETING_RUN = 'team.meeting.run';
 
 /**
@@ -431,22 +433,16 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/orders/order-none').then((m) => m.OrderNoneComponent),
           },
-          {
-            path: 'new',
-            data: { permission: ['org.finance.order.manage'] },
-            canActivate: [authGuard],
-            canDeactivate: [leaveUnsaved],
-            loadComponent: () =>
-              import('./pages/orders/order-form.component').then((m) => m.OrderFormComponent),
-          },
-          {
-            path: ':id/edit',
-            data: { permission: ['org.finance.order.manage'] },
-            canActivate: [authGuard],
-            canDeactivate: [leaveUnsaved],
-            loadComponent: () =>
-              import('./pages/orders/order-form.component').then((m) => m.OrderFormComponent),
-          },
+          ...['new', ':id/edit'].map(
+            (path): Route => ({
+              path,
+              data: { permission: ['org.finance.order.manage'] },
+              canActivate: [authGuard],
+              canDeactivate: [leaveUnsaved],
+              loadComponent: () =>
+                import('./pages/orders/order-form.component').then((m) => m.OrderFormComponent),
+            }),
+          ),
           {
             path: ':id',
             loadComponent: () =>
@@ -499,18 +495,14 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/events/event-none').then((m) => m.EventNoneComponent),
           },
-          {
-            path: 'new',
-            canDeactivate: [leaveUnsaved],
-            loadComponent: () =>
-              import('./pages/events/event-form.component').then((m) => m.EventFormComponent),
-          },
-          {
-            path: ':id/edit',
-            canDeactivate: [leaveUnsaved],
-            loadComponent: () =>
-              import('./pages/events/event-form.component').then((m) => m.EventFormComponent),
-          },
+          ...['new', ':id/edit'].map(
+            (path): Route => ({
+              path,
+              canDeactivate: [leaveUnsaved],
+              loadComponent: () =>
+                import('./pages/events/event-form.component').then((m) => m.EventFormComponent),
+            }),
+          ),
           {
             path: ':id',
             loadComponent: () =>
@@ -610,7 +602,7 @@ export const routes: Routes = [
             path: 'roles',
             data: {
               title: 'admin.roles.title',
-              permission: ['org.admin.role.manage', 'org.admin.office.assign'],
+              permission: ROLES_AREA,
               parent: ['admin'],
             },
             canActivate: [authGuard],
@@ -631,6 +623,17 @@ export const routes: Routes = [
                 import('./pages/admin/roles/role-page.component').then((m) => m.RolePageComponent),
             }),
           ),
+          {
+            path: 'roles/:id/holders',
+            data: {
+              title: 'admin.holders.action',
+              permission: ROLES_AREA,
+              parent: ['admin', 'admin/roles'],
+            },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/roles/role-holders.component').then((m) => m.RoleHoldersComponent),
+          },
           {
             path: 'mail-templates',
             data: { title: 'admin.mailTemplates.title', permission: 'org.admin.notification.manage', parent: ['admin'] },

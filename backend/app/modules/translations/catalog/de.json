@@ -3204,6 +3204,8 @@
   "admin.holders.former": "Früher",
   "admin.holders.oidcNote": "Die Inhaber dieser Rolle kommen aus den Zuordnungen der OIDC-Gruppen.",
   "admin.holders.none": "Niemand hat diese Rolle.",
+  "admin.holders.noneFormer": "Niemand hatte diese Rolle.",
+  "admin.holders.search": "Inhaber durchsuchen",
   "admin.holders.noRoles": "Keine Rollen, die von Hand vergeben werden.",
   "admin.holders.noName": "Ohne Namen",
   "admin.holders.add": "Inhaber hinzufügen",

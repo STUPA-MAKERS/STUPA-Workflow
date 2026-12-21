@@ -3204,6 +3204,8 @@
   "admin.holders.former": "Former",
   "admin.holders.oidcNote": "The holders of this role come from the mappings of the OIDC groups.",
   "admin.holders.none": "Nobody holds this role.",
+  "admin.holders.noneFormer": "Nobody held this role.",
+  "admin.holders.search": "Search holders",
   "admin.holders.noRoles": "No roles that are assigned by hand.",
   "admin.holders.noName": "No name",
   "admin.holders.add": "Add holder",

@@ -1,12 +1,14 @@
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { firstValueFrom, of, throwError } from 'rxjs';
 import { ToastService } from '@stupa-makers/ui-kit';
+import { AuthService } from '@core/auth/auth.service';
 import { localToday } from '@shared/date-format';
 import { toastWith } from '../../../../testing/load-error';
 import { toastMock } from '../../../../testing/toast';
 import { AdminApiService } from '../admin-api.service';
-import type { RoleMembership, RoleTerms } from '../admin.models';
+import type { RoleMembership, RoleTerms, TeamRoleOption } from '../admin.models';
 import { RoleHoldersComponent } from './role-holders.component';
 
 const MANUAL: RoleTerms = { source: 'manual', holderLimit: 2, termEndDay: null, termEndMonth: null };
@@ -47,42 +49,67 @@ function makeApi(over: Partial<Record<string, jest.Mock>> = {}) {
   };
 }
 
-async function setup(inputs: Record<string, unknown> = {}, api = makeApi()) {
+const role = (more: Partial<TeamRoleOption> = {}): TeamRoleOption => ({
+  id: 'r-1',
+  teamId: 'root',
+  teamName: 'Musterschaft',
+  key: 'vorstand',
+  name: { de: 'Vorstand' },
+  source: 'manual',
+  permissions: ['org.application.view'],
+  terms: MANUAL,
+  ...more,
+});
+
+async function setup(more: Partial<TeamRoleOption> = {}, api = makeApi(), can = true) {
   localStorage.setItem('ap.locale', 'de');
   const toast = toastMock();
+  const full = { getRole: jest.fn(() => of(role(more))), ...api };
   const view = await render(RoleHoldersComponent, {
     providers: [
-      { provide: AdminApiService, useValue: api },
+      provideRouter([]),
+      { provide: AdminApiService, useValue: full },
+      { provide: AuthService, useValue: { can: () => can } },
       { provide: ToastService, useFactory: () => toastWith(toast) },
+      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'r-1' }) } } },
     ],
-    componentInputs: { roleId: 'r-1', roleName: 'Vorstand', terms: MANUAL, canAssign: true, ...inputs },
   });
   await view.fixture.whenStable();
   view.fixture.detectChanges();
-  const closed = jest.fn();
-  view.fixture.componentInstance.closed.subscribe(closed);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return { ...view, api, toast, closed, inst: view.fixture.componentInstance as any };
+  return { ...view, api: full, toast, inst: view.fixture.componentInstance as any };
 }
 
+const former = async () => {
+  await userEvent.click(screen.getByRole('button', { name: /Zeitraum/ }));
+  await userEvent.click(await screen.findByRole('option', { name: 'Früher' }));
+};
+
 describe('RoleHoldersComponent (spec 003549)', () => {
-  it('lists the current memberships and the earlier ones with the person and the term', async () => {
+  it('lists the current memberships and, with the chip, the earlier ones with the person and the term', async () => {
     const { api } = await setup();
+    expect(api.getRole).toHaveBeenCalledWith('r-1');
     expect(api.listRoleMemberships).toHaveBeenCalledWith('r-1');
-    const dialog = screen.getByRole('dialog', { name: 'Inhaber: Vorstand' });
-    expect(within(dialog).getByText('Aktuell')).toBeInTheDocument();
-    expect(within(dialog).getByText('Früher')).toBeInTheDocument();
-    expect(within(dialog).getAllByText('seit 01.01.2020')).toHaveLength(2);
-    expect(within(dialog).getByText('01.01.2999 – 31.12.2999')).toBeInTheDocument();
-    expect(within(dialog).getByText('Ohne Namen')).toBeInTheDocument();
-    expect(within(dialog).getByText('01.01.2019 – 31.12.2019')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Inhaber: Vorstand' })).toBeInTheDocument();
+    expect(screen.getAllByText('seit 01.01.2020')).toHaveLength(2);
+    expect(screen.getByText('01.01.2999 – 31.12.2999')).toBeInTheDocument();
+    expect(screen.queryByText('01.01.2019 – 31.12.2019')).toBeNull();
+    await former();
+    expect(screen.getByText('Ohne Namen')).toBeInTheDocument();
+    expect(screen.getByText('01.01.2019 – 31.12.2019')).toBeInTheDocument();
+    expect(screen.queryByText('Alex Admin')).toBeNull();
+  });
+
+  it('lists no holders in a dialog', async () => {
+    await setup();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('offers the change and the remove only for a membership by hand', async () => {
     await setup();
     expect(screen.getAllByRole('button', { name: /^Amtszeit ändern: / })).toHaveLength(2);
-    expect(screen.queryByRole('button', { name: 'Entfernen: Robin Sync' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Entfernen: Alex Admin' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Weitere Aktionen: Robin Sync' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Weitere Aktionen: Alex Admin' })).toBeInTheDocument();
   });
 
   it('is read-only for a role with the source oidc and says where the holders come from', async () => {
@@ -92,35 +119,47 @@ describe('RoleHoldersComponent (spec 003549)', () => {
     expect(screen.queryByRole('button', { name: /^Amtszeit ändern: / })).toBeNull();
   });
 
-  it('is read-only for a person who cannot assign the role', async () => {
-    await setup({ canAssign: false });
+  it('is read-only for a person who gives offices when the role has a permission of the admin area (spec 003547)', async () => {
+    await setup({ permissions: ['org.admin.user.manage'] }, makeApi(), false);
     expect(screen.queryByRole('button', { name: /Inhaber hinzufügen/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Entfernen: / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Weitere Aktionen: / })).toBeNull();
   });
 
-  it('says that nobody holds the role and shows no earlier list', async () => {
+  it('lets a person who gives offices assign a role without such a permission', async () => {
+    await setup({}, makeApi(), false);
+    expect(screen.getByRole('button', { name: /Inhaber hinzufügen/ })).toBeInTheDocument();
+  });
+
+  it('says that nobody holds or held the role', async () => {
     await setup({}, makeApi({ listRoleMemberships: jest.fn(() => of([])) }));
     expect(screen.getByText('Niemand hat diese Rolle.')).toBeInTheDocument();
-    expect(screen.queryByText('Früher')).toBeNull();
+    await former();
+    expect(screen.getByText('Niemand hatte diese Rolle.')).toBeInTheDocument();
   });
 
-  it('reads nothing without a role and reads again for a new role', async () => {
-    const { api, fixture, inst } = await setup({ roleId: null });
-    expect(api.listRoleMemberships).not.toHaveBeenCalled();
-    inst.load();
-    expect(api.listRoleMemberships).not.toHaveBeenCalled();
-    fixture.componentRef.setInput('roleId', 'r-2');
+  it('searches the holders by name', async () => {
+    const { inst, fixture } = await setup();
+    inst.search.set('kim');
     fixture.detectChanges();
-    expect(api.listRoleMemberships).toHaveBeenCalledWith('r-2');
+    expect(screen.getByText('Kim Kasse')).toBeInTheDocument();
+    expect(screen.queryByText('Alex Admin')).toBeNull();
+    inst.setPeriod('x');
+    expect(inst.period()).toBe('current');
+  });
+
+  it('names a role that cannot be read', async () => {
+    const api = { ...makeApi(), getRole: jest.fn(() => throwError(() => ({ status: 404 }))) };
+    await setup({}, api);
+    expect(screen.getByText('Die Inhaber konnten nicht geladen werden.')).toBeInTheDocument();
   });
 
   it('names a failed read and reads again on the retry', async () => {
     const list = jest.fn().mockReturnValueOnce(throwError(() => ({ status: 500 }))).mockReturnValue(of(LIST));
     const { inst, fixture } = await setup({}, makeApi({ listRoleMemberships: list }));
-    expect(inst.loadState()).toBe('error');
-    inst.load();
+    expect(inst.rows().state).toBe('error');
+    inst.rows().retry();
     fixture.detectChanges();
-    expect(inst.loadState()).toBe('ok');
+    expect(inst.rows().state).toBe('ready');
     expect(list).toHaveBeenCalledTimes(2);
   });
 
@@ -187,7 +226,8 @@ describe('RoleHoldersComponent (spec 003549)', () => {
     const { api, toast, inst } = await setup();
     inst.remove();
     expect(api.removeMembership).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Entfernen: Alex Admin' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen: Alex Admin' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Entfernen' }));
     const confirm = await screen.findByRole('dialog', { name: 'Inhaber entfernen?' });
     await userEvent.click(within(confirm).getByRole('button', { name: 'Entfernen' }));
     expect(api.removeMembership).toHaveBeenCalledWith('a');
@@ -217,15 +257,12 @@ describe('RoleHoldersComponent (spec 003549)', () => {
     expect(await firstValueFrom(inst.persons('sam'))).toEqual([]);
   });
 
-  it('closes with its button and ignores a save without a form', async () => {
-    const { closed, inst, api } = await setup();
+  it('ignores a save without a form', async () => {
+    const { inst, api } = await setup();
     inst.save();
     inst.patch({ until: 'x' });
     inst.setFrom('2027-01-01');
     expect(inst.form()).toBeNull();
     expect(api.addMembership).not.toHaveBeenCalled();
-    const dialog = screen.getByRole('dialog', { name: 'Inhaber: Vorstand' });
-    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Schließen' }).at(-1)!);
-    expect(closed).toHaveBeenCalled();
   });
 });

@@ -29,9 +29,8 @@ import {
 } from '@stupa-makers/ui-kit/screens';
 import { switchMap } from 'rxjs';
 import { AdminApiService } from '../admin-api.service';
-import { NO_ROLE_TERMS, type RoleTeam, type TeamRole } from '../admin.models';
+import { type RoleTeam, type TeamRole } from '../admin.models';
 import { hitCount, listSearch, searchedRows } from '../list-search';
-import { RoleHoldersComponent } from './role-holders.component';
 import { RolesTabsComponent } from './roles-tabs.component';
 import { RolesTeamFilterComponent } from './roles-team-filter.component';
 
@@ -56,7 +55,6 @@ const FIXED_ROOT = new Set(['admin', 'member']);
     EditButtonComponent,
     ListItemComponent,
     RecordsScreenComponent,
-    RoleHoldersComponent,
     RolesTabsComponent,
     RolesTeamFilterComponent,
     RowMenuComponent,
@@ -93,9 +91,6 @@ export class RolesListComponent {
   protected readonly hits = computed(() => hitCount(this.rows(), this.search));
   /** The role that waits for a delete confirmation. */
   protected readonly confirmRole = signal<TeamRole | null>(null);
-  /** The role of the open dialog "Inhaber". */
-  protected readonly holdersOf = signal<TeamRole | null>(null);
-  protected readonly noTerms = NO_ROLE_TERMS;
 
   private readonly shown = computed(() =>
     this.office() ? this.roles().filter((r) => r.terms?.source === 'manual') : this.roles(),
@@ -188,9 +183,8 @@ export class RolesListComponent {
     return remove ? this.menus().remove : null;
   }
 
-  /** Only `org.admin.role.manage` assigns a role with a permission of the admin area (spec 003547). */
-  protected assignable(role: TeamRole): boolean {
-    return !this.office() || !(role.permissions ?? []).some((p) => p.startsWith('org.admin.'));
+  protected holders(role: TeamRole): void {
+    void this.router.navigate(['/admin/roles', role.id, 'holders']);
   }
 
   protected edit(role: TeamRole): void {

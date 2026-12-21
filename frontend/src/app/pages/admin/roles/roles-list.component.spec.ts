@@ -1,4 +1,3 @@
-import { Component, input } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
@@ -7,20 +6,7 @@ import { of, throwError } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { AdminApiService } from '../admin-api.service';
 import type { RoleTerms, TeamRole } from '../admin.models';
-import { RoleHoldersComponent } from './role-holders.component';
 import { RolesListComponent } from './roles-list.component';
-
-@Component({
-  selector: 'app-role-holders',
-  standalone: true,
-  template: '@if (roleId()) { holders {{ roleName() }} {{ terms().source }} {{ canAssign() }} }',
-})
-class HoldersStub {
-  readonly roleId = input<string | null>(null);
-  readonly roleName = input('');
-  readonly terms = input<RoleTerms>({ source: 'oidc', holderLimit: null, termEndDay: null, termEndMonth: null });
-  readonly canAssign = input(false);
-}
 
 const MANUAL: RoleTerms = { source: 'manual', holderLimit: null, termEndDay: null, termEndMonth: null };
 const role = (teamId: string, key: string, more: Partial<TeamRole> = {}): TeamRole => ({
@@ -55,11 +41,6 @@ async function setup(inputs: { teamId?: string; office?: boolean } = {}, over: P
       { provide: AdminApiService, useValue: api },
       { provide: AuthService, useValue: { can: () => !inputs.office } },
     ],
-    configureTestBed: (bed) =>
-      bed.overrideComponent(RolesListComponent, {
-        remove: { imports: [RoleHoldersComponent] },
-        add: { imports: [HoldersStub] },
-      }),
   });
   const toast = jest.spyOn(view.fixture.debugElement.injector.get(ToastService), 'show');
   return { ...view, api, navigate, toast };
@@ -99,11 +80,11 @@ describe('RolesListComponent (spec 003902)', () => {
     expect(navigate).toHaveBeenCalledWith(['/admin/roles/new'], { queryParams });
   });
 
-  it('opens the dialog of the holders from the row menu (spec 003549)', async () => {
-    const { container } = await setup();
+  it('opens the page of the holders from the row menu (spec 003549)', async () => {
+    const { navigate } = await setup();
     await menu('Kasse');
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Inhaber' }));
-    expect(container.textContent).toContain('holders Kasse manual true');
+    expect(navigate).toHaveBeenCalledWith(['/admin/roles', 'root-kasse', 'holders']);
   });
 
   it('gives the role member of the root team no menu and a protected role no delete', async () => {
@@ -145,7 +126,7 @@ describe('RolesListComponent (spec 003902)', () => {
   });
 
   it('shows a person who gives offices only the manual roles, without the page button and the delete', async () => {
-    const { container } = await setup({ office: true });
+    const { navigate } = await setup({ office: true });
     expect(screen.getByText('Kasse')).toBeInTheDocument();
     expect(screen.queryByText('Admin')).toBeNull();
     expect(screen.queryByRole('button', { name: /Rolle bearbeiten/ })).toBeNull();
@@ -154,14 +135,7 @@ describe('RolesListComponent (spec 003902)', () => {
     expect(await screen.findByRole('menuitem', { name: 'Inhaber' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Rolle löschen' })).toBeNull();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Inhaber' }));
-    expect(container.textContent).toContain('holders Kasse manual true');
-  });
-
-  it('lets a person who gives offices not assign a role with a permission of the admin area (spec 003547)', async () => {
-    const { container } = await setup({ office: true });
-    await menu('Chef');
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Inhaber' }));
-    expect(container.textContent).toContain('holders Chef manual false');
+    expect(navigate).toHaveBeenCalledWith(['/admin/roles', 'root-kasse', 'holders']);
   });
 
   it('says that a team has no role to give by hand', async () => {
