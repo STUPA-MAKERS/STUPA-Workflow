@@ -2,7 +2,7 @@
 id: "003902"
 title: The tab Rollen lists the roles of one team, the same way for each team
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-21
 structures:
