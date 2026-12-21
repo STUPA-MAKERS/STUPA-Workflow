@@ -2,7 +2,7 @@
 id: "003528"
 title: The admin area Rollen has the tabs Rollen and Zuordnungen
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-21
 replaces:
