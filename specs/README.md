@@ -159,7 +159,7 @@ specs/
 | [003544](requirements/functional/administration/offices/003544_role-delete-references.md) | A role that a configuration names is not deleted | approved |
 | [003547](requirements/functional/administration/offices/003547_admin-role-assign.md) | Only org.admin.role.manage assigns a role with an admin permission | approved |
 | [003548](requirements/functional/administration/offices/003548_no-own-office.md) | A person with org.admin.office.assign does not assign a role to the own account | approved |
-| [003549](requirements/functional/administration/offices/003549_holders-section.md) | The page of a role has a section of its holders | approved |
+| [003549](requirements/functional/administration/offices/003549_holders-section.md) | The row menu of a role opens the page of its holders | approved |
 | [003550](requirements/functional/administration/offices/003550_membership-overlap.md) | Two memberships of one person in one role do not overlap | approved |
 | [003551](requirements/functional/administration/offices/003551_membership-audit.md) | Each change of a membership by hand is in the audit log and can be reverted | approved |
 | [003552](requirements/functional/administration/offices/003552_membership-removal.md) | The removal of a running membership sets its end to yesterday | approved |
@@ -1216,7 +1216,7 @@ specs/
 | [003525](requirements/functional/organisation/model/003525_migration-keeps-ids.md) | The migration to teams keeps the ids | approved |
 | [003526](requirements/functional/organisation/model/003526_admin-teams.md) | org.admin.team.manage manages the teams | approved |
 | [003527](requirements/functional/organisation/model/003527_teams-page.md) | The page Teams lists the teams and each team has one page | approved |
-| [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen holds the roles and the OIDC mappings | approved |
+| [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen has the tabs Rollen and Zuordnungen | approved |
 | [003529](requirements/functional/organisation/model/003529_root-team.md) | Exactly one team is the root team | approved |
 | [003530](requirements/functional/organisation/model/003530_parent-orders-list.md) | The parent of a team only orders the list of teams | approved |
 | [003531](requirements/functional/organisation/model/003531_team-slug.md) | Each team has a unique slug | removed |
@@ -1270,6 +1270,9 @@ specs/
 | [003710](requirements/functional/organisation/model/003710_oidc-mapping-conditions.md) | An OIDC mapping can need a second group and can name groups that stop it | removed |
 | [003711](requirements/functional/organisation/model/003711_migration-oidc-conditions.md) | The migration writes the OIDC mappings so that the sync gives the roles of before | removed |
 | [003712](requirements/functional/organisation/model/003712_downgrade-used-root-team.md) | The downgrade of the team migration keeps the data of a used root team | approved |
+| [003902](requirements/functional/organisation/model/003902_roles-tab-list.md) | The tab Rollen lists the roles of one team, the same way for each team | approved |
+| [003903](requirements/functional/organisation/model/003903_role-page.md) | A role is changed only on its own page | approved |
+| [003904](requirements/functional/organisation/model/003904_mappings-tab.md) | The tab Zuordnungen shows one entry for each OIDC group | approved |
 | [000170](requirements/functional/public/public-pages/000170_no-public-meetings.md) | Meetings are never public | replaced |
 | [000171](requirements/functional/public/public-pages/000171_public-protocols.md) | Only final protocols of teams with public protocols are public | approved |
 | [000172](requirements/functional/public/public-pages/000172_public-protocol-content.md) | A public protocol has no names and no non-public TOPs | approved |

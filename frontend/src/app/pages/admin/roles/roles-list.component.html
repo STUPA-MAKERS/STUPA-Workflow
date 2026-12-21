@@ -1,0 +1,67 @@
+<app-records-screen
+  [head]="{ title: 'admin.roles.title' | t }"
+  [rows]="rows()"
+  [actions]="actions()"
+  [filtersLabel]="'admin.roles.filters' | t"
+  (action)="add()"
+>
+  <ng-template screenSearch>
+    <div role="search">
+      <app-search-pill
+        size="md"
+        [clearable]="true"
+        [placeholder]="'admin.roles.search' | t"
+        [label]="'admin.roles.search' | t"
+        [results]="hits()"
+        [value]="search.text()"
+        (valueChange)="search.set($event)"
+      />
+    </div>
+  </ng-template>
+  <ng-template screenFilters>
+    <app-roles-team-filter [teams]="teams()" [teamId]="teamId()" />
+  </ng-template>
+  <ng-template screenIntro>
+    <app-roles-tabs place="line" />
+  </ng-template>
+  <ng-template screenHeadTools>
+    <app-roles-tabs />
+  </ng-template>
+  <ng-template screenRecord let-row>
+    @let r = roleOf(row.id);
+    @let name = label(r) | capitalize;
+    <li>
+      <app-list-item [title]="name" [sub]="r.key" code="sub">
+        @if (isFixed(r)) {
+          <app-status-text status kind="muted" [title]="'admin.roles.fixedHint' | t">{{ 'admin.roles.fixed' | t }}</app-status-text>
+        }
+        <app-button-group ngProjectAs="[trail]">
+          @if (!office()) {
+            <app-edit-button
+              trail
+              [label]="('admin.roles.edit' | t) + ': ' + name"
+              [text]="'admin.roles.edit' | t"
+              (pressed)="edit(r)"
+            />
+          }
+          @if (menuOf(r); as menu) {
+            <app-row-menu
+              trail
+              [sections]="menu"
+              [label]="('ui.rowMenu.trigger' | t) + ': ' + name"
+              (selected)="$event.id === 'holders' ? holders(r) : confirmRole.set(r)"
+            />
+          }
+        </app-button-group>
+      </app-list-item>
+    </li>
+  </ng-template>
+</app-records-screen>
+
+<app-confirm-dialog
+  [open]="!!confirmRole()"
+  [title]="'admin.roles.deleteTitle' | t"
+  [body]="confirmRole() ? ('admin.roles.deleteConfirm' | t: { role: label(confirmRole()!) }) : ''"
+  (confirm)="confirmDelete()"
+  (cancel)="confirmRole.set(null)"
+/>

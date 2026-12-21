@@ -1,5 +1,5 @@
 {
-  "frontend/src/app/pages/admin/admin-api.service.ts": 46,
+  "frontend/src/app/pages/admin/admin-api.service.ts": 45,
   "frontend/src/app/pages/admin/admin-revoke.mock.ts": 13,
   "frontend/src/app/pages/admin/admin.mock.ts": 2,
   "frontend/src/app/pages/admin/admin.models.ts": 20,
@@ -11,7 +11,6 @@
   "frontend/src/app/pages/admin/flow/flow-elk.ts": 3,
   "frontend/src/app/pages/admin/flow/flow-level.util.ts": 5,
   "frontend/src/app/pages/admin/guard-builder.util.ts": 3,
-  "frontend/src/app/pages/admin/team-roles/team-role-matrix.component.ts": 2,
   "frontend/src/app/pages/admin/teams/substitute-pool.component.ts": 1,
   "frontend/src/app/pages/admin/teams/team-members.component.ts": 1,
   "frontend/src/app/pages/admin/translations/translations.component.ts": 1

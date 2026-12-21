@@ -1,0 +1,24 @@
+<app-settings-screen
+  [head]="{ title: heading() }"
+  [groups]="groups()"
+  [state]="state()"
+  [notice]="notice()"
+  [save]="{ dirty: dirty(), busy: saving(), disabled: !valid() }"
+  (change)="toggle($event.key, $event.value)"
+  (save)="save()"
+  (discard)="discard()"
+>
+  <app-breadcrumbs back mode="back" />
+  <ng-template screenGroup="form">
+    <app-form [form]="form()" [value]="value()" [errors]="errors()" (valueChange)="change($event)" />
+  </ng-template>
+</app-settings-screen>
+
+<app-confirm-dialog
+  [open]="!!leaveAnswer()"
+  [title]="'admin.roles.leaveTitle' | t"
+  [body]="'admin.roles.leaveBody' | t"
+  [confirmLabel]="'action.discard' | t"
+  (confirm)="answerLeave(true)"
+  (cancel)="answerLeave(false)"
+/>

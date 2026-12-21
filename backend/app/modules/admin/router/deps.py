@@ -185,10 +185,11 @@ _ANY_ADMIN_AREA = Depends(require_any_permission(*_ALL_ADMIN_AREAS))
 
 
 #: The principal search serves the user page, the person picker of the memberships
-#: and the person picker of the account erasure.
+#: (dialog "Inhaber", spec 003549) and the person picker of the account erasure.
 _PRINCIPAL_READERS = Depends(
     require_any_permission(
         "org.admin.team.manage",
+        "org.admin.role.manage",
         "org.admin.user.manage",
         "org.admin.office.assign",
         "org.privacy.erase",

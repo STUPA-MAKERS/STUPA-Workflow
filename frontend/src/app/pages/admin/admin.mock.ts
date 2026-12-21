@@ -42,6 +42,7 @@ import type {
   WebhookCatalogEvent,
   WebhookConfig,
   WebhookDeliveryStatus,
+  RoleMembership,
 } from './admin.models';
 import { MERGE_AREAS } from './admin.models';
 
@@ -267,7 +268,7 @@ export const MOCK_TEAMS: readonly Team[] = [
 export const MOCK_ROLES: readonly Role[] = [
   { id: 'r-member', key: 'member', label: { de: 'Mitglied', en: 'Member' }, permissions: ['org.application.view'] },
   { id: 'r-referent', key: 'referent', label: { de: 'Referent:in', en: 'Officer' }, permissions: ['org.application.view', 'org.application.edit', 'org.application.status.change'] },
-  { id: 'r-vorstand', key: 'vorstand', label: { de: 'Vorstand', en: 'Board' }, permissions: ['org.application.view', 'org.finance.budget.view', 'team.meeting.view'] },
+  { id: 'r-vorstand', key: 'vorstand', label: { de: 'Vorstand', en: 'Board' }, permissions: ['org.application.view', 'org.finance.budget.view', 'team.meeting.view'], terms: { source: 'manual', holderLimit: 2, termEndDay: 30, termEndMonth: 9 } },
   { id: 'r-admin', key: 'admin', label: { de: 'Administration', en: 'Administration' }, permissions: [...MOCK_PERMISSIONS] },
 ];
 
@@ -281,8 +282,17 @@ export const MOCK_TEAM_ROLES: readonly TeamRole[] = [
     { id: `gr-${k}-manager`, teamId: g.id, key: 'manager', name: { de: 'Manager', en: 'Manager' }, forced: true, permissions: ['team.meeting.run', 'team.vote.run', 'team.vote.cast', 'team.protocol.edit', 'team.protocol.finalize'] },
     { id: `gr-${k}-member`, teamId: g.id, key: 'member', name: { de: 'Mitglied', en: 'Member' }, forced: true, permissions: ['team.vote.cast'] },
   ]),
-  { id: 'gr-stupa-protokoll', teamId: MOCK_TEAM_STUPA_ID, key: 'protokoll', name: { de: 'Protokoll', en: 'Minutes' }, forced: false, permissions: ['team.vote.cast', 'team.protocol.edit'] },
+  { id: 'gr-stupa-protokoll', teamId: MOCK_TEAM_STUPA_ID, key: 'protokoll', name: { de: 'Protokoll', en: 'Minutes' }, forced: false, permissions: ['team.vote.cast', 'team.protocol.edit'], terms: { source: 'manual', holderLimit: 1, termEndDay: null, termEndMonth: null } },
   { id: 'gr-stupa-substitute', teamId: MOCK_TEAM_STUPA_ID, key: 'stellvertretung', name: { de: 'Stellvertretung', en: 'Substitute' }, forced: false, permissions: ['team.view', 'team.meeting.view', 'team.vote.substitute'] },
+];
+
+/** The memberships of the roles that the page "Inhaber" shows (spec 003549). */
+export const MOCK_ROLE_MEMBERSHIPS: readonly RoleMembership[] = [
+  { id: 'ms-1', roleId: 'r-vorstand', principalId: 'p-1', displayName: 'Alex Admin', validFrom: '2026-10-01', validUntil: '2027-09-30', source: 'manual', represents: [] },
+  { id: 'ms-2', roleId: 'r-vorstand', principalId: 'p-4', displayName: 'Kim Kasse', validFrom: '2026-10-01', validUntil: null, source: 'manual', represents: [] },
+  { id: 'ms-3', roleId: 'r-vorstand', principalId: 'p-5', displayName: 'Jo Ehemalig', validFrom: '2025-10-01', validUntil: '2026-09-30', source: 'manual', represents: [] },
+  { id: 'ms-4', roleId: 'r-referent', principalId: 'p-2', displayName: 'Robin Mitglied', validFrom: '2026-04-01', validUntil: null, source: 'oidc', represents: [] },
+  { id: 'ms-5', roleId: 'gr-stupa-protokoll', principalId: 'p-3', displayName: 'Sam Neu', validFrom: '2026-11-01', validUntil: null, source: 'manual', represents: [] },
 ];
 
 /** Read-only memberships. In the real backend the OIDC group sync writes them. */

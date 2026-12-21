@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { type CanMatchFn, Router, type Routes } from '@angular/router';
+import { type CanMatchFn, type Route, Router, type Routes } from '@angular/router';
 import { authGuard } from '@core/auth/auth.guard';
 import { homeRedirectGuard } from '@core/auth/home-redirect.guard';
 import { featureMatch } from '@core/features/feature.guard';
@@ -18,6 +18,8 @@ import {
 /** Keys that several routes need (spec 003537). */
 const INTEGRATION_MANAGE = 'org.admin.integration.manage';
 const TEAM_ADMIN = 'org.admin.team.manage';
+/** The area "Rollen" opens for a person who changes roles or gives offices (spec 003528). */
+const ROLES_AREA = ['org.admin.role.manage', 'org.admin.office.assign'];
 const MEETING_RUN = 'team.meeting.run';
 
 /**
@@ -431,22 +433,16 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/orders/order-none').then((m) => m.OrderNoneComponent),
           },
-          {
-            path: 'new',
-            data: { permission: ['org.finance.order.manage'] },
-            canActivate: [authGuard],
-            canDeactivate: [leaveUnsaved],
-            loadComponent: () =>
-              import('./pages/orders/order-form.component').then((m) => m.OrderFormComponent),
-          },
-          {
-            path: ':id/edit',
-            data: { permission: ['org.finance.order.manage'] },
-            canActivate: [authGuard],
-            canDeactivate: [leaveUnsaved],
-            loadComponent: () =>
-              import('./pages/orders/order-form.component').then((m) => m.OrderFormComponent),
-          },
+          ...['new', ':id/edit'].map(
+            (path): Route => ({
+              path,
+              data: { permission: ['org.finance.order.manage'] },
+              canActivate: [authGuard],
+              canDeactivate: [leaveUnsaved],
+              loadComponent: () =>
+                import('./pages/orders/order-form.component').then((m) => m.OrderFormComponent),
+            }),
+          ),
           {
             path: ':id',
             loadComponent: () =>
@@ -499,18 +495,14 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/events/event-none').then((m) => m.EventNoneComponent),
           },
-          {
-            path: 'new',
-            canDeactivate: [leaveUnsaved],
-            loadComponent: () =>
-              import('./pages/events/event-form.component').then((m) => m.EventFormComponent),
-          },
-          {
-            path: ':id/edit',
-            canDeactivate: [leaveUnsaved],
-            loadComponent: () =>
-              import('./pages/events/event-form.component').then((m) => m.EventFormComponent),
-          },
+          ...['new', ':id/edit'].map(
+            (path): Route => ({
+              path,
+              canDeactivate: [leaveUnsaved],
+              loadComponent: () =>
+                import('./pages/events/event-form.component').then((m) => m.EventFormComponent),
+            }),
+          ),
           {
             path: ':id',
             loadComponent: () =>
@@ -608,10 +600,39 @@ export const routes: Routes = [
           },
           {
             path: 'roles',
-            data: { title: 'admin.roles.title', permission: 'org.admin.role.manage', parent: ['admin'] },
+            data: {
+              title: 'admin.roles.title',
+              permission: ROLES_AREA,
+              parent: ['admin'],
+            },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/roles/roles-area.component').then((m) => m.RolesAreaComponent),
+          },
+          ...['roles/new', 'roles/:id'].map(
+            (path): Route => ({
+              path,
+              data: {
+                title: path === 'roles/new' ? 'admin.roles.new' : 'admin.roles.edit',
+                permission: 'org.admin.role.manage',
+                parent: ['admin', 'admin/roles'],
+              },
+              canActivate: [authGuard],
+              canDeactivate: [leaveUnsaved],
+              loadComponent: () =>
+                import('./pages/admin/roles/role-page.component').then((m) => m.RolePageComponent),
+            }),
+          ),
+          {
+            path: 'roles/:id/holders',
+            data: {
+              title: 'admin.holders.action',
+              permission: ROLES_AREA,
+              parent: ['admin', 'admin/roles'],
+            },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/roles/role-holders.component').then((m) => m.RoleHoldersComponent),
           },
           {
             path: 'mail-templates',
@@ -685,24 +706,21 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/admin/teams/teams.component').then((m) => m.AdminTeamsComponent),
           },
-          {
-            path: 'teams/new',
-            data: { title: 'admin.teams.new', permission: TEAM_ADMIN, parent: ['admin', 'admin/teams'] },
-            canActivate: [authGuard],
-            loadComponent: () =>
-              import('./pages/admin/teams/team-settings/team-settings.component').then(
-                (m) => m.TeamSettingsComponent,
-              ),
-          },
-          {
-            path: 'teams/:id',
-            data: { title: 'admin.teams.edit', permission: TEAM_ADMIN, parent: ['admin', 'admin/teams'] },
-            canActivate: [authGuard],
-            loadComponent: () =>
-              import('./pages/admin/teams/team-settings/team-settings.component').then(
-                (m) => m.TeamSettingsComponent,
-              ),
-          },
+          ...['teams/new', 'teams/:id'].map(
+            (path): Route => ({
+              path,
+              data: {
+                title: path === 'teams/new' ? 'admin.teams.new' : 'admin.teams.edit',
+                permission: TEAM_ADMIN,
+                parent: ['admin', 'admin/teams'],
+              },
+              canActivate: [authGuard],
+              loadComponent: () =>
+                import('./pages/admin/teams/team-settings/team-settings.component').then(
+                  (m) => m.TeamSettingsComponent,
+                ),
+            }),
+          ),
           {
             path: 'teams/:id/members',
             data: { title: 'admin.teams.membersOf', permission: TEAM_ADMIN, parent: ['admin', 'admin/teams'] },

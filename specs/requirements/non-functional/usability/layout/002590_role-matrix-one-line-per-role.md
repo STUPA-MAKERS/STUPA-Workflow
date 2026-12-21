@@ -7,8 +7,6 @@ owner: frederikbeimgraben
 updated: 2026-12-15
 replaced_by:
   - "003528"
-tests:
-  - "frontend/src/app/pages/admin/team-roles/team-role-matrix.component.spec.ts:oneColumnPerRight"
 scope:
   - frontend/src/app/pages/admin/roles
 ---
