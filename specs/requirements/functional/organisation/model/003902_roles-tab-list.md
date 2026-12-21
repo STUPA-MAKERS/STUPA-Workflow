@@ -7,7 +7,10 @@ owner: frederikbeimgraben
 updated: 2026-12-21
 structures:
   - "003513"
-implementation: null
+tests:
+  - "frontend/src/app/pages/admin/roles/roles-list.component.spec.ts:RolesListComponent"
+implementation:
+  - frontend/src/app/pages/admin/roles/roles-list.component.ts
 scope:
   - frontend/src/app/pages/admin/roles
   - frontend/src/app/app.routes.ts

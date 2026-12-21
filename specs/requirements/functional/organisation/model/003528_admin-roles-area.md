@@ -10,7 +10,10 @@ replaces:
   - "002590"
 structures:
   - "003513"
-implementation: null
+tests:
+  - "frontend/src/app/pages/admin/roles/roles-area.component.spec.ts:RolesAreaComponent"
+implementation:
+  - frontend/src/app/pages/admin/roles/roles-area.component.ts
 scope:
   - frontend/src/app/pages/admin/roles
   - frontend/src/app/app.routes.ts

@@ -112,6 +112,7 @@ import {
   type WebhookCatalogEvent,
   type WebhookConfig,
   type WebhookDeliveryStatus,
+  NO_ROLE_TERMS,
 } from './admin.models';
 import {
   MOCK_REVOKE_PRINCIPAL,
@@ -421,7 +422,8 @@ export class AdminApiService {
   }
 
   /** The id of the root team, read once: its roles hold the organisation permissions. */
-  private rootTeamId(): Observable<Uuid> {
+  rootTeamId(): Observable<Uuid> {
+    if (this.mock) return of('');
     this.rootTeam$ ??= this.http
       .get<readonly { readonly id: Uuid; readonly isRoot: boolean }[]>(`${this.base}/teams`)
       .pipe(
@@ -465,15 +467,7 @@ export class AdminApiService {
 
   /** The roles of every team (`GET /roles`), each with its team and its source. */
   listAllRoles(): Observable<TeamRoleOption[]> {
-    if (this.mock) {
-      return of(
-        this.store.teamRoles.map((r) => ({
-          ...r,
-          teamName: this.store.teams.find((t) => t.id === r.teamId)?.name ?? '',
-          source: r.terms?.source ?? ('oidc' as const),
-        })),
-      );
-    }
+    if (this.mock) return of(this.mockTeamRoles().filter((r) => r.teamId));
     return this.http
       .get<readonly (RoleWire & Pick<TeamRoleOption, 'teamName' | 'source'>)[]>(`${this.base}/roles`)
       .pipe(map((roles) => roles.map((r) => ({ ...roleRow(r), teamName: r.teamName, source: r.source }))));
@@ -627,68 +621,6 @@ export class AdminApiService {
       );
   }
 
-  /** Change the permissions of a role of the root team: PATCH /roles/{id} (`permissions`). */
-  saveRolePermissions(roleId: Uuid, permissions: string[]): Observable<Role> {
-    if (this.mock) {
-      const idx = this.store.roles.findIndex((r) => r.id === roleId);
-      if (idx >= 0) this.store.roles[idx] = { ...this.store.roles[idx], permissions: [...permissions] };
-      return of(structuredCopy(this.store.roles[idx] ?? this.store.roles[0]));
-    }
-    return this.http
-      .patch<RoleWire>(`${this.base}/roles/${roleId}`, { permissions })
-      .pipe(map(globalRole));
-  }
-
-  /**
-   * Set the holder limit and the default end of the term of a role of the root team:
-   * PATCH /roles/{id} (spec 003505, 003512).
-   */
-  saveRoleTerms(roleId: Uuid, terms: RoleTerms): Observable<Role> {
-    if (this.mock) {
-      this.mockTerms.update((m) => ({ ...m, [roleId]: terms }));
-      return of(this.mockRoles().find((r) => r.id === roleId)!);
-    }
-    return this.http
-      .patch<RoleWire>(`${this.base}/roles/${roleId}`, termsBody(terms))
-      .pipe(map(globalRole));
-  }
-
-  /** Rename a role: PATCH /roles/{id} (`name`). The key stays unchanged. */
-  renameRole(roleId: Uuid, label: I18nMap): Observable<Role> {
-    if (this.mock) {
-      const idx = this.store.roles.findIndex((r) => r.id === roleId);
-      if (idx >= 0) this.store.roles[idx] = { ...this.store.roles[idx], label: { ...label } };
-      return of(structuredCopy(this.store.roles[idx] ?? this.store.roles[0]));
-    }
-    return this.http
-      .patch<RoleWire>(`${this.base}/roles/${roleId}`, { name: label })
-      .pipe(map(globalRole));
-  }
-
-  /** Make a role of the root team: POST /teams/{root}/roles (`RoleCreate`). */
-  createRole(body: { key: string; label: I18nMap; permissions?: string[] }): Observable<Role> {
-    if (this.mock) {
-      const role: Role = {
-        id: `role-${this.store.roles.length + 1}`,
-        key: body.key,
-        label: { ...body.label },
-        permissions: [...(body.permissions ?? [])],
-      };
-      this.store.roles.push(mockRow(role));
-      return of(structuredCopy(role));
-    }
-    return this.rootTeamId().pipe(
-      switchMap((teamId) =>
-        this.http.post<RoleWire>(`${this.base}/teams/${teamId}/roles`, {
-          key: body.key,
-          name: body.label,
-          permissions: body.permissions ?? [],
-        }),
-      ),
-      map(globalRole),
-    );
-  }
-
   /** Activate/deactivate a user — PATCH /admin/principals/{id}. */
   setPrincipalActive(principalId: Uuid, active: boolean): Observable<AdminPrincipal> {
     if (this.mock) {
@@ -748,15 +680,6 @@ export class AdminApiService {
     return this.http.post<MergeResult>(`${this.base}/admin/principals/${sourceId}/merge`, {
       targetId,
     });
-  }
-
-  /** Delete a role: DELETE /roles/{id} (the server keeps `admin` and `member`). */
-  deleteRole(roleId: Uuid): Observable<void> {
-    if (this.mock) {
-      this.store.roles = this.store.roles.filter((r) => r.id !== roleId);
-      return of(void 0);
-    }
-    return this.http.delete<void>(`${this.base}/roles/${roleId}`);
   }
 
   /**
@@ -1265,9 +1188,19 @@ export class AdminApiService {
     );
   }
 
-  /** `quiet` = the caller shows its own loading state (no overlay). */
+  /** The roles of the mock store as rows of one kind; a role of the root team has the team `''`. */
+  private mockTeamRoles(): TeamRoleOption[] {
+    const terms = this.mockTerms();
+    const root = this.store.roles.map((r) => ({ id: r.id, teamId: '', key: r.key, name: r.label, forced: r.key === 'admin' || r.key === 'member', permissions: r.permissions, terms: r.terms }));
+    return structuredCopy([...root, ...this.store.teamRoles]).map((r) => {
+      const t = terms[r.id] ?? r.terms ?? NO_ROLE_TERMS;
+      return { ...r, terms: t, source: t.source, teamName: this.store.teams.find((x) => x.id === r.teamId)?.name ?? '' };
+    });
+  }
+
+  /** The roles of one team, the root team included. `quiet` = the caller shows its own loading state. */
   listTeamRoles(teamId: Uuid, opts: { quiet?: boolean } = {}): Observable<TeamRole[]> {
-    if (this.mock) return of(structuredCopy(this.store.teamRoles.filter((r) => r.teamId === teamId)));
+    if (this.mock) return of(this.mockTeamRoles().filter((r) => r.teamId === teamId));
     return this.http
       .get<readonly RoleWire[]>(`${this.base}/roles`, {
         params: new HttpParams().set('teamId', teamId),
@@ -1276,26 +1209,48 @@ export class AdminApiService {
       .pipe(map((roles) => roles.map(roleRow)));
   }
 
-  createTeamRole(
-    teamId: Uuid,
-    body: { key: string; name: I18nMap; permissions?: string[] },
-  ): Observable<TeamRole> {
+  /** One role with its team: GET /roles/{id}. */
+  getRole(id: Uuid): Observable<TeamRoleOption> {
     if (this.mock) {
-      const row = { id: `gr-${this.store.teamRoles.length + 1}`, teamId, ...body };
-      this.store.teamRoles = [...this.store.teamRoles, row];
-      return of(structuredCopy(row));
+      const role = this.mockTeamRoles().find((r) => r.id === id);
+      return role ? of(role) : throwError(() => ({ status: 404 }));
     }
-    return this.http.post<RoleWire>(`${this.base}/teams/${teamId}/roles`, body).pipe(map(roleRow));
+    return this.http
+      .get<RoleWire & Pick<TeamRoleOption, 'teamName'>>(`${this.base}/roles/${id}`, { context: skipLoading() })
+      .pipe(map((r) => ({ ...roleRow(r), teamName: r.teamName, source: r.source })));
   }
 
+  /** Make a role of a team: POST /teams/{id}/roles (`RoleCreate`). */
+  createTeamRole(
+    teamId: Uuid,
+    body: { key: string; name: I18nMap; permissions?: string[]; terms?: RoleTerms },
+  ): Observable<TeamRole> {
+    if (this.mock) {
+      const id = `gr-${this.store.teamRoles.length + this.store.roles.length + 1}`;
+      const { terms, ...rest } = body;
+      if (teamId) this.store.teamRoles = [...this.store.teamRoles, { id, teamId, ...rest }];
+      else this.store.roles = [...this.store.roles, { id, key: body.key, label: body.name, permissions: body.permissions ?? [] }];
+      if (terms) this.mockTerms.update((m) => ({ ...m, [id]: terms }));
+      return of(this.mockTeamRoles().find((r) => r.id === id)!);
+    }
+    const { terms, ...rest } = body;
+    return this.http
+      .post<RoleWire>(`${this.base}/teams/${teamId}/roles`, { ...rest, ...(terms ? termsBody(terms) : {}) })
+      .pipe(map(roleRow));
+  }
+
+  /** Change a role: PATCH /roles/{id}; a field that is not sent stays. */
   updateTeamRole(
     id: Uuid,
     body: { name?: I18nMap; permissions?: string[]; terms?: RoleTerms },
   ): Observable<TeamRole> {
     if (this.mock) {
-      const row = this.store.teamRoles.find((r) => r.id === id);
-      if (row) Object.assign(row, body);
-      return of(structuredCopy(row ?? { id, teamId: '', key: '', name: body.name ?? {} }));
+      const { terms, name, permissions } = body;
+      const change = { ...(name ? { name, label: name } : {}), ...(permissions ? { permissions } : {}) };
+      this.store.teamRoles = this.store.teamRoles.map((r) => (r.id === id ? { ...r, ...change } : r));
+      this.store.roles = this.store.roles.map((r) => (r.id === id ? { ...r, ...change } : r));
+      if (terms) this.mockTerms.update((m) => ({ ...m, [id]: terms }));
+      return of(this.mockTeamRoles().find((r) => r.id === id) ?? { id, teamId: '', key: '', name: name ?? {} });
     }
     const { terms, ...rest } = body;
     return this.http
@@ -1303,14 +1258,11 @@ export class AdminApiService {
       .pipe(map(roleRow));
   }
 
-  /** Set a team role's granular permissions. */
-  saveTeamRolePermissions(id: Uuid, permissions: string[]): Observable<TeamRole> {
-    return this.updateTeamRole(id, { permissions });
-  }
-
+  /** Delete a role: DELETE /roles/{id} (the server keeps a protected role). */
   deleteTeamRole(id: Uuid): Observable<void> {
     if (this.mock) {
-      this.store.teamRoles = (this.store.teamRoles ?? []).filter((r) => r.id !== id);
+      this.store.teamRoles = this.store.teamRoles.filter((r) => r.id !== id);
+      this.store.roles = this.store.roles.filter((r) => r.id !== id);
       return of(void 0);
     }
     return this.http.delete<void>(`${this.base}/roles/${id}`);

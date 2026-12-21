@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { type CanMatchFn, Router, type Routes } from '@angular/router';
+import { type CanMatchFn, type Route, Router, type Routes } from '@angular/router';
 import { authGuard } from '@core/auth/auth.guard';
 import { homeRedirectGuard } from '@core/auth/home-redirect.guard';
 import { featureMatch } from '@core/features/feature.guard';
@@ -617,6 +617,20 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/admin/roles/roles-area.component').then((m) => m.RolesAreaComponent),
           },
+          ...['roles/new', 'roles/:id'].map(
+            (path): Route => ({
+              path,
+              data: {
+                title: path === 'roles/new' ? 'admin.roles.new' : 'admin.roles.edit',
+                permission: 'org.admin.role.manage',
+                parent: ['admin', 'admin/roles'],
+              },
+              canActivate: [authGuard],
+              canDeactivate: [leaveUnsaved],
+              loadComponent: () =>
+                import('./pages/admin/roles/role-page.component').then((m) => m.RolePageComponent),
+            }),
+          ),
           {
             path: 'mail-templates',
             data: { title: 'admin.mailTemplates.title', permission: 'org.admin.notification.manage', parent: ['admin'] },
@@ -689,24 +703,21 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/admin/teams/teams.component').then((m) => m.AdminTeamsComponent),
           },
-          {
-            path: 'teams/new',
-            data: { title: 'admin.teams.new', permission: TEAM_ADMIN, parent: ['admin', 'admin/teams'] },
-            canActivate: [authGuard],
-            loadComponent: () =>
-              import('./pages/admin/teams/team-settings/team-settings.component').then(
-                (m) => m.TeamSettingsComponent,
-              ),
-          },
-          {
-            path: 'teams/:id',
-            data: { title: 'admin.teams.edit', permission: TEAM_ADMIN, parent: ['admin', 'admin/teams'] },
-            canActivate: [authGuard],
-            loadComponent: () =>
-              import('./pages/admin/teams/team-settings/team-settings.component').then(
-                (m) => m.TeamSettingsComponent,
-              ),
-          },
+          ...['teams/new', 'teams/:id'].map(
+            (path): Route => ({
+              path,
+              data: {
+                title: path === 'teams/new' ? 'admin.teams.new' : 'admin.teams.edit',
+                permission: TEAM_ADMIN,
+                parent: ['admin', 'admin/teams'],
+              },
+              canActivate: [authGuard],
+              loadComponent: () =>
+                import('./pages/admin/teams/team-settings/team-settings.component').then(
+                  (m) => m.TeamSettingsComponent,
+                ),
+            }),
+          ),
           {
             path: 'teams/:id/members',
             data: { title: 'admin.teams.membersOf', permission: TEAM_ADMIN, parent: ['admin', 'admin/teams'] },
