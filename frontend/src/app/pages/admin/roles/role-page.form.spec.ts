@@ -12,7 +12,7 @@ const t = (key: string, params?: Record<string, string | number>): string =>
 const LANGS = ['de', 'en'];
 const choices = { isNew: false, sourceFixed: false, langs: LANGS, months: [{ value: '9', label: 'September' }] };
 
-describe('role page form (spec 003903)', () => {
+describe('rolePageForm (spec 003903)', () => {
   it('starts a new role with the source manual and empty fields', () => {
     expect(roleValue(null, LANGS)).toEqual({
       key: '',

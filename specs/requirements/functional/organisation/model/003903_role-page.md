@@ -5,11 +5,11 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-21
-structures:
-  - "003513"
 tests:
   - "frontend/src/app/pages/admin/roles/role-page.component.spec.ts:RolePageComponent"
-  - "frontend/src/app/pages/admin/roles/role-page.form.spec.ts:role page form"
+  - "frontend/src/app/pages/admin/roles/role-page.form.spec.ts:rolePageForm"
+structures:
+  - "003513"
 implementation:
   - frontend/src/app/pages/admin/roles/role-page.component.ts
   - frontend/src/app/pages/admin/roles/role-page.form.ts

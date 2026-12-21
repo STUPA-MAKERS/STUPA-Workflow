@@ -8,10 +8,10 @@ updated: 2026-12-21
 replaces:
   - "002692"
   - "002590"
-structures:
-  - "003513"
 tests:
   - "frontend/src/app/pages/admin/roles/roles-area.component.spec.ts:RolesAreaComponent"
+structures:
+  - "003513"
 implementation:
   - frontend/src/app/pages/admin/roles/roles-area.component.ts
 scope:
