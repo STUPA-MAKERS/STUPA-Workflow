@@ -2,9 +2,9 @@
 id: "003528"
 title: The admin area Rollen holds the roles and the OIDC mappings
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
-updated: 2026-12-20
+updated: 2026-12-21
 replaces:
   - "002692"
   - "002590"
