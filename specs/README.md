@@ -1271,7 +1271,7 @@ specs/
 | [003711](requirements/functional/organisation/model/003711_migration-oidc-conditions.md) | The migration writes the OIDC mappings so that the sync gives the roles of before | removed |
 | [003712](requirements/functional/organisation/model/003712_downgrade-used-root-team.md) | The downgrade of the team migration keeps the data of a used root team | approved |
 | [003902](requirements/functional/organisation/model/003902_roles-tab-list.md) | The tab Rollen lists the roles of one team, the same way for each team | approved |
-| [003903](requirements/functional/organisation/model/003903_role-page.md) | A role is changed only on its own page | draft |
+| [003903](requirements/functional/organisation/model/003903_role-page.md) | A role is changed only on its own page | approved |
 | [003904](requirements/functional/organisation/model/003904_mappings-tab.md) | The tab Zuordnungen shows one entry for each OIDC group | draft |
 | [000170](requirements/functional/public/public-pages/000170_no-public-meetings.md) | Meetings are never public | replaced |
 | [000171](requirements/functional/public/public-pages/000171_public-protocols.md) | Only final protocols of teams with public protocols are public | approved |

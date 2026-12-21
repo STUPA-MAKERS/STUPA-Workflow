@@ -2,7 +2,7 @@
 id: "003903"
 title: A role is changed only on its own page
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-21
 structures:
