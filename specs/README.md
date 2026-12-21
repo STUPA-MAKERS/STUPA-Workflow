@@ -159,7 +159,7 @@ specs/
 | [003544](requirements/functional/administration/offices/003544_role-delete-references.md) | A role that a configuration names is not deleted | approved |
 | [003547](requirements/functional/administration/offices/003547_admin-role-assign.md) | Only org.admin.role.manage assigns a role with an admin permission | approved |
 | [003548](requirements/functional/administration/offices/003548_no-own-office.md) | A person with org.admin.office.assign does not assign a role to the own account | approved |
-| [003549](requirements/functional/administration/offices/003549_holders-section.md) | The row menu of a role opens the dialog of its holders | draft |
+| [003549](requirements/functional/administration/offices/003549_holders-section.md) | The row menu of a role opens the dialog of its holders | approved |
 | [003550](requirements/functional/administration/offices/003550_membership-overlap.md) | Two memberships of one person in one role do not overlap | approved |
 | [003551](requirements/functional/administration/offices/003551_membership-audit.md) | Each change of a membership by hand is in the audit log and can be reverted | approved |
 | [003552](requirements/functional/administration/offices/003552_membership-removal.md) | The removal of a running membership sets its end to yesterday | approved |
