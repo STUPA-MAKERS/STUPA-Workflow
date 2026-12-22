@@ -211,7 +211,7 @@ specs/
 | [003633](requirements/functional/administration/staff/003633_ui-texts.md) | Each text of the feature is a UI text in German and English | approved |
 | [003634](requirements/functional/administration/staff/003634_privacy.md) | The privacy export holds the staff data, and an erasure waits for the time limit | approved |
 | [003635](requirements/functional/administration/staff/003635_account-merge.md) | A merge of accounts moves the employment | approved |
-| [003636](requirements/functional/administration/staff/003636_settings-page.md) | The limits and the hint texts of the feature are one settings page of the administration | draft |
+| [003636](requirements/functional/administration/staff/003636_settings-page.md) | The limits and the hint texts of the feature are one settings page of the administration | approved |
 | [003637](requirements/functional/administration/staff/003637_month-level.md) | The level Monat shows the sums of each day and the absences as bands | approved |
 | [003638](requirements/functional/administration/staff/003638_week-level.md) | The level Woche shows the time entries in an hour grid | approved |
 | [003639](requirements/functional/administration/staff/003639_year-level.md) | The level Jahr shows twelve rows of days and opens a month on a press | approved |

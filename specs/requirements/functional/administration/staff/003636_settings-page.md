@@ -2,7 +2,7 @@
 id: "003636"
 title: "The limits and the hint texts of the feature are one settings page of the administration"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 implementation: null
