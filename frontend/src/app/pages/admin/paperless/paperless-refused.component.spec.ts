@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/angular';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { AdminApiService } from '../admin-api.service';
 import type { PaperlessImportState } from '../admin.models';
 import { PaperlessRefusedComponent } from './paperless-refused.component';
@@ -55,5 +55,12 @@ describe('PaperlessRefusedComponent (spec 003912, 003473)', () => {
     (fixture.componentInstance as any).state().retry();
     fixture.detectChanges();
     expect(await screen.findByRole('link', { name: /Paperless 3417/ })).toBeInTheDocument();
+  });
+
+  it('shows the loading state while the read runs', async () => {
+    const { fixture } = await setup(NEVER);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect((fixture.componentInstance as any).state().state).toBe('loading');
+    expect(screen.queryByRole('listitem')).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/angular';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { SalesApiService } from '@core/api/sales.service';
 import { MOCK_PRETIX_FAILED } from '@core/api/mock-sales';
 import { type SalesSource, SalesFailedComponent } from './sales-failed.component';
@@ -55,5 +55,14 @@ describe('SalesFailedComponent (spec 003913)', () => {
     (fixture.componentInstance as any).state().retry();
     fixture.detectChanges();
     expect(await screen.findByText('ABC12-P1')).toBeInTheDocument();
+  });
+
+  it('shows the loading state while the read runs', async () => {
+    const api = makeApi();
+    api.mollieFailed.mockReturnValueOnce(NEVER);
+    const { fixture } = await setup('mollie', api);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect((fixture.componentInstance as any).state().state).toBe('loading');
+    expect(screen.queryByText('stl_1')).toBeNull();
   });
 });
