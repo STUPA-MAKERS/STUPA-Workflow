@@ -224,7 +224,7 @@ specs/
 | [003646](requirements/functional/administration/staff/003646_employee-page.md) | The employments are a list page of the administration with a sub page per employment | approved |
 | [003647](requirements/functional/administration/staff/003647_address.md) | The address of the page holds the level, the day and the person | draft |
 | [003905](requirements/functional/administration/staff/003905_admin-section.md) | The administration has a section Personal with four pages | approved |
-| [003906](requirements/functional/administration/staff/003906_absence-kinds-page.md) | The absence kinds are a list page of the administration | draft |
+| [003906](requirements/functional/administration/staff/003906_absence-kinds-page.md) | The absence kinds are a list page of the administration | approved |
 | [003907](requirements/functional/administration/staff/003907_free-days-page.md) | The free days are a list page of the administration | draft |
 | [000136](requirements/functional/administration/translations/000136_all-languages-editable.md) | Every i18n text is editable in English too | approved |
 | [000336](requirements/functional/administration/translations/000336_catalog-source.md) | The frontend catalog is the source of UI texts | replaced |

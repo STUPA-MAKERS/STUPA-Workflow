@@ -2,7 +2,7 @@
 id: "003906"
 title: "The absence kinds are a list page of the administration"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 implementation: null
