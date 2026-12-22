@@ -285,7 +285,7 @@ class AssignmentOut(FrozenCamelModel, frozen=True):
     """The assignment of an Antragsart, of the protocol or of the plan."""
 
     type_id: UUID = Field(alias="typeId")
-    kind: Literal["application", "protocol", "plan"]
+    kind: Literal["application", "protocol", "plan", "staff_request", "staff_month"]
     application_type_id: UUID | None = Field(alias="applicationTypeId")
     name: str | None
     key: str | None

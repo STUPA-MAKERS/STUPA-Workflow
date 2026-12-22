@@ -1,0 +1,274 @@
+@if (outside()) {
+  <app-not-found />
+} @else {
+  <app-calendar-screen
+    phone="grid"
+    [head]="head()"
+    [levels]="levels()"
+    [view]="store.view()"
+    [day]="store.day()"
+    [entries]="entries()"
+    [summaries]="summaries()"
+    [rows]="rows()"
+    [columns]="columns()"
+    [legend]="legend()"
+    [scope]="scope()"
+    [actions]="actions()"
+    (viewChange)="store.go({ view: $any($event) })"
+    (dayChange)="store.go({ day: $event })"
+    (rangeChange)="store.range.set($event)"
+    (entryOpen)="openEntry($event)"
+    (scopeChange)="pick($event)"
+    (rowOpen)="openRow($event)"
+    (rowDay)="openDay($event)"
+    (rowAction)="rowAction($event)"
+    (action)="act($event.key)"
+  >
+    <ng-template screenPanel>
+      @if (store.all()) {
+        <app-section [heading]="'staff.approve.requests' | t">
+          @if (!queue.waiting() && !queue.requests().length) {
+            <app-empty-state icon="check" [heading]="'staff.approve.noRequests' | t" />
+          }
+        </app-section>
+        @for (r of queue.requests(); track r.item.id) {
+          <app-section [heading]="r.name" [level]="4" [meta]="r.line">
+            <dl appFacts [card]="true">
+              <div>
+                <dt>{{ 'staff.field.workDays' | t }}</dt>
+                <dd>{{ r.workDays }}</dd>
+              </div>
+              @if (r.vacationAfter !== null) {
+                <div>
+                  <dt>{{ 'staff.field.vacationAfter' | t }}</dt>
+                  <dd>{{ r.vacationAfter }}</dd>
+                </div>
+              }
+              @if (r.creditAfter !== null) {
+                <div>
+                  <dt>{{ 'staff.field.creditAfter' | t }}</dt>
+                  <dd>{{ r.creditAfter }}</dd>
+                </div>
+              }
+              @if (r.sender) {
+                <div>
+                  <dt>{{ 'staff.field.sender' | t }}</dt>
+                  <dd>{{ r.sender }}</dd>
+                </div>
+              }
+            </dl>
+            <app-staff-marks [marks]="r.marks" />
+            @if (queue.approves()) {
+              <app-button-group [main]="true">
+                <app-button variant="tonal" [disabled]="ui.busy()" (click)="queue.reject(r.item)">{{
+                  'staff.absence.reject' | t
+                }}</app-button>
+                <app-button variant="fill" [disabled]="ui.busy()" (click)="queue.approve(r.item)">{{ 'staff.absence.approve' | t }}</app-button>
+              </app-button-group>
+            }
+          </app-section>
+        }
+
+        <app-section [heading]="'staff.approve.months' | t">
+          @if (!queue.waiting() && !queue.months().length) {
+            <app-empty-state icon="check" [heading]="'staff.approve.noMonths' | t" />
+          }
+        </app-section>
+        @for (m of queue.months(); track m.key) {
+          <app-section [heading]="m.name" [level]="4" [meta]="m.line">
+            <dl appFacts [card]="true">
+              <div>
+                <dt>{{ 'staff.month.ist' | t }}</dt>
+                <dd>{{ m.ist }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'staff.month.soll' | t }}</dt>
+                <dd>{{ m.soll }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'staff.month.difference' | t }}</dt>
+                <dd>{{ m.difference }}</dd>
+              </div>
+            </dl>
+            @if (queue.approves()) {
+              <app-button-group [main]="true">
+                <app-button variant="tonal" [disabled]="ui.busy()" (click)="queue.giveBack(m.item)">{{
+                  'staff.month.return' | t
+                }}</app-button>
+                <app-button variant="fill" [disabled]="ui.busy()" (click)="queue.signOff(m.item)">{{ 'staff.month.signOff' | t }}</app-button>
+              </app-button-group>
+            }
+          </app-section>
+        }
+      } @else if (store.view() === 'year') {
+        @if (year.balance(); as b) {
+          <app-section [heading]="'staff.balance.remaining' | t: { year: year.year() }">
+            <dl appFacts [card]="true">
+              <div>
+                <dt>{{ 'staff.balance.left' | t }}</dt>
+                <dd>{{ b.remaining }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'staff.balance.carryOver' | t }}</dt>
+                <dd>{{ b.carryOver }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'staff.balance.entitlement' | t }}</dt>
+                <dd>{{ b.entitlement }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'staff.balance.used' | t }}</dt>
+                <dd>{{ b.used }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'staff.absence.state.requested' | t }}</dt>
+                <dd>{{ b.requested }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'staff.balance.credit' | t }}</dt>
+                <dd>{{ b.credit }}</dd>
+              </div>
+            </dl>
+            <app-staff-marks [marks]="b.marks" />
+          </app-section>
+        }
+
+        <app-record-section [heading]="'staff.view.absences' | t" [level]="3" [rows]="year.rows()">
+          <ng-template screenRecord let-row>
+            <li>
+              <app-list-item
+                [title]="row.title"
+                [sub]="row.meta?.join(' · ') || null"
+                [subWrap]="true"
+                (activate)="year.open(row.id)"
+              >
+                @if (row.status; as st) {
+                  <app-status-text status [kind]="st.kind">{{ st.label }}</app-status-text>
+                }
+              </app-list-item>
+            </li>
+          </ng-template>
+        </app-record-section>
+
+        @if (year.corrections(); as list) {
+          <app-record-section [heading]="'staff.correction.heading' | t" [level]="3" [rows]="list" />
+        }
+      } @else {
+        @if (day.clock(); as c) {
+          <app-section [heading]="'staff.clock.heading' | t">
+            @if (c.since) {
+              <dl appFacts [card]="true">
+                <div>
+                  <dt>{{ 'staff.clock.since' | t }}</dt>
+                  <dd>{{ c.since }}</dd>
+                </div>
+              </dl>
+            }
+            <app-button-group>
+              <app-button [variant]="c.since ? 'tonal' : 'primary'" [loading]="ui.busy()" (click)="day.toggleClock()">{{
+                (c.since ? 'staff.clock.out' : 'staff.clock.in') | t
+              }}</app-button>
+            </app-button-group>
+          </app-section>
+        }
+
+        <app-record-section [heading]="day.heading()" [level]="3" [rows]="day.rows()" [skeleton]="2">
+          <ng-template screenRecord let-row>
+            <li>
+              <app-list-item
+                [title]="row.title"
+                [sub]="row.meta?.join(' · ') || null"
+                [subWrap]="true"
+                (activate)="day.open(row.id)"
+              >
+                @if (row.status; as st) {
+                  <app-status-text status [kind]="st.kind">{{ st.label }}</app-status-text>
+                }
+              </app-list-item>
+            </li>
+          </ng-template>
+          <ng-template screenListFoot>
+            @if (day.soll(); as value) {
+              <dl appFacts [card]="true">
+                <div>
+                  <dt>{{ 'staff.month.soll' | t }}</dt>
+                  <dd>{{ value }}</dd>
+                </div>
+              </dl>
+            }
+            <app-staff-marks [marks]="day.marks()" />
+          </ng-template>
+        </app-record-section>
+
+        @if (day.sums(); as s) {
+          <app-section [heading]="s.title">
+            <dl appFacts [card]="true">
+              <div>
+                <dt>{{ 'staff.month.ist' | t }}</dt>
+                <dd>{{ s.ist }}</dd>
+              </div>
+              <div>
+                <dt>{{ (s.running ? 'staff.month.sollBefore' : 'staff.month.soll') | t }}</dt>
+                <dd>{{ s.soll }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'staff.month.difference' | t }}</dt>
+                <dd>{{ s.difference }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'staff.balance.credit' | t }}</dt>
+                <dd>{{ s.credit }}</dd>
+              </div>
+            </dl>
+          </app-section>
+        }
+
+        @if (day.state(); as st) {
+          <app-section [heading]="'staff.field.state' | t">
+            <dl appFacts [card]="true">
+              <div>
+                <dt>{{ 'staff.field.month' | t }}</dt>
+                <dd><app-status-text [kind]="st.status.kind">{{ st.status.label }}</app-status-text></dd>
+              </div>
+              @if (st.reason) {
+                <div>
+                  <dt>{{ 'staff.month.returnReason' | t }}</dt>
+                  <dd>{{ st.reason }}</dd>
+                </div>
+              }
+              @if (st.document; as id) {
+                <div>
+                  <dt>{{ 'staff.document.monthTitle' | t }}</dt>
+                  <dd>
+                    <a [routerLink]="['/documents', id]">{{ 'staff.document.open' | t }}</a>
+                  </dd>
+                </div>
+              }
+            </dl>
+            <app-staff-marks [marks]="st.marks" />
+            @if (st.closes) {
+              <app-button-group>
+                <app-button (click)="day.close()">{{ 'staff.month.close' | t }}</app-button>
+              </app-button-group>
+            }
+          </app-section>
+        }
+      }
+    </ng-template>
+    @if (store.all()) {
+      <ng-template screenBelow>
+        <app-staff-months-table />
+      </ng-template>
+    }
+  </app-calendar-screen>
+  <app-staff-form-dialog
+    [dialog]="ui.dialog()"
+    [busy]="ui.busy()"
+    [errors]="ui.errors()"
+    [facts]="ui.facts()"
+    [marks]="ui.marks()"
+    [cancelLabel]="'action.cancel' | t"
+    [saveLabel]="'action.save' | t"
+    (closed)="ui.close()"
+  />
+}

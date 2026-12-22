@@ -63,6 +63,9 @@ const idAt =
 const withTeam: CanMatchFn = () =>
   inject(Router).getCurrentNavigation()?.extractedUrl.queryParamMap.getAll('team').length === 1;
 
+/** The guard of each page that needs an account: one list for all routes keeps the first bundle small. */
+const SIGNED_IN = [authGuard];
+
 export const routes: Routes = [
   {
     path: '',
@@ -228,7 +231,7 @@ export const routes: Routes = [
       {
         path: 'applications',
         data: { title: 'nav.applications', wide: true },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./pages/applications/applications-list.component').then(
             (m) => m.ApplicationsListComponent,
@@ -255,7 +258,7 @@ export const routes: Routes = [
       {
         path: 'tasks',
         data: { title: 'nav.tasks', wide: true },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () => import('./pages/tasks/tasks.component').then((m) => m.TasksComponent),
         children: [
           {
@@ -284,7 +287,7 @@ export const routes: Routes = [
         path: 'voting/projector',
         canMatch: [featureMatch('meetings', 'voting')],
         data: { title: 'beamer.title', teamPermission: MEETING_RUN, chrome: false },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./features/voting/beamer.component').then((m) => m.BeamerComponent),
       },
@@ -292,7 +295,7 @@ export const routes: Routes = [
         path: 'voting/projector/:id',
         canMatch: [featureMatch('meetings', 'voting')],
         data: { title: 'beamer.title', teamPermission: MEETING_RUN, chrome: false },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./features/voting/beamer.component').then((m) => m.BeamerComponent),
       },
@@ -337,7 +340,7 @@ export const routes: Routes = [
           allowTeamMember: true,
           wide: true,
         },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./features/meetings/meetings.component').then((m) => m.MeetingsComponent),
       },
@@ -353,7 +356,7 @@ export const routes: Routes = [
           allowAuthenticated: true,
           wide: true,
         },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./features/meetings/meetings.component').then((m) => m.MeetingsComponent),
       },
@@ -390,7 +393,7 @@ export const routes: Routes = [
         path: 'budget',
         canMatch: [featureMatch('budget')],
         data: { title: 'nav.budget', permission: BUDGET_PERMISSIONS, allowScopedBudgetView: true, wide: true },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./pages/budget/budget-dashboard.component').then(
             (m) => m.BudgetDashboardComponent,
@@ -406,7 +409,7 @@ export const routes: Routes = [
           parent: ['budget'],
           wide: true,
         },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./pages/budget/plan/budget-plan.component').then((m) => m.BudgetPlanComponent),
       },
@@ -414,7 +417,7 @@ export const routes: Routes = [
         path: 'expenses',
         canMatch: [featureMatch('budget')],
         data: { title: 'nav.expenses', permission: BUDGET_PERMISSIONS, wide: true },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./pages/expenses/expenses.component').then((m) => m.ExpensesComponent),
       },
@@ -437,7 +440,7 @@ export const routes: Routes = [
             (path): Route => ({
               path,
               data: { permission: ['org.finance.order.manage'] },
-              canActivate: [authGuard],
+              canActivate: SIGNED_IN,
               canDeactivate: [leaveUnsaved],
               loadComponent: () =>
                 import('./pages/orders/order-form.component').then((m) => m.OrderFormComponent),
@@ -451,10 +454,18 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'staff',
+        canMatch: [featureMatch('staff')],
+        data: { title: 'nav.staff', wide: true },
+        canActivate: SIGNED_IN,
+        loadComponent: () =>
+          import('./pages/staff/staff-page.component').then((m) => m.StaffPageComponent),
+      },
+      {
         path: 'documents',
         canMatch: [featureMatch('documents')],
         data: { title: 'nav.documents', wide: true },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./pages/documents/documents-page.component').then((m) => m.DocumentsPageComponent),
         children: [
@@ -468,7 +479,7 @@ export const routes: Routes = [
           {
             path: 'new',
             data: { permission: ['org.document.manage'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             canDeactivate: [leaveUnsaved],
             loadComponent: () =>
               import('./pages/documents/document-form.component').then((m) => m.DocumentFormComponent),
@@ -514,7 +525,7 @@ export const routes: Routes = [
         path: 'invoices',
         canMatch: [featureMatch('invoices')],
         data: { title: 'nav.invoices', permission: BUDGET_PERMISSIONS, wide: true },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./pages/invoices/invoices.component').then((m) => m.InvoicesComponent),
       },
@@ -522,7 +533,7 @@ export const routes: Routes = [
         path: 'activity',
         canMatch: [featureMatch('activity')],
         data: { title: 'nav.activity', wide: true, fab: true },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./pages/activity/activity.component').then((m) => m.ActivityComponent),
       },
@@ -531,14 +542,14 @@ export const routes: Routes = [
         path: 'graph',
         canMatch: [featureMatch('graph')],
         data: { title: 'nav.graph', permission: 'org.graph.view', wide: true },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () => import('./pages/graph/graph.component').then((m) => m.GraphComponent),
       },
       {
         path: 'calendar',
         canMatch: [featureMatch('calendar')],
         data: { title: 'nav.calendar', wide: true },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./features/calendar/calendar.component').then((m) => m.CalendarComponent),
       },
@@ -546,20 +557,20 @@ export const routes: Routes = [
         path: 'todos',
         canMatch: [featureMatch('todos')],
         data: { title: 'nav.todos', wide: true },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () => import('./pages/todos/todos.component').then((m) => m.TodosComponent),
       },
       {
         path: 'todos/:boardId',
         canMatch: [featureMatch('todos')],
         data: { title: 'nav.todos', wide: true },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () => import('./pages/todos/todos.component').then((m) => m.TodosComponent),
       },
       {
         path: 'admin',
         data: { wide: true, frame: 'admin' },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./pages/admin/admin-list/admin-list.component').then(
             (m) => m.AdminListComponent,
@@ -574,7 +585,7 @@ export const routes: Routes = [
               parent: ['admin'],
               wide: true,
             },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/budgets/admin-budgets.component').then((m) => m.AdminBudgetsComponent),
           },
@@ -587,14 +598,14 @@ export const routes: Routes = [
               title: 'nav.admin',
               permission: ADMIN_AREA_PERMISSIONS,
             },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/admin-home.component').then((m) => m.AdminHomeComponent),
           },
           {
             path: 'users',
             data: { title: 'admin.users.title', permission: 'org.admin.user.manage', parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/users/users.component').then((m) => m.UsersComponent),
           },
@@ -605,7 +616,7 @@ export const routes: Routes = [
               permission: ROLES_AREA,
               parent: ['admin'],
             },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/roles/roles-area.component').then((m) => m.RolesAreaComponent),
           },
@@ -617,7 +628,7 @@ export const routes: Routes = [
                 permission: 'org.admin.role.manage',
                 parent: ['admin', 'admin/roles'],
               },
-              canActivate: [authGuard],
+              canActivate: SIGNED_IN,
               canDeactivate: [leaveUnsaved],
               loadComponent: () =>
                 import('./pages/admin/roles/role-page.component').then((m) => m.RolePageComponent),
@@ -630,14 +641,14 @@ export const routes: Routes = [
               permission: ROLES_AREA,
               parent: ['admin', 'admin/roles'],
             },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/roles/role-holders.component').then((m) => m.RoleHoldersComponent),
           },
           {
             path: 'mail-templates',
             data: { title: 'admin.mailTemplates.title', permission: 'org.admin.notification.manage', parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/mail-templates/mail-templates.component').then(
                 (m) => m.MailTemplatesComponent,
@@ -650,7 +661,7 @@ export const routes: Routes = [
               permission: 'org.admin.form.manage',
               parent: ['admin', 'admin/forms'],
             },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/forms/form-editor.component').then((m) => m.FormEditorComponent),
           },
@@ -661,21 +672,21 @@ export const routes: Routes = [
               permission: ['org.admin.flow.manage', 'org.admin.type.manage'],
               parent: ['admin'],
             },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/flow/flow-editor.component').then((m) => m.FlowEditorComponent),
           },
           {
             path: 'forms',
             data: { title: 'admin.forms.listTitle', permission: 'org.admin.form.manage', parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/forms/forms-list.component').then((m) => m.FormsListComponent),
           },
           {
             path: 'backups',
             data: { title: 'admin.backups.title', permission: 'org.backup.manage', parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/backups/backups.component').then(
                 (m) => m.BackupsComponent,
@@ -684,7 +695,7 @@ export const routes: Routes = [
           {
             path: 'login-settings',
             data: { title: 'admin.loginSettings.title', permission: 'org.admin.user.manage', parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/login-settings/login-settings.component').then(
                 (m) => m.LoginSettingsComponent,
@@ -693,7 +704,7 @@ export const routes: Routes = [
           {
             path: 'privacy',
             data: { title: 'admin.privacy.title', permission: ['org.privacy.erase', 'org.privacy.export', 'org.admin.privacy.manage'], parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/privacy/privacy.component').then(
                 (m) => m.PrivacyComponent,
@@ -702,7 +713,7 @@ export const routes: Routes = [
           {
             path: 'teams',
             data: { title: 'admin.teams.title', permission: TEAM_ADMIN, parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/teams/teams.component').then((m) => m.AdminTeamsComponent),
           },
@@ -714,7 +725,7 @@ export const routes: Routes = [
                 permission: TEAM_ADMIN,
                 parent: ['admin', 'admin/teams'],
               },
-              canActivate: [authGuard],
+              canActivate: SIGNED_IN,
               loadComponent: () =>
                 import('./pages/admin/teams/team-settings/team-settings.component').then(
                   (m) => m.TeamSettingsComponent,
@@ -724,7 +735,7 @@ export const routes: Routes = [
           {
             path: 'teams/:id/members',
             data: { title: 'admin.teams.membersOf', permission: TEAM_ADMIN, parent: ['admin', 'admin/teams'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/teams/team-members.component').then(
                 (m) => m.TeamMembersComponent,
@@ -734,7 +745,7 @@ export const routes: Routes = [
             path: 'teams/:id/substitutes',
             canMatch: [featureMatch('meetings')],
             data: { title: 'admin.substitutes.title', permission: 'org.admin.office.assign', parent: ['admin', 'admin/teams'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/teams/substitute-pool.component').then(
                 (m) => m.SubstitutePoolComponent,
@@ -743,7 +754,7 @@ export const routes: Routes = [
           {
             path: 'branding',
             data: { title: 'admin.brand.title', permission: 'org.admin.site.manage', parent: ['admin'], section: 'branding' },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/branding/branding-editor.component').then(
                 (m) => m.BrandingEditorComponent,
@@ -752,7 +763,7 @@ export const routes: Routes = [
           {
             path: 'texts',
             data: { title: 'admin.texts.title', permission: 'org.admin.site.manage', parent: ['admin'], section: 'texts' },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/branding/branding-editor.component').then(
                 (m) => m.BrandingEditorComponent,
@@ -761,7 +772,7 @@ export const routes: Routes = [
           {
             path: 'translations',
             data: { title: 'admin.translations.title', permission: 'org.admin.translation.manage', parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/translations/translations.component').then(
                 (m) => m.AdminTranslationsComponent,
@@ -770,7 +781,7 @@ export const routes: Routes = [
           {
             path: 'cd-variants',
             data: { title: 'admin.cdVariants.title', permission: 'org.admin.cd_variant.manage', parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/cd-variants/cd-variants.component').then(
                 (m) => m.AdminCdVariantsComponent,
@@ -780,7 +791,7 @@ export const routes: Routes = [
             path: 'calendars',
             canMatch: [featureMatch('calendar')],
             data: { title: 'admin.calendars.title', permission: INTEGRATION_MANAGE, parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/calendars/calendars.component').then(
                 (m) => m.AdminCalendarsComponent,
@@ -789,14 +800,14 @@ export const routes: Routes = [
           {
             path: 'webhooks',
             data: { title: 'admin.webhook.title', permission: 'org.admin.webhook.manage', parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/webhooks/webhooks.component').then((m) => m.WebhooksComponent),
           },
           {
             path: 'features',
             data: { title: 'admin.features.title', permission: ['org.admin.feature.manage'], parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/features/features.component').then(
                 (m) => m.FeaturesComponent,
@@ -806,7 +817,7 @@ export const routes: Routes = [
             path: 'documents',
             canMatch: [featureMatch('documents')],
             data: { title: 'admin.documents.title', permission: ['org.admin.doc_template.manage'], parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/documents/documents-admin.component').then(
                 (m) => m.DocumentsAdminComponent,
@@ -820,7 +831,7 @@ export const routes: Routes = [
               permission: ['org.admin.doc_template.manage'],
               parent: ['admin', 'admin/documents'],
             },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/documents/document-form-editor.component').then(
                 (m) => m.DocumentFormEditorComponent,
@@ -834,17 +845,29 @@ export const routes: Routes = [
               permission: ['org.admin.doc_template.manage'],
               parent: ['admin', 'admin/documents'],
             },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/documents/document-assignment.component').then(
                 (m) => m.DocumentAssignmentComponent,
               ),
           },
           {
+            path: 'employments',
+            canMatch: [featureMatch('staff')],
+            data: { title: 'admin.nav.staffEmployments', permission: 'org.staff.manage', parent: ['admin'] },
+            canActivate: SIGNED_IN,
+            loadComponent: () => import('./pages/admin/staff/staff-employments.component'),
+          },
+          {
+            path: '',
+            canMatch: [featureMatch('staff')],
+            loadChildren: () => import('./pages/admin/staff/staff-admin.routes'),
+          },
+          {
             path: 'paperless',
             canMatch: [featureMatch('paperless')],
             data: { title: 'admin.paperless.title', permission: INTEGRATION_MANAGE, parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/paperless/paperless.component').then(
                 (m) => m.PaperlessComponent,
@@ -854,7 +877,7 @@ export const routes: Routes = [
             path: 'pretix',
             canMatch: [featureMatch('pretix')],
             data: { title: 'admin.pretix.title', permission: INTEGRATION_MANAGE, parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/pretix/pretix.component').then((m) => m.PretixComponent),
           },
@@ -862,21 +885,21 @@ export const routes: Routes = [
             path: 'mollie',
             canMatch: [featureMatch('mollie')],
             data: { title: 'admin.mollie.title', permission: INTEGRATION_MANAGE, parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/mollie/mollie.component').then((m) => m.MollieComponent),
           },
           {
             path: 'link-hosts',
             data: { title: 'admin.linkHosts.title', permission: INTEGRATION_MANAGE, parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/link-hosts/link-hosts.component').then((m) => m.LinkHostsComponent),
           },
           {
             path: 'help',
             data: { title: 'admin.help.title', permission: 'org.admin.site.manage', parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/help/help.component').then((m) => m.HelpComponent),
           },
@@ -887,7 +910,7 @@ export const routes: Routes = [
               permission: 'org.admin.user.manage',
               parent: ['admin'],
             },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/oauth-grants/oauth-grants.component').then(
                 (m) => m.AdminOAuthGrantsComponent,
@@ -896,14 +919,14 @@ export const routes: Routes = [
           {
             path: 'audit',
             data: { title: 'admin.audit.title', permission: 'org.audit.view', parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/audit/audit-log.component').then((m) => m.AuditLogComponent),
           },
           {
             path: 'forced-status',
             data: { title: 'admin.forced.title', permission: 'org.audit.view', parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/forced-status/forced-status.component').then(
                 (m) => m.ForcedStatusComponent,
@@ -913,7 +936,7 @@ export const routes: Routes = [
             path: 'delegations',
             canMatch: [featureMatch('meetings')],
             data: { title: 'admin.deleg.title', permission: 'org.admin.office.assign', parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/delegations/delegations.component').then(
                 (m) => m.DelegationsComponent,
@@ -928,7 +951,7 @@ export const routes: Routes = [
               parent: ['admin'],
               statusList: 'order',
             },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/statuses/statuses.component').then(
                 (m) => m.AdminStatusesComponent,
@@ -942,7 +965,7 @@ export const routes: Routes = [
               parent: ['admin'],
               statusList: 'event',
             },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/statuses/statuses.component').then(
                 (m) => m.AdminStatusesComponent,
@@ -951,7 +974,7 @@ export const routes: Routes = [
           {
             path: 'deadlines',
             data: { title: 'admin.deadlines.title', permission: 'org.admin.deadline.manage', parent: ['admin'] },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/deadlines/deadlines.component').then(
                 (m) => m.AdminDeadlinesComponent,
@@ -964,7 +987,7 @@ export const routes: Routes = [
               permission: 'org.admin.notification.manage',
               parent: ['admin'],
             },
-            canActivate: [authGuard],
+            canActivate: SIGNED_IN,
             loadComponent: () =>
               import('./pages/admin/notifications/notification-settings.component').then(
                 (m) => m.NotificationSettingsComponent,
@@ -975,14 +998,14 @@ export const routes: Routes = [
       {
         path: 'oauth/consent',
         data: { title: 'account.consent.title' },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./pages/account/consent.component').then((m) => m.OAuthConsentComponent),
       },
       {
         path: 'account',
         data: { wide: true, frame: 'account' },
-        canActivate: [authGuard],
+        canActivate: SIGNED_IN,
         loadComponent: () =>
           import('./pages/admin/admin-list/admin-list.component').then(
             (m) => m.AdminListComponent,

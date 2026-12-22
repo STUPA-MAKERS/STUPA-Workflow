@@ -29,6 +29,7 @@ from app.modules.notifications.texts import (
     observers,
     polls,
     privacy,
+    staff,
     tasks,
     teams,
     todos,
@@ -420,6 +421,10 @@ TEMPLATE_CATALOGUE: tuple[MailTemplateSpec, ...] = (
         calendar.APPOINTMENT_CANCELLED_SUBJECT,
         calendar.APPOINTMENT_CANCELLED_BODY,
         calendar.APPOINTMENT_PLACEHOLDERS,
+    ),
+    *(
+        MailTemplateSpec(key, staff.STAFF_KIND, subject, body, placeholders)
+        for key, (subject, body, placeholders) in staff.STAFF_MAILS.items()
     ),
 )
 

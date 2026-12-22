@@ -37,8 +37,11 @@ const KNOWN_LIST_PAGES = [
 ];
 /** Pages with a column of their own beside a sheet (no `app-list-detail`). */
 const COLUMN_PAGES = ['pages/budget/budget-dashboard.component'];
-/** The Kalender: no list column on a desktop, but the same header as the list pages. */
-const HEADER_ONLY_PAGES = ['features/calendar/calendar.component'];
+/**
+ * The Kalender: no list column on a desktop, but the same header as the list pages. The page
+ * renders the calendar screen of the kit (ui-kit 002248), which holds the header.
+ */
+const HEADER_ONLY_PAGES = ['../../vendor/ui-kit/views/calendar/src/calendar-screen.component'];
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>

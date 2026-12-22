@@ -46,6 +46,12 @@ so the person gives it on purpose. No scope holds ``org.admin.integration.manage
 ``nextcloud:use`` holds the mark ``org.integration.nextcloud.use``, which no role holds: it lets a
 token act with the linked Nextcloud accounts of its owner (spec 003263). Each person may give it, so
 it is an open scope: the consent page offers it to every person, unticked.
+``staff:use`` holds the mark ``org.staff.own.use``, which no role holds, and
+``org.staff.absence.view``: a token acts as its person on the own data of the feature
+Personal and reads the absences of the other employees when the person holds the key
+(spec 003631). It is an open opt-in scope, because the employment and no role makes a
+person an employee. No scope holds ``org.staff.approve``, ``org.staff.manage`` or
+``org.admin.staff.manage``.
 """
 
 from __future__ import annotations
@@ -101,6 +107,7 @@ SCOPES: dict[str, frozenset[str]] = {
     "teams:write": frozenset({"team.info.edit", "team.member.notify"}),
     "paperless:use": frozenset({"org.integration.paperless.use"}),
     "nextcloud:use": frozenset({"org.integration.nextcloud.use"}),
+    "staff:use": frozenset({"org.staff.own.use", "org.staff.absence.view"}),
     "forms:write": frozenset({"org.admin.form.manage"}),
     "flows:write": frozenset({"org.admin.flow.manage"}),
     "admin:write": frozenset(
@@ -122,11 +129,11 @@ SCOPES: dict[str, frozenset[str]] = {
 
 #: The opt-in scopes: the consent page shows them only to a holder and starts them unticked
 #: (spec 002920).
-OPT_IN_SCOPES: frozenset[str] = frozenset({"paperless:use", "nextcloud:use"})
+OPT_IN_SCOPES: frozenset[str] = frozenset({"paperless:use", "nextcloud:use", "staff:use"})
 
 #: The scopes that each person holds: they carry no permission of a role
 #: (spec 003263).
-OPEN_SCOPES: frozenset[str] = frozenset({"nextcloud:use"})
+OPEN_SCOPES: frozenset[str] = frozenset({"nextcloud:use", "staff:use"})
 
 #: The full curated range that MCP requests by default, the opt-in scopes included. The
 #: server caps it to the rights of the logged-in user. A non-admin gets only their own subset.
@@ -174,6 +181,7 @@ SCOPE_ORDER: tuple[str, ...] = (
     "budget:write",
     "paperless:use",
     "nextcloud:use",
+    "staff:use",
     "forms:write",
     "flows:write",
     "admin:write",

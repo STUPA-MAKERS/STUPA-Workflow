@@ -115,6 +115,8 @@ from app.modules.protocol.router import router as protocol_router
 from app.modules.push_actions.router import router as push_actions_router
 from app.modules.roles.router import router as roles_router
 from app.modules.search.router import router as search_router
+from app.modules.staff.admin_router import router as staff_admin_router
+from app.modules.staff.router import router as staff_router
 from app.modules.statuses.router import router as statuses_router
 from app.modules.team_pages.meeting_settings_router import router as meeting_settings_router
 from app.modules.team_pages.router import router as teams_router
@@ -196,6 +198,8 @@ api_router.include_router(activity_router)
 api_router.include_router(graph_router)
 api_router.include_router(orders_list_router)
 api_router.include_router(orders_router)
+api_router.include_router(staff_router)
+api_router.include_router(staff_admin_router)
 api_router.include_router(events_router)
 api_router.include_router(event_sales_router)
 api_router.include_router(pretix_router)

@@ -74,6 +74,8 @@ ROUTE_PATTERNS: Final[tuple[tuple[Feature, re.Pattern[str]], ...]] = tuple(
         (Feature.ORDERS, rf"{_APPLICATION}/orders"),
         (Feature.ORDERS, r"/invoices/\{invoice_id\}/orders"),
         (Feature.EVENTS, r"/events"),
+        (Feature.STAFF, r"/staff"),
+        (Feature.STAFF, r"/admin/staff"),
         (Feature.GRAPH, r"/graph"),
         (Feature.PUSH, r"/push"),
         (Feature.PAPERLESS, r"/paperless"),

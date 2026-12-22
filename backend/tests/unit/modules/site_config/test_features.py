@@ -26,14 +26,16 @@ from app.shared.config_schemas import FlowGraph
 
 
 def test_a_configuration_without_feature_entries_reads_each_feature_on() -> None:
-    assert enabled_features(switches_of(None)) == ALL_FEATURES
-    assert enabled_features(Branding.model_validate({}).features) == ALL_FEATURES
-    assert enabled_features(switches_of({"graph": False})) == ALL_FEATURES - {Feature.GRAPH}
+    on = ALL_FEATURES - {Feature.STAFF}
+    assert enabled_features(switches_of(None)) == on
+    assert enabled_features(Branding.model_validate({}).features) == on
+    assert enabled_features(switches_of({"graph": False})) == on - {Feature.GRAPH}
+    assert enabled_features(switches_of({"staff": True})) == ALL_FEATURES
 
 
 def test_the_old_ticket_switch_is_dropped() -> None:
     """A stored configuration from before spec 003283 still loads."""
-    assert enabled_features(switches_of({"tickets": False})) == ALL_FEATURES
+    assert enabled_features(switches_of({"tickets": False})) == ALL_FEATURES - {Feature.STAFF}
     assert "tickets" not in FeatureSwitches.model_validate({"tickets": True}).model_dump()
 
 
@@ -49,6 +51,7 @@ def test_invoices_are_off_while_budget_is_off_and_keep_their_switch() -> None:
         Feature.BUDGET,
         Feature.INVOICES,
         Feature.ORDERS,
+        Feature.STAFF,
     }
     back_on = switches.model_copy(update={"budget": True})
     assert Feature.INVOICES in enabled_features(back_on)

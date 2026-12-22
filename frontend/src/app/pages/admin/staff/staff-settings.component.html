@@ -1,0 +1,15 @@
+<app-settings-screen
+  [head]="{ title: 'admin.nav.staffRules' | t }"
+  [groups]="groups()"
+  [state]="screenState()"
+  [save]="{ dirty: form.dirty(), busy: form.saving(), disabled: !form.valid() }"
+  (save)="form.save()"
+  (discard)="form.reset()"
+>
+  <ng-template screenGroup="limits">
+    <app-form [form]="forms().limits" [value]="form.draft()" (valueChange)="patch($event)" />
+  </ng-template>
+  <ng-template screenGroup="hints">
+    <app-form [form]="forms().hints" [value]="form.draft()" (valueChange)="patch($event)" />
+  </ng-template>
+</app-settings-screen>

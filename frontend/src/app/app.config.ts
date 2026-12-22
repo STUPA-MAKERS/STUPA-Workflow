@@ -36,7 +36,7 @@ import { appVersionInterceptor } from '@core/pwa/app-version.interceptor';
 import { kitNamesInterceptor } from '@core/kit/kit-names.interceptor';
 import { USE_MOCK_API } from '@core/api/api.config';
 import { LIVE_VOTE_SOURCE } from '@core/ws/live-vote.source';
-import { MockLiveVoteSource } from '@core/ws/mock-live-vote.source';
+import { lazyMockLiveVoteSource } from '@core/ws/mock-live-vote.lazy';
 import { WsService } from '@core/ws/ws.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { provideAppUiKit } from '@core/i18n/ui-kit-intl';
@@ -113,7 +113,7 @@ export const appConfig: ApplicationConfig = {
     { provide: TitleStrategy, useExisting: PageTitleService },
     {
       provide: LIVE_VOTE_SOURCE,
-      useFactory: () => (inject(USE_MOCK_API) ? inject(MockLiveVoteSource) : inject(WsService)),
+      useFactory: () => (inject(USE_MOCK_API) ? lazyMockLiveVoteSource() : inject(WsService)),
     },
     provideAppUiKit(),
     // The point of a press, the press with a key and the fade of the ripple (spec github.com/STUPA-MAKERS/ui-kit:001314).

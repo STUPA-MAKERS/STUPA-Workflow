@@ -362,7 +362,7 @@ async def test_erase_principal_endpoint_nulls_pii(
     _as_dpo(app)
     r = client.post(f"/api/admin/privacy/principals/{pid}/erase")
     assert r.status_code == 200
-    assert r.json() == {}
+    assert r.json() == {"staff": None}
 
     await session.refresh(principal)
     assert principal.email is None

@@ -169,6 +169,26 @@ class TranslationService:
             if key.startswith(prefix)
         }
 
+    async def texts(self, prefix: str, requested: str | None) -> dict[str, str]:
+        """Return the texts of a UI language whose key starts with `prefix`.
+
+        `requested` resolves as in `bundle`. For each language of the fallback chain the
+        override wins over the built-in text, and the first text of the chain counts.
+        """
+        locale, _active, overrides = await self.bundle(requested)
+        chain = fallback_chain(locale)
+
+        def text(key: str, builtin: BuiltinText) -> str:
+            own = {DEFAULT_LOCALE: builtin.de, "en": builtin.en}
+            found = (overrides[code].get(key) or own.get(code) for code in chain)
+            return next((item for item in found if item), builtin.de)
+
+        return {
+            key: text(key, builtin)
+            for key, builtin in builtin_texts().items()
+            if key.startswith(prefix)
+        }
+
     async def admin_overrides(self, locale: str) -> dict[str, str]:
         """Return the overrides of a known locale, inactive extra languages included.
 

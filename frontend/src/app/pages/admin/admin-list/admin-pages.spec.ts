@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { routes } from '../../../app.routes';
+import staffRoutes from '../staff/staff-admin.routes';
 import { ADMIN_PAGES } from './admin-pages';
 
 /**
  * The paths below `/admin` in `app.routes.ts`: the children of the list page and any page
- * beside it.
+ * beside it. The pages of the section "Personal" load as one part of their own (spec 003905).
  */
 function adminChildPaths(): readonly string[] {
   const shell = routes.find((r) => r.children?.some((c) => c.path === 'admin'));
@@ -16,18 +17,23 @@ function adminChildPaths(): readonly string[] {
     .map((r) => r.path ?? '')
     .filter((p) => p.startsWith('admin/'))
     .map((p) => p.slice('admin/'.length));
-  return [...(admin?.children ?? []).map((c) => c.path ?? ''), ...editors];
+  return [
+    ...(admin?.children ?? []).map((c) => c.path ?? ''),
+    ...staffRoutes.map((c) => c.path ?? ''),
+    ...editors,
+  ];
 }
 
 /**
  * Routes that show the component of another admin page, or a part that several pages share.
- * `texts` shows the branding editor.
+ * `texts` shows the branding editor. The pages of the section "Personal" share the folder `staff`.
  */
 const SHARED_FOLDERS: Readonly<Record<string, readonly string[]>> = {
   admin: ['admin-list'],
   texts: ['branding'],
   'order-statuses': ['statuses'],
   'event-statuses': ['statuses'],
+  employments: ['staff'],
 };
 
 describe('adminEditors', () => {

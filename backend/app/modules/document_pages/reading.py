@@ -1,7 +1,8 @@
 """The read rule of a document (spec 003304, 003313, 003320).
 
 A person reads each document with ``org.document.view`` or ``org.document.manage``, and the
-document of an element through the read of its element. The element read reuses the link
+document of an element through the read of its element. A document of the feature
+Personal opens only by the read rule of the feature (spec 003625). The element read reuses the link
 resolver, so the rule of each kind stays in one place.
 """
 
@@ -15,6 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.principal import Principal
 from app.modules.document_store.models import Document
+from app.modules.staff.documents import (
+    STAFF_FROM,
+    is_staff_document,
+    manages_document,
+    reads_document,
+)
 from app.modules.todos.links import DOCUMENT_MANAGE, DOCUMENT_VIEW, LinkResolver
 from app.modules.todos.service import TodoService
 from app.shared.search import escape_like
@@ -46,7 +53,19 @@ class DocumentReader:
 
     async def readable(self, document: Document, principal: Principal) -> bool:
         """Tell if the principal reads the document (spec 003304)."""
+        if is_staff_document(document):
+            return await reads_document(self.session, principal, document)
         return reads_all(principal) or await self.links.source_readable(document, principal)
+
+    async def manages(self, document: Document, principal: Principal) -> bool:
+        """Tell if the principal changes the document (spec 003309, 003625).
+
+        A document of the feature Personal follows the rule of the feature; each other
+        document needs ``org.document.manage``.
+        """
+        if is_staff_document(document):
+            return await manages_document(self.session, principal, document)
+        return principal.has(DOCUMENT_MANAGE)
 
     async def page(
         self,
@@ -60,12 +79,14 @@ class DocumentReader:
         """A page of the documents that the principal reads, the newest first.
 
         A query keeps the documents whose number, title, type or correspondent holds it
-        (spec 003320).
+        (spec 003320). The list never holds a document of the feature Personal
+        (spec 003625).
         """
         like = f"%{escape_like(query.strip())}%"
         stmt = (
             select(Document)
             .where(
+                or_(Document.from_kind.is_(None), Document.from_kind.not_in(STAFF_FROM)),
                 *((Document.from_kind.is_(None),) if segment == "forms" else ()),
                 *((Document.from_kind.is_not(None),) if segment == "elements" else ()),
                 *(

@@ -129,6 +129,12 @@ from app.modules.paperless.models import PaperlessSettings
 from app.modules.pretix.models import PretixEventLink
 from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
+from app.modules.staff.models import (
+    StaffAbsence,
+    StaffCorrection,
+    StaffEmployment,
+    StaffMonth,
+)
 from app.modules.teams.erase import leave_lists
 from app.modules.teams.holders import ADMIN_ROLE_KEY, local_today, role_permissions
 from app.modules.teams.models import Membership, MembershipRepresents, Role, Team, TeamInfo
@@ -238,6 +244,12 @@ ID_COLUMNS: tuple[tuple[MergeArea, InstrumentedAttribute[Any]], ...] = (
     ("budget", PurchaseOrder.buyer_id),
     ("applications", Document.created_by),
     ("applications", DocumentVersion.created_by),
+    ("config", StaffEmployment.principal_id),
+    ("config", StaffAbsence.requested_by),
+    ("config", StaffAbsence.decided_by),
+    ("config", StaffMonth.closed_by),
+    ("config", StaffMonth.signed_by),
+    ("config", StaffCorrection.created_by),
 )
 
 #: The rows of the source that the merge deletes, by area. A push device of the
@@ -951,6 +963,25 @@ class PrincipalMergeService:
                 errors=[FieldError(field="roleId", msg=str(role_id))],
             )
 
+    async def _staff_employments(self, source: PrincipalRow, target: PrincipalRow) -> None:
+        """Refuse the merge of two accounts that both have an employment (spec 003635).
+
+        With one employment, ``ID_COLUMNS`` moves it to the account that stays.
+
+        Raises:
+            ConflictError: Both accounts have an employment (``staff_employment_conflict``).
+        """
+        found = await self._count(
+            select(func.count())
+            .select_from(StaffEmployment)
+            .where(StaffEmployment.principal_id.in_([source.id, target.id]))
+        )
+        if found > 1:
+            raise ConflictError(
+                "Both accounts have an employment. End or delete one of them first.",
+                code="staff_employment_conflict",
+            )
+
     async def _chat_mentions(
         self, source: PrincipalRow, target: PrincipalRow, tally: _Tally, *, apply: bool
     ) -> None:
@@ -1083,6 +1114,7 @@ class PrincipalMergeService:
             conflicts = await self._conflicts(source, target)
             if conflicts:
                 raise _conflict_error(conflicts)
+            await self._staff_employments(source, target)
             extra, covered = await self._privileges(source, target, actor)
             if not covered:
                 raise ConflictError(

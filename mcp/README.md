@@ -120,6 +120,12 @@ Veranstaltungen of the teams of the caller (a write needs the scope `todos:write
 `event_set_status`, `event_delete`, `event_refs`, `event_series`, `event_series_create`,
 `export_events_xlsx`. The money of an Event comes from its links (`link_add` with kind
 `event`).
+Personal, the own working time and absences (needs the opt-in scope `staff:use`):
+`staff_me`, `staff_hints`, `staff_employment_get`, `staff_clock_in`, `staff_clock_out`,
+`staff_entry_add`, `staff_entry_update`, `staff_entry_delete`, `staff_month_list`,
+`staff_month_get`, `staff_month_close`, `staff_year_export`, `staff_kind_list`, `staff_absent_list`,
+`staff_absence_list`, `staff_absence_preview`, `staff_absence_create`, `staff_absence_get`,
+`staff_absence_withdraw`, `staff_absence_cancel`.
 Teams and Kalender: `teams_overview`, `team_members`, `team_decisions`,
 `team_attendance`, `get_team_info`, `set_team_info`, `get_team_info`, `set_team_info`, `notify_team_members`,
 `calendar_entries`, `create_appointment`, `answer_appointment`.

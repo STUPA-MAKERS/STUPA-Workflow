@@ -8,7 +8,8 @@ The rules: (spec 003311, 003338, 003339, 003340, 003341, 003348, 003349, 003350,
   with a change makes a revision (spec 003369), a delete marks the type (spec 003372).
 - ``PUT /admin/documents/forms/{id}/active`` switches a form; no revision.
 - ``GET /admin/documents/assignments`` lists the assignments of the Antragsarten, of the
-  protocol and, while ``Budget`` is on, of the Haushaltsplan (spec 003311, 003348, 003354).
+  protocol and, while ``Budget`` is on, of the Haushaltsplan (spec 003311, 003348, 003354),
+  and the two assignments of the feature Personal (spec 003623).
 - ``PUT /admin/documents/assignments/{type_id}`` saves one assignment.
 
 Each route needs ``org.admin.doc_template.manage``. The switch ``documents`` closes the routes of
@@ -38,6 +39,7 @@ from app.modules.document_pages.schemas import (
 from app.modules.document_pages.types import DocumentTypes, TypeTexts
 from app.modules.document_store.models import DocumentType
 from app.modules.site_config.features import Feature, feature_on
+from app.modules.staff.documents import STAFF_TYPES
 from app.shared.errors import NotFoundError, ProblemDetail, ValidationProblem
 from app.shared.i18n import resolve_i18n
 
@@ -163,11 +165,21 @@ async def _assignment(session: DbSession, row: DocumentType) -> AssignmentOut:
 
 @router.get("/assignments", response_model=list[AssignmentOut], responses=_errors(401, 403))
 async def list_assignments(session: DbSession, _: Admin) -> list[AssignmentOut]:
-    """The assignments of the Antragsarten, of the protocol and of the plan."""
+    """The assignments of the Antragsarten, of the protocol and of the plan.
+
+    While the features ``staff`` and ``documents`` are on, the list also holds the
+    assignment for the request of an absence and for the month record (spec 003623).
+    """
     kinds = (
         "application",
         "protocol",
         *(("plan",) if await feature_on(session, Feature.BUDGET) else ()),
+        *(
+            STAFF_TYPES
+            if await feature_on(session, Feature.STAFF)
+            and await feature_on(session, Feature.DOCUMENTS)
+            else ()
+        ),
     )
     rows = await session.scalars(
         select(DocumentType)

@@ -76,6 +76,13 @@ from app.modules.paperless.models import PaperlessSettings
 from app.modules.pretix.models import PretixEventLink
 from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
+from app.modules.staff.models import (
+    StaffAbsence,
+    StaffAbsenceKind,
+    StaffCorrection,
+    StaffEmployment,
+    StaffMonth,
+)
 from app.modules.teams.erase import end_memberships_of
 from app.modules.teams.holders import local_today, root_team_id
 from app.modules.teams.models import Membership, MembershipRepresents, OidcMapping, Team, TeamInfo
@@ -566,6 +573,37 @@ async def _seed(maker: async_sessionmaker[AsyncSession]) -> World:
                     client_id="mcp",
                     access_token_hash=uuid.uuid4().bytes,
                     scope="read",
+                ),
+            ]
+        )
+        employment = StaffEmployment(principal_id=old.id, starts_on=date(2026, 1, 1))
+        kind = StaffAbsenceKind(name="Urlaub", effect="vacation", needs_decision=True)
+        session.add_all([employment, kind])
+        await session.flush()
+        session.add_all(
+            [
+                StaffAbsence(
+                    employment_id=employment.id,
+                    kind_id=kind.id,
+                    first_day=date(2026, 3, 2),
+                    last_day=date(2026, 3, 3),
+                    state="approved",
+                    requested_by=old.id,
+                    decided_by=old.id,
+                ),
+                StaffMonth(
+                    employment_id=employment.id,
+                    year=2026,
+                    month=1,
+                    state="signed_off",
+                    closed_by=old.id,
+                    signed_by=old.id,
+                ),
+                StaffCorrection(
+                    employment_id=employment.id,
+                    on_date=date(2026, 2, 1),
+                    reason="Korrektur",
+                    created_by=old.id,
                 ),
             ]
         )

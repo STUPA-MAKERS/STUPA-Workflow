@@ -6,8 +6,8 @@ import type {
 } from '@core/api/calendar.service';
 import type { TranslationKey } from '@core/i18n/translations';
 import { shortTime } from '@shared/date-format';
-import { filterKind } from '@stupa-makers/ui-kit/views/calendar';
-import type { CalendarView, Spanned } from '@stupa-makers/ui-kit/views/calendar';
+import { LIST_CHUNK, filterKind, shiftDay } from '@stupa-makers/ui-kit/views/calendar';
+import type { CalendarView, DayRange, Spanned } from '@stupa-makers/ui-kit/views/calendar';
 
 /*
  * The calendar helpers of the views are in the kit (`/views/calendar`, ui-kit 002272); this file
@@ -58,10 +58,13 @@ export type {
   Spanned,
 } from '@stupa-makers/ui-kit/views/calendar';
 
-/** The key in `localStorage` that keeps the chosen view per browser. */
+/** The key in `localStorage` that kept the chosen view before the calendar screen of the kit stored it. */
 export const VIEW_STORAGE_KEY = 'ap.calendar.view';
 
-/** The view that this browser chose last, else the month. A blocked storage gives the month. */
+/**
+ * The view that this browser chose last under the old key, else the month: the first value
+ * of the page until the screen stores a pick. A blocked storage gives the month.
+ */
 export function readStoredView(): CalendarView {
   try {
     return localStorage.getItem(VIEW_STORAGE_KEY) === 'week' ? 'week' : 'month';
@@ -70,13 +73,15 @@ export function readStoredView(): CalendarView {
   }
 }
 
-/** Keep the chosen view for the next visit. A blocked storage only forgets it. */
-export function storeView(view: CalendarView): void {
-  try {
-    localStorage.setItem(VIEW_STORAGE_KEY, view);
-  } catch {
-    // Nothing to do: the view is a convenience, not data.
-  }
+/**
+ * The days of `range` in parts of at most `size` days, the first part from the first day.
+ * The server answers at most 100 days in one read.
+ */
+export function rangeChunks(range: DayRange, size: number = LIST_CHUNK): readonly DayRange[] {
+  const end = shiftDay(range.from, size - 1);
+  return end >= range.to
+    ? [range]
+    : [{ from: range.from, to: end }, ...rangeChunks({ from: shiftDay(end, 1), to: range.to }, size)];
 }
 
 /** The text key of the kind of an entry. */
@@ -84,10 +89,11 @@ export function kindKey(kind: EntryKind): TranslationKey {
   return `calendar.kind.${filterKind(kind)}`;
 }
 
-/** The route that an entry opens, or null for a Termin and an external entry (a dialog). */
-export function entryLink(
-  e: Pick<CalendarEntry, 'kind' | 'id'>,
-): {
+/**
+ * The route that an entry opens, or null for a Termin and an external entry (a dialog). The
+ * page has no entry of the kit kind `plain`; it has no route.
+ */
+export function entryLink(e: { readonly kind: EntryKind | 'plain'; readonly id: string }): {
   readonly commands: readonly string[];
   readonly queryParams?: Readonly<Record<string, string>>;
 } | null {
@@ -100,6 +106,7 @@ export function entryLink(
       return { commands: ['/events'], queryParams: { id: e.id } };
     case 'appointment':
     case 'external':
+    case 'plain':
       return null;
   }
 }

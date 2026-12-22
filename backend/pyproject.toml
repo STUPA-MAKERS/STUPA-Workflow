@@ -68,6 +68,7 @@ dependencies = [
     # The manylinux wheels bundle libjpeg, libpng, zlib and libwebp, so the slim image
     # needs no system library for it.
     "pillow>=11.0",
+    "holidays>=0.60",
 ]
 
 [project.optional-dependencies]
@@ -121,7 +122,7 @@ exhaustive = true
 layers = [
     "admin : roles : search : graph : activity : privacy : backup : config_revision : audit_log : account : attachments : push_actions : team_pages : event_sales : document_pages",
     "protocol : livevote : todos : calendar : events",
-    "documents : orders",
+    "documents : orders : staff",
     "voting : budget : applications : flow : meetings : delegations",
     "document_store",
     "forms : application_types : notifications : webhooks : files : media : translations : avatars : paperless : statuses : pretix : mollie : nextcloud : web_links",

@@ -57,6 +57,7 @@ NOTIFICATION_KINDS: tuple[str, ...] = (
     "poll_reminder",
     "appointment",
     "draft_reminder",
+    "staff",
 )
 
 #: The kinds that are off until the person switches them on. They are the mails to

@@ -42,7 +42,7 @@ classDiagram
     +created_at: DATETIME
   }
   class DocumentType {
-    +kind: TEXT in form, application, protocol, plan
+    +kind: TEXT in form, application, protocol, plan, staff_request, staff_month
     +application_type_id: CHAR NULL
     +key: TEXT NULL
     +edition: TEXT NULL
