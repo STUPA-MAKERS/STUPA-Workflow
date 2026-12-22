@@ -6,18 +6,39 @@ import { mockApiInterceptor } from '@core/api/mock-api.interceptor';
 import { resetMockStaff } from '@core/api/mock-staff';
 import { StaffApiService } from '@core/api/staff.service';
 import { AuthService } from '@core/auth/auth.service';
-import { ToastService } from '@stupa-makers/ui-kit';
+import { type ListRow, type LoadState, ToastService } from '@stupa-makers/ui-kit';
 import { fireEvent, render, screen, waitFor } from '@testing-library/angular';
-import { type Observable, firstValueFrom, of, throwError } from 'rxjs';
+import { NEVER, type Observable, firstValueFrom, of, throwError } from 'rxjs';
 import { toastMock } from '../../../../testing/toast';
 import type { StaffUiService } from '../../staff/staff-ui.service';
 import StaffEmploymentsComponent from './staff-employments.component';
 
 const LIST = [
-  { id: 'e-1', principalId: 'p-1', name: 'Mira Vogel', active: true, startsOn: '2025-03-01', endsOn: null },
-  { id: 'e-2', principalId: 'p-2', name: 'Anton Berg', active: false, startsOn: '2024-01-01', endsOn: '2025-06-30' },
+  {
+    id: 'e-1',
+    principalId: 'p-1',
+    name: 'Mira Vogel',
+    active: true,
+    startsOn: '2025-03-01',
+    endsOn: null,
+  },
+  {
+    id: 'e-2',
+    principalId: 'p-2',
+    name: 'Anton Berg',
+    active: false,
+    startsOn: '2024-01-01',
+    endsOn: '2025-06-30',
+  },
   { id: 'e-3', principalId: 'p-3', name: '', active: true, startsOn: '2026-01-01', endsOn: null },
-  { id: 'e-4', principalId: 'p-4', name: 'Aylin Kaya', active: true, startsOn: '2026-02-01', endsOn: null },
+  {
+    id: 'e-4',
+    principalId: 'p-4',
+    name: 'Aylin Kaya',
+    active: true,
+    startsOn: '2026-02-01',
+    endsOn: null,
+  },
 ];
 
 /** The page "Beschäftigte" of the administration (spec 003646). */
@@ -56,7 +77,9 @@ describe('StaffEmploymentsComponent', () => {
     const { view } = await setup();
     await waitFor(() => expect(screen.getByText('Mira Vogel')).toBeTruthy());
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Beschäftigte');
-    const titles = [...view.container.querySelectorAll('app-list-item')].map((r) => r.textContent ?? '');
+    const titles = [...view.container.querySelectorAll('app-list-item')].map(
+      (r) => r.textContent ?? '',
+    );
     expect(titles).toHaveLength(4);
     expect(titles[0]).toContain('Gelöschte Person');
     expect(titles[1]).toContain('Aylin Kaya');
@@ -83,9 +106,14 @@ describe('StaffEmploymentsComponent', () => {
     await waitFor(() => expect(screen.getByText('Mira Vogel')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: 'Beschäftigung anlegen' }));
     const open = (): NonNullable<ReturnType<StaffUiService['dialog']>> => page.ui.dialog() as never;
-    const lookup = (open().form as unknown as { sections: { fields: { search: (q: string) => Observable<unknown> }[] }[] })
-      .sections[0].fields[0];
-    expect(await firstValueFrom(lookup.search('ay'))).toEqual([{ value: 'p-1', label: 'Aylin Kaya' }]);
+    const lookup = (
+      open().form as unknown as {
+        sections: { fields: { search: (q: string) => Observable<unknown> }[] }[];
+      }
+    ).sections[0].fields[0];
+    expect(await firstValueFrom(lookup.search('ay'))).toEqual([
+      { value: 'p-1', label: 'Aylin Kaya' },
+    ]);
     open().save?.({ person: { value: 'p-1', label: 'Aylin Kaya' }, startsOn: '2027-01-01' });
     expect(api.createEmployment).toHaveBeenCalledWith(
       expect.objectContaining({ principalId: 'p-1', startsOn: '2027-01-01', endsOn: null }),
@@ -93,7 +121,9 @@ describe('StaffEmploymentsComponent', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(['/admin/employments', 'e-9']));
     fireEvent.click(screen.getByRole('button', { name: 'Beschäftigung anlegen' }));
     open().save?.({ person: null });
-    expect(api.createEmployment).toHaveBeenLastCalledWith(expect.objectContaining({ principalId: '', startsOn: '' }));
+    expect(api.createEmployment).toHaveBeenLastCalledWith(
+      expect.objectContaining({ principalId: '', startsOn: '' }),
+    );
   });
 
   it('shows the empty list', async () => {
@@ -104,6 +134,26 @@ describe('StaffEmploymentsComponent', () => {
   it('shows a failed read', async () => {
     await setup({ api: { employments: jest.fn(() => throwError(() => new Error('down'))) } });
     await waitFor(() => expect(screen.getByText('Laden fehlgeschlagen')).toBeTruthy());
+  });
+
+  it('reads again on the retry of a failed read', async () => {
+    const employments = jest.fn(() => throwError(() => new Error('down')));
+    const { view } = await setup({ api: { employments } });
+    await waitFor(() => expect(screen.getByText('Laden fehlgeschlagen')).toBeTruthy());
+    const rows = (
+      view.fixture.componentInstance as unknown as { rows(): LoadState<readonly ListRow[]> }
+    ).rows();
+    if (rows.state === 'error') rows.retry?.();
+    view.fixture.detectChanges();
+    await waitFor(() => expect(employments).toHaveBeenCalledTimes(2));
+  });
+
+  it('is loading before the first answer', async () => {
+    const { view } = await setup({ api: { employments: jest.fn(() => NEVER) } });
+    const rows = (
+      view.fixture.componentInstance as unknown as { rows(): LoadState<readonly ListRow[]> }
+    ).rows();
+    expect(rows.state).toBe('loading');
   });
 
   it('shows the page for a missing element to a person without the permission', async () => {

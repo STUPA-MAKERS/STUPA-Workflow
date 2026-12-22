@@ -31,7 +31,10 @@ describe('StaffFreeDaysComponent', () => {
         { provide: CALENDAR_NOW, useValue: () => new Date(2026, 11, 18, 10, 20) },
       ],
     });
-    const page = view.fixture.componentInstance as unknown as Record<string, (...args: unknown[]) => unknown> & {
+    const page = view.fixture.componentInstance as unknown as Record<
+      string,
+      (...args: unknown[]) => unknown
+    > & {
       ui: StaffUiService;
     };
     const ui = page.ui;
@@ -51,7 +54,16 @@ describe('StaffFreeDaysComponent', () => {
       fireEvent.click(screen.getByRole('menuitem', { name: item }));
       await settle();
     };
-    return { view, page, ui, toast, settle, save, menu, api: view.fixture.debugElement.injector.get(StaffApiService) };
+    return {
+      view,
+      page,
+      ui,
+      toast,
+      settle,
+      save,
+      menu,
+      api: view.fixture.debugElement.injector.get(StaffApiService),
+    };
   }
 
   it('shows the region, the year and one row per free day of that year (spec 003907)', async () => {
@@ -63,7 +75,9 @@ describe('StaffFreeDaysComponent', () => {
     expect(view.container.querySelector('app-filter-select')?.textContent).toContain('2026');
     (page as unknown as { year: { set(y: number): void } }).year.set(2027);
     await settle();
-    await waitFor(() => expect(view.container.querySelector('app-filter-select')?.textContent).toContain('2027'));
+    await waitFor(() =>
+      expect(view.container.querySelector('app-filter-select')?.textContent).toContain('2027'),
+    );
   });
 
   it('adds, changes and deletes a free day in a dialog', async () => {
@@ -90,11 +104,28 @@ describe('StaffFreeDaysComponent', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Region: / }));
     expect(ui.dialog()?.value).toHaveProperty('region');
     await save({ region: '' });
-    expect(put).toHaveBeenCalledWith(expect.objectContaining({ region: null, retentionYears: expect.any(Number) }));
+    expect(put).toHaveBeenCalledWith(
+      expect.objectContaining({ region: null, retentionYears: expect.any(Number) }),
+    );
     expect(put.mock.calls[0][0]).not.toHaveProperty('regions');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Region: Keine Vorbelegung' })).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Region: Keine Vorbelegung' })).toBeTruthy(),
+    );
     page['act']('unknown', 'remove');
     expect(ui.dialog()).toBeNull();
+  });
+
+  it('saves a chosen region and treats a missing value as no region', async () => {
+    const { save, api } = await setup();
+    const put = jest.spyOn(api, 'putSettings');
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Region: / })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /^Region: / }));
+    await save({ region: 'DE-BY' });
+    expect(put).toHaveBeenLastCalledWith(expect.objectContaining({ region: 'DE-BY' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Region: DE-BY' })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Region: DE-BY' }));
+    await save({});
+    expect(put).toHaveBeenLastCalledWith(expect.objectContaining({ region: null }));
   });
 
   it('shows the page for a missing element to a person without the permission', async () => {

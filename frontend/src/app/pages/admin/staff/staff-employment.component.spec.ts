@@ -34,19 +34,35 @@ interface Page {
 /** The sub page of an employment (spec 003646). */
 describe('StaffEmploymentComponent', () => {
   async function setup(
-    options: { me?: StaffMe | null; id?: string; query?: Record<string, string>; fresh?: boolean } = {},
+    options: {
+      me?: StaffMe | null;
+      id?: string;
+      query?: Record<string, string>;
+      fresh?: boolean;
+    } = {},
   ) {
     resetMockStaff();
     localStorage.setItem('ap.locale', 'de');
     localStorage.setItem('mockStaffRole', 'manager');
-    jest.useFakeTimers({ doNotFake: ['setTimeout', 'setInterval', 'queueMicrotask', 'nextTick', 'setImmediate'] });
+    jest.useFakeTimers({
+      doNotFake: ['setTimeout', 'setInterval', 'queueMicrotask', 'nextTick', 'setImmediate'],
+    });
     jest.setSystemTime(new Date('2026-12-18T10:20:00+01:00'));
     const made = options.fresh
-      ? (mockStaff('POST', '/api/staff/employments', { get: () => null }, {
-          principalId: 'p-new',
-          startsOn: '2026-10-01',
-          values: { validFrom: '2026-10-01', sollMinutes: [480, 480, 480, 480, 480, 0, 0], vacationDays: '30.0' },
-        })?.body as StaffEmploymentDetail)
+      ? (mockStaff(
+          'POST',
+          '/api/staff/employments',
+          { get: () => null },
+          {
+            principalId: 'p-new',
+            startsOn: '2026-10-01',
+            values: {
+              validFrom: '2026-10-01',
+              sollMinutes: [480, 480, 480, 480, 480, 0, 0],
+              vacationDays: '30.0',
+            },
+          },
+        )?.body as StaffEmploymentDetail)
       : null;
     const params = convertToParamMap({ id: made?.id ?? options.id ?? LENA });
     const query = convertToParamMap(options.query ?? { view: 'month', day: '2026-12-18' });
@@ -59,11 +75,18 @@ describe('StaffEmploymentComponent', () => {
         { provide: ToastService, useValue: toastMock() },
         {
           provide: StaffAccessService,
-          useValue: { me: signal(options.me === undefined ? MANAGER : options.me), loaded: signal(true) },
+          useValue: {
+            me: signal(options.me === undefined ? MANAGER : options.me),
+            loaded: signal(true),
+          },
         },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: params, queryParamMap: query }, paramMap: of(params), queryParamMap: of(query) },
+          useValue: {
+            snapshot: { paramMap: params, queryParamMap: query },
+            paramMap: of(params),
+            queryParamMap: of(query),
+          },
         },
       ],
     });
@@ -88,8 +111,16 @@ describe('StaffEmploymentComponent', () => {
   it('shows the four sections in this order and the back action to the list (spec 003646)', async () => {
     const { page, view } = await setup();
     await waitFor(() => expect(page.detail()).toBeDefined());
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Lena Hoffmann' })).toBeTruthy());
-    for (const heading of ['Beschäftigung', 'Wertesätze', 'Startwerte', 'Korrekturen', 'Anspruch']) {
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: 'Lena Hoffmann' })).toBeTruthy(),
+    );
+    for (const heading of [
+      'Beschäftigung',
+      'Wertesätze',
+      'Startwerte',
+      'Korrekturen',
+      'Anspruch',
+    ]) {
       expect(screen.getByText(heading)).toBeTruthy();
     }
     const sections = [...view.container.querySelectorAll('h2')].map((h) => h.textContent?.trim());
@@ -103,7 +134,8 @@ describe('StaffEmploymentComponent', () => {
   });
 
   it('changes the span and asks before the delete of the employment', async () => {
-    const end = (): string | undefined => page.groups()[0].rows.find((r) => r.key === 'endsOn')?.value;
+    const end = (): string | undefined =>
+      page.groups()[0].rows.find((r) => r.key === 'endsOn')?.value;
     const { page, save, navigate } = await setup();
     page.act('edit');
     expect(page.ui.dialog()).toBeNull();
@@ -140,7 +172,15 @@ describe('StaffEmploymentComponent', () => {
     page.entitlement('2026');
     expect(page.ui.dialog()).toBeNull();
     await waitFor(() => expect(page.detail()).toBeDefined());
-    const week = { mon: '6:00', tue: '6:00', wed: '6:00', thu: '6:00', fri: '6:00', sat: '', sun: '' };
+    const week = {
+      mon: '6:00',
+      tue: '6:00',
+      wed: '6:00',
+      thu: '6:00',
+      fri: '6:00',
+      sat: '',
+      sun: '',
+    };
 
     page.valueSet(null);
     expect(page.ui.dialog()?.value).toMatchObject({ validFrom: '', mon: '' });
@@ -148,7 +188,11 @@ describe('StaffEmploymentComponent', () => {
     await waitFor(() => expect(page.detail()?.valueSets).toHaveLength(2));
     const added = page.detail()?.valueSets.find((s) => s.validFrom === '2027-01-01');
     page.valueSet(added?.id ?? '');
-    expect(page.ui.dialog()?.value).toMatchObject({ validFrom: '2027-01-01', mon: '6:00', vacationDays: 28 });
+    expect(page.ui.dialog()?.value).toMatchObject({
+      validFrom: '2027-01-01',
+      mon: '6:00',
+      vacationDays: 28,
+    });
     page.ui.close();
     page.valueSet(added?.id ?? '', 'remove');
     await save({});
@@ -176,7 +220,9 @@ describe('StaffEmploymentComponent', () => {
     page.entitlement('2026');
     expect(page.ui.dialog()?.value).toEqual({ days: 22.5 });
     await save({ days: 23 });
-    await waitFor(() => expect(page.detail()?.entitlements[0]).toMatchObject({ days: '23.0', proposal: false }));
+    await waitFor(() =>
+      expect(page.detail()?.entitlements[0]).toMatchObject({ days: '23.0', proposal: false }),
+    );
     expect(screen.queryByText('Vorschlag')).toBeNull();
     page.entitlement('2026');
     expect(page.ui.dialog()?.heading).not.toBe('');

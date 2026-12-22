@@ -31,7 +31,10 @@ describe('StaffKindsComponent', () => {
         { provide: CALENDAR_NOW, useValue: () => new Date(2026, 11, 18, 10, 20) },
       ],
     });
-    const page = view.fixture.componentInstance as unknown as Record<string, (...args: unknown[]) => unknown> & {
+    const page = view.fixture.componentInstance as unknown as Record<
+      string,
+      (...args: unknown[]) => unknown
+    > & {
       ui: StaffUiService;
     };
     const ui = page.ui;
@@ -51,7 +54,16 @@ describe('StaffKindsComponent', () => {
       fireEvent.click(screen.getByRole('menuitem', { name: item }));
       await settle();
     };
-    return { view, page, ui, toast, settle, save, menu, api: view.fixture.debugElement.injector.get(StaffApiService) };
+    return {
+      view,
+      page,
+      ui,
+      toast,
+      settle,
+      save,
+      menu,
+      api: view.fixture.debugElement.injector.get(StaffApiService),
+    };
   }
 
   it('shows one row per kind and the action that adds a kind, and nothing else (spec 003906)', async () => {
@@ -68,9 +80,16 @@ describe('StaffKindsComponent', () => {
     await waitFor(() => expect(screen.getByText('Urlaub')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: 'Art anlegen' }));
     expect(ui.dialog()?.value).toMatchObject({ effect: 'none', active: true });
-    await save({ name: ' Fortbildung ', effect: 'ist_equals_soll', needsDecision: true, active: false });
+    await save({
+      name: ' Fortbildung ',
+      effect: 'ist_equals_soll',
+      needsDecision: true,
+      active: false,
+    });
     await waitFor(() => expect(screen.getByText('Fortbildung')).toBeTruthy());
-    expect(within(view.container.querySelector('ul') as HTMLElement).getAllByText('Nicht aktiv').length).toBeGreaterThan(0);
+    expect(
+      within(view.container.querySelector('ul') as HTMLElement).getAllByText('Nicht aktiv').length,
+    ).toBeGreaterThan(0);
     await menu('Fortbildung', 'Bearbeiten');
     expect(ui.dialog()?.value).toMatchObject({ name: 'Fortbildung', needsDecision: true });
     await save({ name: 'Schulung', effect: 'none', needsDecision: false, active: true });

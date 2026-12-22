@@ -39,7 +39,10 @@ describe('StaffSettingsComponent', () => {
         { provide: ToastService, useValue: toast },
       ],
     });
-    const page = view.fixture.componentInstance as unknown as Record<string, (...args: unknown[]) => unknown> & {
+    const page = view.fixture.componentInstance as unknown as Record<
+      string,
+      (...args: unknown[]) => unknown
+    > & {
       form: { draft(): Record<string, unknown>; dirty(): boolean; save(): void; state(): string };
     };
     const settle = async (): Promise<void> => {
@@ -47,7 +50,13 @@ describe('StaffSettingsComponent', () => {
       view.fixture.detectChanges();
       await view.fixture.whenStable();
     };
-    return { view, page, toast, settle, api: view.fixture.debugElement.injector.get(StaffApiService) };
+    return {
+      view,
+      page,
+      toast,
+      settle,
+      api: view.fixture.debugElement.injector.get(StaffApiService),
+    };
   }
 
   it('shows the two headings in this order and no list (spec 003636)', async () => {
@@ -55,7 +64,9 @@ describe('StaffSettingsComponent', () => {
     await waitFor(() => expect(screen.getByText('Regeln und Grenzen')).toBeTruthy());
     const headings = [...view.container.querySelectorAll('h2')].map((h) => h.textContent?.trim());
     expect(headings).toEqual(['Regeln und Grenzen', 'Hinweistexte']);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Regeln und Hinweistexte');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(
+      'Regeln und Hinweistexte',
+    );
     expect(view.container.querySelector('app-record-section, [role="list"], ul')).toBeNull();
     expect(page.form.draft()['firstWork']).toBe('6:00');
   });
@@ -82,7 +93,9 @@ describe('StaffSettingsComponent', () => {
   it('offers to read again after a failed read', async () => {
     resetMockStaff();
     localStorage.setItem('ap.locale', 'de');
-    const api = { settings: jest.fn(() => throwError(() => new HttpErrorResponse({ status: 500 }))) };
+    const api = {
+      settings: jest.fn(() => throwError(() => new HttpErrorResponse({ status: 500 }))),
+    };
     const view = await render(StaffSettingsComponent, {
       providers: [
         provideRouter([]),
@@ -91,7 +104,9 @@ describe('StaffSettingsComponent', () => {
         { provide: ToastService, useValue: toastMock() },
       ],
     });
-    const page = view.fixture.componentInstance as unknown as { screenState(): { state: string; retry?: () => void } };
+    const page = view.fixture.componentInstance as unknown as {
+      screenState(): { state: string; retry?: () => void };
+    };
     await waitFor(() => expect(page.screenState().state).toBe('error'));
     page.screenState().retry?.();
     expect(api.settings).toHaveBeenCalledTimes(2);
@@ -99,7 +114,11 @@ describe('StaffSettingsComponent', () => {
 
   it('builds the draft and the body of the save', () => {
     const draft = draftOf(SETTINGS);
-    expect(draft).toMatchObject({ firstWork: '6:00', dayWork: '10:00', hint_missing_break: 'Bitte trage die Pause nach.' });
+    expect(draft).toMatchObject({
+      firstWork: '6:00',
+      dayWork: '10:00',
+      hint_missing_break: 'Bitte trage die Pause nach.',
+    });
     expect(draft).not.toHaveProperty('region');
     expect(settingsBody(draft, 'DE-BW')).toEqual(SETTINGS);
     expect(settingsBody(draft, null)?.region).toBeNull();
