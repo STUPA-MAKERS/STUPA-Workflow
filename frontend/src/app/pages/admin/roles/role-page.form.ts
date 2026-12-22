@@ -76,6 +76,7 @@ export function roleForm(value: FormValue, choices: RoleFormChoices, off: boolea
       label: t('admin.roles.roleKey'),
       required: choices.isNew,
       maxLength: 64,
+      code: true,
       disabled: off || !choices.isNew,
     },
     ...choices.langs.map(
@@ -152,7 +153,7 @@ export function permissionGroups(
       return {
         key: perm,
         label: name === nameId ? perm : name,
-        ...(name === nameId ? {} : { meta: perm }),
+        ...(name === nameId ? {} : { meta: perm, code: 'meta' as const }),
         control: 'switch' as const,
         value: all || held.has(perm),
         disabled: off || all,
