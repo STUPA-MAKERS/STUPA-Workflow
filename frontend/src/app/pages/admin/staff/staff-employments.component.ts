@@ -80,7 +80,7 @@ export const STAFF_MANAGE_KEY = 'org.staff.manage';
     }
   `,
 })
-export class StaffEmploymentsComponent {
+export default class StaffEmploymentsComponent {
   private readonly api = inject(StaffApiService);
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);

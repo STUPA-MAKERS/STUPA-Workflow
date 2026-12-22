@@ -6,15 +6,10 @@ const MANAGE = ['org.staff.manage'];
 
 /**
  * The pages of the section "Personal" of the administration (spec 003905). They load as one
- * part, apart from the first bundle. The parent route holds the switch of the feature.
+ * part, apart from the first bundle. The parent route holds the switch of the feature. The
+ * list of the employments is a route of `app.routes.ts`, so the sub page finds its parent.
  */
 const routes: Routes = [
-  {
-    path: 'employments',
-    data: { title: 'admin.nav.staffEmployments', permission: MANAGE, parent: ['admin'] },
-    canActivate: [authGuard],
-    loadComponent: () => import('./staff-employments.component').then((m) => m.StaffEmploymentsComponent),
-  },
   {
     path: 'employments/:id',
     data: { title: 'admin.nav.staffEmployments', permission: MANAGE, parent: ['admin', 'admin/employments'] },

@@ -852,6 +852,13 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'employments',
+            canMatch: [featureMatch('staff')],
+            data: { title: 'admin.nav.staffEmployments', permission: 'org.staff.manage', parent: ['admin'] },
+            canActivate: SIGNED_IN,
+            loadComponent: () => import('./pages/admin/staff/staff-employments.component'),
+          },
+          {
             path: '',
             canMatch: [featureMatch('staff')],
             loadChildren: () => import('./pages/admin/staff/staff-admin.routes'),

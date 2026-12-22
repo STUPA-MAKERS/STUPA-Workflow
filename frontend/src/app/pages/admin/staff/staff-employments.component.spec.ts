@@ -11,7 +11,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/angular';
 import { type Observable, firstValueFrom, of, throwError } from 'rxjs';
 import { toastMock } from '../../../../testing/toast';
 import type { StaffUiService } from '../../staff/staff-ui.service';
-import { StaffEmploymentsComponent } from './staff-employments.component';
+import StaffEmploymentsComponent from './staff-employments.component';
 
 const LIST = [
   { id: 'e-1', principalId: 'p-1', name: 'Mira Vogel', active: true, startsOn: '2025-03-01', endsOn: null },

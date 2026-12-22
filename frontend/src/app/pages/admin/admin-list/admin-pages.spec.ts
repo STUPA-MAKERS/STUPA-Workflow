@@ -26,13 +26,14 @@ function adminChildPaths(): readonly string[] {
 
 /**
  * Routes that show the component of another admin page, or a part that several pages share.
- * `texts` shows the branding editor.
+ * `texts` shows the branding editor. The pages of the section "Personal" share the folder `staff`.
  */
 const SHARED_FOLDERS: Readonly<Record<string, readonly string[]>> = {
   admin: ['admin-list'],
   texts: ['branding'],
   'order-statuses': ['statuses'],
   'event-statuses': ['statuses'],
+  employments: ['staff'],
 };
 
 describe('adminEditors', () => {
