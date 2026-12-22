@@ -2,7 +2,7 @@
 id: "003905"
 title: "The administration has a section Personal with four pages"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 implementation: null
