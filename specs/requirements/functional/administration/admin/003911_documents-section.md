@@ -2,7 +2,7 @@
 id: "003911"
 title: "The section Dokumente has the pages Formulare and Zuordnungen"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 implementation: null
