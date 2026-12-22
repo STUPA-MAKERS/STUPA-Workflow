@@ -1767,7 +1767,7 @@
   "admin.nav.languagesDesc": "More languages of the interface",
   "admin.nav.translationTextsDesc": "Change the texts of the interface",
   "admin.nav.paperlessRefusedDesc": "Scans that the import did not take",
-  "admin.nav.pretixFailedDesc": "Bookings from pretix that did not succeed",
+  "admin.nav.pretixFailedDesc": "Bookings from Pretix that did not succeed",
   "admin.nav.mollieFailedDesc": "Bookings from Mollie that did not succeed",
   "admin.paperless.noRefusals": "No refused scans",
   "admin.paperless.refusalsLoadError": "The refused scans could not be loaded.",

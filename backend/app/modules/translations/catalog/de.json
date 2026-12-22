@@ -1767,7 +1767,7 @@
   "admin.nav.languagesDesc": "Weitere Sprachen der Oberfläche",
   "admin.nav.translationTextsDesc": "Texte der Oberfläche anpassen",
   "admin.nav.paperlessRefusedDesc": "Scans, die der Import nicht übernommen hat",
-  "admin.nav.pretixFailedDesc": "Buchungen aus pretix, die nicht gelungen sind",
+  "admin.nav.pretixFailedDesc": "Buchungen aus Pretix, die nicht gelungen sind",
   "admin.nav.mollieFailedDesc": "Buchungen aus Mollie, die nicht gelungen sind",
   "admin.paperless.noRefusals": "Keine abgelehnten Scans",
   "admin.paperless.refusalsLoadError": "Die abgelehnten Scans konnten nicht geladen werden.",
