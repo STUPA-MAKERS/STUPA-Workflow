@@ -2,7 +2,7 @@
 id: "003910"
 title: "A page of the administration holds one subject"
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 implementation: null
