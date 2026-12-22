@@ -71,6 +71,7 @@ describe('rolePageForm (spec 003903)', () => {
     });
     expect(fields('manual', { sourceFixed: true }).find((f) => f.key === 'source')?.disabled).toBe(true);
     expect(roleForm({}, choices, true, t).sections[0].fields.every((f) => f.disabled)).toBe(true);
+    expect(fields('manual').find((f) => f.key === 'key')).toMatchObject({ code: true });
   });
 
   it('names a permission and shows its key below, and a key without a name as the label (spec 003018)', () => {
@@ -80,6 +81,7 @@ describe('rolePageForm (spec 003903)', () => {
       key: 'org.application.view',
       label: 'Anträge lesen',
       meta: 'org.application.view',
+      code: 'meta',
       control: 'switch',
       value: false,
       disabled: false,
