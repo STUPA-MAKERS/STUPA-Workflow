@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-15
 tests:
-  - "frontend/src/app/pages/admin/roles/roles.component.spec.ts:AdminRolesComponent"
+  - "frontend/src/app/pages/admin/roles/role-page.form.spec.ts:rolePageForm"
 implementation:
   - frontend/src/app/pages/admin/roles
 scope:

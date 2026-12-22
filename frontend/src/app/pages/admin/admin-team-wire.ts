@@ -4,7 +4,7 @@
  * `TeamRole`), so the pages need no change until the new team pages replace them.
  */
 import type { I18nMap, Uuid } from '@core/api/models';
-import type { Role, Team, TeamRole } from './admin.models';
+import type { Role, RoleTerms, Team, TeamRole } from './admin.models';
 
 /** `TeamOut`, the fields that the admin rows read. */
 export interface TeamWire {
@@ -25,6 +25,20 @@ export interface RoleWire {
   readonly name: I18nMap;
   readonly permissions: readonly string[];
   readonly protected: boolean;
+  readonly source: RoleTerms['source'];
+  readonly holderLimit: number | null;
+  readonly termEndDay: number | null;
+  readonly termEndMonth: number | null;
+}
+
+/** The terms of a role of the wire (spec 003504, 003505, 003512). */
+function termsOf(r: RoleWire): RoleTerms {
+  return {
+    source: r.source,
+    holderLimit: r.holderLimit ?? null,
+    termEndDay: r.termEndDay ?? null,
+    termEndMonth: r.termEndMonth ?? null,
+  };
 }
 
 /** `TeamMemberOut`. */
@@ -50,7 +64,7 @@ export function teamRow(t: TeamWire): Team {
 
 /** A role of the root team as a row of the page "Rollen": its name is the label. */
 export function globalRole(r: RoleWire): Role {
-  return { id: r.id, key: r.key, label: r.name, permissions: r.permissions };
+  return { id: r.id, key: r.key, label: r.name, permissions: r.permissions, terms: termsOf(r) };
 }
 
 /** A role of a team as a row of the role pages; a protected role is a forced one. */
@@ -62,5 +76,18 @@ export function roleRow(r: RoleWire): TeamRole {
     name: r.name,
     forced: r.protected,
     permissions: r.permissions,
+    terms: termsOf(r),
+  };
+}
+
+/** The fields of `RolePatch` for the source and the terms of a role. */
+export function termsBody(
+  terms: RoleTerms,
+): Pick<RoleWire, 'source' | 'holderLimit' | 'termEndDay' | 'termEndMonth'> {
+  return {
+    source: terms.source,
+    holderLimit: terms.holderLimit,
+    termEndDay: terms.termEndDay,
+    termEndMonth: terms.termEndMonth,
   };
 }

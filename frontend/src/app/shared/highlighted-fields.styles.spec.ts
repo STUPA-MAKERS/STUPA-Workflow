@@ -85,18 +85,9 @@ describe('highlightedFields (spec github.com/STUPA-MAKERS/ui-kit:000598)', () =>
 
   it.each([
     ['features/apply/apply-wizard.component.scss', '.wz__radio'],
-    ['pages/admin/team-roles/team-role-matrix.component.scss', '.rm__box'],
   ])('%s %s covers its outer rim with the black ring', (file, selector) => {
     const body = rule(readFileSync(join(APP, file), 'utf8'), selector);
     expect(body).toMatch(/@include f\.ring;/);
-  });
-
-  it('the role matrix check box reads the check tokens', () => {
-    const css = readFileSync(
-      join(APP, 'pages/admin/team-roles/team-role-matrix.component.scss'),
-      'utf8',
-    );
-    expect(css).toContain('var(--check-on, var(--color-accent))');
   });
 
   it('the public protocol pill buttons include the highlight surface', () => {

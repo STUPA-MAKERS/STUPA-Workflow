@@ -8,7 +8,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 
-from app.deps import DbSession, Principal, SettingsDep, require_principal
+from app.deps import (
+    DbSession,
+    Principal,
+    SettingsDep,
+    require_any_permission,
+    require_principal,
+)
 from app.feature_gate import TeamId
 from app.modules.roles.schemas import (
     HolderOut,
@@ -24,7 +30,7 @@ from app.modules.roles.schemas import (
     RolePatch,
     RoleTeamOut,
 )
-from app.modules.roles.service import ADMIN_ROLES, RoleService
+from app.modules.roles.service import ADMIN_OFFICES, ADMIN_ROLES, RoleService
 from app.modules.todos.router import MailSenderDep
 from app.shared.errors import ProblemDetail
 
@@ -43,6 +49,7 @@ def get_role_service(session: DbSession) -> RoleService:
 ServiceDep = Annotated[RoleService, Depends(get_role_service)]
 Member = Annotated[Principal, Depends(require_principal())]
 RolesAdmin = Annotated[Principal, Depends(require_principal(ADMIN_ROLES))]
+RolesArea = Annotated[Principal, Depends(require_any_permission(ADMIN_ROLES, ADMIN_OFFICES))]
 
 router = APIRouter(tags=["roles"])
 
@@ -210,8 +217,8 @@ async def set_represents(
 
 
 @router.get("/admin/role-teams", response_model=list[RoleTeamOut], responses=_errors(401, 403))
-async def list_role_teams(service: ServiceDep, principal: RolesAdmin) -> list[RoleTeamOut]:
-    """List the teams of the filter of the admin area "Rollen" (spec 003528)."""
+async def list_role_teams(service: ServiceDep, principal: RolesArea) -> list[RoleTeamOut]:
+    """List the teams of the filter of the admin area "Rollen" (spec 003902)."""
     del principal
     return await service.list_role_teams()
 

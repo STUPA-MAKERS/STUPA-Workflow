@@ -47,6 +47,23 @@ describe('AdminApiService — mock mode', () => {
     });
   });
 
+  it('keeps the memberships and the terms of a role in mock mode (spec 003549, 003528)', async () => {
+    const s = svc();
+    expect((await firstValueFrom(s.listRoleMemberships('r-vorstand'))).map((m) => m.id)).toEqual(['ms-1', 'ms-2', 'ms-3']);
+    const made = await firstValueFrom(s.addMembership('r-vorstand', 'p-2', '2027-01-01'));
+    expect(made).toMatchObject({ displayName: 'Robin Mitglied', validUntil: null, source: 'manual' });
+    expect((await firstValueFrom(s.addMembership('r-vorstand', 'ghost', '2027-01-01', '2027-02-01'))).displayName).toBeNull();
+    const changed = await firstValueFrom(s.updateMembership(made.id, { validFrom: '2027-01-01', validUntil: '2027-03-31' }));
+    expect(changed.validUntil).toBe('2027-03-31');
+    await firstValueFrom(s.removeMembership(made.id));
+    expect((await firstValueFrom(s.listRoleMemberships('r-vorstand'))).some((m) => m.id === made.id)).toBe(false);
+
+    const terms = { source: 'manual', holderLimit: 3, termEndDay: 31, termEndMonth: 3 } as const;
+    expect((await firstValueFrom(s.updateTeamRole('r-referent', { terms }))).terms).toEqual(terms);
+    expect((await firstValueFrom(s.listRoles())).find((r) => r.id === 'r-vorstand')?.terms?.holderLimit).toBe(2);
+    expect((await firstValueFrom(s.listAllRoles())).find((r) => r.id === 'gr-stupa-protokoll')?.source).toBe('manual');
+  });
+
   it('reads the team keys of the catalogue in mock mode (spec 003537)', async () => {
     const keys = await firstValueFrom(svc().listTeamPermissions());
     expect(keys).toHaveLength(16);
@@ -109,7 +126,7 @@ describe('AdminApiService — mock mode', () => {
     expect(perms).toContain('org.admin.flow.manage');
 
     const role = (await firstValueFrom(s.listRoles())).find((r) => r.key === 'member')!;
-    const saved = await firstValueFrom(s.saveRolePermissions(role.id, [...role.permissions, 'org.admin.flow.manage']));
+    const saved = await firstValueFrom(s.updateTeamRole(role.id, { permissions: [...role.permissions, 'org.admin.flow.manage'] }));
     expect(saved.permissions).toContain('org.admin.flow.manage');
   });
 
@@ -231,25 +248,53 @@ describe('AdminApiService — real mode (contract)', () => {
     s.listPermissions().subscribe();
     http.expectOne('/api/admin/permissions').flush([]);
 
-    s.saveRolePermissions('r-9', ['org.admin.flow.manage']).subscribe();
+    s.updateTeamRole('r-9', { permissions: ['org.admin.flow.manage'] }).subscribe();
     const patch = http.expectOne('/api/roles/r-9');
     expect(patch.request.method).toBe('PATCH');
     expect(patch.request.body).toEqual({ permissions: ['org.admin.flow.manage'] });
   });
 
-  it('reads the roles of the root team and makes a role in it (spec 003538)', () => {
+  it('reads the roles of the root team and reads one role with its team (spec 003538, 003903)', () => {
     let roles: unknown;
     s.listRoles().subscribe((r) => (roles = r));
     http.expectOne('/api/teams').flush([{ id: 't-sub', isRoot: false }, { id: 't-root', isRoot: true }]);
     http
       .expectOne('/api/roles?teamId=t-root')
-      .flush([{ id: 'r1', teamId: 't-root', key: 'admin', name: { de: 'Admin' }, permissions: ['org.audit.view'] }]);
-    expect(roles).toEqual([{ id: 'r1', key: 'admin', label: { de: 'Admin' }, permissions: ['org.audit.view'] }]);
+      .flush([{ id: 'r1', teamId: 't-root', key: 'admin', name: { de: 'Admin' }, permissions: ['org.audit.view'], source: 'oidc' }]);
+    expect(roles).toEqual([
+      {
+        id: 'r1',
+        key: 'admin',
+        label: { de: 'Admin' },
+        permissions: ['org.audit.view'],
+        terms: { source: 'oidc', holderLimit: null, termEndDay: null, termEndMonth: null },
+      },
+    ]);
 
-    s.createRole({ key: 'k', label: { de: 'K' }, permissions: ['org.audit.view'] }).subscribe();
+    let root: unknown;
+    s.rootTeamId().subscribe((id) => (root = id));
+    expect(root).toBe('t-root');
+
+    let one: unknown;
+    s.getRole('r1').subscribe((r) => (one = r));
+    http
+      .expectOne('/api/roles/r1')
+      .flush({ id: 'r1', teamId: 't-root', teamName: 'Root', key: 'admin', name: {}, permissions: [], source: 'oidc', protected: true });
+    expect(one).toMatchObject({ id: 'r1', teamId: 't-root', teamName: 'Root', source: 'oidc', forced: true });
+
+    const terms = { source: 'manual', holderLimit: 1, termEndDay: null, termEndMonth: null } as const;
+    s.createTeamRole('t-root', { key: 'k', name: { de: 'K' }, permissions: ['org.audit.view'], terms }).subscribe();
     const made = http.expectOne('/api/teams/t-root/roles');
     expect(made.request.method).toBe('POST');
-    expect(made.request.body).toEqual({ key: 'k', name: { de: 'K' }, permissions: ['org.audit.view'] });
+    expect(made.request.body).toEqual({ key: 'k', name: { de: 'K' }, permissions: ['org.audit.view'], ...terms });
+  });
+
+  it('saves the source, the holder limit and the default end of a role (spec 003528)', () => {
+    const terms = { source: 'manual', holderLimit: 2, termEndDay: 30, termEndMonth: 9 } as const;
+    s.updateTeamRole('r2', { name: { de: 'N' }, terms }).subscribe();
+    expect(http.expectOne('/api/roles/r2').request.body).toEqual({ name: { de: 'N' }, ...terms });
+    s.updateTeamRole('r2', { permissions: [] }).subscribe();
+    expect(http.expectOne('/api/roles/r2').request.body).toEqual({ permissions: [] });
   });
 
   it('reads the team keys from the permission catalogue (spec 003537)', () => {
@@ -267,7 +312,17 @@ describe('AdminApiService — real mode (contract)', () => {
     s.addMembership('r-1', 'p-1', '2026-01-01').subscribe();
     const add = http.expectOne('/api/roles/r-1/memberships');
     expect(add.request.method).toBe('POST');
-    expect(add.request.body).toEqual({ principalId: 'p-1', validFrom: '2026-01-01' });
+    expect(add.request.body).toEqual({ principalId: 'p-1', validFrom: '2026-01-01', validUntil: null });
+    s.addMembership('r-1', 'p-1', '2026-01-01', '2026-09-30').subscribe();
+    expect(http.expectOne('/api/roles/r-1/memberships').request.body.validUntil).toBe('2026-09-30');
+
+    s.listRoleMemberships('r-1').subscribe();
+    expect(http.expectOne('/api/roles/r-1/memberships').request.method).toBe('GET');
+
+    s.updateMembership('m-1', { validFrom: '2026-01-01', validUntil: null }).subscribe();
+    const term = http.expectOne('/api/memberships/m-1');
+    expect(term.request.method).toBe('PATCH');
+    expect(term.request.body).toEqual({ validFrom: '2026-01-01', validUntil: null });
 
     s.setRepresents('m-1', ['p-2']).subscribe();
     const put = http.expectOne('/api/memberships/m-1/represents');
@@ -770,7 +825,7 @@ describe('AdminApiService — real mode (contract)', () => {
     s.updateTeamRole('gr-9', { name: { de: 'N2' } }).subscribe();
     expect(http.expectOne('/api/roles/gr-9').request.method).toBe('PATCH');
 
-    s.saveTeamRolePermissions('gr-9', ['team.vote.cast']).subscribe();
+    s.updateTeamRole('gr-9', { permissions: ['team.vote.cast'] }).subscribe();
     const pr = http.expectOne('/api/roles/gr-9');
     expect(pr.request.body).toEqual({ permissions: ['team.vote.cast'] });
     pr.flush({ id: 'gr-9', teamId: 'g1', key: 'k', name: {} });
@@ -890,13 +945,7 @@ describe('AdminApiService — real mode (contract)', () => {
     expect(http.expectOne('/api/admin/privacy/principals/p-1/erase').request.method).toBe('POST');
   });
 
-  it('PATCHes renameRole/createRole/setPrincipalActive, DELETEs role, GETs webhooks', () => {
-    s.renameRole('r-9', { de: 'Neu' }).subscribe();
-    const rn = http.expectOne('/api/roles/r-9');
-    expect(rn.request.method).toBe('PATCH');
-    expect(rn.request.body).toEqual({ name: { de: 'Neu' } });
-    rn.flush({ id: 'r-9', teamId: 't-root', key: 'k', name: { de: 'Neu' }, permissions: [] });
-
+  it('PATCHes setPrincipalActive, reads the merge preview, GETs webhooks', () => {
     s.previewPrincipalMerge('p-old', 'p-new').subscribe();
     const pv = http.expectOne('/api/admin/principals/p-old/merge-preview?targetId=p-new');
     expect(pv.request.method).toBe('GET');
@@ -913,9 +962,6 @@ describe('AdminApiService — real mode (contract)', () => {
     expect(sp.request.method).toBe('PATCH');
     expect(sp.request.body).toEqual({ active: false });
     sp.flush({ id: 'p-9', sub: 's', assignments: [] });
-
-    s.deleteRole('r-9').subscribe();
-    expect(http.expectOne('/api/roles/r-9').request.method).toBe('DELETE');
 
     s.listWebhooks().subscribe();
     http.expectOne('/api/admin/webhooks').flush([]);
@@ -1060,19 +1106,22 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
     expect(after.total).toBe(2);
   });
 
-  it('renames a role, creates a role, and deletes it', async () => {
+  it('changes, makes, reads and deletes a role of the root team in mock mode (spec 003903)', async () => {
     const s = svc();
-    const roles = await firstValueFrom(s.listRoles());
-    const renamed = await firstValueFrom(s.renameRole(roles[0].id, { de: 'Neu', en: 'New' }));
-    expect(renamed.label['de']).toBe('Neu');
+    expect(await firstValueFrom(s.rootTeamId())).toBe('');
+    const roles = await firstValueFrom(s.listTeamRoles(''));
+    expect(roles.find((r) => r.key === 'admin')).toMatchObject({ forced: true, teamId: '' });
+    const renamed = await firstValueFrom(s.updateTeamRole(roles[0].id, { name: { de: 'Neu', en: 'New' } }));
+    expect(renamed.name['de']).toBe('Neu');
+    expect((await firstValueFrom(s.listRoles())).find((r) => r.id === roles[0].id)?.label['de']).toBe('Neu');
 
-    const created = await firstValueFrom(s.createRole({ key: 'kk', label: { de: 'KK' } }));
-    expect(created.key).toBe('kk');
-    expect(created.permissions).toEqual([]);
-    const withPerms = await firstValueFrom(s.createRole({ key: 'pp', label: { de: 'PP' }, permissions: ['org.admin.flow.manage'] }));
-    expect(withPerms.permissions).toEqual(['org.admin.flow.manage']);
+    const terms = { source: 'manual', holderLimit: 1, termEndDay: null, termEndMonth: null } as const;
+    const created = await firstValueFrom(s.createTeamRole('', { key: 'kk', name: { de: 'KK' }, terms }));
+    expect(created).toMatchObject({ key: 'kk', teamId: '', permissions: [], terms });
+    expect((await firstValueFrom(s.getRole(created.id))).source).toBe('manual');
+    await expect(firstValueFrom(s.getRole('ghost'))).rejects.toEqual({ status: 404 });
 
-    await firstValueFrom(s.deleteRole(created.id));
+    await firstValueFrom(s.deleteTeamRole(created.id));
     expect((await firstValueFrom(s.listRoles())).some((r) => r.id === created.id)).toBe(false);
   });
 
@@ -1140,20 +1189,6 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
     const hits = await firstValueFrom(s.listPrincipals('nomatchwhatsoever'));
     expect(hits).toEqual([]);
     expect((await firstValueFrom(s.listPrincipals('nulluser'))).map((p) => p.id)).toContain('p-null');
-  });
-
-  /**
-   * With findIndex < 0 nothing mutates, and the call falls back to the first role without a crash.
-   * No role gains the bogus 'x' permission.
-   */
-  it('saveRolePermissions / renameRole no-op safely when role id is unknown', async () => {
-    const s = svc();
-    const roles = await firstValueFrom(s.listRoles());
-    const sp = await firstValueFrom(s.saveRolePermissions('nope', ['x']));
-    expect(sp.id).toBe(roles[0].id);
-    expect((await firstValueFrom(s.listRoles())).some((r) => r.permissions.includes('x'))).toBe(false);
-    const rn = await firstValueFrom(s.renameRole('nope', { de: 'X' }));
-    expect(rn.id).toBe(roles[0].id);
   });
 
   /**
@@ -1306,7 +1341,7 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
 
     const updated = await firstValueFrom(s.updateTeamRole(created.id, { name: { de: 'Neu' } }));
     expect(updated.name['de']).toBe('Neu');
-    const withPerms = await firstValueFrom(s.saveTeamRolePermissions(created.id, ['team.vote.cast']));
+    const withPerms = await firstValueFrom(s.updateTeamRole(created.id, { permissions: ['team.vote.cast'] }));
     expect(withPerms.permissions).toEqual(['team.vote.cast']);
     const fallback = await firstValueFrom(s.updateTeamRole('ghost', { name: { de: 'F' } }));
     expect(fallback.id).toBe('ghost');
@@ -1317,15 +1352,6 @@ describe('AdminApiService — mock mode, exhaustive store branches', () => {
 
     await firstValueFrom(s.deleteTeamRole(created.id));
     expect(await firstValueFrom(s.listTeamRoles('g-empty'))).toEqual([]);
-  });
-
-  /** The store initializes again to an array. Nothing crashes, and the list is empty. */
-  it('deleteTeamRole tolerates a nullish teamRoles store (defensive `?? []`)', async () => {
-    const s = svc();
-    const store = (s as unknown as { store: { teamRoles: unknown } }).store;
-    store.teamRoles = undefined;
-    await firstValueFrom(s.deleteTeamRole('any'));
-    expect(await firstValueFrom(s.listTeamRoles(MOCK_TEAM_STUPA_ID))).toEqual([]);
   });
 
   it('keeps the guest settings in the mock store', async () => {

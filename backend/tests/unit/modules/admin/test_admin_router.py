@@ -533,6 +533,20 @@ def test_privacy_admin_reads_principals_for_the_erasure_picker(
     assert patched.status_code == 403
 
 
+def test_role_admin_reads_principals_for_the_holders_picker(
+    app: FastAPI, client: TestClient
+) -> None:
+    """The dialog "Inhaber" picks an account by name or e-mail (spec 003549).
+
+    `org.admin.role.manage` alone must read the principal search, and nothing else of the
+    user administration.
+    """
+    _as(app, {"org.admin.role.manage"})
+    assert client.get("/api/admin/principals?q=max").status_code == 200
+    patched = client.patch(f"/api/admin/principals/{uuid4()}", json={"active": False})
+    assert patched.status_code == 403
+
+
 def test_help_page_read_and_save_need_admin_site(app: FastAPI, client: TestClient) -> None:
     assert client.get("/api/admin/help").status_code == 401
     _as(app, {"org.admin.team.manage"})

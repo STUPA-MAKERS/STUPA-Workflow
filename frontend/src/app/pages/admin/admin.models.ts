@@ -352,11 +352,27 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/**
+ * How a role gets its holders (spec 003504): its source, and for a role with the source
+ * `manual` the holder limit (spec 003505) and the default end of the term as a day and a
+ * month (spec 003512). `null`: no limit, no default end.
+ */
+export interface RoleTerms {
+  readonly source: 'oidc' | 'manual';
+  readonly holderLimit: number | null;
+  readonly termEndDay: number | null;
+  readonly termEndMonth: number | null;
+}
+
+/** The terms of a role that names none: the holders come from the OIDC mappings. */
+export const NO_ROLE_TERMS: RoleTerms = { source: 'oidc', holderLimit: null, termEndDay: null, termEndMonth: null };
+
 export interface Role {
   readonly id: Uuid;
   readonly key: string;
   readonly label: I18nMap;
   readonly permissions: readonly string[];
+  readonly terms?: RoleTerms;
 }
 
 /** Mail template (admin API `/admin/mail-templates`): i18n subject/body/HTML. */
@@ -869,6 +885,7 @@ export interface TeamRole {
   readonly forced?: boolean;
   /** The permissions of the role; the server replaces the whole list on a save. */
   readonly permissions?: readonly string[];
+  readonly terms?: RoleTerms;
 }
 
 /** A permission of the catalogue with its scope (`GET /permissions`, spec 003537). */

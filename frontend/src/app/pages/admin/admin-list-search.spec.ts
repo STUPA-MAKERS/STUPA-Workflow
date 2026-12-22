@@ -8,7 +8,7 @@ import { join } from 'node:path';
  */
 const PAGES = [
   'users/users.component',
-  'roles/roles.component',
+  'roles/roles-list.component',
   'oauth-grants/oauth-grants.component',
   'teams/teams.component',
   'teams/team-members.component',
