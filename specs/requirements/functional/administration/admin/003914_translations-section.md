@@ -2,7 +2,7 @@
 id: "003914"
 title: "The section Übersetzungen has the pages Sprachen and Texte"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 implementation: null

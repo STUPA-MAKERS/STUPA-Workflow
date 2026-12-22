@@ -2,7 +2,7 @@
 id: "003473"
 title: The admin page shows the state of the import
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 tests:

@@ -2,7 +2,7 @@
 id: "003915"
 title: "The page Link-Hosts has no heading above its list"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 implementation: null
