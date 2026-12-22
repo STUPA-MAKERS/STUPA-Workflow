@@ -5,7 +5,7 @@ import { DocumentsApiService } from '@core/api/documents.service';
 import { documentAssignment, documentForm } from '../../../../testing/document-fixtures';
 import { DocumentsAdminComponent } from './documents-admin.component';
 
-async function setup(fail = false) {
+async function setup(fail = false, part: 'forms' | 'assignments' = 'forms') {
   localStorage.setItem('ap.locale', 'de');
   const api = {
     adminForms: jest.fn(() =>
@@ -29,6 +29,7 @@ async function setup(fail = false) {
     ),
   };
   const view = await render(DocumentsAdminComponent, {
+    inputs: { part },
     providers: [provideRouter([]), { provide: DocumentsApiService, useValue: api }],
   });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -38,17 +39,35 @@ async function setup(fail = false) {
   return { ...view, cmp, api, router };
 }
 
-describe('DocumentsAdminComponent', () => {
-  it('lists the forms and the assignments as link rows', async () => {
-    const { cmp } = await setup();
+describe('DocumentsAdminComponent (spec 003911)', () => {
+  it('lists the forms as link rows without a heading, then the row that adds a form', async () => {
+    const { cmp, container } = await setup();
     expect(cmp.state()).toEqual({ state: 'ready' });
-    const [forms, add, assignments] = cmp.groups();
+    expect(container.querySelector('h1')?.textContent?.trim()).toBe('Formulare');
+    const [forms, add, ...rest] = cmp.groups();
+    expect(rest).toEqual([]);
+    expect(forms.label).toBeUndefined();
     expect(add).toEqual({ key: 'add', rows: [] });
     expect(forms.rows.map((r: { label: string; meta: string }) => [r.label, r.meta])).toEqual([
       ['Ausgabe Handkasse', 'VS-FIN-KAS-01 · 2026-12.1'],
       ['Ausgabe Handkasse', 'VS-FIN-KAS-01 · Inaktiv'],
     ]);
     expect(forms.rows[0].link).toEqual({ commands: ['/admin/documents/forms', 'f-1'] });
+  });
+
+  it('shows only the row that adds a form while there is no form', async () => {
+    const { cmp } = await setup();
+    cmp.forms.set([]);
+    expect(cmp.groups()).toEqual([{ key: 'add', rows: [] }]);
+  });
+
+  it('lists the assignments as link rows without a heading on their own page', async () => {
+    const { cmp, container } = await setup(false, 'assignments');
+    expect(container.querySelector('h1')?.textContent?.trim()).toBe('Zuordnungen');
+    expect(container.querySelector('[data-testid="da-add"]')).toBeNull();
+    const [assignments, ...rest] = cmp.groups();
+    expect(rest).toEqual([]);
+    expect(assignments.label).toBeUndefined();
     expect(assignments.rows.map((r: { label: string; meta: string }) => [r.label, r.meta])).toEqual(
       [
         ['Förderantrag', 'Förderantrag (VS-ANT-FOE-01) · 2026-12.1'],
@@ -78,8 +97,12 @@ describe('DocumentsAdminComponent', () => {
     expect(cmp.state()).toEqual({ state: 'ready' });
     cmp.forms.set(null);
     expect(cmp.state()).toEqual({ state: 'loading' });
-    expect(cmp.groups()[0].rows).toEqual([]);
+    expect(cmp.groups()).toEqual([{ key: 'add', rows: [] }]);
+  });
+
+  it('reads no assignment rows while they load', async () => {
+    const { cmp } = await setup(false, 'assignments');
     cmp.assignments.set(null);
-    expect(cmp.groups()[2].rows).toEqual([]);
+    expect(cmp.groups()[0].rows).toEqual([]);
   });
 });

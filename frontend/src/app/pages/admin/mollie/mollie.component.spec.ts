@@ -29,7 +29,6 @@ interface Page {
   groups(): { key: string; rows: { key: string; label?: string; disabled?: boolean; value?: unknown }[] }[];
   textsInvalid(): boolean;
   screenState(): { state: string };
-  notice(): unknown;
 }
 
 async function setup(
@@ -60,13 +59,13 @@ async function setup(
 const status = (page: Page) => page.groups().find((g) => g.key === 'status')?.rows ?? [];
 
 describe('MollieComponent', () => {
-  it('shows the token field, both cost centres, the status and the failed bookings', async () => {
-    const { page } = await setup();
+  it('shows the token field, both cost centres and the status, and no failed bookings (spec 003913)', async () => {
+    const { page, api } = await setup();
     expect(screen.getByLabelText(/Neuer Zugriffstoken/)).toBeTruthy();
     expect(screen.getByText('Kostenstelle der Gebühren')).toBeTruthy();
     expect(screen.getByText('Kostenstelle ohne Veranstaltung')).toBeTruthy();
-    expect(screen.getByText('stl_1')).toBeTruthy();
-    expect(screen.getByText(/Niemand ist als Verknüpfer/)).toBeTruthy();
+    expect(screen.queryByText('stl_1')).toBeNull();
+    expect(api.mollieFailed).not.toHaveBeenCalled();
     expect(status(page).map((r) => r.key)).toEqual(['organization', 'readOk']);
     expect(status(page)[0].value).toBe('Studierendenschaft Hochschule Reutlingen');
   });
@@ -113,17 +112,9 @@ describe('MollieComponent', () => {
     expect(api.testMollie).toHaveBeenCalledTimes(1);
   });
 
-  it('says when the failed bookings cannot be read', async () => {
-    const api = makeApi();
-    api.mollieFailed.mockReturnValueOnce(throwError(() => new Error('x')));
-    const { page } = await setup({ api, treeFails: true });
-    expect(page.notice()).toEqual({ kind: 'error', text: 'Die fehlgeschlagenen Buchungen konnten nicht geladen werden.' });
-  });
-
   it('reads nothing without the right', async () => {
     const { page, api, tree } = await setup({ perms: [] });
     expect(page.screenState()).toEqual({ state: 'forbidden', message: 'Dir fehlt das Recht „Mollie verwalten“.' });
-    expect(api.mollieFailed).not.toHaveBeenCalled();
     expect(tree).not.toHaveBeenCalled();
   });
 

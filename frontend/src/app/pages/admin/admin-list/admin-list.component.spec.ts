@@ -144,6 +144,49 @@ describe('AdminListComponent (spec 001480, github.com/STUPA-MAKERS/ui-kit:001481
     expect(screen.getByText('Benutzer und Rollenzuweisungen')).toBeInTheDocument();
   });
 
+  /** Spec 003910-003914: each split page is a section of the list, at the place of its former entry. */
+  it('shows the sections Dokumente, Übersetzungen, Paperless, Pretix and Mollie with their entries', async () => {
+    const view = await setup(ALL);
+    const sections = [...view.container.querySelectorAll('h2')].map((h) => h.textContent?.trim());
+    const after = (a: string, b: string): boolean => sections.indexOf(b) === sections.indexOf(a) + 1;
+    expect(after('Anträge', 'Dokumente')).toBe(true);
+    expect(after('Erscheinungsbild', 'Übersetzungen')).toBe(true);
+    expect(after('Kommunikation', 'Paperless')).toBe(true);
+    expect(after('Paperless', 'Pretix')).toBe(true);
+    expect(after('Pretix', 'Mollie')).toBe(true);
+    const hrefs = links(view.container);
+    const order = (a: string, b: string): boolean => hrefs.indexOf(b) === hrefs.indexOf(a) + 1;
+    expect(order('/admin/documents/forms', '/admin/documents')).toBe(true);
+    expect(order('/admin/translations/languages', '/admin/translations')).toBe(true);
+    expect(order('/admin/paperless', '/admin/paperless/refused')).toBe(true);
+    expect(order('/admin/pretix', '/admin/pretix/failed')).toBe(true);
+    expect(order('/admin/mollie', '/admin/mollie/failed')).toBe(true);
+  });
+
+  it('marks only the entry with the longest link of the open page', async () => {
+    const view = await setup(ALL, '/admin/paperless/refused');
+    const on = [...view.container.querySelectorAll('a.li__title[aria-current="true"]')];
+    expect(on.map((a) => a.getAttribute('href'))).toEqual(['/admin/paperless/refused']);
+  });
+
+  it('marks the forms entry on the page of a form', async () => {
+    const view = await setup(ALL, '/admin/documents/forms/f-1');
+    const on = [...view.container.querySelectorAll('a.li__title[aria-current="true"]')];
+    expect(on.map((a) => a.getAttribute('href'))).toEqual(['/admin/documents/forms']);
+  });
+
+  it('finds the entries of a section by the name of the section', async () => {
+    const view = await setup(ALL);
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Einstellungen durchsuchen' }), 'mollie');
+    expect(links(view.container)).toEqual(['/admin/mollie', '/admin/mollie/failed']);
+  });
+
+  it('shows a section with only the entries of the held permission', async () => {
+    const view = await setup(['admin.paperless']);
+    expect(links(view.container)).toEqual(['/admin/paperless', '/admin/paperless/refused']);
+    expect(screen.getByRole('heading', { name: 'Paperless', level: 2 })).toBeInTheDocument();
+  });
+
   /** Spec 000758: an admin page of a feature that is off has no entry. */
   it('leaves out the admin pages of a feature that is off', async () => {
     localStorage.setItem('ap.features.off', JSON.stringify(['budget', 'calendar', 'meetings']));

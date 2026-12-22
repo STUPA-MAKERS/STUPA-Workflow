@@ -5,7 +5,11 @@ kind: non-functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
-implementation: null
+tests:
+  - "frontend/src/app/pages/admin/admin-list/admin-list.component.spec.ts:AdminListComponent (spec 001480, github.com/STUPA-MAKERS/ui-kit:001481, github.com/STUPA-MAKERS/ui-kit:000193)"
+implementation:
+  - frontend/src/app/pages/admin/admin-list/admin-pages.ts
+  - frontend/src/app/pages/admin/admin-list/admin-list.component.ts
 scope:
   - frontend/src/app/
 ---

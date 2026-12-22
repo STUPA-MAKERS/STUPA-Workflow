@@ -271,7 +271,7 @@ export class DocumentFormEditorComponent {
       next: () => {
         this.saving.set(false);
         this.confirming.set(false);
-        void this.router.navigate(['/admin/documents']);
+        void this.router.navigate(['/admin/documents/forms']);
       },
       error: () => {
         this.saving.set(false);

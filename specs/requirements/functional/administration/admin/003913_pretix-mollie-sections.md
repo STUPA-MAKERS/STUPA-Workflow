@@ -5,7 +5,11 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
-implementation: null
+tests:
+  - "frontend/src/app/pages/admin/sales-failed/sales-failed.component.spec.ts:SalesFailedComponent (spec 003913)"
+implementation:
+  - frontend/src/app/pages/admin/sales-failed/sales-failed.component.ts
+  - frontend/src/app/pages/admin/sales-admin.ts
 scope:
   - frontend/src/app/
 ---

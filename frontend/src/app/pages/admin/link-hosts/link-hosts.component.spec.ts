@@ -48,6 +48,12 @@ describe('hostEntry (spec 003392)', () => {
 describe('LinkHostsComponent (spec 003394)', () => {
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
+  it('shows the list without a heading (spec 003915)', async () => {
+    await setup();
+    expect(screen.getByText('*.example.org')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+  });
+
   it('adds an entry in normal form, removes one and saves the list', async () => {
     const { api, fixture, branding } = await setup();
     expect(screen.getByRole('heading', { name: 'Link-Hosts' })).toBeInTheDocument();

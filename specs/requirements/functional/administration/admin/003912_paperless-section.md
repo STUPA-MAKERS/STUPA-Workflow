@@ -5,7 +5,11 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
-implementation: null
+tests:
+  - "frontend/src/app/pages/admin/paperless/paperless-refused.component.spec.ts:PaperlessRefusedComponent (spec 003912, 003473)"
+implementation:
+  - frontend/src/app/pages/admin/paperless/paperless-refused.component.ts
+  - frontend/src/app/pages/admin/paperless/paperless.component.ts
 scope:
   - frontend/src/app/
 ---

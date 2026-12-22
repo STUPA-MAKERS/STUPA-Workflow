@@ -30,6 +30,8 @@ const SHARED_FOLDERS: Readonly<Record<string, readonly string[]>> = {
   committees: ['committees', 'gremium-roles'],
   'order-statuses': ['statuses'],
   'event-statuses': ['statuses'],
+  pretix: ['pretix', 'sales-failed'],
+  mollie: ['mollie', 'sales-failed'],
 };
 
 describe('adminEditors', () => {

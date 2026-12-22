@@ -5,7 +5,11 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
-implementation: null
+tests:
+  - "frontend/src/app/pages/admin/documents/documents-admin.component.spec.ts:DocumentsAdminComponent (spec 003911)"
+implementation:
+  - frontend/src/app/pages/admin/documents/documents-admin.component.ts
+  - frontend/src/app/app.routes.ts
 scope:
   - frontend/src/app/
 ---

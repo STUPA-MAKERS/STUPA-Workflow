@@ -5,7 +5,10 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
-implementation: null
+tests:
+  - "frontend/src/app/pages/admin/translations/translations.component.spec.ts:AdminTranslationsComponent"
+implementation:
+  - frontend/src/app/pages/admin/translations/translations.component.ts
 scope:
   - frontend/src/app/
 ---

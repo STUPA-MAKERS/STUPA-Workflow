@@ -5,7 +5,10 @@ kind: functional
 status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
-implementation: null
+tests:
+  - "frontend/src/app/pages/admin/link-hosts/link-hosts.component.spec.ts:LinkHostsComponent (spec 003394)"
+implementation:
+  - frontend/src/app/pages/admin/link-hosts/link-hosts.component.ts
 scope:
   - frontend/src/app/
 ---

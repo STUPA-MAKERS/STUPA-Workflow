@@ -1,4 +1,4 @@
-<app-settings-screen [head]="{ title: 'admin.documents.title' | t }" [groups]="groups()" [state]="state()">
+<app-settings-screen [head]="{ title: title() }" [groups]="groups()" [state]="state()">
   <ng-template screenGroup="add">
     <app-add-row data-testid="da-add" (add)="add()">{{ 'admin.documents.addForm' | t }}</app-add-row>
   </ng-template>

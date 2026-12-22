@@ -1,5 +1,5 @@
 <section class="tr admin-page">
-  <app-page-header [flush]="true" [title]="'admin.translations.title' | t">
+  <app-page-header [flush]="true" [title]="title() | t">
     <app-breadcrumbs crumbs />
     @if (dirty()) {
       <app-button actions variant="text" [disabled]="saving()" (click)="discard()">
@@ -13,7 +13,7 @@
       <app-skeleton variant="rows" [count]="6" [label]="'admin.translations.loading' | t" />
     </ng-template>
     <ng-template #content>
-      <app-section class="tr__sec" [level]="2" [heading]="'admin.translations.languages' | t">
+      @if (part() === 'languages') {
         <div class="rowgroup tr__langs">
           <app-list-item [title]="'shell.lang.de' | t" sub="de">
             <app-badge trail>{{ 'admin.translations.builtIn' | t }}</app-badge>
@@ -41,9 +41,7 @@
             </app-list-item>
           }
         </div>
-      </app-section>
-
-      <app-section class="tr__sec" [level]="2" [heading]="'admin.translations.texts' | t">
+      } @else {
         <app-sticky-bar>
           <div class="tr__search" role="search">
             <app-search-pill
@@ -133,13 +131,13 @@
         } @else {
           <app-empty-state fill icon="searchOff" rows="3" [heading]="'admin.translations.noMatch' | t" />
         }
-      </app-section>
+      }
     </ng-template>
   </app-load-state>
 
   @if (dirty()) {
     <app-fab icon="check" [label]="'action.save' | t" [loading]="saving()" [disabled]="invalid()" (activate)="save()" />
-  } @else if (loadState() === 'ok') {
+  } @else if (loadState() === 'ok' && part() === 'languages') {
     <app-fab [label]="'fab.language' | t" (activate)="openDialog(null)" />
   }
 </section>

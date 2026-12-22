@@ -123,8 +123,9 @@ export class LinkHostsComponent {
   /** The body of the PUT: the entries are in normal form when they are added. */
   protected readonly body = computed<LinkHostsSettings | null>(() => this.draft());
 
+  /** The list without a heading (spec 003915), then the field that adds a host. */
   protected readonly groups = computed<SettingsGroup[]>(() => [
-    { key: 'hosts', label: this.i18n.translate('admin.linkHosts.hosts'), rows: [] },
+    { key: 'hosts', rows: [] },
     { key: 'add', rows: [] },
   ]);
 
