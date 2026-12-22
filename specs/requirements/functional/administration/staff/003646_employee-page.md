@@ -2,7 +2,7 @@
 id: "003646"
 title: "The employments are a list page of the administration with a sub page per employment"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 implementation: null

@@ -221,7 +221,7 @@ specs/
 | [003643](requirements/functional/administration/staff/003643_person-selection.md) | An approver and a manager choose the employees at the start of the head | draft |
 | [003644](requirements/functional/administration/staff/003644_all-employees.md) | The view of all employees shows the persons as rows, the queue and the months | draft |
 | [003645](requirements/functional/administration/staff/003645_dialogs.md) | Each form of the page opens as a dialog | draft |
-| [003646](requirements/functional/administration/staff/003646_employee-page.md) | The employments are a list page of the administration with a sub page per employment | draft |
+| [003646](requirements/functional/administration/staff/003646_employee-page.md) | The employments are a list page of the administration with a sub page per employment | approved |
 | [003647](requirements/functional/administration/staff/003647_address.md) | The address of the page holds the level, the day and the person | draft |
 | [003905](requirements/functional/administration/staff/003905_admin-section.md) | The administration has a section Personal with four pages | approved |
 | [003906](requirements/functional/administration/staff/003906_absence-kinds-page.md) | The absence kinds are a list page of the administration | draft |
