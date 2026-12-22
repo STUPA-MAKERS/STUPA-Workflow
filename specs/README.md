@@ -124,6 +124,11 @@ specs/
 | [003381](requirements/functional/administration/admin/003381_gremium-chair-role.md) | A Gremium can name its Vorsitz role | approved |
 | [003394](requirements/functional/administration/admin/003394_link-hosts-page.md) | The admin page Link-Hosts holds the allowed hosts of web links | approved |
 | [003440](requirements/functional/administration/admin/003440_status-chip.md) | The chip Status of a list shows the statuses of its status list | approved |
+| [003911](requirements/functional/administration/admin/003911_documents-section.md) | The section Dokumente has the pages Formulare and Zuordnungen | approved |
+| [003912](requirements/functional/administration/admin/003912_paperless-section.md) | The section Paperless has the pages Einstellungen and Abgelehnte Scans | approved |
+| [003913](requirements/functional/administration/admin/003913_pretix-mollie-sections.md) | The sections pretix and Mollie have the pages Einstellungen and Fehlgeschlagene Buchungen | approved |
+| [003914](requirements/functional/administration/admin/003914_translations-section.md) | The section Übersetzungen has the pages Sprachen and Texte | approved |
+| [003915](requirements/functional/administration/admin/003915_link-hosts-no-heading.md) | The page Link-Hosts has no heading above its list | approved |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
 | [000293](requirements/functional/administration/audit/000293_three-permissions.md) | Read, check and revert are separate permissions | approved |
@@ -748,7 +753,7 @@ specs/
 | [003335](requirements/functional/integrations/documents/003335_element-action.md) | A document of an element is made by an action on the element | approved |
 | [003336](requirements/functional/integrations/documents/003336_one-per-variant.md) | An element has one document for each variant | approved |
 | [003337](requirements/functional/integrations/documents/003337_views-not-stored.md) | A PDF that is no document is not stored | approved |
-| [003338](requirements/functional/integrations/documents/003338_admin-forms.md) | The page /admin/documents holds the document forms | approved |
+| [003338](requirements/functional/integrations/documents/003338_admin-forms.md) | The page /admin/documents/forms holds the document forms | approved |
 | [003339](requirements/functional/integrations/documents/003339_form-id-edition-title.md) | A document form has an ID, an edition and a title | approved |
 | [003340](requirements/functional/integrations/documents/003340_form-sections.md) | A document form has the sections and values of the form language | approved |
 | [003341](requirements/functional/integrations/documents/003341_form-signatures.md) | A document form has signature fields | approved |
@@ -1331,6 +1336,7 @@ specs/
 | [003275](requirements/non-functional/usability/layout/003275_attendance-matrix-row-group.md) | The attendance matrix looks like a row group | approved |
 | [003496](requirements/non-functional/usability/layout/003496_info-content.md) | The menu Info shows the copyright line and the legal links of the branding | approved |
 | [003498](requirements/non-functional/usability/layout/003498_start-full-width.md) | The start page uses the full width | approved |
+| [003910](requirements/non-functional/usability/layout/003910_admin-page-one-subject.md) | A page of the administration holds one subject | approved |
 | [000963](protocols/integrations/webhooks/000963_webhook-delivery.md) | A webhook delivery is a signed JSON POST | approved |
 | [000068](style/backend/database/000068_hash-revision.md) | A migration has a hash ID | approved |
 | [000069](style/backend/database/000069_one-head.md) | Alembic has one head | approved |

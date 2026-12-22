@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 tests:
-  - "frontend/src/app/pages/admin/paperless/paperless-refused.component.spec.ts:PaperlessRefusedComponent (spec 003912, 003473)"
+  - "frontend/src/app/pages/admin/paperless/paperless-refused.component.spec.ts:PaperlessRefusedComponent"
 implementation:
   - frontend/src/app/pages/admin/paperless/paperless-refused.component.ts
   - frontend/src/app/pages/admin/paperless/paperless.component.ts

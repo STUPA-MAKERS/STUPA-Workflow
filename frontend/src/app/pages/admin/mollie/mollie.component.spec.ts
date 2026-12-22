@@ -113,7 +113,7 @@ describe('MollieComponent', () => {
   });
 
   it('reads nothing without the right', async () => {
-    const { page, api, tree } = await setup({ perms: [] });
+    const { page, tree } = await setup({ perms: [] });
     expect(page.screenState()).toEqual({ state: 'forbidden', message: 'Dir fehlt das Recht „Mollie verwalten“.' });
     expect(tree).not.toHaveBeenCalled();
   });

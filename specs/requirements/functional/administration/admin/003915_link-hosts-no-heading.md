@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 tests:
-  - "frontend/src/app/pages/admin/link-hosts/link-hosts.component.spec.ts:LinkHostsComponent (spec 003394)"
+  - "frontend/src/app/pages/admin/link-hosts/link-hosts.component.spec.ts:LinkHostsComponent"
 implementation:
   - frontend/src/app/pages/admin/link-hosts/link-hosts.component.ts
 scope:

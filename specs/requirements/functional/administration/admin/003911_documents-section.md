@@ -6,7 +6,7 @@ status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 tests:
-  - "frontend/src/app/pages/admin/documents/documents-admin.component.spec.ts:DocumentsAdminComponent (spec 003911)"
+  - "frontend/src/app/pages/admin/documents/documents-admin.component.spec.ts:DocumentsAdminComponent"
 implementation:
   - frontend/src/app/pages/admin/documents/documents-admin.component.ts
   - frontend/src/app/app.routes.ts
