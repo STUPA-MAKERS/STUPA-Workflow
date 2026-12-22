@@ -10,9 +10,7 @@ import {
 } from '@core/api/staff.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { clock, dayMonthYear } from '@shared/date-format';
-import type { LookupOption } from '@stupa-makers/ui-kit';
 import type { FormValue } from '@stupa-makers/ui-kit/screens';
-import { map } from 'rxjs';
 import type { StaffDialogStep, StaffFact } from './staff-form-dialog.component';
 import { absenceBody, absenceForm, entryBody, entryForm } from './staff-forms';
 import { StaffUiService } from './staff-ui.service';
@@ -40,7 +38,7 @@ export interface DialogScope {
 
 /**
  * The dialogs of the page Personal (spec 003645): the time entry, the absence with its
- * preview, the reasons of a reject and of a return, and the new employment (spec 003644).
+ * preview, the reasons of a reject and of a return.
  */
 @Injectable()
 export class StaffDialogs {
@@ -298,52 +296,4 @@ export class StaffDialogs {
     return `${name} · ${monthTitle(row, this.i18n.formatLocale())}`;
   }
 
-  /**
-   * A new employment (spec 003644): the account and the start, then the sub page. The first
-   * value set starts at the start with no SOLL and no vacation; the sub page sets the values.
-   */
-  employment(): void {
-    this.ui.open({
-      heading: this.t('staff.employee.add'),
-      errorField: 'person',
-      fields: { principalId: 'person' },
-      form: {
-        sections: [
-          {
-            key: 'employment',
-            fields: [
-              {
-                key: 'person',
-                kind: 'lookup',
-                label: this.t('staff.field.person'),
-                required: true,
-                search: (q) =>
-                  this.api
-                    .people(q)
-                    .pipe(map((list): LookupOption[] => list.map((p) => ({ value: p.id, label: p.name })))),
-                emptyLabel: this.t('staff.field.personNone'),
-                clearLabel: this.t('staff.field.personClear'),
-                icon: 'user',
-              },
-              { key: 'startsOn', kind: 'date', label: this.t('staff.field.startsOn'), required: true },
-            ],
-          },
-        ],
-      },
-      value: { person: null, startsOn: '' },
-      save: (value) => {
-        const person = value['person'] as LookupOption | null;
-        const startsOn = String(value['startsOn'] ?? '');
-        this.ui.run(
-          this.api.createEmployment({
-            principalId: person?.value ?? '',
-            startsOn,
-            endsOn: null,
-            values: { validFrom: startsOn, sollMinutes: [0, 0, 0, 0, 0, 0, 0], vacationDays: '0.0' },
-          }),
-          (made) => void this.router.navigate(['/staff/employees', made.id]),
-        );
-      },
-    });
-  }
 }

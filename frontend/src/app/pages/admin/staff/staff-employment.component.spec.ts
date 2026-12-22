@@ -10,10 +10,10 @@ import { StaffAccessService } from '@core/staff/staff-access.service';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { render, screen, waitFor } from '@testing-library/angular';
 import { of } from 'rxjs';
-import { ME } from '../../../testing/staff-fixtures';
-import { toastMock } from '../../../testing/toast';
-import { StaffEmployeeComponent } from './staff-employee.component';
-import type { StaffUiService } from './staff-ui.service';
+import { ME } from '../../../../testing/staff-fixtures';
+import { toastMock } from '../../../../testing/toast';
+import type { StaffUiService } from '../../staff/staff-ui.service';
+import { StaffEmploymentComponent } from './staff-employment.component';
 
 const LENA = 'e0000000-0000-0000-0000-000000000004';
 const MANAGER: StaffMe = { ...ME, employment: null, manages: true };
@@ -22,7 +22,8 @@ interface Page {
   ui: StaffUiService;
   detail(): StaffEmploymentDetail | undefined;
   missing(): boolean;
-  head(): { title: string; status?: { label: string } };
+  heading(): string;
+  groups(): readonly { key: string; rows: readonly { key: string; value?: string }[] }[];
   act(key: string): void;
   valueSet(id: string | null, key?: string): void;
   startValue(id: string | null, key?: string): void;
@@ -31,7 +32,7 @@ interface Page {
 }
 
 /** The sub page of an employment (spec 003646). */
-describe('StaffEmployeeComponent', () => {
+describe('StaffEmploymentComponent', () => {
   async function setup(
     options: { me?: StaffMe | null; id?: string; query?: Record<string, string>; fresh?: boolean } = {},
   ) {
@@ -49,7 +50,7 @@ describe('StaffEmployeeComponent', () => {
       : null;
     const params = convertToParamMap({ id: made?.id ?? options.id ?? LENA });
     const query = convertToParamMap(options.query ?? { view: 'month', day: '2026-12-18' });
-    const view = await render(StaffEmployeeComponent, {
+    const view = await render(StaffEmploymentComponent, {
       providers: [
         provideRouter([]),
         provideHttpClient(withInterceptors([mockApiInterceptor])),
@@ -84,19 +85,25 @@ describe('StaffEmployeeComponent', () => {
     localStorage.removeItem('mockStaffRole');
   });
 
-  it('shows the four sections of the employment', async () => {
-    const { page } = await setup();
+  it('shows the four sections in this order and the back action to the list (spec 003646)', async () => {
+    const { page, view } = await setup();
     await waitFor(() => expect(page.detail()).toBeDefined());
     await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Lena Hoffmann' })).toBeTruthy());
     for (const heading of ['Beschäftigung', 'Wertesätze', 'Startwerte', 'Korrekturen', 'Anspruch']) {
       expect(screen.getByText(heading)).toBeTruthy();
     }
+    const sections = [...view.container.querySelectorAll('h2')].map((h) => h.textContent?.trim());
+    expect(sections).toEqual(['Beschäftigung', 'Startwerte', 'Korrekturen', 'Anspruch']);
+    expect(view.container.querySelector('app-breadcrumbs[back]')).not.toBeNull();
+    expect(view.container.querySelector('app-settings-screen')).not.toBeNull();
     expect(screen.getByText('Vorschlag')).toBeTruthy();
     expect(screen.getByText('Keine Korrektur')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Beschäftigung löschen/ })).toBeTruthy();
     expect(page.missing()).toBe(false);
   });
 
-  it('changes the span and deletes the employment from the head', async () => {
+  it('changes the span and asks before the delete of the employment', async () => {
+    const end = (): string | undefined => page.groups()[0].rows.find((r) => r.key === 'endsOn')?.value;
     const { page, save, navigate } = await setup();
     page.act('edit');
     expect(page.ui.dialog()).toBeNull();
@@ -104,10 +111,10 @@ describe('StaffEmployeeComponent', () => {
     page.act('edit');
     expect(page.ui.dialog()?.value).toEqual({ startsOn: '2026-04-01', endsOn: '' });
     await save({ startsOn: '2026-04-01', endsOn: '2026-06-30' });
-    await waitFor(() => expect(page.head().status?.label).toBeTruthy());
+    await waitFor(() => expect(end()).toBe('30.06.2026'));
     page.act('edit');
     await save({ startsOn: '2026-04-01', endsOn: null });
-    await waitFor(() => expect(page.head().status).toBeUndefined());
+    await waitFor(() => expect(end()).toBe('–'));
     page.act('remove');
     expect(page.ui.dialog()?.danger).toBe(true);
     await save({});
@@ -116,13 +123,13 @@ describe('StaffEmployeeComponent', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('goes back to the calendar after the delete of an employment without entries', async () => {
+  it('goes back to the list after the delete of an employment without entries', async () => {
     const { page, save, navigate } = await setup({ fresh: true });
     await waitFor(() => expect(page.detail()).toBeDefined());
     page.act('remove');
     await save({});
     expect(page.ui.dialog()).toBeNull();
-    expect(navigate).toHaveBeenCalledWith(['/staff'], { queryParams: { view: 'month', day: '2026-12-18' } });
+    expect(navigate).toHaveBeenCalledWith(['/admin/employments']);
   });
 
   it('keeps the value sets, the start values, the corrections and the entitlement', async () => {
@@ -178,7 +185,7 @@ describe('StaffEmployeeComponent', () => {
   it('is the page for a missing element for a person who does not hold the staff data', async () => {
     const { page } = await setup({ me: { ...ME, manages: false } });
     expect(page.missing()).toBe(true);
-    expect(page.head().title).toBe('Personal');
+    expect(page.heading()).toBe('Beschäftigte');
   });
 
   it('is the page for a missing element for an unknown employment', async () => {

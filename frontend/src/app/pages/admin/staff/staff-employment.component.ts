@@ -12,23 +12,19 @@ import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import { StaffAccessService } from '@core/staff/staff-access.service';
 import { dayMonthYear } from '@shared/date-format';
+import { type Action, type ListRow, type LoadState } from '@stupa-makers/ui-kit';
 import {
-  type Action,
-  FactsComponent,
-  type ListRow,
-  type LoadState,
-  type ScreenHead,
-  SectionComponent,
-} from '@stupa-makers/ui-kit';
-import {
-  DetailScreenComponent,
   RecordSectionComponent,
-  ScreenBodyDirective,
+  ScreenGroupDirective,
   ScreenListFootDirective,
+  SettingsScreenComponent,
+  type SettingsGroup,
+  type SettingsState,
 } from '@stupa-makers/ui-kit/screens';
 import { map } from 'rxjs';
-import { NotFoundComponent } from '../not-found.component';
-import { StaffFormDialogComponent } from './staff-form-dialog.component';
+import { BreadcrumbsComponent } from '../../../layout/breadcrumbs.component';
+import { NotFoundComponent } from '../../not-found.component';
+import { StaffFormDialogComponent } from '../../staff/staff-form-dialog.component';
 import {
   SOLL_KEYS,
   balanceBody,
@@ -37,41 +33,43 @@ import {
   valueSetBody,
   valueSetForm,
   weekdayLabel,
-} from './staff-forms';
-import { StaffMarksComponent } from './staff-marks.component';
-import { reads } from './staff-resource';
-import { StaffUiService } from './staff-ui.service';
-import { daysText, hoursText, marksOf, signedHours } from './staff.util';
+} from '../../staff/staff-forms';
+import { StaffMarksComponent } from '../../staff/staff-marks.component';
+import { reads } from '../../staff/staff-resource';
+import { StaffUiService } from '../../staff/staff-ui.service';
+import { daysText, hoursText, marksOf, signedHours } from '../../staff/staff.util';
 
 const EDIT = 'edit';
 const REMOVE = 'remove';
 
+/** The list of the employments, the parent of this sub page. */
+const LIST = ['/admin/employments'];
+
 /**
- * The sub page of one employment (spec 003646), for a holder of `org.staff.manage`: the
- * sections Beschäftigung, Startwerte, Korrekturen and Anspruch. Each add and each change opens
- * as a dialog. The back action leads to the calendar with the view that the person left
- * (spec 003647).
+ * The sub page of one employment (`/admin/employments/<id>`, spec 003646), for a holder of
+ * `org.staff.manage`, with the layout of the sub page of a team: the sections Beschäftigung,
+ * Startwerte, Korrekturen and Anspruch. Each add and each change opens as a dialog. The back
+ * action leads to the list of the employments.
  */
 @Component({
-  selector: 'app-staff-employee',
+  selector: 'app-staff-employment',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [StaffUiService],
   imports: [
     TranslatePipe,
-    DetailScreenComponent,
-    FactsComponent,
+    BreadcrumbsComponent,
     NotFoundComponent,
     RecordSectionComponent,
-    ScreenBodyDirective,
+    ScreenGroupDirective,
     ScreenListFootDirective,
-    SectionComponent,
+    SettingsScreenComponent,
     StaffFormDialogComponent,
     StaffMarksComponent,
   ],
-  templateUrl: './staff-employee.component.html',
+  templateUrl: './staff-employment.component.html',
 })
-export class StaffEmployeeComponent {
+export class StaffEmploymentComponent {
   private readonly api = inject(StaffApiService);
   private readonly access = inject(StaffAccessService);
   private readonly i18n = inject(I18nService);
@@ -83,14 +81,6 @@ export class StaffEmployeeComponent {
   private readonly id = toSignal(this.route.paramMap.pipe(map((p) => p.get('id') ?? '')), {
     initialValue: this.route.snapshot.paramMap.get('id') ?? '',
   });
-  /** The view of the calendar that the person left, for the back action. */
-  private readonly back = toSignal(
-    this.route.queryParamMap.pipe(
-      map((q) => Object.fromEntries(q.keys.map((key) => [key, q.get(key) ?? '']))),
-    ),
-    { initialValue: {} as Readonly<Record<string, string>> },
-  );
-
   private readonly manages = computed(() => !!this.access.me()?.manages);
 
   private readonly source = reads({
@@ -112,36 +102,60 @@ export class StaffEmployeeComponent {
 
   private readonly name = computed(() => this.detail()?.name || this.t('staff.employee.erased'));
 
-  protected readonly head = computed<ScreenHead>(() => {
-    const detail = this.detail();
-    return {
-      title: detail ? this.name() : this.t('nav.staff'),
-      back: { commands: ['/staff'], query: this.back() },
-      ...(detail && !detail.active
-        ? { status: { label: this.t('staff.employee.inactive'), kind: 'muted' as const } }
-        : {}),
-    };
-  });
+  protected readonly heading = computed(() => (this.detail() ? this.name() : this.t('admin.nav.staffEmployments')));
 
-  protected readonly state = computed<LoadState<unknown>>(() => {
-    const detail = this.detail();
-    return detail ? { state: 'ready', data: detail } : { state: 'loading' };
-  });
+  protected readonly state = computed<SettingsState>(() =>
+    this.detail() ? { state: 'ready' } : { state: 'loading', skeleton: { variant: 'rows', count: 6 } },
+  );
 
-  protected readonly actions = computed<readonly Action[]>(() => [
-    { key: EDIT, label: this.t('staff.employee.edit') },
-    { key: REMOVE, label: this.t('staff.employee.delete'), kind: 'danger', priority: 'menu' },
-  ]);
-
-  protected readonly span = computed(() => {
+  /**
+   * The sections of the page. Beschäftigung holds the start and the end with the action that
+   * changes them, then the value sets. The last group holds the action that deletes.
+   */
+  protected readonly groups = computed<readonly SettingsGroup[]>(() => {
     const detail = this.detail();
     const locale = this.i18n.formatLocale();
-    return detail
-      ? {
-          startsOn: dayMonthYear(detail.startsOn, locale),
-          endsOn: detail.endsOn ? dayMonthYear(detail.endsOn, locale) : '–',
-        }
-      : null;
+    return [
+      {
+        key: 'span',
+        label: this.t('staff.employee.heading'),
+        rows: [
+          {
+            key: 'startsOn',
+            label: this.t('staff.field.startsOn'),
+            control: 'value',
+            value: detail ? dayMonthYear(detail.startsOn, locale) : '',
+          },
+          {
+            key: 'endsOn',
+            label: this.t('staff.field.endsOn'),
+            control: 'value',
+            value: detail?.endsOn ? dayMonthYear(detail.endsOn, locale) : '–',
+          },
+          {
+            key: EDIT,
+            label: this.t('staff.employee.edit'),
+            control: 'action',
+            action: { key: EDIT, label: this.t('action.edit') },
+          },
+        ],
+      },
+      { key: 'valueSets', rows: [] },
+      { key: 'startValues', rows: [] },
+      { key: 'corrections', rows: [] },
+      { key: 'entitlements', rows: [] },
+      {
+        key: REMOVE,
+        rows: [
+          {
+            key: REMOVE,
+            label: this.t('staff.employee.delete'),
+            control: 'action',
+            action: { key: REMOVE, label: this.t('action.delete'), kind: 'danger' },
+          },
+        ],
+      },
+    ];
   });
 
   private readonly rowActions = (remove: boolean): readonly Action[] => [
@@ -281,7 +295,7 @@ export class StaffEmployeeComponent {
       () =>
         this.ui.run(
           this.api.removeEmployment(detail.id),
-          () => void this.router.navigate(['/staff'], { queryParams: this.back() }),
+          () => void this.router.navigate(LIST),
         ),
       true,
     );

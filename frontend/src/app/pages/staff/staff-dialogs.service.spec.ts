@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { StaffApiService } from '@core/api/staff.service';
 import { ToastService } from '@stupa-makers/ui-kit';
-import { firstValueFrom, of, throwError, type Observable } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { KINDS, absence, entry, monthRow, staffApiMock } from '../../../testing/staff-fixtures';
 import { toastMock } from '../../../testing/toast';
 import { StaffDialogs, type DialogScope } from './staff-dialogs.service';
@@ -183,21 +183,4 @@ describe('StaffDialogs', () => {
     expect(api['returnMonth']).toHaveBeenCalledWith('e-2', 2026, 11, 'Pause fehlt');
   });
 
-  it('makes an employment for a found account and opens its sub page', async () => {
-    const { dialogs, api, navigate, open } = setup();
-    api['people'].mockReturnValue(of([{ id: 'p-1', name: 'Aylin Kaya' }]));
-    api['createEmployment'].mockReturnValue(of({ id: 'e-9' }));
-    dialogs.employment();
-    const lookup = (open().form as unknown as { sections: { fields: { search: (q: string) => Observable<unknown> }[] }[] })
-      .sections[0].fields[0];
-    expect(await firstValueFrom(lookup.search('ay'))).toEqual([{ value: 'p-1', label: 'Aylin Kaya' }]);
-    open().save?.({ person: { value: 'p-1', label: 'Aylin Kaya' }, startsOn: '2027-01-01' });
-    expect(api['createEmployment']).toHaveBeenCalledWith(
-      expect.objectContaining({ principalId: 'p-1', startsOn: '2027-01-01', endsOn: null }),
-    );
-    expect(navigate).toHaveBeenCalledWith(['/staff/employees', 'e-9']);
-    dialogs.employment();
-    open().save?.({ person: null });
-    expect(api['createEmployment']).toHaveBeenLastCalledWith(expect.objectContaining({ principalId: '', startsOn: '' }));
-  });
 });

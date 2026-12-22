@@ -543,18 +543,15 @@ describe('StaffPageComponent', () => {
       expect(view.query.value.get('person')).toBe('e-2');
     });
 
-    it('gives a manager the lists without actions, the SOLL of a week and the sub page', async () => {
+    it('gives a manager the lists without actions, the SOLL of a week and no action for an employment', async () => {
       const view = await setup({ me: MANAGER }, all);
       restore = view.restore;
       expect(screen.queryByRole('button', { name: 'Genehmigen' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Monat abzeichnen' })).toBeNull();
       expect(view.text()).toContain('36:00 Std. pro Woche');
       await view.press(/^Mira Vogel 36/);
-      expect(view.navigate).toHaveBeenLastCalledWith(['/staff/employees', 'e-2'], {
-        queryParams: { view: 'month', day: '2026-12-18' },
-      });
-      await view.press('Beschäftigung anlegen');
-      expect(within(screen.getByRole('dialog')).getByText('Beginn der Beschäftigung')).toBeTruthy();
+      expect(view.query.value.get('person')).toBe('e-2');
+      expect(screen.queryByRole('button', { name: 'Beschäftigung anlegen' })).toBeNull();
     });
 
     it('shows the table of the twelve months in place of the grid on the level Jahr', async () => {

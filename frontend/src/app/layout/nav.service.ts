@@ -44,6 +44,7 @@ export const ADMIN_AREA_PERMISSIONS = [
   'org.admin.feature.manage',
   'org.admin.doc_template.manage',
   'org.admin.staff.manage',
+  'org.staff.manage',
   'org.audit.view',
   'org.backup.manage',
   'org.finance.budget.configure',

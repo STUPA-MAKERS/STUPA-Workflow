@@ -5,6 +5,7 @@ import type { IconName } from '@stupa-makers/ui-kit';
 /** A group of the admin navigation, in navigation order. */
 export type AdminGroupKey =
   | 'people'
+  | 'staff'
   | 'teams'
   | 'applications'
   | 'finance'
@@ -37,6 +38,7 @@ export const ADMIN_GROUPS: readonly {
   readonly title: TranslationKey;
 }[] = [
   { key: 'people', title: 'admin.nav.group.people' },
+  { key: 'staff', title: 'admin.nav.group.staff' },
   { key: 'teams', title: 'admin.nav.group.teams' },
   { key: 'applications', title: 'admin.nav.group.applications' },
   { key: 'finance', title: 'admin.nav.group.finance' },
@@ -58,7 +60,10 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
   { link: 'users', title: 'admin.nav.users', desc: 'admin.nav.usersDesc', icon: 'users', group: 'people', permissions: ['org.admin.user.manage'] },
   { link: 'roles', title: 'admin.nav.roles', desc: 'admin.nav.rolesDesc', icon: 'shield', group: 'people', permissions: ['org.admin.role.manage', 'org.admin.office.assign'] },
   { link: 'oauth-grants', title: 'admin.nav.oauthGrants', desc: 'admin.nav.oauthGrantsDesc', icon: 'handshake', group: 'people', permissions: ['org.admin.user.manage'] },
-  { link: 'staff', title: 'admin.nav.staff', desc: 'admin.nav.staffDesc', icon: 'user', group: 'people', permissions: ['org.admin.staff.manage'], feature: 'staff' },
+  { link: 'employments', title: 'admin.nav.staffEmployments', desc: 'admin.nav.staffEmploymentsDesc', icon: 'user', group: 'staff', permissions: ['org.staff.manage'], feature: 'staff' },
+  { link: 'absence-kinds', title: 'admin.nav.staffKinds', desc: 'admin.nav.staffKindsDesc', icon: 'list', group: 'staff', permissions: ['org.admin.staff.manage'], feature: 'staff' },
+  { link: 'free-days', title: 'admin.nav.staffFreeDays', desc: 'admin.nav.staffFreeDaysDesc', icon: 'sun', group: 'staff', permissions: ['org.admin.staff.manage'], feature: 'staff' },
+  { link: 'staff-rules', title: 'admin.nav.staffRules', desc: 'admin.nav.staffRulesDesc', icon: 'tune', group: 'staff', permissions: ['org.admin.staff.manage'], feature: 'staff' },
   { link: 'teams', title: 'admin.nav.teams', desc: 'admin.nav.teamsDesc', icon: 'landmark', group: 'teams', permissions: ['org.admin.team.manage'] },
   { link: 'delegations', title: 'admin.nav.delegations', desc: 'admin.nav.delegationsDesc', icon: 'repeat', group: 'teams', permissions: ['org.admin.office.assign'], feature: 'meetings' },
   { link: 'calendars', title: 'admin.nav.calendars', desc: 'admin.nav.calendarsDesc', icon: 'cal', group: 'teams', permissions: ['org.admin.integration.manage'], feature: 'calendar' },

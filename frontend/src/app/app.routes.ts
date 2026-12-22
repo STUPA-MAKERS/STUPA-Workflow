@@ -462,14 +462,6 @@ export const routes: Routes = [
           import('./pages/staff/staff-page.component').then((m) => m.StaffPageComponent),
       },
       {
-        path: 'staff/employees/:id',
-        canMatch: [featureMatch('staff')],
-        data: { title: 'nav.staff', parent: ['staff'] },
-        canActivate: SIGNED_IN,
-        loadComponent: () =>
-          import('./pages/staff/staff-employee.component').then((m) => m.StaffEmployeeComponent),
-      },
-      {
         path: 'documents',
         canMatch: [featureMatch('documents')],
         data: { title: 'nav.documents', wide: true },
@@ -860,14 +852,9 @@ export const routes: Routes = [
               ),
           },
           {
-            path: 'staff',
+            path: '',
             canMatch: [featureMatch('staff')],
-            data: { title: 'admin.staff.title', permission: ['org.admin.staff.manage'], parent: ['admin'] },
-            canActivate: SIGNED_IN,
-            loadComponent: () =>
-              import('./pages/admin/staff/staff-settings.component').then(
-                (m) => m.StaffSettingsComponent,
-              ),
+            loadChildren: () => import('./pages/admin/staff/staff-admin.routes'),
           },
           {
             path: 'paperless',

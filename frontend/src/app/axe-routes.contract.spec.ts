@@ -8,7 +8,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { axeRouteGaps, pageRoutes } from '@stupa-makers/ui-kit/shell';
-import { routes } from './app.routes';
+import { routes as eager } from './app.routes';
+import staffAdmin from './pages/admin/staff/staff-admin.routes';
+
+/** The routes of the app with the part of the administration that loads apart (spec 003905). */
+const routes = [...eager, { path: 'admin', children: staffAdmin }];
 
 const table = readFileSync(join(__dirname, '../../e2e/axe-routes.ts'), 'utf8');
 const listed = [...table.matchAll(/(?:fixed\(|path: )'([^']*)'/g)].map((m) => m[1] ?? '');

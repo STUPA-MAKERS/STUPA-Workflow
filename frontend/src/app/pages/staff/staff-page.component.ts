@@ -240,7 +240,6 @@ export class StaffPageComponent {
   protected readonly actions = computed<readonly Action[]>(() => {
     const writes = this.store.writes();
     const year = this.store.view() === 'year';
-    const makes = this.store.all() && this.store.rights().manages;
     return [
       ...(writes && year
         ? [{ key: 'export', label: this.t('staff.export.year'), priority: 'menu' as const }]
@@ -248,9 +247,6 @@ export class StaffPageComponent {
       ...(writes ? [{ key: 'absence', label: this.t('staff.action.absence') }] : []),
       ...(writes
         ? [{ key: 'entry', label: this.t('staff.entry.add'), icon: 'plus' as const, priority: 'fab' as const }]
-        : []),
-      ...(makes
-        ? [{ key: 'employment', label: this.t('staff.employee.add'), icon: 'plus' as const }]
         : []),
     ];
   });
@@ -286,15 +282,11 @@ export class StaffPageComponent {
 
   /**
    * A press on the name of a row. A month of the year opens the level `Monat`; an employee
-   * opens the sub page for a holder of the staff data, else the calendar (spec 003639, 003644).
+   * opens the calendar of that employee (spec 003639, 003644).
    */
   protected openRow(row: CalendarRow): void {
     if (!this.store.all()) {
       this.store.go({ view: 'month', day: dayIn(monthOfKey(row.key), this.store.day()) });
-      return;
-    }
-    if (this.store.rights().manages) {
-      void this.router.navigate(['/staff/employees', row.key], { queryParams: this.store.params() });
       return;
     }
     this.store.go({ person: row.key });
@@ -327,7 +319,7 @@ export class StaffPageComponent {
       case 'absence':
         this.dialogs.absence(this.store.scope(), null);
         break;
-      case 'export':
+      default:
         openHref(
           this.api.exportUrl(
             this.store.person(),
@@ -335,9 +327,6 @@ export class StaffPageComponent {
             this.i18n.locale(),
           ),
         );
-        break;
-      default:
-        this.dialogs.employment();
     }
   }
 }
