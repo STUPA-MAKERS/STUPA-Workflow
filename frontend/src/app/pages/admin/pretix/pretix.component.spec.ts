@@ -29,7 +29,6 @@ interface Page {
   urlError(): string;
   tokenError(): string;
   screenState(): { state: string };
-  notice(): unknown;
 }
 
 async function setup(opts: { api?: ReturnType<typeof makeApi>; perms?: string[] } = {}) {
@@ -51,12 +50,13 @@ async function setup(opts: { api?: ReturnType<typeof makeApi>; perms?: string[] 
 }
 
 describe('PretixComponent', () => {
-  it('shows the connection, the switches and the failed bookings with their cause', async () => {
-    const { page } = await setup();
+  it('shows the connection and the switches, and no failed bookings (spec 003913)', async () => {
+    const { page, api } = await setup();
     expect(screen.getByText('Verkaufszahlen zeigen')).toBeTruthy();
     expect(screen.getByText('Einnahmen buchen')).toBeTruthy();
-    expect(screen.getByText('ABC12-P1')).toBeTruthy();
-    expect(screen.getByText(/Das Haushaltsjahr ist abgeschlossen\./)).toBeTruthy();
+    expect(screen.queryByText('ABC12-P1')).toBeNull();
+    expect(api.pretixFailed).not.toHaveBeenCalled();
+    expect(page.groups().some((g) => g.key === 'failed')).toBe(false);
     expect((screen.getByLabelText(/Neuer API-Token/) as HTMLInputElement).value).toBe('');
     expect(page.groups().find((g) => g.key === 'actions')?.rows[0].disabled).toBe(false);
   });
@@ -151,18 +151,9 @@ describe('PretixComponent', () => {
     expect(screen.getByLabelText(/^API-Token/)).toBeTruthy();
   });
 
-  it('says when the failed bookings cannot be read, and hides their group while none failed', async () => {
-    const api = makeApi();
-    api.pretixFailed.mockReturnValueOnce(throwError(() => new Error('x')));
-    const { page } = await setup({ api });
-    expect(page.notice()).toEqual({ kind: 'error', text: 'Die fehlgeschlagenen Buchungen konnten nicht geladen werden.' });
-    expect(page.groups().some((g) => g.key === 'failed')).toBe(false);
-  });
-
   it('shows the missing right and a load error with a retry', async () => {
     const forbidden = await setup({ perms: [] });
     expect(forbidden.page.screenState()).toEqual({ state: 'forbidden', message: 'Dir fehlt das Recht „Pretix verwalten“.' });
-    expect(forbidden.api.pretixFailed).not.toHaveBeenCalled();
   });
 
   it('shows a load error with a retry', async () => {

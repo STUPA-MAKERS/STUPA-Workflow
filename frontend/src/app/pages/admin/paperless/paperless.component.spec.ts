@@ -434,13 +434,12 @@ describe('PaperlessComponent', () => {
   });
 
   /** (spec 003473): the last run and the refused scans with their link to Paperless. */
-  it('shows the last run and the refused scans', async () => {
+  it('shows the last run, and the refused scans only on their own page (spec 003912)', async () => {
     await setup();
     expect(screen.getByText('Letzter Lauf')).toBeInTheDocument();
     expect(screen.getByText('paperless_no_write_right')).toBeInTheDocument();
-    const row = screen.getByRole('link', { name: /Paperless 3417/ });
-    expect(row).toHaveAttribute('href', RUN.refusals[0].url);
-    expect(screen.getByText(/document_not_recognized: no_revision · /)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Paperless 3417/ })).toBeNull();
+    expect(screen.queryByText('Abgelehnte Scans')).toBeNull();
   });
 
   it('shows dashes before the first run and no list without refusals', async () => {

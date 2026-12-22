@@ -7,9 +7,14 @@ export type AdminGroupKey =
   | 'people'
   | 'gremien'
   | 'applications'
+  | 'documents'
   | 'finance'
   | 'appearance'
+  | 'translations'
   | 'communication'
+  | 'paperless'
+  | 'pretix'
+  | 'mollie'
   | 'security';
 
 /** One page of the admin area: an entry of the admin navigation. */
@@ -39,9 +44,14 @@ export const ADMIN_GROUPS: readonly {
   { key: 'people', title: 'admin.nav.group.people' },
   { key: 'gremien', title: 'admin.nav.group.gremien' },
   { key: 'applications', title: 'admin.nav.group.applications' },
+  { key: 'documents', title: 'admin.nav.group.documents' },
   { key: 'finance', title: 'admin.nav.group.finance' },
   { key: 'appearance', title: 'admin.nav.group.appearance' },
+  { key: 'translations', title: 'admin.nav.translations' },
   { key: 'communication', title: 'admin.nav.group.communication' },
+  { key: 'paperless', title: 'admin.nav.paperless' },
+  { key: 'pretix', title: 'admin.nav.pretix' },
+  { key: 'mollie', title: 'admin.nav.mollie' },
   { key: 'security', title: 'admin.nav.group.security' },
 ];
 
@@ -67,22 +77,27 @@ export const ADMIN_PAGES: readonly AdminPage[] = [
   { link: 'forced-status', title: 'admin.nav.forced', desc: 'admin.nav.forcedDesc', icon: 'bolt', group: 'applications', permissions: ['audit.read'] },
   { link: 'order-statuses', title: 'admin.nav.orderStatuses', desc: 'admin.nav.orderStatusesDesc', icon: 'package', group: 'applications', permissions: ['admin.order_statuses'], feature: 'orders' },
   { link: 'event-statuses', title: 'admin.nav.eventStatuses', desc: 'admin.nav.eventStatusesDesc', icon: 'tag', group: 'applications', permissions: ['admin.event_statuses'], feature: 'events' },
-  { link: 'documents', title: 'admin.nav.documents', desc: 'admin.nav.documentsDesc', icon: 'template', group: 'applications', permissions: ['admin.documents'], feature: 'documents' },
   { link: 'deadlines', title: 'admin.nav.deadlines', desc: 'admin.nav.deadlinesDesc', icon: 'clock', group: 'applications', permissions: ['admin.deadlines'] },
+  { link: 'documents/forms', title: 'admin.documents.forms', desc: 'admin.nav.documentFormsDesc', icon: 'template', group: 'documents', permissions: ['admin.documents'], feature: 'documents' },
+  { link: 'documents', title: 'admin.documents.assignments', desc: 'admin.nav.documentAssignmentsDesc', icon: 'swap', group: 'documents', permissions: ['admin.documents'], feature: 'documents' },
   { link: 'budgets', title: 'admin.nav.budgets', desc: 'admin.nav.budgetsDesc', icon: 'euro', group: 'finance', permissions: ['budget.structure'], feature: 'budget' },
   { link: 'branding', title: 'admin.nav.branding', desc: 'admin.nav.brandingDesc', icon: 'palette', group: 'appearance', permissions: ['admin.site'] },
   { link: 'texts', title: 'admin.nav.texts', desc: 'admin.nav.textsDesc', icon: 'heading', group: 'appearance', permissions: ['admin.site'] },
-  { link: 'translations', title: 'admin.nav.translations', desc: 'admin.nav.translationsDesc', icon: 'globe', group: 'appearance', permissions: ['admin.translations'] },
   { link: 'features', title: 'admin.nav.features', desc: 'admin.nav.featuresDesc', icon: 'power', group: 'appearance', permissions: ['admin.features'] },
   { link: 'link-hosts', title: 'admin.nav.linkHosts', desc: 'admin.nav.linkHostsDesc', icon: 'ext', group: 'appearance', permissions: ['admin.link_hosts'] },
   { link: 'cd-variants', title: 'admin.nav.cdVariants', desc: 'admin.nav.cdVariantsDesc', icon: 'file', group: 'appearance', permissions: ['admin.cd_variants'] },
+  { link: 'translations/languages', title: 'admin.translations.languages', desc: 'admin.nav.languagesDesc', icon: 'globe', group: 'translations', permissions: ['admin.translations'] },
+  { link: 'translations', title: 'admin.translations.texts', desc: 'admin.nav.translationTextsDesc', icon: 'letters', group: 'translations', permissions: ['admin.translations'] },
   { link: 'notifications', title: 'admin.nav.notifications', desc: 'admin.nav.notificationsDesc', icon: 'bell', group: 'communication', permissions: ['admin.notifications'] },
   { link: 'mail-templates', title: 'admin.nav.mailTemplates', desc: 'admin.nav.mailTemplatesDesc', icon: 'mail', group: 'communication', permissions: ['admin.notifications'] },
   { link: 'webhooks', title: 'admin.nav.webhooks', desc: 'admin.nav.webhooksDesc', icon: 'webhook', group: 'communication', permissions: ['webhook.manage'] },
-  { link: 'paperless', title: 'admin.nav.paperless', desc: 'admin.nav.paperlessDesc', icon: 'archive', group: 'communication', permissions: ['admin.paperless'], feature: 'paperless' },
-  { link: 'pretix', title: 'admin.nav.pretix', desc: 'admin.nav.pretixDesc', icon: 'ticket', group: 'communication', permissions: ['admin.pretix'], feature: 'pretix' },
-  { link: 'mollie', title: 'admin.nav.mollie', desc: 'admin.nav.mollieDesc', icon: 'receipt', group: 'communication', permissions: ['admin.mollie'], feature: 'mollie' },
   { link: 'help', title: 'admin.nav.help', desc: 'admin.nav.helpDesc', icon: 'help', group: 'communication', permissions: ['admin.site'] },
+  { link: 'paperless', title: 'admin.nav.integrationSettings', desc: 'admin.nav.paperlessDesc', icon: 'archive', group: 'paperless', permissions: ['admin.paperless'], feature: 'paperless' },
+  { link: 'paperless/refused', title: 'admin.paperless.refusals', desc: 'admin.nav.paperlessRefusedDesc', icon: 'scan', group: 'paperless', permissions: ['admin.paperless'], feature: 'paperless' },
+  { link: 'pretix', title: 'admin.nav.integrationSettings', desc: 'admin.nav.pretixDesc', icon: 'ticket', group: 'pretix', permissions: ['admin.pretix'], feature: 'pretix' },
+  { link: 'pretix/failed', title: 'admin.pretix.failed', desc: 'admin.nav.pretixFailedDesc', icon: 'alert', group: 'pretix', permissions: ['admin.pretix'], feature: 'pretix' },
+  { link: 'mollie', title: 'admin.nav.integrationSettings', desc: 'admin.nav.mollieDesc', icon: 'receipt', group: 'mollie', permissions: ['admin.mollie'], feature: 'mollie' },
+  { link: 'mollie/failed', title: 'admin.mollie.failed', desc: 'admin.nav.mollieFailedDesc', icon: 'x', group: 'mollie', permissions: ['admin.mollie'], feature: 'mollie' },
   { link: 'audit', title: 'admin.nav.audit', desc: 'admin.nav.auditDesc', icon: 'shieldok', group: 'security', permissions: ['audit.read'] },
   { link: 'login-settings', title: 'admin.nav.loginSettings', desc: 'admin.nav.loginSettingsDesc', icon: 'key', group: 'security', permissions: ['admin.users'] },
   { link: 'privacy', title: 'admin.nav.privacy', desc: 'admin.nav.privacyDesc', icon: 'lock', group: 'security', permissions: ['privacy.manage'] },

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   type DocumentAssignment,
@@ -17,13 +17,16 @@ import {
   type SettingsState,
 } from '@stupa-makers/ui-kit/screens';
 
+/** The two pages of the section "Dokumente" (spec 003911). */
+export type DocumentsPart = 'forms' | 'assignments';
+
 /**
- * The page "Dokumente" of the Verwaltung (`/admin/documents`, right `admin.documents`): the
- * document forms with their ID, edition and title, each opening its editor, and a row that
- * makes a new form (spec 003338); then the assignments of the Antragsarten, of the
- * protocol and, while `Budget` is on, of the Haushaltsplan, each with its ID beside its title
- * (spec 003311, 003348, 003354, 003420).
- * A deleted form is not listed (spec 003372).
+ * The pages of the section "Dokumente" of the Verwaltung (right `admin.documents`, spec
+ * 003911). `forms` (`/admin/documents/forms`): the document forms with their ID, edition and
+ * title, each opening its editor, and a row that makes a new form (spec 003338).
+ * `assignments` (`/admin/documents`): the assignments of the Antragsarten, of the protocol
+ * and, while `Budget` is on, of the Haushaltsplan, each with its ID beside its title
+ * (spec 003311, 003348, 003354, 003420). A deleted form is not listed (spec 003372).
  */
 @Component({
   selector: 'app-documents-admin',
@@ -36,6 +39,13 @@ export class DocumentsAdminComponent {
   private readonly api = inject(DocumentsApiService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
+
+  /** The page of the section; the route sets it. */
+  readonly part = input<DocumentsPart>('assignments');
+
+  protected readonly title = computed(() =>
+    this.i18n.translate(this.part() === 'forms' ? 'admin.documents.forms' : 'admin.documents.assignments'),
+  );
 
   private readonly forms = signal<readonly DocumentForm[] | null>(null);
   private readonly assignments = signal<readonly DocumentAssignment[] | null>(null);
@@ -52,26 +62,26 @@ export class DocumentsAdminComponent {
     return this.forms() && this.assignments() ? { state: 'ready' } : { state: 'loading' };
   });
 
-  protected readonly groups = computed<readonly SettingsGroup[]>(() => [
-    {
-      key: 'forms',
-      label: this.i18n.translate('admin.documents.forms'),
-      rows: (this.forms() ?? []).map(
-        (form): SettingsRow => ({
-          key: form.id,
-          label: form.title,
-          meta: [form.key, form.edition, form.active ? '' : this.i18n.translate('common.inactive')]
-            .filter(Boolean)
-            .join(' · '),
-          control: 'link',
-          link: { commands: ['/admin/documents/forms', form.id] },
-        }),
-      ),
-    },
-    { key: 'add', rows: [] },
+  /** The forms page: the forms, then the row that makes a new one. */
+  private readonly formGroups = computed<readonly SettingsGroup[]>(() => {
+    const rows = (this.forms() ?? []).map(
+      (form): SettingsRow => ({
+        key: form.id,
+        label: form.title,
+        meta: [form.key, form.edition, form.active ? '' : this.i18n.translate('common.inactive')]
+          .filter(Boolean)
+          .join(' · '),
+        control: 'link',
+        link: { commands: ['/admin/documents/forms', form.id] },
+      }),
+    );
+    return [...(rows.length ? [{ key: 'forms', rows }] : []), { key: 'add', rows: [] }];
+  });
+
+  /** The assignments page: one list without a heading. */
+  private readonly assignmentGroups = computed<readonly SettingsGroup[]>(() => [
     {
       key: 'assignments',
-      label: this.i18n.translate('admin.documents.assignments'),
       rows: (this.assignments() ?? []).map(
         (row): SettingsRow => ({
           key: row.typeId,
@@ -85,6 +95,10 @@ export class DocumentsAdminComponent {
       ),
     },
   ]);
+
+  protected readonly groups = computed(() =>
+    this.part() === 'forms' ? this.formGroups() : this.assignmentGroups(),
+  );
 
   constructor() {
     this.load();

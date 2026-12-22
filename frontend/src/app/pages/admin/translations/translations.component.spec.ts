@@ -41,8 +41,9 @@ function makeToast() {
   return toastMock();
 }
 
-async function setup(api = makeApi(), toast = makeToast()) {
+async function setup(api = makeApi(), toast = makeToast(), part: 'texts' | 'languages' = 'texts') {
   const view = await render(AdminTranslationsComponent, {
+    inputs: { part },
     providers: [
       { provide: TranslationsApiService, useValue: api },
       { provide: ToastService, useFactory: () => toastWith(toast) },
@@ -61,10 +62,21 @@ describe('AdminTranslationsComponent', () => {
   beforeAll(() => loadCatalog('en'));
   beforeEach(() => localStorage.setItem('ap.locale', 'de'));
 
-  it('lists the languages and the first page of keys with their overrides', async () => {
-    const { inst } = await setup();
+  it('lists the languages on their own page, with the button for a new language (spec 003914)', async () => {
+    await setup(makeApi(), makeToast(), 'languages');
+    expect(screen.getByRole('heading', { level: 1, name: 'Sprachen' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
     expect(screen.getByText('Français')).toBeInTheDocument();
     expect(screen.getAllByText('Eingebaut')).toHaveLength(2);
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sprache anlegen' })).toBeInTheDocument();
+  });
+
+  it('lists the first page of keys with their overrides on the page Texte, without the languages', async () => {
+    const { inst } = await setup();
+    expect(screen.getByRole('heading', { level: 1, name: 'Texte' })).toBeInTheDocument();
+    expect(screen.queryByText('Eingebaut')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sprache anlegen' })).toBeNull();
     expect(inst.rows()).toHaveLength(PAGE_SIZE);
     expect(inst.value('nav.dashboard')).toBe('Mein Überblick');
     expect(inst.reference('nav.dashboard')).toBe('Dashboard');

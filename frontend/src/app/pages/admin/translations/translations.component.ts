@@ -24,11 +24,10 @@ import {
   TextareaComponent,
   ToastService,
   PageHeaderComponent,
-  SectionComponent,
   DialogBodyDirective,
 } from '@stupa-makers/ui-kit';
 import { BreadcrumbsComponent } from '../../../layout/breadcrumbs.component';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, from } from 'rxjs';
@@ -64,9 +63,13 @@ interface LanguageDraft {
   readonly name: string;
 }
 
+/** The two pages of the section "Übersetzungen" (spec 003914). */
+export type TranslationsPart = 'texts' | 'languages';
+
 /**
- * "Übersetzungen" (permission `admin.translations`): the UI texts of every key, per locale,
- * and the extra UI languages.
+ * The section "Übersetzungen" (permission `admin.translations`, spec 003914): the page "Texte"
+ * (`/admin/translations`) with the UI texts of every key, per locale, and the page "Sprachen"
+ * (`/admin/translations/languages`) with the extra UI languages.
  *
  * - The language chip picks the locale to edit: DE, EN or an extra language (inactive ones
  *   too). Each row shows the key and the text that applies without an override (the built-in
@@ -83,8 +86,8 @@ interface LanguageDraft {
  * - "Sprachen": DE and EN are built in. An extra language has the switch "Aktiv" (only an
  *   active language shows in the language switch of the app), rename and delete (with all
  *   its texts) in the ⋮ menu.
- * - The floating button is "Speichern" while a text differs from the server, else "Sprache"
- *   (new language). A save sends only the changed keys of each locale and puts the result in
+ * - The floating button of "Texte" is "Speichern" while a text differs from the server; the
+ *   floating button of "Sprachen" is "Sprache" (new language). A save sends only the changed keys of each locale and puts the result in
  *   place at once (`I18nService.applyOverrides`).
  */
 @Component({
@@ -94,7 +97,6 @@ interface LanguageDraft {
   imports: [
     DialogBodyDirective,
     LoadStateComponent,
-    SectionComponent,
     ListItemComponent,
     LoadMoreComponent,
     ButtonComponent,
@@ -126,6 +128,13 @@ export class AdminTranslationsComponent {
   private readonly api = inject(TranslationsApiService);
   private readonly i18n = inject(I18nService);
   private readonly toast = inject(ToastService);
+
+  /** The page of the section; the route sets it. */
+  readonly part = input<TranslationsPart>('texts');
+
+  protected readonly title = computed<TranslationKey>(() =>
+    this.part() === 'languages' ? 'admin.translations.languages' : 'admin.translations.texts',
+  );
 
   protected readonly loading = signal(true);
   protected readonly loadError = signal(false);
