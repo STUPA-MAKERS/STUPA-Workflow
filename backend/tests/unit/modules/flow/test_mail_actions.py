@@ -294,7 +294,7 @@ async def test_applicant_only_notify_uses_the_application_language(
 
     assert len(queue.messages) == 1
     msg = queue.messages[0]
-    assert msg.subject == "Update on your application"
+    assert msg.subject == 'Update on your application "Beamer"'
     assert "New status: Approved" in msg.text
     assert "Genehmigt" not in msg.text
 
