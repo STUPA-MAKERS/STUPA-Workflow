@@ -2,7 +2,7 @@
 id: "003913"
 title: "The sections pretix and Mollie have the pages Einstellungen and Fehlgeschlagene Buchungen"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 implementation: null

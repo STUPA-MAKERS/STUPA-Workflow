@@ -2,7 +2,7 @@
 id: "003912"
 title: "The section Paperless has the pages Einstellungen and Abgelehnte Scans"
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-22
 implementation: null
