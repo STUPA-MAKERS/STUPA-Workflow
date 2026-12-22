@@ -11,7 +11,14 @@ import pytest
 _ROOT = Path(__file__).resolve().parents[5]
 _CATALOG = _ROOT / "backend" / "app" / "modules" / "translations" / "catalog"
 _FRONTEND = _ROOT / "frontend" / "src" / "app"
-_PREFIXES = ("staff.", "admin.staff.", "admin.nav.staff", "admin.nav.group.staff", "nav.staff", "nav.rail.staff")
+_PREFIXES = (
+    "staff.",
+    "admin.staff.",
+    "admin.nav.staff",
+    "admin.nav.group.staff",
+    "nav.staff",
+    "nav.rail.staff",
+)
 _USED = re.compile(r"'((?:admin\.)?staff\.[A-Za-z0-9_.]+)'")
 
 
