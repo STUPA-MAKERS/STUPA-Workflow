@@ -25,6 +25,7 @@ from app.modules.voting.service import ALREADY_VOTED, VotingService
 from app.shared.config_schemas import VoteConfig
 from app.shared.errors import ConflictError
 from tests._support.flow_fakes import fake_session, result
+from tests._support.livevote_fakes import keep_rights
 
 NOW = datetime(2026, 10, 1, 12, 0, tzinfo=UTC)
 GID = UUID("00000000-0000-0000-0000-0000000011a0")
@@ -129,7 +130,8 @@ class _FakeWS:
         self.sent.append(data)
 
 
-async def test_ws_second_cast_sends_already_voted() -> None:
+async def test_ws_second_cast_sends_already_voted(monkeypatch: pytest.MonkeyPatch) -> None:
+    keep_rights(monkeypatch)
     meeting_id = uuid4()
     voting = _AlreadyVoted(meeting_id)
     ws = _FakeWS()

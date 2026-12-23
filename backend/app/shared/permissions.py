@@ -138,9 +138,13 @@ ADMIN_OPTIONAL_PERMISSIONS: frozenset[str] = frozenset(
     {"org.staff.absence.view", "org.staff.approve", "org.staff.manage"}
 )
 
-#: The area of the keys that set up the platform. Only ``org.admin.role.manage``
-#: assigns a role that holds a key of this area (spec 003547).
-ADMIN_AREA_PREFIX = "org.admin."
+#: Only ``org.admin.role.manage`` assigns a role that holds one of these keys (spec 003547).
+SENSITIVE_PERMISSIONS: frozenset[str] = frozenset(
+    key
+    for key in ORGANISATION_PERMISSIONS
+    if key.startswith(("org.admin.", "org.privacy."))
+    or key in ("org.backup.manage", "org.audit.revert")
+)
 
 
 def with_implied(perms: set[str] | frozenset[str]) -> set[str]:

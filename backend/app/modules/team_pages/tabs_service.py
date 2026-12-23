@@ -14,9 +14,8 @@ Counting rules of the attendance (``attendance``):
   (``meeting_delegation`` with ``delegate_voting``). Such a meeting does not count as
   excused.
 * A meeting without a row counts as absent and appears in no number.
-* ``member`` tells whether the principal holds a membership in the team. A
-  membership has no term, so the value is the same in each month of a row, and a
-  former member with records shows as no member.
+* ``member`` tells whether a term of the principal as a member holds a day of the
+  month. A substitute is no member here (spec 001310).
 * A pool substitute has an own row with ``pool`` (spec 001310): every
   principal with a pool entry in the team and every principal with a pool seat
   (``meeting_delegation.via_pool``) in the range. Its cells count the pool seats. A
@@ -61,7 +60,7 @@ from sqlalchemy.orm import aliased
 
 from app.modules.applications.models import Application
 from app.modules.auth.models import Principal as PrincipalRow
-from app.modules.auth.policy import has_team_permission
+from app.modules.auth.policy import has_team_permission, reads_role_history
 from app.modules.auth.principal import Principal
 from app.modules.delegations.models import MeetingDelegation
 from app.modules.meetings.absence import team_term_month, unexcused_counts
@@ -95,10 +94,19 @@ from app.modules.team_pages.tab_schemas import (
     TeamMemberOut,
 )
 from app.modules.teams.features import MEETINGS, on_clause
-from app.modules.teams.holders import counted_member_ids_stmt, local_today, valid_on
+from app.modules.teams.holders import (
+    MemberTerm,
+    counted_member_ids_stmt,
+    local_today,
+    member_terms,
+    no_substitute_role,
+    root_team_id,
+    valid_on,
+)
 from app.modules.teams.models import Membership, Team
 from app.modules.teams.models import Role as TeamRole
 from app.modules.teams.substitutes import substitute_ids
+from app.modules.teams.terms import overlaps
 from app.modules.todos.access import BoardAccess
 from app.modules.todos.models import TodoBoard
 from app.modules.voting.election import election_config, is_election
@@ -106,7 +114,7 @@ from app.modules.voting.listing import read_scope
 from app.modules.voting.models import SecretBallot, Vote
 from app.modules.voting.schemas import ElectionResultOut
 from app.shared.config_schemas import VoteConfig
-from app.shared.errors import BadRequestError, NotFoundError, ValidationProblem
+from app.shared.errors import BadRequestError, ForbiddenError, NotFoundError, ValidationProblem
 from app.shared.search import escape_like
 
 #: The longest range of the attendance matrix, in months.
@@ -299,15 +307,6 @@ def _current(membership: Membership, *, active: bool) -> bool:
 
 
 @dataclass(frozen=True, slots=True)
-class _Term:
-    """One membership row of a team."""
-
-    principal_id: UUID
-    role_key: str
-    role_name: Mapping[str, str]
-
-
-@dataclass(frozen=True, slots=True)
 class _Tally:
     """The part of a decision row that depends on the kind of the vote."""
 
@@ -352,7 +351,7 @@ def _motion_tally(vote: Vote, per: Mapping[str, int]) -> _Tally:
 def _meeting_row(
     m: Meeting,
     recorded: Mapping[UUID, str],
-    members: frozenset[UUID],
+    members: Collection[UUID],
     agenda_items: int,
     protocol: tuple[str, bool] | None,
 ) -> TeamMeetingOut:
@@ -366,15 +365,26 @@ def _meeting_row(
         status=m.status,  # type: ignore[arg-type]
         agenda_item_count=agenda_items,
         present_count=sum(1 for st in recorded.values() if st == "present"),
-        member_count=len(members | recorded.keys()),
+        member_count=len({*members, *recorded}),
         protocol_status=protocol[0] if protocol else None,  # type: ignore[arg-type]
         protocol_approved=bool(protocol and protocol[1]),
     )
 
 
+def _month_bounds(first: Month, last: Month) -> tuple[_date, _date]:
+    """Return the first day of ``first`` and the last day of ``last``."""
+    after = shift_month(last, 1)
+    return _date(first[0], first[1], 1), _date(after[0], after[1], 1) - timedelta(days=1)
+
+
+def _holds_in(term: MemberTerm, first: Month, last: Month | None = None) -> bool:
+    """Tell if the term shares a day with the months from ``first`` to ``last``."""
+    return overlaps(term.valid_from, term.valid_until, *_month_bounds(first, last or first))
+
+
 def _attendance_row(
     pid: UUID,
-    own_terms: Sequence[_Term],
+    own_terms: Sequence[MemberTerm],
     person: tuple[str | None, str | None],
     months: Sequence[Month],
     cells: Mapping[str, tuple[int, int, int]],
@@ -383,7 +393,7 @@ def _attendance_row(
 ) -> AttendanceRowOut:
     """Build one person of the attendance matrix, with a cell for each month."""
     display, sub = person
-    role = own_terms[0] if own_terms else None
+    role = own_terms[-1] if own_terms else None
     return AttendanceRowOut(
         principal_id=pid,
         display_name=display,
@@ -391,7 +401,10 @@ def _attendance_row(
         role_name=role.role_name if role else None,
         is_self=sub is not None and sub == viewer_sub,
         unexcused=unexcused,
-        cells=tuple(_attendance_cell(month_key(m), cells, member=bool(own_terms)) for m in months),
+        cells=tuple(
+            _attendance_cell(month_key(m), cells, member=any(_holds_in(t, m) for t in own_terms))
+            for m in months
+        ),
     )
 
 
@@ -546,8 +559,18 @@ class TeamTabsService:
         """Return the members of a team, by role and then by name.
 
         A membership is active when the principal is active (the rule of the admin
-        page). ``former`` gives the memberships of inactive principals.
+        page). ``former`` gives the ended memberships and those of inactive principals.
+
+        Raises:
+            ForbiddenError: ``former`` without a right to manage the roles (spec 003572).
+            NotFoundError: The root team without a right to read its holders (spec 003909).
         """
+        root = team_id == await root_team_id(self.session)
+        history = reads_role_history(principal, team_id, root=root)
+        if root and not history:
+            raise NotFoundError(f"team {team_id} not found")
+        if former and not history:
+            raise ForbiddenError("Only the managers of the roles read the former members.")
         rows = await self.session.execute(
             select(
                 Membership,
@@ -588,8 +611,8 @@ class TeamTabsService:
         ``team.meeting.delete_final``.
 
         ``memberCount`` is the size of the roster of the meeting (the members of the
-        team, plus every principal with an attendance record, see
-        ``livevote.roster``); ``presentCount`` counts the ``present``
+        team on the day of the meeting, plus every principal with an attendance record,
+        see ``meetings.roster``); ``presentCount`` counts the ``present``
         records. Five queries for any number of meetings.
         """
         meetings = tuple(
@@ -630,15 +653,8 @@ class TeamTabsService:
             ).where(MeetingAttendance.meeting_id.in_(ids))
         )
         recorded = _nested((mid, pid, status) for mid, pid, status in records.all())
-        members = frozenset(
-            (
-                await self.session.scalars(
-                    select(Membership.principal_id)
-                    .join(TeamRole, TeamRole.id == Membership.role_id)
-                    .where(TeamRole.team_id == team_id)
-                )
-            ).all()
-        )
+        terms = await member_terms(self.session, team_id)
+        today = local_today()
         manage = principal is not None and await has_team_permission(
             self.session, principal, "team.meeting.run", team_id
         )
@@ -650,7 +666,11 @@ class TeamTabsService:
         )
         rows = [
             _meeting_row(
-                m, recorded.get(m.id, {}), members, items.get(m.id, 0), protocols.get(m.id)
+                m,
+                recorded.get(m.id, {}),
+                {t.principal_id for t in terms if t.counts_on(m.date or today)},
+                items.get(m.id, 0),
+                protocols.get(m.id),
             )
             for m in meetings
         ]
@@ -684,7 +704,7 @@ class TeamTabsService:
     ) -> AttendanceOut:
         """Return the attendance matrix of a team.
 
-        The rows are every principal with a membership in the team, and every
+        The rows are every principal who is a member on a day of the range, and every
         principal with an attendance record or a vote transfer in the range.
         One SQL aggregation gives the numbers per principal and month. The pool
         substitutes follow as rows with ``pool``; a pool substitute who is no member
@@ -732,7 +752,11 @@ class TeamTabsService:
         seats = _nested((pid, str(month), int(n)) for pid, month, n in seat_rows.all())
         pool_ids = await substitute_ids(self.session, team_id) | set(seats)
 
-        terms = await self._terms(team_id)
+        terms = [
+            t
+            for t in await member_terms(self.session, team_id)
+            if _holds_in(t, months[0], months[-1])
+        ]
         periods = await self.session.get(MeetingSettings, 1)
         absences = await unexcused_counts(self.session, team_id, first_day, term_end(first_day))
         member_ids = {t.principal_id for t in terms}
@@ -820,7 +844,9 @@ class TeamTabsService:
             ~exists().where(
                 TeamRole.id == Membership.role_id,
                 TeamRole.team_id == team_id,
+                no_substitute_role(),
                 Membership.principal_id == MeetingAttendance.principal_id,
+                valid_on(Meeting.date),
             ),
         )
         records = (
@@ -857,19 +883,6 @@ class TeamTabsService:
             func.sum(both.c.excused),
             func.sum(both.c.delegated),
         ).group_by(both.c.pid, both.c.month)
-
-    async def _terms(self, team_id: UUID) -> list[_Term]:
-        """Return every membership row of a team with its role."""
-        rows = await self.session.execute(
-            select(
-                Membership.principal_id,
-                TeamRole.key,
-                TeamRole.name_i18n,
-            )
-            .join(TeamRole, TeamRole.id == Membership.role_id)
-            .where(TeamRole.team_id == team_id)
-        )
-        return [_Term(pid, key, dict(names or {})) for pid, key, names in rows.all()]
 
     async def _people(self, ids: Iterable[UUID]) -> dict[UUID, tuple[str | None, str]]:
         """Return the display name and the ``sub`` of each principal."""

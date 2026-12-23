@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.modules.application_types.models import ApplicationType
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
 from app.modules.meetings.models import Meeting
@@ -256,6 +257,25 @@ async def test_only_an_unused_team_is_deleted(
     await _grant(maker, uuid.UUID(used["id"]), mona_id, "team.view", start_in=-5)
     with TestClient(api.app) as client:
         _problem(client.delete(f"/api/teams/{used['id']}"), 409, "team_has_history")
+
+
+async def test_a_team_with_an_own_application_type_is_not_deleted(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """(spec 003566): an Antragsart of the team is content; it does not go with the team."""
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        team = _ok(client.post("/api/teams", json={"name": "Mit Antragsart"}), 201)["team"]
+        async with maker() as session:
+            row = ApplicationType(
+                team_id=uuid.UUID(team["id"]), key=f"own-{uuid.uuid4().hex[:8]}", name_i18n={}
+            )
+            session.add(row)
+            await session.commit()
+            type_id = row.id
+        _problem(client.delete(f"/api/teams/{team['id']}"), 409, "team_has_content")
+    async with maker() as session:
+        assert await session.get(ApplicationType, type_id) is not None
 
 
 async def test_old_team_id(api: Api, maker: async_sessionmaker[AsyncSession]) -> None:

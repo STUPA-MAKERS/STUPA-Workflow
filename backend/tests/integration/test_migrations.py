@@ -3267,6 +3267,73 @@ def test_team_model(alembic_cfg: Config, engine: Engine) -> None:
     command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
 
 
+def test_a_team_entry_of_a_board_counts_only_the_old_members(
+    alembic_cfg: Config, engine: Engine
+) -> None:
+    """The members of a team entry are the members before the migration (spec 003588).
+
+    Three teams share their boards in a ring. A person who reads the board of one team by
+    an entry is no member of it, so the entry of that team on the next board leaves the
+    person out, for each order of the boards.
+    """
+    _down(alembic_cfg, engine, "8c82b18747ce")
+    with engine.begin() as conn:
+
+        def one(sql: str, **params: object) -> uuid.UUID:
+            return conn.execute(text(sql), params).scalar_one()
+
+        def ring_team(name: str) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
+            tag = f"{name}-{uuid.uuid4().hex[:8]}"
+            person = one("INSERT INTO principal (sub) VALUES (:s) RETURNING id", s=tag)
+            gremium = one("INSERT INTO gremium (name, slug) VALUES (:s, :s) RETURNING id", s=tag)
+            team = one("INSERT INTO team (gremium_id) VALUES (:g) RETURNING id", g=gremium)
+            role = one(
+                "INSERT INTO gremium_role (gremium_id, key, permissions) "
+                "VALUES (:g, 'member', '[]'::jsonb) RETURNING id",
+                g=gremium,
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO gremium_membership (principal_id, gremium_id, gremium_role_id) "
+                    "VALUES (:p, :g, :r)"
+                ),
+                {"p": person, "g": gremium, "r": role},
+            )
+            board = one(
+                "INSERT INTO todo_board (name, kind, team_id) VALUES (:n, 'team', :t) RETURNING id",
+                n=tag,
+                t=team,
+            )
+            return person, team, board
+
+        ring = [ring_team(name) for name in ("a", "b", "c")]
+        for (_, _, board), (_, guest_team, _) in zip(ring, ring[1:] + ring[:1], strict=True):
+            conn.execute(
+                text(
+                    "INSERT INTO todo_board_entry (board_id, team_id, role) VALUES (:b, :t, 'edit')"
+                ),
+                {"b": board, "t": guest_team},
+            )
+    command.upgrade(alembic_cfg, _LAST_OLD_ROLE_TABLES)
+    with engine.connect() as conn:
+        found = [
+            set(
+                conn.execute(
+                    text(
+                        "SELECT m.principal_id FROM todo_board b "
+                        "JOIN team_role r ON r.team_id = b.team_id "
+                        "JOIN team_membership m ON m.role_id = r.id "
+                        "WHERE b.id = :b AND r.key = 'board-bearbeiten'"
+                    ),
+                    {"b": board},
+                ).scalars()
+            )
+            for _, _, board in ring
+        ]
+    persons = [person for person, _, _ in ring]
+    assert found == [{persons[1]}, {persons[2]}, {persons[0]}]
+
+
 _OLD_ROLE_TABLES = (
     "gremium_role",
     "gremium_membership",
@@ -4165,6 +4232,24 @@ def test_team_names_leave_the_data_of_an_admin_alone(alembic_cfg: Config, engine
             ),
             {"e": f"pos-{uuid.uuid4()}", "s": json.dumps(snapshot)},
         ).scalar_one()
+        protocol = {
+            "texts": {"title": {"de": "gremium"}},
+            "content": {"sections": [{"rows": [{"label": "gremium", "fact": "gremium"}]}]},
+        }
+        document_type, seeded = conn.execute(
+            text("SELECT id, content FROM document_type WHERE kind = 'protocol' LIMIT 1")
+        ).one()
+        conn.execute(
+            text("UPDATE document_type SET content = CAST(:c AS jsonb) WHERE id = :i"),
+            {"c": json.dumps(protocol["content"]), "i": document_type},
+        )
+        type_revision = conn.execute(
+            text(
+                "INSERT INTO config_revision (entity_type, entity_id, version, snapshot) "
+                "VALUES ('document_type', :e, 1, CAST(:s AS jsonb)) RETURNING id"
+            ),
+            {"e": f"doc-{uuid.uuid4()}", "s": json.dumps(protocol)},
+        ).scalar_one()
         meeting_end = uuid.uuid4()
         conn.execute(
             text(
@@ -4196,11 +4281,20 @@ def test_team_names_leave_the_data_of_an_admin_alone(alembic_cfg: Config, engine
                     {"t": team},
                 ).one()
             ),
+            "content": conn.execute(
+                text("SELECT content FROM document_type WHERE id = :i"), {"i": document_type}
+            ).scalar_one(),
+            "protocol": conn.execute(
+                text("SELECT snapshot FROM config_revision WHERE id = :i"), {"i": type_revision}
+            ).scalar_one(),
         }
 
     command.upgrade(alembic_cfg, "head")
     with engine.connect() as conn:
         new = _read(conn)
+    renamed = {"sections": [{"rows": [{"label": "gremium", "fact": "team"}]}]}
+    assert new["content"] == renamed
+    assert new["protocol"] == {**protocol, "content": renamed}
     assert new["guard"] == {"all": [{"isInTeam": True}, *guard["all"][1:]]}
     assert new["actions"] == [*actions[:2], {"type": "assignBudgetFromApplicantTeam"}]
     assert new["field"] == ("gremium", field["options"])
@@ -4216,9 +4310,15 @@ def test_team_names_leave_the_data_of_an_admin_alone(alembic_cfg: Config, engine
     assert old["guard"] == guard
     assert old["actions"] == actions
     assert old["snapshot"] == snapshot
+    assert old["content"] == protocol["content"]
+    assert old["protocol"] == protocol
     assert old["link"] == ("gremium", team, "meeting", meeting_end)
     command.upgrade(alembic_cfg, "head")
     with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE document_type SET content = CAST(:c AS jsonb) WHERE id = :i"),
+            {"c": None if seeded is None else json.dumps(seeded), "i": document_type},
+        )
         conn.execute(text("DELETE FROM link WHERE :t IN (a_id, b_id)"), {"t": team})
         conn.execute(text("DELETE FROM flow_version WHERE id = :f"), {"f": flow})
         conn.execute(text("DELETE FROM form_version WHERE id = :f"), {"f": form})

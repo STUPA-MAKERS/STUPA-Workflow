@@ -73,7 +73,7 @@ NotifyQueueDep = Annotated[MailQueue | None, Depends(get_notify_queue)]
 @router.get(
     "/{team_id}/members",
     response_model=list[TeamMemberOut],
-    responses=_errors(401, 404),
+    responses=_errors(401, 403, 404),
 )
 async def team_members(
     team_id: TeamId,
@@ -82,7 +82,10 @@ async def team_members(
     service: ServiceDep,
     former: bool = False,
 ) -> list[TeamMemberOut]:
-    """List the members of a team by role, or the former members with ``former=true``."""
+    """List the members of a team by role, or the former members with ``former=true``.
+
+    The former members need a right to manage the roles of the team (spec 003572).
+    """
     await require_team(db, principal, team_id)
     return await service.members(team_id, principal, former=former)
 

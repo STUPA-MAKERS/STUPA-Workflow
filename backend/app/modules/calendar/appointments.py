@@ -37,8 +37,8 @@ from app.modules.calendar.schemas import (
     PersonOut,
     TeamRefOut,
 )
+from app.modules.teams import features
 from app.modules.teams.members import meeting_teams_of, member_ids, team_infos, view_team_ids
-from app.modules.teams.models import Team
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
 from app.shared.search import escape_like
 
@@ -158,8 +158,13 @@ def mine(viewer: Viewer) -> ColumnElement[bool]:
 
 
 async def team_person_ids(session: AsyncSession, team_ids: Collection[UUID]) -> frozenset[UUID]:
-    """The persons that an invitation of the teams reaches: their active members."""
-    return frozenset(await member_ids(session, team_ids))
+    """The persons that an invitation of the teams reaches: their active members.
+
+    A team whose feature ``calendar`` is off is not reached (spec 003515).
+    """
+    return frozenset(
+        await member_ids(session, await features.with_feature(session, team_ids, features.CALENDAR))
+    )
 
 
 class AppointmentService:
@@ -177,7 +182,11 @@ class AppointmentService:
             id=await self.session.scalar(
                 select(PrincipalRow.id).where(PrincipalRow.sub == principal.sub)
             ),
-            team_ids=await view_team_ids(self.session, principal),
+            team_ids=await features.with_feature(
+                self.session,
+                await view_team_ids(self.session, principal),
+                features.CALENDAR,
+            ),
             manages=principal.has(CALENDAR_MANAGE),
             publishes=principal.has(CALENDAR_PUBLISH),
         )
@@ -400,15 +409,7 @@ class AppointmentService:
         self, principal: Principal, viewer: Viewer, data: AppointmentIn, before: Targets
     ) -> None:
         """Refuse an unknown target and a team that the caller must not invite."""
-        known_teams = (
-            set(
-                (
-                    await self.session.scalars(select(Team.id).where(Team.id.in_(data.team_ids)))
-                ).all()
-            )
-            if data.team_ids
-            else set()
-        )
+        known_teams = await features.with_feature(self.session, data.team_ids, features.CALENDAR)
         known_persons = (
             set(
                 (
@@ -422,7 +423,7 @@ class AppointmentService:
             if data.principal_ids
             else set()
         )
-        if set(data.team_ids) - known_teams:
+        if set(data.team_ids) - known_teams - before.team_ids:
             raise ValidationProblem(
                 "Unknown team.", errors=[{"field": "teamIds", "msg": "unknown"}]
             )

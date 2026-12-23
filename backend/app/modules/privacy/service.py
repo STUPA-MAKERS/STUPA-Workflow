@@ -37,6 +37,7 @@ from app.modules.orders.privacy import clear_buyer_names, erase_buyer, order_exp
 from app.modules.privacy.models import ErasureRequest, PrivacySettings
 from app.modules.protocol.erasure import erase_candidate_names
 from app.modules.teams.erase import end_memberships_of
+from app.modules.teams.last_admin import keeps_role_admin
 from app.modules.todos.privacy import erase_todos, lock_personal_todos, todo_export
 from app.modules.voting.erasure import erase_candidacies
 from app.shared.errors import ConflictError, NotFoundError, ValidationProblem
@@ -117,8 +118,9 @@ class PrincipalService:
         principal.display_name = None
         principal.calendar_token = None
         principal.oidc_groups = None
-        principal.active = False
-        await end_memberships_of(self.session, principal_id)
+        async with keeps_role_admin(self.session):
+            principal.active = False
+            await end_memberships_of(self.session, principal_id)
         await self.session.execute(
             update(MeetingAttendance)
             .where(

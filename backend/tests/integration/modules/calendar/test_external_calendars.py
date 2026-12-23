@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.models import Principal as PrincipalRow
@@ -25,6 +25,7 @@ from app.modules.calendar.external import ExternalCalendarService
 from app.modules.calendar.external_fetch import Fetched
 from app.modules.calendar.ics import build_calendar
 from app.modules.calendar.models import ExternalCalendar, ExternalEntry
+from app.modules.teams.models import Team
 from tests._support.teams_db import add_membership, team_role
 from tests.integration.modules.calendar.conftest import CalendarApi
 from tests.integration.modules.todos.conftest import add_member, add_person, add_team, team_of
@@ -293,8 +294,22 @@ async def test_scope_of_a_team_calendar(
         assert hits == []
         _ok(client.get("/api/admin/calendars"), 403)
 
-        api.login(Principal(sub="chef", permissions={"team.meeting.view"}))
+        chef = Principal(sub="chef", permissions={"team.meeting.view"})
+        api.login(chef)
         assert len(_entries(client)) == 6
+
+        async with maker() as session:
+            features = await session.scalar(select(Team.features).where(Team.id == team_id))
+            await session.execute(
+                update(Team).where(Team.id == team_id).values(features=["meetings"])
+            )
+            await session.commit()
+        for person in (member, chef):
+            api.login(person)
+            assert sorted({e["title"] for e in _entries(client)}) == ["Senat", "Vorlesungsfrei"]
+        async with maker() as session:
+            await session.execute(update(Team).where(Team.id == team_id).values(features=features))
+            await session.commit()
 
     async def _feed(person_id: uuid.UUID) -> str:
         async with maker() as session:

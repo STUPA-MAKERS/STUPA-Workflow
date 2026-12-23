@@ -419,9 +419,9 @@ class TeamService:
             ),
             "appointment": select(Invitation.id).where(Invitation.team_id == team_id),
             "event": select(Event.id).where(Event.team_id == team_id),
-            "applicationType": select(ApplicationTypeTeam.team_id).where(
-                ApplicationTypeTeam.team_id == team_id
-            ),
+            "applicationType": select(ApplicationType.id)
+            .outerjoin(ApplicationTypeTeam)
+            .where(or_(ApplicationType.team_id == team_id, ApplicationTypeTeam.team_id == team_id)),
             "meeting": select(Meeting.id).where(Meeting.team_id == team_id),
             "vote": select(Vote.id).where(Vote.eligible_group == str(team_id)),
             "application": select(Application.id).where(

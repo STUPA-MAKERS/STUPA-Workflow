@@ -947,6 +947,14 @@ def _free_boards_to_teams(conn: sa.Connection, slugs: _Slugs) -> None:
 
     A fresh database has the new board shape from 0001 and no rows: it skips this.
     """
+    # Read the persons of each board before the first new membership: a new membership of
+    # one board must not count as a member for the team entry of the next board.
+    entered = {
+        bid: _entry_persons(conn, bid)
+        for bid in conn.execute(sa.text("SELECT DISTINCT board_id FROM todo_board_entry"))
+        .scalars()
+        .all()
+    }
     boards = conn.execute(
         sa.text(
             "SELECT id, name, archived_at FROM todo_board WHERE kind = 'free' ORDER BY created_at"
@@ -962,7 +970,7 @@ def _free_boards_to_teams(conn: sa.Connection, slugs: _Slugs) -> None:
             {"id": tid, "n": name, "s": slugs.take(name), "a": archived_at},
         )
         roles = _make_roles(conn, tid, set(_BOARD_LEVELS), _FREE_ROLES)
-        for person, (level, day) in _entry_persons(conn, bid).items():
+        for person, (level, day) in entered.get(bid, {}).items():
             _member(conn, person, roles[level], "manual", day)
         conn.execute(
             sa.text(
@@ -987,7 +995,7 @@ def _free_boards_to_teams(conn: sa.Connection, slugs: _Slugs) -> None:
     ).all():
         wanted = {
             person: (level, day)
-            for person, (level, day) in _entry_persons(conn, bid).items()
+            for person, (level, day) in entered[bid].items()
             if not _BOARD_ROLES[level][2] <= _held_permissions(conn, tid, person)
         }
         roles = _make_roles(conn, tid, {level for level, _ in wanted.values()}, _BOARD_ROLES)

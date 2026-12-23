@@ -157,7 +157,7 @@ specs/
 | [003512](requirements/functional/administration/offices/003512_default-term-end.md) | A manual role can have a default end of the term | approved |
 | [003541](requirements/functional/administration/offices/003541_role-delete-memberships.md) | A role with a membership is not deleted | approved |
 | [003544](requirements/functional/administration/offices/003544_role-delete-references.md) | A role that a configuration names is not deleted | approved |
-| [003547](requirements/functional/administration/offices/003547_admin-role-assign.md) | Only org.admin.role.manage assigns a role with an admin permission | approved |
+| [003547](requirements/functional/administration/offices/003547_admin-role-assign.md) | Only org.admin.role.manage assigns a role with a sensitive permission | approved |
 | [003548](requirements/functional/administration/offices/003548_no-own-office.md) | A person with org.admin.office.assign does not assign a role to the own account | approved |
 | [003549](requirements/functional/administration/offices/003549_holders-section.md) | The row menu of a role opens the page of its holders | approved |
 | [003550](requirements/functional/administration/offices/003550_membership-overlap.md) | Two memberships of one person in one role do not overlap | approved |
@@ -166,6 +166,8 @@ specs/
 | [003553](requirements/functional/administration/offices/003553_role-source-change.md) | A change of the source of a role needs a role without valid holders | approved |
 | [003554](requirements/functional/administration/offices/003554_mcp-reads-only.md) | The MCP only reads teams, roles and holders | approved |
 | [003558](requirements/functional/administration/offices/003558_membership-erasure.md) | The erasure of an account keeps its memberships as history | approved |
+| [003909](requirements/functional/administration/offices/003909_root-role-read.md) | Only the persons who manage or assign roles see the permissions and the holders of a root role | approved |
+| [003916](requirements/functional/administration/offices/003916_last-role-admin.md) | The last person who manages the roles stays | approved |
 | [000457](requirements/functional/administration/privacy/000457_erasure-request.md) | An applicant can request the erasure of an Antrag | approved |
 | [000458](requirements/functional/administration/privacy/000458_data-export.md) | The data export is an audited XLSX | approved |
 | [002532](requirements/functional/administration/privacy/002532_erasure-lists-paperless.md) | An erasure names the filed Paperless documents | removed |

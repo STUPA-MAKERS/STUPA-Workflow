@@ -140,11 +140,11 @@ def _backward(value: str) -> str:
 
 #: The keys whose value is a stored name of the platform: the type of a form field or
 #: of an action, the kind of a recipient or of a link end, the kinds of a document row,
-#: the source of the team of a vote state, the key of a mail template and the chosen
-#: fields of a webhook. Only a string under one of these keys is renamed, directly or
-#: as an item of its list.
+#: the fact of a protocol row, the source of the team of a vote state, the key of a mail
+#: template and the chosen fields of a webhook. Only a string under one of these keys is
+#: renamed, directly or as an item of its list.
 _NAME_VALUE_KEYS = frozenset(
-    {"type", "kind", "kinds", "fields", "gremiumSource", "teamSource", "templateKey"}
+    {"type", "kind", "kinds", "fact", "fields", "gremiumSource", "teamSource", "templateKey"}
 )
 #: The keys whose whole value is data that an admin wrote: the value-to-cost-centre map
 #: of ``assignBudgetFromMap``, the options of a form field, the operands of ``compare``,
@@ -182,7 +182,7 @@ _JSON_COLUMNS: tuple[tuple[str, str, str, str], ...] = (
     ("state", "id", "config", ""),
     ("transition", "id", "guard", ""),
     ("transition", "id", "actions", ""),
-    ("config_revision", "id", "snapshot", "entity_type IN ('flow', 'form')"),
+    ("config_revision", "id", "snapshot", "entity_type IN ('flow', 'form', 'document_type')"),
     ("form_field", "id", "validation", ""),
     ("mail_template", "id", "placeholders", ""),
     ("document_type", "id", "content", ""),

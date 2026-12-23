@@ -42,16 +42,18 @@ import asyncio
 import json
 import logging
 import time
+from dataclasses import replace
 from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.principal import Principal
+from app.modules.auth.rbac import resolve_principal
 from app.modules.auth.ws import WS_FORBIDDEN as WS_FORBIDDEN
 from app.modules.auth.ws import WS_NOT_FOUND as WS_NOT_FOUND
 from app.modules.auth.ws import WS_UNAUTHENTICATED as WS_UNAUTHENTICATED
@@ -100,18 +102,33 @@ _THROTTLE_BURST = 10.0
 _DRAFT_MAX_PER_SECOND = 10
 
 
-async def account_can_act(db: AsyncSession, sub: str) -> bool:
-    """Tell whether the account of ``sub`` is still active and not merged."""
-    count = await db.scalar(
-        select(func.count())
-        .select_from(PrincipalRow)
+def account_stmt(sub: str) -> Select[PrincipalRow]:
+    """Select the account of ``sub`` while it is active and not merged."""
+    return (
+        select(PrincipalRow)
         .where(
             PrincipalRow.sub == sub,
             PrincipalRow.active.is_not(False),
             PrincipalRow.merged_into.is_(None),
         )
+        .execution_options(populate_existing=True)
     )
-    return bool(count)
+
+
+async def acting_principal(db: AsyncSession, held: Principal) -> Principal | None:
+    """Resolve the principal of the handshake again, with the rights of this moment.
+
+    Returns:
+        None when the account is no longer active or is merged into another one.
+    """
+    row = await db.scalar(account_stmt(held.sub))
+    if row is None:
+        return None
+    return replace(
+        await resolve_principal(db, row, datetime.now(UTC)),
+        scope_permissions=held.scope_permissions,
+        grant=held.grant,
+    )
 
 
 def _viewers_event(viewers: list[Viewer]) -> ViewersEvent:
@@ -262,9 +279,10 @@ class LiveVoteConnection:
         writes the represented ballots too (spec 000932).
 
         The socket resolved the principal at the handshake. Since then an admin may have
-        deactivated the account or merged it into another one, whose ballots now carry this
-        vote. The handler checks the row again before every cast, so an open socket cannot
-        vote for a locked account or vote twice for a person.
+        deactivated the account, merged it into another one or ended the membership that
+        gives the vote right. The handler resolves the principal again before every cast, so
+        an open socket cannot vote for a locked account, twice for a person or without the
+        right.
         """
         try:
             target = await self.voting.get(msg.vote_id)
@@ -279,13 +297,14 @@ class LiveVoteConnection:
             if not acquired:
                 await self._send_error("locked")
                 return None
-            if not await account_can_act(self.voting.session, self.principal.sub):
+            principal = await acting_principal(self.voting.session, self.principal)
+            if principal is None:
                 await self._send_error("account_inactive")
                 return None
             try:
                 await self.voting.cast(
                     msg.vote_id,
-                    self.principal,
+                    principal,
                     msg.choice,
                     now=datetime.now(UTC),
                     as_delegation=msg.as_delegation,

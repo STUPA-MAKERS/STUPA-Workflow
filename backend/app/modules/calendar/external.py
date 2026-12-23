@@ -35,6 +35,7 @@ from app.modules.calendar.schemas import (
     ExternalEntryOut,
 )
 from app.modules.meetings.rules import MeetingRules
+from app.modules.teams import features
 from app.modules.teams.members import team_names, view_team_ids
 from app.modules.teams.models import Team
 from app.shared.errors import NotFoundError, ValidationProblem
@@ -281,13 +282,19 @@ class ExternalCalendarService:
     async def _scope(self, principal: Principal) -> tuple[ColumnElement[bool], ...]:
         """A calendar of a team shows to its members with ``team.view`` (spec 003070, 003708).
 
-        A person who reads the meetings of every Team reads every calendar, as before.
+        A person who reads the meetings of every Team reads every calendar. While the
+        feature ``calendar`` of the team is off, no person reads it (spec 003536).
         """
+        switched_on = or_(
+            ExternalCalendar.team_id.is_(None),
+            features.on_clause(ExternalCalendar.team_id, features.CALENDAR),
+        )
         visible, _ = await MeetingRules(self.session).meeting_read_scope(principal)
         if visible is None:
-            return ()
+            return (switched_on,)
         teams = await view_team_ids(self.session, principal)
         return (
+            switched_on,
             or_(
                 ExternalCalendar.team_id.is_(None),
                 ExternalCalendar.team_id.in_(teams),

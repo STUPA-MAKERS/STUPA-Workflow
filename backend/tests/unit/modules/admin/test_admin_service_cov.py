@@ -647,10 +647,11 @@ async def test_set_principal_active_activate() -> None:
 
 
 async def test_set_principal_active_deactivate_other() -> None:
-    """Queue: the session delete, the audit results, the assignments."""
+    """Queue: the root team lock, the session delete, the audit results, the assignments."""
     principal = principal_row(active=True, sub="someone")
     s, _ = svc(
-        [res(), *audit_results(), res(assignment_row(principal_id=principal.id))], gets=[principal]
+        [res(), res(), *audit_results(), res(assignment_row(principal_id=principal.id))],
+        gets=[principal],
     )
     out = await s.set_principal_active(principal.id, False, "admin")
     assert out.active is False
@@ -676,13 +677,14 @@ async def test_set_principal_active_merged_cannot_be_activated() -> None:
 async def test_set_principal_active_merged_names_the_target() -> None:
     """Name the target account of a merged principal.
 
-    Queue: the session delete, the audit results, the assignments, then the merge-aware
-    name lookup.
+    Queue: the root team lock, the session delete, the audit results, the assignments, then
+    the merge-aware name lookup.
     """
     target = uuid.uuid4()
     principal = principal_row(active=True, sub="old", merged_into=target)
     s, _ = svc(
-        [res(), *audit_results(), res(), res(sub_ref("new", "Neu", None, target))], gets=[principal]
+        [res(), res(), *audit_results(), res(), res(sub_ref("new", "Neu", None, target))],
+        gets=[principal],
     )
     out = await s.set_principal_active(principal.id, False, "admin")
     assert out.merged_into_id == target

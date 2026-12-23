@@ -35,6 +35,9 @@ from app.settings import get_settings
 TEAM_VIEW: Final = "team.view"
 #: The organisation permission that reads and manages each team (spec 003526, 003574).
 ADMIN_TEAMS: Final = "org.admin.team.manage"
+ADMIN_ROLES: Final = "org.admin.role.manage"
+ADMIN_OFFICES: Final = "org.admin.office.assign"
+TEAM_ROLES: Final = "team.role.manage"
 
 
 @final
@@ -75,6 +78,19 @@ def admin_bypass(principal: Principal, perm: str) -> bool:
     get it.
     """
     return perm in principal.permissions and principal.scope_allows(perm)
+
+
+def reads_root_roles(principal: Principal) -> bool:
+    """Tell if ``principal`` reads the permissions and holders of a root role (spec 003909)."""
+    return principal.has(ADMIN_ROLES) or principal.has(ADMIN_OFFICES)
+
+
+def reads_role_history(principal: Principal, team_id: UUID, *, root: bool) -> bool:
+    """Tell if ``principal`` reads the ended memberships of the team (spec 003572).
+
+    ``root`` tells that the team is the root team (spec 003909).
+    """
+    return reads_root_roles(principal) or (not root and principal.has_in(team_id, TEAM_ROLES))
 
 
 async def held_team_ids(

@@ -86,7 +86,7 @@ class _FakeSession:
 
         The presence lookup of the principal id finds no row, so the viewer has no id.
         """
-        return 1 if "count(" in str(stmt) else None
+        return 1 if "principal.merged_into IS NULL" in str(stmt) else None
 
 
 class _FakeMeetingService:

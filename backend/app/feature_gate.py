@@ -1,6 +1,6 @@
 """Route dependencies that answer 404 while a feature of the team is off (spec 003534).
 
-The dependency reads the team from the path of the request: ``team_id`` or ``team_id`` names it,
+The dependency reads the team from the path of the request: ``team_id`` names it,
 ``meeting_id``, ``protocol_id``, ``vote_id`` and ``delegation_id`` lead to it through
 their meeting or their Team. A route without one of these parameters is not checked
 here; its list filters the teams itself (spec 003536). The answer is the same for each
@@ -62,9 +62,8 @@ async def _vote_team(session: AsyncSession, vote_id: uuid.UUID) -> uuid.UUID | N
 
 async def team_of_path(session: AsyncSession, params: Mapping[str, Any]) -> uuid.UUID | None:
     """Return the team that the path parameters lead to, or None for no team."""
-    for name in ("team_id", "team_id"):
-        if (team := _uuid(params, name)) is not None:
-            return await canonical_team_id(session, team)
+    if (team := _uuid(params, "team_id")) is not None:
+        return await canonical_team_id(session, team)
     if (meeting := _uuid(params, "meeting_id")) is not None:
         return await session.scalar(select(Meeting.team_id).where(Meeting.id == meeting))
     if (protocol := _uuid(params, "protocol_id")) is not None:
