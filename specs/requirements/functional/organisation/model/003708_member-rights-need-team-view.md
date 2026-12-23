@@ -2,9 +2,9 @@
 id: "003708"
 title: A member needs team.view for the rights that name no permission
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-19
+updated: 2026-12-23
 structures:
   - "003513"
 implementation: null
@@ -28,6 +28,6 @@ A rule that gives a read or a write to a member of a team (spec 003519) and name
 
 A member whose roles of the team do not hold `team.view` must get none of them. The guards `applicantTeamIs` and `isInVoteTeam` and the action `assignBudgetFromApplicantTeam` must count each membership, with or without `team.view`. The rule must not change the member list, the counts (spec 003543) or the recipients of a message (spec 001852).
 
-Reason: A role can give one small right, for example "Board: Lesen" with only `team.board.view` (spec 003588). Its holder is a member, but must not read the Anträge and the internal comments of the team or change its Events. `team.view` is the permission of a person who belongs to the team.
+Reason: A role can give one small right, for example only `team.board.view`. Its holder is a member, but must not read the Anträge and the internal comments of the team or change its Events. `team.view` is the permission of a person who belongs to the team.
 
 Test: An integration test gives a person a role of a team with only `team.board.view`. The person reads no Antrag in the read scope of the team and no Kostenstelle of its view, fails `isInTeam`, and gets 404 for an Antragsart of the team and for an Event of the team. The person is not offered for a mention, and reads no Termin that invites the team and no external calendar of the team. The person passes `isInVoteTeam` for a vote of the team. With `team.view` in the role, each of them works. With `team.view` only from a role of the root team, the person still gets none of them.

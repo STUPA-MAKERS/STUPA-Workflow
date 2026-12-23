@@ -446,7 +446,7 @@ specs/
 | [003064](requirements/functional/collaboration/teams/003064_sub-team-members-separate.md) | A sub-team does not add its members to the parent team | replaced |
 | [003065](requirements/functional/collaboration/teams/003065_create-team.md) | team.create creates a team and a team manager creates a sub-team | replaced |
 | [003066](requirements/functional/collaboration/teams/003066_gremium-team-managers.md) | team.manage in a Gremium role manages the inherent team | replaced |
-| [003067](requirements/functional/collaboration/teams/003067_team-board.md) | Every team with the feature board has its own board | approved |
+| [003067](requirements/functional/collaboration/teams/003067_team-board.md) | Every team with the feature board has its own board | draft |
 | [003068](requirements/functional/collaboration/teams/003068_board-entry-team.md) | A board entry names a team or a person | replaced |
 | [003069](requirements/functional/collaboration/teams/003069_termin-invite-team.md) | A Termin invites teams and persons | approved |
 | [003070](requirements/functional/collaboration/teams/003070_external-calendar-team.md) | An external calendar belongs to a team | approved |
@@ -545,14 +545,15 @@ specs/
 | [001078](requirements/functional/collaboration/todos/001078_board-rights.md) | Board rights depend on the board kind and its entries | replaced |
 | [001096](requirements/functional/collaboration/todos/001096_system-entry-name.md) | A system entry names the short name | approved |
 | [003130](requirements/functional/collaboration/todos/003130_team-boards-group.md) | The board picker calls the group of the team boards Teams | approved |
-| [003292](requirements/functional/collaboration/todos/003292_readers-are-assignees.md) | Every member of a team who reads its board can be assigned | approved |
+| [003292](requirements/functional/collaboration/todos/003292_readers-are-assignees.md) | Every member of a team who reads its board can be assigned | draft |
 | [003293](requirements/functional/collaboration/todos/003293_readers-comment.md) | Every member of a board writes comments | approved |
 | [003294](requirements/functional/collaboration/todos/003294_assignee-edits-own-card.md) | An assigned reader works on the own card | approved |
-| [003585](requirements/functional/collaboration/todos/003585_free-board-is-team.md) | A free board is a team with only the feature board | approved |
+| [003585](requirements/functional/collaboration/todos/003585_free-board-is-team.md) | A free board is a team with only the feature board | draft |
 | [003586](requirements/functional/collaboration/todos/003586_new-board-makes-team.md) | The Boards tab has no action that makes a board | approved |
-| [003587](requirements/functional/collaboration/todos/003587_board-rights.md) | The to-do permissions of a team give the rights on its board | approved |
-| [003588](requirements/functional/collaboration/todos/003588_free-board-migration.md) | The migration makes a team of each free board and roles of its entries | approved |
+| [003587](requirements/functional/collaboration/todos/003587_board-rights.md) | The to-do permissions of a team give the rights on its board | draft |
+| [003588](requirements/functional/collaboration/todos/003588_free-board-migration.md) | The migration makes a team of each free board and keeps the share entries | draft |
 | [003589](requirements/functional/collaboration/todos/003589_board-picker-groups.md) | The board picker has the groups Persönlich and Teams | approved |
+| [003917](requirements/functional/collaboration/todos/003917_board-shares.md) | A team shares its board with other teams and persons | draft |
 | [003390](requirements/functional/collaboration/web-links/003390_web-link-kind.md) | A web address is a kind of link end | approved |
 | [003395](requirements/functional/collaboration/web-links/003395_paste-address.md) | Verknüpfen takes a pasted web address | approved |
 | [003396](requirements/functional/collaboration/web-links/003396_web-link-rights.md) | A web link shows to each reader of the other element | approved |
@@ -1267,7 +1268,7 @@ specs/
 | [003704](requirements/functional/organisation/model/003704_one-oidc-mapping.md) | One kind of OIDC mapping links an OIDC group to a role | approved |
 | [003706](requirements/functional/organisation/model/003706_holder-query.md) | One query answers who holds a role or a permission on a date | approved |
 | [003707](requirements/functional/organisation/model/003707_roleis-any-role.md) | The guards roleIs and applicantRoleIs check a role of any team | approved |
-| [003708](requirements/functional/organisation/model/003708_member-rights-need-team-view.md) | A member needs team.view for the rights that name no permission | approved |
+| [003708](requirements/functional/organisation/model/003708_member-rights-need-team-view.md) | A member needs team.view for the rights that name no permission | draft |
 | [003709](requirements/functional/organisation/model/003709_old-member-role-basis.md) | The migration gives the permissions of the old global role member to the role member | approved |
 | [003710](requirements/functional/organisation/model/003710_oidc-mapping-conditions.md) | An OIDC mapping can need a second group and can name groups that stop it | removed |
 | [003711](requirements/functional/organisation/model/003711_migration-oidc-conditions.md) | The migration writes the OIDC mappings so that the sync gives the roles of before | removed |
