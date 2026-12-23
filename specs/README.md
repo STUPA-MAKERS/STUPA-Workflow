@@ -1239,7 +1239,7 @@ specs/
 | [003556](requirements/functional/organisation/model/003556_oidc-sync-triggers.md) | The OIDC sync runs at each event that can change a role from the IdP | approved |
 | [003557](requirements/functional/organisation/model/003557_holder-query-date.md) | The holder query answers today without inactive accounts and the past with them | approved |
 | [003559](requirements/functional/organisation/model/003559_flow-role-picker.md) | The flow editor offers the roles of all teams | approved |
-| [003560](requirements/functional/organisation/model/003560_migration-rows.md) | The migration makes roles, memberships and OIDC mappings from the old rows | approved |
+| [003560](requirements/functional/organisation/model/003560_migration-rows.md) | The migration makes roles, memberships and OIDC mappings from the old rows | draft |
 | [003561](requirements/functional/organisation/model/003561_migration-features.md) | The migration switches on the features that a team used | approved |
 | [003562](requirements/functional/organisation/model/003562_migration-permissions.md) | The migration renames, joins and splits the permissions of the old model | draft |
 | [003563](requirements/functional/organisation/model/003563_represented-members.md) | A substitute membership can name the voting members that it represents | draft |
