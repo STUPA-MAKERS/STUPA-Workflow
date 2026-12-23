@@ -40,7 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.applications.models import Application, ApplicationDecision
 from app.modules.audit.actions import AuditAction
 from app.modules.audit.service import record as audit_record
-from app.modules.teams.models import TeamMeetingSettings
+from app.modules.teams.members import read_team_name
 from app.shared.errors import ValidationProblem
 from app.shared.schemas import FrozenStrictCamelModel
 
@@ -554,7 +554,6 @@ async def decision_source(
     the Team of the application.
     """
     from app.modules.meetings.models import Meeting
-    from app.modules.teams.models import Team
     from app.modules.voting.models import Vote
 
     vote = await session.get(Vote, row.vote_id) if row.vote_id is not None else None
@@ -577,17 +576,8 @@ async def decision_source(
         if vote is not None and vote.agenda_item_id is not None and vote.meeting_id is not None
         else None
     )
-    name = (
-        await session.scalar(
-            select(Team.name)
-            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-            .where(Team.id == team_id)
-        )
-        if team_id is not None
-        else None
-    )
     return DecisionSource(
-        team_name=name,
+        team_name=await read_team_name(session, team_id),
         meeting_title=meeting.title if meeting is not None else None,
         agenda_position=position,
     )

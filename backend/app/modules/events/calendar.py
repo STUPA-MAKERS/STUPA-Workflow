@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.auth.principal import Principal
 from app.modules.events.access import event_team_ids
 from app.modules.events.models import Event
-from app.modules.teams.members import team_name
+from app.modules.teams.models import Team
 
 
 async def events_between(
@@ -36,7 +36,7 @@ async def events_between(
     teams = await event_team_ids(session, principal)
     if not teams:
         return []
-    names = team_name().subquery()
+    names = select(Team.id, Team.name).subquery()
     last_day = func.coalesce(Event.ends_on, Event.starts_on)
     rows = await session.execute(
         select(Event, names.c[1])

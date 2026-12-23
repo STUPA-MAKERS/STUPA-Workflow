@@ -103,16 +103,6 @@ async def ensure_admin_for_principal(
     return True
 
 
-async def ensure_member_for_principal(db: AsyncSession, row: PrincipalRow) -> bool:
-    """Keep the login path stable: the role `member` needs no membership (spec 003540).
-
-    Each active account holds the role `member` of the root team without a row, so the
-    call writes nothing.
-    """
-    del db, row
-    return False
-
-
 async def ensure_bootstrap_admins(db: AsyncSession, settings: Settings) -> int:
     """Grant the `admin` role in a startup sweep to principals matched by `sub`.
 

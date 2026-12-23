@@ -27,7 +27,7 @@ from app.modules.delegations.models import MeetingDelegation
 from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.meetings.periods import counted_kind
 from app.modules.teams import holders
-from app.modules.teams.models import Team, TeamMeetingSettings
+from app.modules.teams.members import read_team_name
 from app.shared.xlsx import build_table_workbook
 
 RowKind = Literal["member", "substitute"]
@@ -131,11 +131,7 @@ async def attendance_export(
             for pid, n in seats.items()
         ),
     ]
-    name = await session.scalar(
-        select(Team.name)
-        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-        .where(Team.id == team_id)
-    )
+    name = await read_team_name(session, team_id)
     return AttendanceExport(
         team_name=name or "",
         first=first,

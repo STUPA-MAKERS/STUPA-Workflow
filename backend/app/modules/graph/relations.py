@@ -61,13 +61,7 @@ def builtin_reads() -> tuple[Builtin, ...]:
         ("agenda_item", "todo", select(item.id, item.todo_id)),
         ("invoice", "expense", select(BudgetExpense.invoice_id, BudgetExpense.id)),
         ("expense", "budget", select(BudgetExpense.id, BudgetExpense.budget_id)),
-        (
-            "appointment",
-            "team",
-            select(Invitation.appointment_id, TeamMeetingSettings.team_id).join(
-                TeamMeetingSettings, TeamMeetingSettings.team_id == Invitation.team_id
-            ),
-        ),
+        ("appointment", "team", select(Invitation.appointment_id, Invitation.team_id)),
     )
 
 

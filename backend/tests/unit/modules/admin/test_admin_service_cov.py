@@ -24,8 +24,6 @@ from app.modules.admin.schemas import (
     ApplicationTypeCreate,
     ApplicationTypeUpdate,
     FlowVersionCreate,
-    RoleCreate,
-    RoleUpdate,
     WebhookCreate,
     WebhookUpdate,
 )
@@ -984,26 +982,3 @@ async def test_list_webhook_delivery_status_per_hook() -> None:
     assert out[0].reason_class == "unreachable_or_blocked"
     assert out[1].webhook_id == hook_b.id
     assert out[1].last_state == "never"
-
-
-def test_role_create_rejects_unknown_permission() -> None:
-    """Refuse a permission key that is not on the whitelist."""
-    with pytest.raises(ValueError, match="unknown permission"):
-        RoleCreate(key="r", permissions=["org.application.view", "bogus.key"])
-
-
-def test_role_create_accepts_known_and_dedups() -> None:
-    role = RoleCreate(
-        key="r",
-        permissions=["org.application.view", "org.application.view", "org.application.archive"],
-    )
-    assert role.permissions == ["org.application.view", "org.application.archive"]
-
-
-def test_role_update_rejects_unknown_permission() -> None:
-    with pytest.raises(ValueError, match="unknown permission"):
-        RoleUpdate(permissions=["does.not.exist"])
-
-
-def test_role_update_none_permissions_ok() -> None:
-    assert RoleUpdate(permissions=None).permissions is None

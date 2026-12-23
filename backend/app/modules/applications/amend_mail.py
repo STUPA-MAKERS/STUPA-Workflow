@@ -33,7 +33,7 @@ from app.modules.notifications.texts.decisions import (
     AMOUNT_CHANGED_KIND,
     AMOUNT_CHANGED_SUBJECT,
 )
-from app.modules.teams.models import Team, TeamMeetingSettings
+from app.modules.teams.members import read_team_name
 from app.settings import Settings
 from app.shared.money import format_money
 
@@ -68,11 +68,7 @@ async def mail_facts(
     ).first()
     if row is None:
         return None
-    team = await session.scalar(
-        select(Team.name)
-        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-        .where(Team.id == team_id)
-    )
+    team = await read_team_name(session, team_id)
     return MailFacts(data=row[0], currency=row[1], created_by=row[2], team=team)
 
 

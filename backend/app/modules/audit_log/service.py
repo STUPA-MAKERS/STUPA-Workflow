@@ -23,7 +23,6 @@ from app.modules.audit.models import (
     AuditEntry,
 )
 from app.modules.audit.service import AuditService
-from app.modules.teams.models import TeamMeetingSettings
 
 #: The target type of a team in an audit entry from the time before the migration of
 #: spec 003703. The audit log keeps old entries unchanged (spec 000183, 003702), so the
@@ -377,9 +376,7 @@ class AuditLogService(AuditService):
             select(Application.id, Application.data).where(Application.id.in_(candidates)),
         )
         named_queries = (
-            select(Team.id, Team.name)
-            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-            .where(Team.id.in_(candidates)),
+            select(Team.id, Team.name).where(Team.id.in_(candidates)),
             select(Budget.id, Budget.name).where(Budget.id.in_(candidates)),
             select(Meeting.id, Meeting.title).where(Meeting.id.in_(candidates)),
             select(Webhook.id, Webhook.name).where(Webhook.id.in_(candidates)),

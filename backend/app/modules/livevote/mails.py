@@ -27,7 +27,7 @@ from app.modules.notifications.texts.meetings import (
     BUILTIN_MEETING_BODY,
     BUILTIN_MEETING_SUBJECT,
 )
-from app.modules.teams.models import TeamMeetingSettings
+from app.modules.teams.members import read_team_name
 from app.settings import Settings
 
 logger = logging.getLogger("app.notifications")
@@ -50,7 +50,6 @@ class MeetingMailer:
     ) -> None:
         from app.modules.meetings.models import Meeting
         from app.modules.notifications.recipients import RecipientResolver
-        from app.modules.teams.models import Team
 
         queue = mail_queue_from_pool(pool)  # type: ignore[arg-type]
         sessionmaker = get_sessionmaker()
@@ -58,11 +57,7 @@ class MeetingMailer:
             meeting = await session.get(Meeting, meeting_id)
             if meeting is None:
                 return
-            team_name = await session.scalar(
-                select(Team.name)
-                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-                .where(Team.id == meeting.team_id)
-            )
+            team_name = await read_team_name(session, meeting.team_id)
             recipients = await RecipientResolver(session).resolve(
                 [{"kind": "team", "ref": str(meeting.team_id)}]
             )
@@ -97,7 +92,6 @@ class MeetingMailer:
         from app.modules.livevote.open_window import load_meeting_settings
         from app.modules.meetings.absence import absence_notices, manager_emails
         from app.modules.meetings.models import Meeting
-        from app.modules.teams.models import Team
 
         queue = mail_queue_from_pool(pool)  # type: ignore[arg-type]
         sessionmaker = get_sessionmaker()
@@ -109,11 +103,7 @@ class MeetingMailer:
             recipients = await manager_emails(session, meeting.team_id) if notices else []
             if not recipients:
                 return
-            team_name = await session.scalar(
-                select(Team.name)
-                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-                .where(Team.id == meeting.team_id)
-            )
+            team_name = await read_team_name(session, meeting.team_id)
             service = NotificationService(session, queue=queue, settings=settings)
             for notice in notices:
                 await service.send_kind_mail(
@@ -155,7 +145,6 @@ class MeetingMailer:
         from app.modules.auth.models import Principal as PrincipalRow
         from app.modules.meetings.absence import manager_emails
         from app.modules.meetings.models import Meeting, MeetingAttendance
-        from app.modules.teams.models import Team
 
         queue = mail_queue_from_pool(pool)  # type: ignore[arg-type]
         sessionmaker = get_sessionmaker()
@@ -176,11 +165,7 @@ class MeetingMailer:
             recipients = await manager_emails(session, meeting.team_id) if record else []
             if record is None or not recipients:
                 return
-            team_name = await session.scalar(
-                select(Team.name)
-                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-                .where(Team.id == meeting.team_id)
-            )
+            team_name = await read_team_name(session, meeting.team_id)
             await NotificationService(session, queue=queue, settings=settings).send_kind_mail(
                 recipients,
                 kind="meeting",

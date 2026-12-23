@@ -62,7 +62,8 @@ from app.modules.meetings.models import (
     MeetingGuest,
 )
 from app.modules.teams.features import MEETINGS, has_feature, on_clause
-from app.modules.teams.models import Team, TeamMeetingSettings
+from app.modules.teams.members import read_team_name
+from app.modules.teams.models import Team
 from app.modules.voting.models import Vote
 from app.modules.voting.schemas import BallotAccepted
 from app.modules.voting.service import Choice, VotingService, guest_voter_sub
@@ -702,11 +703,7 @@ class GuestService:
         return await self._head(await self.meeting_by_code(code))
 
     async def _head(self, meeting: Meeting) -> PublicMeetingHead:
-        team_name = await self.session.scalar(
-            select(Team.name)
-            .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-            .where(Team.id == meeting.team_id)
-        )
+        team_name = await read_team_name(self.session, meeting.team_id)
         return PublicMeetingHead(
             code=meeting.join_code or "",
             title=meeting.title,

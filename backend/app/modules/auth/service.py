@@ -21,7 +21,6 @@ from app.modules.audit.service import record as audit_record
 from app.modules.auth import oidc, sessions
 from app.modules.auth.bootstrap import (
     ensure_admin_for_principal,
-    ensure_member_for_principal,
 )
 from app.modules.auth.membership_sync import sync_principal_memberships
 from app.modules.auth.models import SESSION_CLIENT_WEB
@@ -98,7 +97,6 @@ async def oidc_callback(
     if row.active is False:
         raise ForbiddenError("Account is deactivated.")
     await ensure_admin_for_principal(db, settings, row, email_verified=claims.email_verified)
-    await ensure_member_for_principal(db, row)
     await sync_principal_memberships(db, row)
     now = _now()
     cookie = await sessions.create_principal_session(

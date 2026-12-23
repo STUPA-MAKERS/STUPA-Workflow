@@ -37,7 +37,7 @@ from app.modules.applications.schemas import (
 )
 from app.modules.flow.models import FlowVersion, State
 from app.modules.forms.validation import extract_promoted
-from app.modules.teams.models import TeamMeetingSettings
+from app.modules.teams.members import read_team_name
 from app.shared.config_schemas import FormFieldDef
 from app.shared.errors import NotFoundError
 
@@ -147,15 +147,7 @@ async def team_actor_name(session: AsyncSession, team_id: UUID | None) -> str | 
     instead of a member name. Without a Team the result is None, so
     no member name leaks either.
     """
-    if team_id is None:
-        return None
-    from app.modules.teams.models import Team
-
-    return await session.scalar(
-        select(Team.name)
-        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-        .where(Team.id == team_id)
-    )
+    return await read_team_name(session, team_id)
 
 
 async def pii_keys_for_type(session: AsyncSession, type_id: UUID) -> set[str]:

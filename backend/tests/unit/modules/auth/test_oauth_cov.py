@@ -1530,9 +1530,8 @@ async def test_oidc_callback_email_verified_bootstrap(
 ) -> None:
     """An active account with `email_verified` starts a session.
 
-    The callback runs `ensure_admin_for_principal`, `ensure_member_for_principal` and
-    `sync_principal_memberships`. The principal is new, and the memberships follow the
-    fresh group claim.
+    The callback runs `ensure_admin_for_principal` and `sync_principal_memberships`. The
+    principal is new, and the memberships follow the fresh group claim.
     """
     settings = ENABLED
 
@@ -1547,9 +1546,6 @@ async def test_oidc_callback_email_verified_bootstrap(
     async def _ensure_admin(db: object, s: object, row: object, *, email_verified: bool) -> None:
         seen["email_verified"] = email_verified
 
-    async def _ensure_member(db: object, row: object) -> None:
-        seen["member"] = True
-
     async def _sync(db: object, row: object) -> bool:
         seen["groups"] = list(getattr(row, "oidc_groups", None) or [])
         return False
@@ -1557,10 +1553,9 @@ async def test_oidc_callback_email_verified_bootstrap(
     monkeypatch.setattr(service.oidc, "exchange_code", _exchange)
     monkeypatch.setattr(service.oidc, "verify_id_token", _verify)
     monkeypatch.setattr(service, "ensure_admin_for_principal", _ensure_admin)
-    monkeypatch.setattr(service, "ensure_member_for_principal", _ensure_member)
     monkeypatch.setattr(service, "sync_principal_memberships", _sync)
 
     db = fake_session(result())
     cookie, _row = await service.oidc_callback(db, settings, code="c", verifier="v", nonce="n")
     assert cookie
-    assert seen == {"email_verified": True, "member": True, "groups": ["g"]}
+    assert seen == {"email_verified": True, "groups": ["g"]}

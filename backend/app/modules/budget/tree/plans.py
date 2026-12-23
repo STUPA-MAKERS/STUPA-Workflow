@@ -56,7 +56,7 @@ from app.modules.budget.tree_models import (
 )
 from app.modules.document_store.service import remove_element_documents
 from app.modules.meetings.models import Meeting, MeetingAgendaItem
-from app.modules.teams.members import meeting_team
+from app.modules.teams.members import meeting_team, team_names
 from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.voting.models import Vote
 from app.modules.voting.service import VotingService
@@ -171,14 +171,7 @@ class PlanOps(NodeOps, AllocationOps):
         One query resolves the names of all lists, so the page never shows an id.
         """
         ids = {UUID(step["teamId"]) for steps in records for step in steps if step.get("teamId")}
-        rows = (
-            await self.session.execute(
-                select(Team.id, Team.name)
-                .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-                .where(Team.id.in_(ids))
-            )
-        ).all()
-        names = {str(row.id): row.name for row in rows}
+        teams = await team_names(self.session, ids)
         vote_ids = {
             UUID(step["voteId"]) for steps in records for step in steps if step.get("voteId")
         }
@@ -195,7 +188,7 @@ class PlanOps(NodeOps, AllocationOps):
                 PlanStepOut(
                     name=step["name"],
                     teamId=step.get("teamId"),
-                    teamName=names.get(step.get("teamId") or ""),
+                    teamName=teams.get(UUID(step["teamId"])) if step.get("teamId") else None,
                     passedAt=step.get("passedAt"),
                     requestedAt=step.get("requestedAt"),
                     byHand=bool(step.get("byHand")),

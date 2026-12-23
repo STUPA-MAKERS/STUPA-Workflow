@@ -38,10 +38,10 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
-from app.modules.teams.models import Membership, MembershipRepresents, Role, RolePermission, Team
+from app.modules.teams.models import Membership, Role, RolePermission, Team
 from app.modules.teams.terms import overlaps
 from app.settings import get_settings
-from app.shared.permissions import IMPLIED_PERMISSIONS, PERMISSION_SCOPE, with_implied
+from app.shared.permissions import IMPLIED_PERMISSIONS, with_implied
 
 #: The columns of the accounts that the holder query reads. The module ``teams`` is the
 #: lowest module, so it names the table instead of importing the model of ``auth``.
@@ -400,18 +400,6 @@ async def role_permissions(
     )
     pairs = rows.tuples().all()
     return {rid: frozenset(perm for r, perm in pairs if r == rid) for rid in {r for r, _ in pairs}}
-
-
-def is_team_permission(permission: str) -> bool:
-    """Tell if ``permission`` has the scope ``team``."""
-    return PERMISSION_SCOPE.get(permission) == "team"
-
-
-def represented_ids_stmt(membership_ids: Select[uuid.UUID]) -> Select[uuid.UUID]:
-    """Select the members that the memberships of ``membership_ids`` represent."""
-    return select(MembershipRepresents.principal_id).where(
-        MembershipRepresents.membership_id.in_(membership_ids)
-    )
 
 
 async def account_id_of_sub(session: AsyncSession, sub: str) -> uuid.UUID | None:

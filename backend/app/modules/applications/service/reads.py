@@ -34,7 +34,7 @@ from app.modules.budget.form_options import budget_field_options
 from app.modules.flow.models import Transition
 from app.modules.forms.schemas import EffectiveFormOut
 from app.modules.forms.service import FormsService
-from app.modules.teams.models import TeamMeetingSettings
+from app.modules.teams.members import team_names
 
 
 class ReadOps(ApplicationsServiceBase):
@@ -258,23 +258,12 @@ class ReadOps(ApplicationsServiceBase):
         The applicant view resolves no meeting, because it shows no meeting link.
         """
         from app.modules.meetings.models import Meeting
-        from app.modules.teams.models import Team
 
         team_ids = {_uuid(d.get("teamId")) for d in stored if d} - {None}
         meeting_ids = (
             set() if applicant_view else {_uuid(d.get("meetingId")) for d in stored if d} - {None}
         )
-        teams = (
-            (
-                await self.session.execute(
-                    select(Team.id, Team.name)
-                    .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-                    .where(Team.id.in_(team_ids))
-                )
-            ).all()
-            if team_ids
-            else []
-        )
+        teams = await team_names(self.session, team_ids)
         meetings = (
             (
                 await self.session.execute(
@@ -284,7 +273,7 @@ class ReadOps(ApplicationsServiceBase):
             if meeting_ids
             else []
         )
-        return {str(i): n for i, n in [*teams, *meetings] if n}
+        return {str(i): n for i, n in [*teams.items(), *meetings] if n}
 
     async def _amount_changes(
         self, app: Application, *, applicant_view: bool, magic_link_view: bool
@@ -296,7 +285,6 @@ class ReadOps(ApplicationsServiceBase):
             await self.session.execute(
                 select(ApplicationDecision, Team.name)
                 .outerjoin(Team, Team.id == ApplicationDecision.basis_team_id)
-                .outerjoin(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
                 .where(
                     ApplicationDecision.application_id == app.id,
                     ApplicationDecision.amend_reason.is_not(None),

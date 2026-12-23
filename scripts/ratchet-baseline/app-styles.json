@@ -330,7 +330,7 @@
   "frontend/src/app/pages/admin/users/user-merge/user-merge.component.scss": 163,
   "frontend/src/app/pages/admin/users/user-merge/user-merge.component.ts": 1,
   "frontend/src/app/pages/admin/users/user-revoke/user-revoke.component.html": 12,
-  "frontend/src/app/pages/admin/users/user-revoke/user-revoke.component.scss": 59,
+  "frontend/src/app/pages/admin/users/user-revoke/user-revoke.component.scss": 57,
   "frontend/src/app/pages/admin/users/user-revoke/user-revoke.component.ts": 1,
   "frontend/src/app/pages/admin/users/users.component.html": 10,
   "frontend/src/app/pages/admin/users/users.component.scss": 26,

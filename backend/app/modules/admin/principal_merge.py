@@ -131,6 +131,7 @@ from app.modules.privacy.models import ErasureRequest
 from app.modules.site_config.models import PdfAsset, SiteConfigVersion
 from app.modules.teams.erase import leave_lists
 from app.modules.teams.holders import ADMIN_ROLE_KEY, local_today, role_permissions
+from app.modules.teams.members import team_names
 from app.modules.teams.models import Membership, MembershipRepresents, Role, Team, TeamInfo
 from app.modules.teams.terms import join_terms, most_on_one_day
 from app.modules.todos.merge import fold_personal_board, rewrite_mentions
@@ -512,15 +513,8 @@ class PrincipalMergeService:
         have_actor = await self._effective(actor_row, now)
         covered = ALL_RIGHTS in have_actor or set(extra) <= have_actor
         team_ids = {UUID(k.split("@", 1)[1]) for k in extra if "@" in k}
-        names = await self._team_names(team_ids)
+        names = await team_names(self.session, team_ids)
         return [_permission_out(key, names) for key in extra], covered
-
-    async def _team_names(self, team_ids: set[UUID]) -> dict[UUID, str]:
-        """Return the name of each team. No id means no query."""
-        if not team_ids:
-            return {}
-        rows = await self.session.execute(select(Team.id, Team.name).where(Team.id.in_(team_ids)))
-        return {tid: name or "" for tid, name in rows.tuples()}
 
     async def _conflicts(
         self, source: PrincipalRow, target: PrincipalRow

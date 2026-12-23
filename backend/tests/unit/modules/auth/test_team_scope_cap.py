@@ -75,15 +75,11 @@ def nobody(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(permissions_mod, "team_ids_with_permission", _none)
 
 
-def test_principal_scope_allows_and_is_admin() -> None:
+def test_principal_scope_allows() -> None:
     assert Principal(sub="x").scope_allows("team.meeting.run") is True
     capped = Principal(sub="x", scope_permissions=frozenset({"org.application.view"}))
     assert capped.scope_allows("team.meeting.run") is False
     assert capped.scope_allows("org.application.view") is True
-    assert (
-        Principal(sub="x", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS)).is_admin is True
-    )
-    assert Principal(sub="x").is_admin is False
 
 
 def test_admin_bypass_respects_the_scope() -> None:

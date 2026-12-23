@@ -28,11 +28,6 @@ TEAM_NOT_FOUND = "team_not_found"
 MEETING_VIEW = "team.meeting.view"
 
 
-def views_all(principal: Principal) -> bool:
-    """Tell if ``principal`` reads every team that is not archived."""
-    return principal.has(ADMIN_TEAMS) or policy.admin_bypass(principal, TEAM_VIEW)
-
-
 async def can_read_team(session: AsyncSession, info: TeamSummary, principal: Principal) -> bool:
     """Tell if the principal reads the team (spec 003574, 003568)."""
     if principal.has(ADMIN_TEAMS):

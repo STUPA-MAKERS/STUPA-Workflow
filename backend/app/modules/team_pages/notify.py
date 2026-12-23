@@ -38,7 +38,7 @@ from app.modules.notifications.texts.teams import (
 )
 from app.modules.team_pages.tab_schemas import TeamNotifyIn, TeamNotifyOut
 from app.modules.teams import holders
-from app.modules.teams.models import Team
+from app.modules.teams.members import read_team_name
 from app.settings import Settings
 from app.shared.errors import ForbiddenError
 
@@ -87,7 +87,7 @@ async def notify_members(
     ).one_or_none()
     sender_name = (sender.display_name if sender else None) or principal.display_name or ""
     reply_to = sender.email if sender else None
-    team_name = await db.scalar(select(Team.name).where(Team.id == team_id)) or ""
+    team_name = await read_team_name(db, team_id) or ""
     members = await member_addresses(db, team_id)
     service = NotificationService(db, queue=queue, settings=settings)
     send_id = uuid.uuid4().hex

@@ -203,10 +203,3 @@ async def test_sweep_no_flush_when_all_present() -> None:
     assert await bootstrap.ensure_bootstrap_admins(db, s) == 0
     assert db.added == []
     assert db.flushed == 0
-
-
-async def test_member_grant_writes_nothing() -> None:
-    """The role `member` of the root team needs no membership row (spec 003540)."""
-    db = fake_session()
-    assert await bootstrap.ensure_member_for_principal(db, _principal()) is False
-    assert db.added == []
