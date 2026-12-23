@@ -112,7 +112,7 @@ specs/
 | [002620](requirements/functional/administration/admin/002620_users-no-group-mapping-link.md) | Benutzer and Teams have no link to the tab Zuordnungen | approved |
 | [002691](requirements/functional/administration/admin/002691_admin-list-search.md) | The search of a Verwaltung list finds the text of a row | approved |
 | [002693](requirements/functional/administration/admin/002693_audit-log-search.md) | The Audit-Log searches on the server | approved |
-| [003017](requirements/functional/administration/admin/003017_permission-names.md) | Every organisation permission has a German and an English name | approved |
+| [003017](requirements/functional/administration/admin/003017_permission-names.md) | Every organisation permission has a German and an English name | draft |
 | [003018](requirements/functional/administration/admin/003018_roles-page-permission-names.md) | The page of a role shows the name of a permission with its key | approved |
 | [003035](requirements/functional/administration/admin/003035_status-lists.md) | The statuses of an element are a list in the admin configuration | approved |
 | [003036](requirements/functional/administration/admin/003036_status-phases.md) | Each status has the kind open, done or void | approved |
@@ -126,7 +126,7 @@ specs/
 | [003394](requirements/functional/administration/admin/003394_link-hosts-page.md) | The admin page Link-Hosts holds the allowed hosts of web links | approved |
 | [003440](requirements/functional/administration/admin/003440_status-chip.md) | The chip Status of a list shows the statuses of its status list | approved |
 | [003580](requirements/functional/administration/admin/003580_admin-statuses.md) | org.admin.status.manage edits each status list | approved |
-| [003581](requirements/functional/administration/admin/003581_admin-integrations.md) | org.admin.integration.manage opens each page of a connection to a different system | approved |
+| [003581](requirements/functional/administration/admin/003581_admin-integrations.md) | org.admin.integration.manage opens each page of a connection to a different system | draft |
 | [003591](requirements/functional/administration/admin/003591_team-permission-names.md) | Every team permission has a German and an English name | approved |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
@@ -1005,13 +1005,13 @@ specs/
 | [000718](requirements/functional/meetings/calendar/000718_termin-visibility.md) | Only the creator and the invited persons read a Termin | approved |
 | [000719](requirements/functional/meetings/calendar/000719_termin-answers.md) | An invited person answers a Termin | approved |
 | [000720](requirements/functional/meetings/calendar/000720_termin-mails.md) | An invited person gets a mail | approved |
-| [000721](requirements/functional/meetings/calendar/000721_external-calendars.md) | An admin subscribes an external calendar | approved |
+| [000721](requirements/functional/meetings/calendar/000721_external-calendars.md) | An admin subscribes an external calendar | draft |
 | [000722](requirements/functional/meetings/calendar/000722_external-fetch.md) | The worker fetches external calendars | approved |
 | [000723](requirements/functional/meetings/calendar/000723_external-entries.md) | External entries are plain and read-only | approved |
 | [000724](requirements/functional/meetings/calendar/000724_feed-termine-external.md) | The personal feed holds Termine and external entries | approved |
 | [000725](requirements/functional/meetings/calendar/000725_termin-privacy.md) | Termine are part of the privacy export and erasure | approved |
 | [000727](requirements/functional/meetings/calendar/000727_calendar-search.md) | The Kalender search jumps to the hit | approved |
-| [000729](requirements/functional/meetings/calendar/000729_external-calendars-admin-page.md) | The admin page Kalender lists and edits the external calendars | approved |
+| [000729](requirements/functional/meetings/calendar/000729_external-calendars-admin-page.md) | The admin page Kalender lists and edits the external calendars | draft |
 | [000730](requirements/functional/meetings/calendar/000730_public-termin.md) | A Termin can be public | approved |
 | [000731](requirements/functional/meetings/calendar/000731_public-calendar-page.md) | The public calendar page shows the public entries | approved |
 | [000732](requirements/functional/meetings/calendar/000732_public-meetings.md) | The public calendar shows the meetings of teams with public protocols | approved |
@@ -1218,7 +1218,7 @@ specs/
 | [003525](requirements/functional/organisation/model/003525_migration-keeps-ids.md) | The migration to teams keeps the ids | approved |
 | [003526](requirements/functional/organisation/model/003526_admin-teams.md) | org.admin.team.manage manages the teams | approved |
 | [003527](requirements/functional/organisation/model/003527_teams-page.md) | The page Teams lists the teams and each team has one page | approved |
-| [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen has the tabs Rollen and Zuordnungen | approved |
+| [003528](requirements/functional/organisation/model/003528_admin-roles-area.md) | The admin area Rollen has the tabs Rollen and Zuordnungen | draft |
 | [003529](requirements/functional/organisation/model/003529_root-team.md) | Exactly one team is the root team | approved |
 | [003530](requirements/functional/organisation/model/003530_parent-orders-list.md) | The parent of a team only orders the list of teams | approved |
 | [003531](requirements/functional/organisation/model/003531_team-slug.md) | Each team has a unique slug | removed |
@@ -1227,7 +1227,7 @@ specs/
 | [003534](requirements/functional/organisation/model/003534_feature-off-404.md) | A feature that is off answers 404 to each person | approved |
 | [003535](requirements/functional/organisation/model/003535_meetings-off-blocked.md) | A switch-off of meetings needs a team without running use | approved |
 | [003536](requirements/functional/organisation/model/003536_feature-off-hidden.md) | The data of a feature that is off shows in no place | approved |
-| [003537](requirements/functional/organisation/model/003537_permission-catalogue.md) | One permission catalogue gives each permission a scope | approved |
+| [003537](requirements/functional/organisation/model/003537_permission-catalogue.md) | One permission catalogue gives each permission a scope | draft |
 | [003538](requirements/functional/organisation/model/003538_permission-scope.md) | A permission of the scope team acts only in the team of its role | approved |
 | [003539](requirements/functional/organisation/model/003539_admin-role.md) | The role admin of the root team holds each organisation permission | approved |
 | [003540](requirements/functional/organisation/model/003540_implicit-member-role.md) | Each active account holds the role member of the root team without a membership | approved |
@@ -1241,7 +1241,7 @@ specs/
 | [003559](requirements/functional/organisation/model/003559_flow-role-picker.md) | The flow editor offers the roles of all teams | approved |
 | [003560](requirements/functional/organisation/model/003560_migration-rows.md) | The migration makes roles, memberships and OIDC mappings from the old rows | approved |
 | [003561](requirements/functional/organisation/model/003561_migration-features.md) | The migration switches on the features that a team used | approved |
-| [003562](requirements/functional/organisation/model/003562_migration-permissions.md) | The migration renames, joins and splits the permissions of the old model | approved |
+| [003562](requirements/functional/organisation/model/003562_migration-permissions.md) | The migration renames, joins and splits the permissions of the old model | draft |
 | [003563](requirements/functional/organisation/model/003563_represented-members.md) | A substitute membership can name the voting members that it represents | approved |
 | [003564](requirements/functional/organisation/model/003564_old-tables-stay.md) | The team migration deletes the eleven old tables | approved |
 | [003565](requirements/functional/organisation/model/003565_make-team.md) | Only org.admin.team.manage makes a team and changes its name | approved |
@@ -1259,7 +1259,7 @@ specs/
 | [003578](requirements/functional/organisation/model/003578_root-role-no-vote.md) | A role of the root team holds neither team.vote.cast nor team.vote.substitute | approved |
 | [003583](requirements/functional/organisation/model/003583_team-manage-and-roles.md) | The permission team.manage does not exist and team.role.manage changes the roles of a team | approved |
 | [003593](requirements/functional/organisation/model/003593_permission-key-form.md) | A permission key names its scope, its object and its action | approved |
-| [003596](requirements/functional/organisation/model/003596_migration-key-names.md) | The migration gives each stored permission key its new name | approved |
+| [003596](requirements/functional/organisation/model/003596_migration-key-names.md) | The migration gives each stored permission key its new name | draft |
 | [003597](requirements/functional/organisation/model/003597_admin-teams-page.md) | The Verwaltung has the page Teams | approved |
 | [003598](requirements/functional/organisation/model/003598_admin-teams-settings.md) | The own page of a team in the Verwaltung changes each setting of the team | approved |
 | [003599](requirements/functional/organisation/model/003599_admin-teams-make-archive-delete.md) | The page Teams of the Verwaltung makes, archives and deletes a team | approved |
@@ -1272,7 +1272,7 @@ specs/
 | [003710](requirements/functional/organisation/model/003710_oidc-mapping-conditions.md) | An OIDC mapping can need a second group and can name groups that stop it | removed |
 | [003711](requirements/functional/organisation/model/003711_migration-oidc-conditions.md) | The migration writes the OIDC mappings so that the sync gives the roles of before | removed |
 | [003712](requirements/functional/organisation/model/003712_downgrade-used-root-team.md) | The downgrade of the team migration keeps the data of a used root team | approved |
-| [003902](requirements/functional/organisation/model/003902_roles-tab-list.md) | The tab Rollen lists the roles of one team, the same way for each team | approved |
+| [003902](requirements/functional/organisation/model/003902_roles-tab-list.md) | The tab Rollen lists the roles of one team, the same way for each team | draft |
 | [003903](requirements/functional/organisation/model/003903_role-page.md) | A role is changed only on its own page | approved |
 | [003904](requirements/functional/organisation/model/003904_mappings-tab.md) | The tab Zuordnungen shows one entry for each OIDC group | approved |
 | [000170](requirements/functional/public/public-pages/000170_no-public-meetings.md) | Meetings are never public | replaced |
