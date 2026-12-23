@@ -159,7 +159,7 @@ specs/
 | [003544](requirements/functional/administration/offices/003544_role-delete-references.md) | A role that a configuration names is not deleted | approved |
 | [003547](requirements/functional/administration/offices/003547_admin-role-assign.md) | Only org.admin.role.manage assigns a role with a sensitive permission | approved |
 | [003548](requirements/functional/administration/offices/003548_no-own-office.md) | A person with org.admin.office.assign does not assign a role to the own account | approved |
-| [003549](requirements/functional/administration/offices/003549_holders-section.md) | The row menu of a role opens the page of its holders | approved |
+| [003549](requirements/functional/administration/offices/003549_holders-section.md) | The row menu of a role opens the page of its holders | draft |
 | [003550](requirements/functional/administration/offices/003550_membership-overlap.md) | Two memberships of one person in one role do not overlap | approved |
 | [003551](requirements/functional/administration/offices/003551_membership-audit.md) | Each change of a membership by hand is in the audit log and can be reverted | approved |
 | [003552](requirements/functional/administration/offices/003552_membership-removal.md) | The removal of a running membership sets its end to yesterday | approved |
@@ -1242,7 +1242,7 @@ specs/
 | [003560](requirements/functional/organisation/model/003560_migration-rows.md) | The migration makes roles, memberships and OIDC mappings from the old rows | approved |
 | [003561](requirements/functional/organisation/model/003561_migration-features.md) | The migration switches on the features that a team used | approved |
 | [003562](requirements/functional/organisation/model/003562_migration-permissions.md) | The migration renames, joins and splits the permissions of the old model | draft |
-| [003563](requirements/functional/organisation/model/003563_represented-members.md) | A substitute membership can name the voting members that it represents | approved |
+| [003563](requirements/functional/organisation/model/003563_represented-members.md) | A substitute membership can name the voting members that it represents | draft |
 | [003564](requirements/functional/organisation/model/003564_old-tables-stay.md) | The team migration deletes the eleven old tables | approved |
 | [003565](requirements/functional/organisation/model/003565_make-team.md) | Only org.admin.team.manage makes a team and changes its name | approved |
 | [003566](requirements/functional/organisation/model/003566_team-delete.md) | Only a team without history is deleted | approved |
