@@ -32,7 +32,7 @@
         </ng-template>
         <ng-template #content>
           @if (p) {
-            <div class="ur__who">
+            <div class="rowgroup"><div class="ur__who">
               <app-avatar
                 size="sm"
                 [name]="name(p.principal)"
@@ -64,7 +64,7 @@
                   }
                 </span>
               </span>
-            </div>
+            </div></div>
 
             @if (p.isSelf) {
               <app-note kind="warn" icon="lock">
