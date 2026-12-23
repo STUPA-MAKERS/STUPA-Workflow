@@ -171,6 +171,12 @@ describe('UsersComponent', () => {
     expect(inst.roleIds(PRINCIPALS[1])).toEqual([]);
   });
 
+  it('leaves out a role of a team: the row shows the roles of the organisation', async () => {
+    const team = { ...MAPPINGS[0], id: 'm-team', roleId: 'r-of-a-team', oidcGroup: PRINCIPALS[0].oidcGroups[0] };
+    const { inst } = await setup(makeApi({ listGroupMappings: jest.fn(() => of([team])) }));
+    expect(inst.roleIds(PRINCIPALS[0])).toEqual(['r-admin']);
+  });
+
   it('has no link to the group mappings (spec 002620)', async () => {
     await setup();
     expect(screen.queryByRole('link', { name: 'Gruppen-Zuordnung' })).toBeNull();
@@ -200,10 +206,9 @@ describe('UsersComponent', () => {
   });
 
   /** r-ref has no German label, so the key is the fallback. */
-  it('roleLabel resolves locale→de→key, raw id when unknown', async () => {
+  it('roleLabel resolves locale→de→key', async () => {
     const { inst } = await setup();
     expect(inst.roleLabel('r-admin')).toBe('administrator');
-    expect(inst.roleLabel('unknown')).toBe('unknown');
     expect(inst.roleLabel('r-ref')).toBe('referent');
   });
 
@@ -306,6 +311,9 @@ describe('UsersComponent', () => {
     const { inst, toast } = await setup(api);
     inst.setActive(PRINCIPALS[0], true);
     expect(toast.error).toHaveBeenCalled();
+    api.setPrincipalActive.mockReturnValue(throwError(() => ({ status: 409, error: { code: 'last_role_admin' } })));
+    inst.setActive(PRINCIPALS[0], false);
+    expect(toast.error).toHaveBeenLastCalledWith('Das ist die letzte Person, die Rollen verwaltet.');
   });
 
   /**

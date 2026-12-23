@@ -44,7 +44,7 @@ import { CalendarSubscribeComponent } from '../../meetings/calendar-subscribe/ca
 import { CreateMeetingDialogComponent } from '../../meetings/create-meeting-dialog/create-meeting-dialog.component';
 import { TeamsComponent } from '../teams-page/teams.component';
 import { TeamsStore } from '../teams.store';
-import { infoTabShown, localized } from '../teams.util';
+import { infoTabShown, localized, readsRootRoles } from '../teams.util';
 import { TeamAttendanceComponent } from '../team-attendance/team-attendance.component';
 import { FeatureService } from '@core/features/feature.service';
 import { TeamDecisionsComponent } from '../team-decisions/team-decisions.component';
@@ -218,7 +218,7 @@ export class TeamDetailComponent {
     const on: Record<TeamTab, boolean> = {
       info: this.infoTeamId() !== null && infoTabShown(this.info()),
       meetings,
-      members: true,
+      members: !this.team()?.isRoot || readsRootRoles(this.auth),
       attendance: meetings,
       decisions: meetings && this.features.isOn('voting'),
       todos: this.has('board') && this.features.isOn('todos'),

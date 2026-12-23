@@ -4,15 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { USE_MOCK_API } from '@core/api/api.config';
 import { AdminApiService } from './admin-api.service';
-import { MOCK_TEAM_STUPA_ID } from './admin.mock';
 import type { AdminPrincipal } from './admin.models';
-import {
-  mockApplyRevoke,
-  mockHasAccess,
-  mockMatchesFilters,
-  mockRevokePreview,
-  type RevokeMockStore,
-} from './admin-revoke.mock';
+import { mockApplyRevoke, mockMatchesFilters, mockRevokePreview } from './admin-revoke.mock';
 
 function svc(mock: boolean): AdminApiService {
   TestBed.configureTestingModule({
@@ -37,7 +30,7 @@ describe('Rechte entziehen — real mode (contract)', () => {
     expect(pv.request.method).toBe('GET');
     pv.flush({});
 
-    const body = { teamIds: ['g-1'], globalRoleIds: [], deactivate: true };
+    const body = { deactivate: true };
     s.revokePrincipal('p-12', body).subscribe();
     const rv = http.expectOne('/api/admin/principals/p-12/revoke');
     expect(rv.request.method).toBe('POST');
@@ -63,62 +56,26 @@ describe('Rechte entziehen — mock mode', () => {
     expect(noGroups.map((p) => p.id)).not.toContain('p-12');
   });
 
-  it('previews the Teams, the shared group and the global roles', async () => {
+  /** (spec 000158): the revoke clears the groups and ends the memberships that they give. */
+  it('previews and ends the memberships of the groups', async () => {
     const s = svc(true);
     const p = await firstValueFrom(s.previewPrincipalRevoke('p-12'));
-    expect(p.isSelf).toBe(false);
     expect(p.principal.displayName).toBe('Tobias Kern');
-    const ids = p.teams.map((g) => g.teamId);
-    expect(ids).toEqual(expect.arrayContaining([MOCK_TEAM_STUPA_ID, 'g-asta']));
-    const shared = p.groups.find((g) => g.group === 'teams-alle')!;
-    expect(shared.teamIds).toEqual([MOCK_TEAM_STUPA_ID, 'g-asta']);
-    const asta = p.teams.find((g) => g.teamId === 'g-asta')!;
-    const board = p.globalRoles.find((r) => r.roleId === 'r-vorstand')!;
-    expect(board.assignments.map((a) => [a.id, a.grantedBy])).toEqual([['a-12', 'Alex Admin']]);
-    expect(asta.liveDelegations).toHaveLength(1);
-    expect(asta.poolEntries[0]).toMatchObject({ asSubstitute: true, teamWide: true });
+    expect(p.groups).toContain('stupa-mitglieder');
+    expect(p.memberships.map((m) => m.teamId)).toContain('g-asta');
+    const res = await firstValueFrom(s.revokePrincipal('p-12', { deactivate: true }));
+    expect(res).toEqual({ removedGroups: p.groups, endedMemberships: p.memberships.length, deactivated: true });
+    const after = await firstValueFrom(s.previewPrincipalRevoke('p-12'));
+    expect([after.groups, after.memberships, after.principal.active]).toEqual([[], [], false]);
     const err = await firstValueFrom(s.previewPrincipalRevoke('nope')).catch((e: unknown) => e);
     expect(err).toEqual({ status: 404 });
   });
 
-  it('refuses a half selection, an empty one and an unknown person', async () => {
-    const s = svc(true);
-    const half = await firstValueFrom(
-      s.revokePrincipal('p-12', { teamIds: ['g-asta'], globalRoleIds: [], deactivate: false }),
-    ).catch((e: unknown) => e);
-    expect(half).toMatchObject({ status: 422, error: { code: 'revoke_incomplete' } });
-    const empty = await firstValueFrom(
-      s.revokePrincipal('p-12', { teamIds: [], globalRoleIds: [], deactivate: false }),
-    ).catch((e: unknown) => e);
-    expect(empty).toMatchObject({ status: 422, error: { code: 'revoke_empty' } });
-    const missing = await firstValueFrom(
-      s.revokePrincipal('nope', { teamIds: [], globalRoleIds: [], deactivate: true }),
-    ).catch((e: unknown) => e);
-    expect(missing).toMatchObject({ status: 404 });
-  });
-
-  /** The live delegation stays until the meeting ends. */
-  it('revokes everything: the person keeps the account, but no ties', async () => {
-    const s = svc(true);
-    const p = await firstValueFrom(s.previewPrincipalRevoke('p-12'));
-    const res = await firstValueFrom(
-      s.revokePrincipal('p-12', {
-        teamIds: p.teams.map((g) => g.teamId),
-        globalRoleIds: p.globalRoles.map((r) => r.roleId),
-        deactivate: true,
-      }),
-    );
-    expect(res.removedGroups).toContain('teams-alle');
-    expect(res.deletedAssignments).toBe(1);
-    expect(res.deletedPoolEntries).toBe(2);
-    expect(res.revokedDelegations).toBe(1);
-    expect(res.keptLiveDelegations).toBe(1);
-    expect(res.deactivated).toBe(true);
-    const after = await firstValueFrom(s.previewPrincipalRevoke('p-12'));
-    expect(after.teams.map((g) => g.teamId)).toEqual(['g-asta']);
-    expect(after.teams[0].liveDelegations).toHaveLength(1);
-    expect(after.globalRoles).toEqual([]);
-    expect(after.principal.active).toBe(false);
+  it('a row without groups, name or login gives an empty preview', () => {
+    const p = { id: 'x', sub: 'x', assignments: [], active: false } as unknown as AdminPrincipal;
+    const out = mockRevokePreview(p, []);
+    expect(out).toMatchObject({ groups: [], memberships: [], principal: { displayName: null, active: false } });
+    expect(mockApplyRevoke({ ...p }, [], { deactivate: true }).deactivated).toBe(false);
   });
 
   it('mockMatchesFilters reads the filters like the server', () => {
@@ -132,144 +89,5 @@ describe('Rechte entziehen — mock mode', () => {
     expect(mockMatchesFilters(old, { includeNever: true })).toBe(false);
     expect(mockMatchesFilters(old, { hasGroups: false })).toBe(false);
     expect(mockMatchesFilters(old, { hasGroups: true })).toBe(true);
-  });
-});
-
-/** One dev row has no group list at all. */
-describe('Rechte entziehen — mock store edge cases', () => {
-  /** A store full of loose ends: unnamed people, unknown roles and Teams, no role mapping. */
-  function store(): RevokeMockStore {
-    return {
-      principals: [
-        {
-          id: 'x-1',
-          sub: 'kc|x',
-          oidcGroups: ['grp-a', 'grp-role', 'grp-ghost'],
-          assignments: [
-            { id: 'as-1', principalId: 'x-1', roleId: 'r-unknown' },
-            { id: 'as-2', principalId: 'x-1', roleId: 'r-known' },
-          ],
-        },
-        { id: 'x-2', sub: 'kc|two', displayName: null, email: 'two@x', oidcGroups: [], assignments: [] },
-        { id: 'x-3', sub: 'kc|three', displayName: null, email: null, oidcGroups: [], assignments: [] },
-        { id: 'x-4', sub: 'kc|four', assignments: [] } as unknown as AdminPrincipal,
-      ],
-      teams: [{ id: 'g-a', name: 'A', cdVariantId: null, defaultLang: 'de', allowVoteDelegation: true }],
-      teamRoles: [],
-      roles: [
-        { id: 'r-known', key: 'known', label: { de: 'Bekannt' }, permissions: [] },
-        { id: 'r-member', key: 'member', label: { de: 'Mitglied' }, permissions: [] },
-      ],
-      groupMappings: [
-        { id: 'gm-1', oidcGroup: 'grp-role', roleId: 'r-missing' },
-        { id: 'gm-2', oidcGroup: 'grp-role', roleId: 'r-member' },
-      ],
-      membershipMappings: [{ id: 'mm-1', teamId: 'g-a', oidcGroup: 'grp-a' }],
-      roleMappings: [],
-      memberships: [{ id: 'm-1', principalId: 'x-1', teamId: 'g-b', teamRoleId: 'gr-b' }],
-      revoked: {},
-      extras: {
-        pool: [
-          { id: 'ds-1', teamId: 'g-a', memberId: 'x-2', substituteId: 'x-1' },
-          { id: 'ds-2', teamId: 'g-a', memberId: 'x-1', substituteId: 'x-3' },
-          { id: 'ds-3', teamId: 'g-a', memberId: 'nobody', substituteId: 'x-1' },
-        ],
-        delegations: [],
-      },
-    };
-  }
-
-  /**
-   * Unknown Teams have no name and sort first. Without a role mapping and an implicit team
-   * role, the membership is a plain `member`. `member` is never a right to take away; unknown roles
-   * keep their id as key.
-   */
-  it('falls back to keys, empty labels and null names where the store knows nothing', () => {
-    const p = mockRevokePreview(store(), 'x-1', 'kc|someone-else')!;
-    expect(p.isSelf).toBe(false);
-    expect(p.principal).toEqual({ id: 'x-1', displayName: null, email: null, lastLogin: null, active: true });
-    expect(p.teams.map((g) => [g.teamId, g.name])).toEqual([
-      ['g-b', ''],
-      ['g-a', 'A'],
-    ]);
-    const a = p.teams[1];
-    expect(a.membership).toEqual({ roleKey: 'member', roleLabel: {}, groups: ['grp-a'] });
-    expect(a.groups).toEqual(['grp-a']);
-    expect(a.poolEntries).toEqual([
-      { id: 'ds-1', asSubstitute: true, teamWide: false, memberName: 'two@x', substituteName: null },
-      { id: 'ds-2', asSubstitute: false, teamWide: false, memberName: null, substituteName: null },
-      { id: 'ds-3', asSubstitute: true, teamWide: false, memberName: null, substituteName: null },
-    ]);
-    expect(p.teams[0].membership?.roleKey).toBe('member');
-    expect(p.globalRoles).toEqual([
-      { roleId: 'r-missing', roleKey: 'r-missing', roleLabel: {}, groups: ['grp-role'], assignments: [] },
-      {
-        roleId: 'r-unknown',
-        roleKey: 'r-unknown',
-        roleLabel: {},
-        groups: [],
-        assignments: [
-          {
-            id: 'as-1',
-            roleId: 'r-unknown',
-            roleKey: 'r-unknown',
-            roleLabel: {},
-            grantedBy: null,
-          },
-        ],
-      },
-      {
-        roleId: 'r-known',
-        roleKey: 'known',
-        roleLabel: { de: 'Bekannt' },
-        groups: [],
-        assignments: [
-          { id: 'as-2', roleId: 'r-known', roleKey: 'known', roleLabel: { de: 'Bekannt' }, grantedBy: null },
-        ],
-      },
-    ]);
-    expect(p.groups).toEqual([
-      { group: 'grp-a', teamIds: ['g-a'], globalRoleIds: [] },
-      { group: 'grp-role', teamIds: [], globalRoleIds: ['r-missing'] },
-    ]);
-    expect(mockRevokePreview(store(), 'x-1', 'kc|x')!.isSelf).toBe(true);
-  });
-
-  /** The unmapped group stays. */
-  it('refuses the own account and revokes twice in a row', () => {
-    const st = store();
-    expect(
-      mockApplyRevoke(st, 'x-1', { teamIds: ['g-a'], globalRoleIds: [], deactivate: false }, 'kc|x'),
-    ).toEqual({ status: 409, error: { code: 'revoke_own_account' } });
-    const res = mockApplyRevoke(
-      st,
-      'x-1',
-      { teamIds: ['g-a', 'g-b'], globalRoleIds: ['r-missing', 'r-unknown', 'r-known'], deactivate: false },
-      null,
-    );
-    expect(res).toEqual({
-      teamIds: ['g-a', 'g-b'],
-      globalRoleIds: ['r-missing', 'r-unknown', 'r-known'],
-      removedGroups: ['grp-a', 'grp-role'],
-      deletedAssignments: 2,
-      deletedPoolEntries: 3,
-      revokedDelegations: 0,
-      keptLiveDelegations: 0,
-      deactivated: false,
-    });
-    const after = mockRevokePreview(st, 'x-1', null)!;
-    expect(after.teams).toEqual([]);
-    expect(after.globalRoles).toEqual([]);
-    expect(mockHasAccess(st, st.principals[0])).toBe(true);
-    const again = mockApplyRevoke(st, 'x-1', { teamIds: ['g-c'], globalRoleIds: [], deactivate: true }, null);
-    expect(again).toMatchObject({ deactivated: true, removedGroups: [] });
-    expect(st.revoked['x-1']).toEqual(['g-a', 'g-b', 'g-c']);
-    expect(st.principals[0].active).toBe(false);
-  });
-
-  it('a row without a group list has no access', () => {
-    const st = store();
-    expect(mockHasAccess(st, st.principals[3])).toBe(false);
-    expect(mockMatchesFilters(st.principals[3], { hasGroups: false })).toBe(true);
   });
 });

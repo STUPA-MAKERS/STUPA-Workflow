@@ -11,7 +11,7 @@
       ? { key: 'retry', label: ('admin.users.revoke.retry' | t) }
       : {
           key: 'submit',
-          label: confirmLabel(),
+          label: ('admin.users.revoke.title' | t),
           kind: 'danger',
           disabled: !canSubmit(),
           busy: submitting(),
@@ -72,119 +72,17 @@
               </app-note>
             }
 
-            @if (empty()) {
+            @if (p.memberships.length) {
+              <ul class="rowgroup ur__items">
+                @for (m of p.memberships; track m.id) {
+                  <li class="ur__item">
+                    <span class="rowgroup__title">{{ m.teamName }}</span>
+                    <span class="ur__muted">{{ label(m.roleLabel) }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
               <app-empty-state icon="key" rows="3" [heading]="'admin.users.revoke.nothing' | t" />
-            }
-
-            @if (p.teams.length) {
-              <app-section class="ur__sec" [heading]="'admin.users.revoke.teams' | t">
-                <app-button-group ngProjectAs="[sectionAction]">
-                  <app-button
-                    sectionAction
-                    variant="text"
-                    size="sm"
-                    [disabled]="p.isSelf"
-                    (click)="toggleAll()"
-                    >{{
-                      (allSelected()
-                        ? 'admin.users.revoke.deselectAll'
-                        : 'admin.users.revoke.selectAll'
-                      ) | t
-                    }}</app-button
-                  >
-                </app-button-group>
-                <ul class="rowgroup ur__items">
-                  @for (g of p.teams; track g.teamId) {
-                    @let e = gEntry(g);
-                    <li class="ur__item">
-                      <div class="ur__body">
-                        <app-checkbox
-                          class="ur__title"
-                          [name]="'ur-' + e"
-                          [ngModel]="isOn(e)"
-                          [disabled]="p.isSelf"
-                          (ngModelChange)="toggle(e, $event)"
-                          >{{ g.name }}</app-checkbox
-                        >
-                        <ul class="ur__lines">
-                          @for (line of teamLines(g); track $index) {
-                            <li class="ur__line" [class.ur__line--kept]="line.kept">
-                              <app-icon class="ur__lineIcon" name="right" [size]="14" />
-                              <span class="ur__lineText">
-                                <span>{{ line.text }}</span>
-                                @if (line.detail) {
-                                  <span class="ur__muted">{{ line.detail }}</span>
-                                }
-                              </span>
-                            </li>
-                          }
-                          @for (hint of sharedHints(e); track $index) {
-                            <li class="ur__line ur__line--hint">
-                              <app-icon class="ur__lineIcon" name="link" [size]="14" />
-                              <span class="ur__lineText">{{ hint }}</span>
-                            </li>
-                          }
-                        </ul>
-                      </div>
-                    </li>
-                  }
-                </ul>
-              </app-section>
-            }
-
-            @if (p.globalRoles.length) {
-              <app-section class="ur__sec" [heading]="'admin.users.revoke.roles' | t">
-                <ul class="rowgroup ur__items">
-                  @for (r of p.globalRoles; track r.roleId) {
-                    @let e = rEntry(r);
-                    <li class="ur__item">
-                      <div class="ur__body">
-                        <app-checkbox
-                          class="ur__title"
-                          [name]="'ur-' + e"
-                          [ngModel]="isOn(e)"
-                          [disabled]="p.isSelf"
-                          (ngModelChange)="toggle(e, $event)"
-                          >{{ label(r.roleLabel, r.roleKey) }}</app-checkbox
-                        >
-                        <ul class="ur__lines">
-                          @for (line of roleLines(r); track $index) {
-                            <li class="ur__line">
-                              <app-icon class="ur__lineIcon" name="right" [size]="14" />
-                              <span class="ur__lineText">
-                                <span>{{ line.text }}</span>
-                                @if (line.detail) {
-                                  <span class="ur__muted">{{ line.detail }}</span>
-                                }
-                              </span>
-                            </li>
-                          }
-                          @for (hint of sharedHints(e); track $index) {
-                            <li class="ur__line ur__line--hint">
-                              <app-icon class="ur__lineIcon" name="link" [size]="14" />
-                              <span class="ur__lineText">{{ hint }}</span>
-                            </li>
-                          }
-                        </ul>
-                      </div>
-                    </li>
-                  }
-                </ul>
-              </app-section>
-            }
-
-            @if (!empty()) {
-              <app-note icon="info">
-                <span
-                  >{{ 'admin.users.revoke.note' | t: { name: name(p.principal) } }}
-                  {{
-                    (deactivate()
-                      ? 'admin.users.revoke.noteDeactivated'
-                      : 'admin.users.revoke.noteLogin'
-                    ) | t: { name: name(p.principal) }
-                  }}</span
-                >
-              </app-note>
             }
 
             @if (p.principal.active && !p.isSelf) {

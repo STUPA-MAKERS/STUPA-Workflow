@@ -31,6 +31,7 @@ import {
   ScreenRecordDirective,
   ScreenSearchDirective,
 } from '@stupa-makers/ui-kit/screens';
+import { problemCode } from '@core/api/problem';
 import { AdminApiService } from '../admin-api.service';
 import type { AdminPrincipal, GroupMapping, PrincipalFilters, Role } from '../admin.models';
 import { UserMergeComponent } from './user-merge/user-merge.component';
@@ -276,8 +277,8 @@ export class UsersComponent {
   }
 
   /**
-   * The global roles of one principal, read-only: the global bootstrap assignments
-   * plus every role that a group mapping gives to one of the OIDC groups. The same
+   * The roles of the organisation of one principal, read-only: the bootstrap assignments
+   * plus every such role that a group mapping gives to one of the OIDC groups. The same
    * rule as the RBAC resolver: an exact group match, the reserved `vote:` groups
    * give nothing.
    */
@@ -286,12 +287,12 @@ export class UsersComponent {
     const mapped = this.groupMappings()
       .filter((m) => groups.has(m.oidcGroup))
       .map((m) => m.roleId);
-    return [...new Set([...p.assignments.map((a) => a.roleId), ...mapped])];
+    const held = new Set([...p.assignments.map((a) => a.roleId), ...mapped]);
+    return [...held].filter((id) => this.rolesById().has(id));
   }
 
   protected roleLabel(roleId: string): string {
-    const role = this.rolesById().get(roleId);
-    if (!role) return roleId;
+    const role = this.rolesById().get(roleId)!;
     return i18nLabel(role.label, this.i18n.uiLocale(), role.key);
   }
 
@@ -392,7 +393,13 @@ export class UsersComponent {
         );
         this.search.refresh();
       },
-      error: () => this.toast.show(this.i18n.translate('admin.users.actionFailed'), 'error'),
+      error: (err: unknown) =>
+        this.toast.show(
+          this.i18n.translate(
+            problemCode(err) === 'last_role_admin' ? 'admin.roles.lastAdmin' : 'admin.users.actionFailed',
+          ),
+          'error',
+        ),
     });
   }
 }

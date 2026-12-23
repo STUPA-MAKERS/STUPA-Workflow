@@ -117,11 +117,9 @@ import {
 import {
   MOCK_REVOKE_PRINCIPAL,
   mockApplyRevoke,
-  mockHasAccess,
   mockMatchesFilters,
-  mockRevokeExtras,
   mockRevokePreview,
-  type RevokeMockStore,
+  type NamedMapping,
 } from './admin-revoke.mock';
 import {
   MOCK_APP_TYPES,
@@ -294,9 +292,6 @@ export class AdminApiService {
     webhooks: structuredCopy(MOCK_WEBHOOKS),
     roles: structuredCopy(MOCK_ROLES) as Role[],
     principals: structuredCopy([...MOCK_PRINCIPALS, MOCK_REVOKE_PRINCIPAL]),
-    /** "Rechte entziehen": the Teams cleared per person, the pool and delegations. */
-    revoked: {} as Record<Uuid, Uuid[]>,
-    revokeExtras: mockRevokeExtras(),
     oauthGrants: structuredCopy(MOCK_OAUTH_GRANTS),
     site: <SiteConfig>{
       version: 1,
@@ -782,11 +777,10 @@ export class AdminApiService {
           (p.email ?? '').toLowerCase().includes(q) ||
           (p.displayName ?? '').toLowerCase().includes(q)) &&
         mockMatchesFilters(p, filters);
-      const store = this.revokeStore();
       return of(
         structuredCopy(this.store.principals.filter(hit)).map((p) => ({
           ...p,
-          hasAccess: mockHasAccess(store, p),
+          hasAccess: mockMatchesFilters(p, { hasGroups: true }),
         })),
       );
     }
@@ -799,44 +793,38 @@ export class AdminApiService {
     return this.http.get<AdminPrincipal[]>(`${this.base}/admin/principals`, { params });
   }
 
-  /** The parts of the mock store that "Rechte entziehen" reads and writes. */
-  private revokeStore(): RevokeMockStore {
-    return {
-      principals: this.store.principals,
-      teams: this.store.teams,
-      teamRoles: this.store.teamRoles,
-      roles: this.store.roles,
-      groupMappings: this.store.groupMappings,
-      membershipMappings: this.store.membershipMappings,
-      roleMappings: this.store.roleMappings,
-      memberships: MOCK_TEAM_MEMBERSHIPS,
-      revoked: this.store.revoked,
-      extras: this.store.revokeExtras,
-    };
+  /** The OIDC mappings of the mock with the name of each role. */
+  private mockNamedMappings(): NamedMapping[] {
+    const names = new Map(this.mockTeamRoles().map((r) => [r.id, r.name]));
+    return this.mockOidcMappings().map((m) => ({ ...m, roleLabel: names.get(m.roleId) ?? {} }));
+  }
+
+  private mockPrincipal(id: Uuid): Observable<(typeof this.store.principals)[number]> {
+    const row = this.store.principals.find((p) => p.id === id);
+    return row ? of(row) : throwError(() => ({ status: 404 }));
   }
 
   /**
-   * What the person has, per Team and per global role — GET
+   * The OIDC groups of the person and the memberships that end with them — GET
    * /admin/principals/{id}/revoke-preview. Needs `org.admin.user.revoke_groups`.
    */
   previewPrincipalRevoke(principalId: Uuid): Observable<RevokePreview> {
-    if (this.mock) {
-      const preview = mockRevokePreview(this.revokeStore(), principalId, null);
-      return preview ? of(preview) : throwError(() => ({ status: 404 }));
-    }
+    if (this.mock)
+      return this.mockPrincipal(principalId).pipe(
+        map((p) => mockRevokePreview(p, this.mockNamedMappings())),
+      );
     return this.http.get<RevokePreview>(`${this.base}/admin/principals/${principalId}/revoke-preview`);
   }
 
   /**
-   * Clear the selected Teams and remove the selected global roles — POST
-   * /admin/principals/{id}/revoke. A shared SSO group that also leads to an entry that is
-   * not selected answers 422 `revoke_incomplete`; the own account 409.
+   * Clear the OIDC groups of the person (spec 000158) — POST /admin/principals/{id}/revoke.
+   * The own account and the last person who manages the roles answer 409.
    */
   revokePrincipal(principalId: Uuid, body: RevokeRequest): Observable<RevokeResult> {
-    if (this.mock) {
-      const out = mockApplyRevoke(this.revokeStore(), principalId, body, null);
-      return 'status' in out ? throwError(() => out) : of(out);
-    }
+    if (this.mock)
+      return this.mockPrincipal(principalId).pipe(
+        map((p) => mockApplyRevoke(p, this.mockNamedMappings(), body)),
+      );
     return this.http.post<RevokeResult>(`${this.base}/admin/principals/${principalId}/revoke`, body);
   }
 

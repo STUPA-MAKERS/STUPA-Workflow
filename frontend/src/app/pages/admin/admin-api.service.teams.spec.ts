@@ -60,7 +60,7 @@ describe('AdminApiService — meeting defaults, statuses and revoke (mock)', () 
     });
     await expect(
       firstValueFrom(
-        s.revokePrincipal('nobody', { teamIds: [], globalRoleIds: [], deactivate: false } as never),
+        s.revokePrincipal('nobody', { deactivate: false }),
       ),
     ).rejects.toEqual(expect.objectContaining({ status: 404 }));
   });
@@ -103,7 +103,7 @@ describe('AdminApiService — meeting defaults, statuses and revoke (real)', () 
   it('sends the calls of the revoke', () => {
     s.previewPrincipalRevoke('p-1').subscribe();
     http.expectOne({ method: 'GET', url: '/api/admin/principals/p-1/revoke-preview' }).flush({});
-    const body = { teamIds: ['t-1'], globalRoleIds: [], deactivate: false } as never;
+    const body = { deactivate: false };
     s.revokePrincipal('p-1', body).subscribe();
     expect(
       http.expectOne({ method: 'POST', url: '/api/admin/principals/p-1/revoke' }).request.body,

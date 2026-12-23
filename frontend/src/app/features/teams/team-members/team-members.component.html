@@ -20,14 +20,16 @@
       [text]="roleText()"
       filled
     />
-    <app-filter-select
-      [label]="'teams.members.former' | t"
-      [options]="formerOptions()"
-      [value]="former() ? 'former' : ''"
-      (valueChange)="setFormer($event)"
-      [text]="'teams.members.former' | t"
-      filled
-    />
+    @if (canReadFormer()) {
+      <app-filter-select
+        [label]="'teams.members.former' | t"
+        [options]="formerOptions()"
+        [value]="former() ? 'former' : ''"
+        (valueChange)="setFormer($event)"
+        [text]="'teams.members.former' | t"
+        filled
+      />
+    }
     @if (!phone()) {
       <app-button-group>
         <app-button

@@ -11,6 +11,7 @@ import type {
   TeamAttendanceRow,
   LocalizedText,
 } from '@core/api/team-tabs.service';
+import type { AuthService } from '@core/auth/auth.service';
 import { toFormatLocale } from '@core/i18n/i18n.service';
 import { monthShort } from '@shared/date-format';
 import { resolveI18n } from '@shared/forms/i18n-text';
@@ -332,22 +333,30 @@ export interface TeamNode<T extends { readonly id: string; readonly parentId: st
 /**
  * The teams in tree order (spec 003527): each team, then its sub-teams under it, each level
  * in the order of `teams` (by name from the server). A team whose parent is not among
- * `teams` starts a tree of its own at depth 0. A cycle cannot come from the server; a team
- * shows at most once.
+ * `teams` starts a tree of its own at depth 0.
  */
 export function teamTree<T extends { readonly id: string; readonly parentId: string | null }>(
   teams: readonly T[],
 ): readonly TeamNode<T>[] {
   const ids = new Set(teams.map((t) => t.id));
   const children = (parent: string): readonly T[] => teams.filter((t) => t.parentId === parent);
-  const walk = (team: T, depth: number, seen: ReadonlySet<string>): readonly TeamNode<T>[] =>
-    seen.has(team.id)
-      ? []
-      : [
-          { team, depth },
-          ...children(team.id).flatMap((c) => walk(c, depth + 1, new Set([...seen, team.id]))),
-        ];
+  const walk = (team: T, depth: number): readonly TeamNode<T>[] => [
+    { team, depth },
+    ...children(team.id).flatMap((c) => walk(c, depth + 1)),
+  ];
   return teams
     .filter((t) => t.parentId === null || !ids.has(t.parentId))
-    .flatMap((t) => walk(t, 0, new Set()));
+    .flatMap((t) => walk(t, 0));
+}
+
+type Rights = Pick<AuthService, 'can' | 'canInTeam'>;
+
+/** Tell if the person reads who held or holds the roles of the organisation (spec 003909). */
+export function readsRootRoles(auth: Pick<Rights, 'can'>): boolean {
+  return auth.can('org.admin.role.manage') || auth.can('org.admin.office.assign');
+}
+
+/** Tell if the person reads the ended memberships of the team (spec 003572). */
+export function readsRoleHistory(auth: Rights, teamId: string): boolean {
+  return readsRootRoles(auth) || auth.canInTeam(teamId, 'team.role.manage');
 }

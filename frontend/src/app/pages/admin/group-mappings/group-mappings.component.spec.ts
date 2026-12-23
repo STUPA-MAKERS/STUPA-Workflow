@@ -1,6 +1,6 @@
 import { provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { ToastService } from '@stupa-makers/ui-kit';
 import type { OidcMapping, TeamRoleOption } from '../admin.models';
 import { AdminApiService } from '../admin-api.service';
@@ -129,6 +129,19 @@ describe('GroupMappingsComponent (spec 003704)', () => {
     cmp.confirm.set(MAPPINGS[0]);
     cmp.remove();
     expect(toast).toHaveBeenCalledWith('Das Team oder die Rolle gibt es nicht mehr. Lade die Seite neu.', 'error');
+  });
+
+  it('says why the mapping of the last person who manages roles stays (spec 003909)', async () => {
+    const last = () => throwError(() => ({ status: 409, error: { code: 'last_role_admin' } }));
+    const { cmp, toast } = await setup({ deleteOidcMapping: jest.fn(last) });
+    cmp.confirm.set(MAPPINGS[0]);
+    cmp.remove();
+    expect(toast).toHaveBeenCalledWith('Das ist die letzte Person, die Rollen verwaltet.', 'error');
+  });
+
+  it('shows the loading rows until the mappings are read', async () => {
+    const { cmp } = await setup({ listOidcMappings: jest.fn(() => NEVER) });
+    expect(cmp.rows()).toEqual({ state: 'loading' });
   });
 
   it('shows the empty list, and a failed read', async () => {
