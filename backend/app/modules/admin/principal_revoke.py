@@ -31,6 +31,7 @@ from app.modules.auth.membership_sync import sync_principal_memberships
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.auth.sessions import end_principal_sessions
 from app.modules.teams.holders import local_today, valid_on
+from app.modules.teams.last_admin import keeps_role_admin
 from app.modules.teams.models import Membership, Role, Team
 from app.shared.errors import ConflictError, NotFoundError
 
@@ -176,7 +177,8 @@ class PrincipalRevokeService:
                 )
             ending = await self._oidc_memberships(row.id)
             removed = [str(g) for g in (row.oidc_groups or [])]
-            deactivated = await self._apply(row, removed, ending, actor, payload.deactivate)
+            async with keeps_role_admin(self.session):
+                deactivated = await self._apply(row, removed, ending, actor, payload.deactivate)
             await self.session.commit()
         except BaseException:
             await self.session.rollback()

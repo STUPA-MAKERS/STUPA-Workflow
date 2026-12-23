@@ -10,10 +10,11 @@ transaction after a state send or a cast, and a resync that sends the new state.
 from __future__ import annotations
 
 import uuid
+from datetime import timedelta
 from typing import Any
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.auth.models import Principal as PrincipalRow
@@ -24,8 +25,11 @@ from app.modules.livevote.connection import LiveVoteConnection
 from app.modules.livevote.locks import InMemoryLocker
 from app.modules.livevote.service import MeetingService
 from app.modules.meetings.models import Meeting
+from app.modules.teams.holders import local_today
+from app.modules.teams.models import Membership
 from app.modules.voting.models import VotedMarker
 from app.modules.voting.service import VotingService
+from tests._support.teams_db import add_member
 from tests.integration.modules.livevote.conftest import seed
 
 pytestmark = pytest.mark.integration
@@ -89,7 +93,10 @@ async def test_cast_ends_the_transaction(maker: async_sessionmaker[AsyncSession]
     vote_id = s.vote_ids["open"]
     sub = f"voter-{uuid.uuid4().hex[:8]}"
     async with maker() as session:
-        session.add(PrincipalRow(sub=sub, display_name="V", email=f"{sub}@x.de"))
+        row = PrincipalRow(sub=sub, display_name="V", email=f"{sub}@x.de")
+        session.add(row)
+        await session.flush()
+        await add_member(session, s.team_id, row.id)
         await session.commit()
 
     voter = Principal(sub=sub, groups={vote_group_key(s.team_id)})
@@ -116,3 +123,31 @@ async def test_cast_ends_the_transaction(maker: async_sessionmaker[AsyncSession]
             select(func.count()).select_from(VotedMarker).where(VotedMarker.vote_id == vote_id)
         )
         assert count == 1
+
+
+async def test_a_cast_needs_the_vote_right_of_this_moment(
+    maker: async_sessionmaker[AsyncSession],
+) -> None:
+    """A membership that ends while the socket is open gives no vote any more."""
+    s = await seed(maker, status="live", votes=("open",))
+    sub = f"left-{uuid.uuid4().hex[:8]}"
+    async with maker() as session:
+        row = PrincipalRow(sub=sub, display_name="L", email=f"{sub}@x.de")
+        session.add(row)
+        await session.flush()
+        membership = await add_member(session, s.team_id, row.id)
+        await session.commit()
+    voter = Principal(sub=sub, groups={vote_group_key(s.team_id)})
+    async with maker() as session:
+        conn = _connection(session, s.meeting_id, voter)
+        async with maker() as other:
+            await other.execute(
+                update(Membership)
+                .where(Membership.id == membership)
+                .values(valid_until=local_today() - timedelta(days=1))
+            )
+            await other.commit()
+        await conn._handle_cast(
+            {"type": "cast", "voteId": str(s.vote_ids["open"]), "choice": "yes"}
+        )
+        assert conn.ws.sent == [{"type": "error", "code": "not_eligible"}]  # type: ignore[attr-defined]

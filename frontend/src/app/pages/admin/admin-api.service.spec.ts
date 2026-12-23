@@ -289,6 +289,18 @@ describe('AdminApiService — real mode (contract)', () => {
     expect(made.request.body).toEqual({ key: 'k', name: { de: 'K' }, permissions: ['org.audit.view'], ...terms });
   });
 
+  /** (spec 003909): the server hides the permissions of a root role from other persons. */
+  it('reads a role whose permissions the server hides', () => {
+    const roles: unknown[] = [];
+    s.listRoles().subscribe((r) => roles.push(...r));
+    s.getRole('r1').subscribe((r) => roles.push(r));
+    const wire = { id: 'r1', teamId: 't-root', key: 'admin', name: {}, permissions: null, source: 'oidc', protected: true };
+    http.expectOne('/api/teams').flush([{ id: 't-root', isRoot: true }]);
+    http.expectOne('/api/roles?teamId=t-root').flush([wire]);
+    http.expectOne('/api/roles/r1').flush(wire);
+    expect(roles).toMatchObject([{ permissions: [] }, { permissions: [] }]);
+  });
+
   it('saves the source, the holder limit and the default end of a role (spec 003528)', () => {
     const terms = { source: 'manual', holderLimit: 2, termEndDay: 30, termEndMonth: 9 } as const;
     s.updateTeamRole('r2', { name: { de: 'N' }, terms }).subscribe();

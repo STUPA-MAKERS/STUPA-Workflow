@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Collection, Iterable, Mapping
+from dataclasses import dataclass
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -35,10 +36,12 @@ from sqlalchemy import (
     union,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
-from app.modules.teams.models import Membership, MembershipRepresents, Role, RolePermission, Team
+from app.modules.teams.models import Membership, Role, RolePermission, Team
+from app.modules.teams.terms import overlaps
 from app.settings import get_settings
-from app.shared.permissions import IMPLIED_PERMISSIONS, PERMISSION_SCOPE, with_implied
+from app.shared.permissions import IMPLIED_PERMISSIONS, with_implied
 
 #: The columns of the accounts that the holder query reads. The module ``teams`` is the
 #: lowest module, so it names the table instead of importing the model of ``auth``.
@@ -67,8 +70,10 @@ def _day(on: date | None) -> date:
     return local_today() if on is None else on
 
 
-def valid_on(on: date) -> ColumnElement[bool]:
-    """The condition: the term of the membership holds ``on``."""
+def valid_on(
+    on: date | ColumnElement[date | None] | InstrumentedAttribute[date | None],
+) -> ColumnElement[bool]:
+    """The condition: the term of the membership holds ``on``, a day or a column of days."""
     return and_(
         Membership.valid_from <= on,
         or_(Membership.valid_until.is_(None), Membership.valid_until >= on),
@@ -207,6 +212,53 @@ async def _is_root(session: AsyncSession, team_id: uuid.UUID) -> bool:
     return bool(await session.scalar(select(Team.is_root).where(Team.id == team_id)))
 
 
+def no_substitute_role() -> ColumnElement[bool]:
+    """The condition: the role does not hold ``team.vote.substitute`` (spec 003563)."""
+    return Role.id.not_in(
+        select(RolePermission.role_id).where(RolePermission.permission == "team.vote.substitute")
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class MemberTerm:
+    """One term of a member of a team, also an ended or a later one."""
+
+    principal_id: uuid.UUID
+    role_key: str
+    role_name: Mapping[str, str]
+    valid_from: date
+    valid_until: date | None
+    active: bool
+
+    def counts_on(self, day: date) -> bool:
+        """Tell if the person is a member on ``day`` (spec 003557)."""
+        return overlaps(self.valid_from, self.valid_until, day, day) and (
+            self.active or day < local_today()
+        )
+
+
+async def member_terms(session: AsyncSession, team_id: uuid.UUID) -> tuple[MemberTerm, ...]:
+    """Return each term of the members of the team, the substitutes apart, oldest first."""
+    rows = await session.execute(
+        select(
+            Membership.principal_id,
+            Role.key,
+            Role.name_i18n,
+            Membership.valid_from,
+            Membership.valid_until,
+            and_(ACCOUNT.c.active.is_(True), ACCOUNT.c.merged_into.is_(None)),
+        )
+        .join(Role, Role.id == Membership.role_id)
+        .join(ACCOUNT, ACCOUNT.c.id == Membership.principal_id)
+        .where(Role.team_id == team_id, no_substitute_role())
+        .order_by(Membership.valid_from, Membership.id)
+    )
+    return tuple(
+        MemberTerm(pid, key, dict(names or {}), start, end, bool(active))
+        for pid, key, names, start, end, active in rows.tuples()
+    )
+
+
 def member_ids_stmt(
     team_ids: Collection[uuid.UUID], *, on: date | None = None, substitutes: bool = True
 ) -> Select[uuid.UUID]:
@@ -218,9 +270,6 @@ def member_ids_stmt(
     member, so a list can show the substitutes apart (spec 003563).
     """
     day = _day(on)
-    substitute_roles = select(RolePermission.role_id).where(
-        RolePermission.permission == "team.vote.substitute"
-    )
     return (
         select(Membership.principal_id)
         .join(Role, Role.id == Membership.role_id)
@@ -229,7 +278,7 @@ def member_ids_stmt(
             Role.team_id.in_(team_ids),
             valid_on(day),
             account_counts(day),
-            *(() if substitutes else (Role.id.not_in(substitute_roles),)),
+            *(() if substitutes else (no_substitute_role(),)),
         )
         .distinct()
     )
@@ -351,18 +400,6 @@ async def role_permissions(
     )
     pairs = rows.tuples().all()
     return {rid: frozenset(perm for r, perm in pairs if r == rid) for rid in {r for r, _ in pairs}}
-
-
-def is_team_permission(permission: str) -> bool:
-    """Tell if ``permission`` has the scope ``team``."""
-    return PERMISSION_SCOPE.get(permission) == "team"
-
-
-def represented_ids_stmt(membership_ids: Select[uuid.UUID]) -> Select[uuid.UUID]:
-    """Select the members that the memberships of ``membership_ids`` represent."""
-    return select(MembershipRepresents.principal_id).where(
-        MembershipRepresents.membership_id.in_(membership_ids)
-    )
 
 
 async def account_id_of_sub(session: AsyncSession, sub: str) -> uuid.UUID | None:

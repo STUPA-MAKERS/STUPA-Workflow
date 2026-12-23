@@ -67,18 +67,21 @@ async def view_team_ids(session: AsyncSession, principal: Account) -> frozenset[
     return await holders.team_ids_of_account(session, account, permission=holders.TEAM_VIEW)
 
 
-def team_name() -> Select[uuid.UUID, str | None]:
-    """Select the id and the name of every team."""
-    return select(Team.id, Team.name)
+async def read_team_name(session: AsyncSession, team_id: uuid.UUID | None) -> str | None:
+    """Return the name of the team; none without a team or without a name."""
+    if team_id is None:
+        return None
+    return await session.scalar(select(Team.name).where(Team.id == team_id))
 
 
 async def team_names(
-    session: AsyncSession, team_ids: Collection[uuid.UUID]
+    session: AsyncSession, team_ids: Collection[uuid.UUID | None]
 ) -> Mapping[uuid.UUID, str]:
     """Return the name of each team of ``team_ids`` that exists."""
-    if not team_ids:
+    ids = {tid for tid in team_ids if tid is not None}
+    if not ids:
         return {}
-    rows = await session.execute(team_name().where(Team.id.in_(team_ids)))
+    rows = await session.execute(select(Team.id, Team.name).where(Team.id.in_(ids)))
     return {row[0]: row[1] or "" for row in rows}
 
 

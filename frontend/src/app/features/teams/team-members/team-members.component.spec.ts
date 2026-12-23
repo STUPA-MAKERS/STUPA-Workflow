@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/angular';
 import { of, throwError } from 'rxjs';
 import { TeamTabsApiService } from '@core/api/team-tabs.service';
+import { AuthService } from '@core/auth/auth.service';
 import { downloadBlob, MEDIA } from '@stupa-makers/ui-kit';
 import { runAxe } from '../../../../testing/a11y';
 import { teamTabsApiMock, member } from '../../../../testing/teams-fixtures';
@@ -44,13 +45,19 @@ const MEMBERS = [
   }),
 ];
 
-async function setup(opts: { api?: ReturnType<typeof teamTabsApiMock>; phone?: boolean } = {}) {
+async function setup(opts: { api?: ReturnType<typeof teamTabsApiMock>; phone?: boolean; roles?: boolean } = {}) {
   localStorage.setItem('ap.locale', 'de');
   const restore = matchMediaQueries(...(opts.phone ? [MEDIA.phone] : []));
   const api = opts.api ?? teamTabsApiMock({ members: jest.fn(() => of(MEMBERS)) });
   const view = await render(TeamMembersComponent, {
     inputs: { teamId: 'g-1', teamName: 'Studierendenparlament' },
-    providers: [{ provide: TeamTabsApiService, useValue: api }],
+    providers: [
+      { provide: TeamTabsApiService, useValue: api },
+      {
+        provide: AuthService,
+        useValue: { can: () => false, canInTeam: (id: string) => opts.roles === true && id === 'g-1' },
+      },
+    ],
   });
   return { ...view, api, restore, cmp: view.fixture.componentInstance };
 }
@@ -94,6 +101,16 @@ describe('TeamMembersComponent', () => {
     expect(screen.getByText('Kein Mitglied passt zur Suche.')).toBeTruthy();
     view.cmp.role.set('');
     expect(view.cmp.roleText()).toBeNull();
+  });
+
+  /** (spec 003572): who held a role in the past is personal data. */
+  it.each([
+    [false, 1],
+    [true, 2],
+  ])('role manager %s: %d filters, the second one is "Ehemalige"', async (roles, count) => {
+    const view = await setup({ roles });
+    restore = view.restore;
+    expect(view.container.querySelectorAll('app-filter-select')).toHaveLength(count);
   });
 
   it('reads the former members and says when there are none', async () => {

@@ -12,7 +12,6 @@ from app.modules.admin.principal_revoke import PrincipalRevokeService
 from app.modules.admin.service import CdVariantService, ConfigService
 from app.modules.admin.service.pdf_branding import PdfBrandingService
 from app.modules.admin.site_config_service import SiteConfigService
-from app.modules.delegations.mails import DelegationMailer, get_delegation_mailer
 from app.shared.antiabuse import body_cap
 from app.shared.errors import ProblemDetail
 
@@ -85,9 +84,6 @@ MergeServiceDep = Annotated[PrincipalMergeService, Depends(get_principal_merge_s
 RevokeServiceDep = Annotated[PrincipalRevokeService, Depends(get_principal_revoke_service)]
 
 
-DelegationMailerDep = Annotated[DelegationMailer, Depends(get_delegation_mailer)]
-
-
 #: Content-Length cap for a logo upload, applied before FastAPI buffers the body.
 #: Defense in depth next to the nginx cap and the authoritative in-service check.
 _enforce_cd_logo_body = body_cap("attachment_max_bytes")
@@ -110,9 +106,6 @@ SiteAdmin = Annotated[Principal, Depends(require_principal("org.admin.site.manag
 FeaturesAdmin = Annotated[Principal, Depends(require_principal("org.admin.feature.manage"))]
 #: The page "Link-Hosts" decides where a web link may lead (spec 003394).
 LinkHostsAdmin = Annotated[Principal, Depends(require_principal("org.admin.integration.manage"))]
-
-
-RolesAdmin = Annotated[Principal, Depends(require_principal("org.admin.role.manage"))]
 
 
 WebhookAdmin = Annotated[Principal, Depends(require_principal("org.admin.webhook.manage"))]
@@ -155,9 +148,6 @@ _ALL_ADMIN_AREAS = (
 
 
 _TEAMS = Depends(require_principal("org.admin.team.manage"))
-
-
-_TYPES = Depends(require_principal("org.admin.type.manage"))
 
 
 _SITE = Depends(require_principal("org.admin.site.manage"))

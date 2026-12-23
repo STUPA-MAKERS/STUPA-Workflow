@@ -23,6 +23,7 @@ from app.modules.audit.actions import AuditAction
 from app.modules.auth.models import Principal
 from app.modules.auth.sessions import end_principal_sessions
 from app.modules.teams import holders
+from app.modules.teams.last_admin import keeps_role_admin
 from app.modules.teams.models import Membership
 from app.shared.errors import ConflictError, NotFoundError
 from app.shared.permissions import PERMISSION_CATALOGUE
@@ -170,7 +171,8 @@ class RbacOps(ConfigServiceBase):
             raise ConflictError("you cannot deactivate your own account", code="self_deactivation")
         if active and principal.merged_into is not None:
             raise ConflictError("a merged account cannot be activated", code="principal_merged")
-        principal.active = active
+        async with keeps_role_admin(self.session):
+            principal.active = active
         if not active:
             await end_principal_sessions(self.session, principal.id)
         await self._audit(actor, AuditAction.ROLE_CHANGE, "principal", principal.id)

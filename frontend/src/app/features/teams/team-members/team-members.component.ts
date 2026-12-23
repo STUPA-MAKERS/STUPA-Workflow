@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import type { Subscription } from 'rxjs';
 import { TeamTabsApiService, type TeamMember } from '@core/api/team-tabs.service';
+import { AuthService } from '@core/auth/auth.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import {
@@ -27,7 +28,7 @@ import {
   SkeletonComponent,
   SectionComponent,
 } from '@stupa-makers/ui-kit';
-import { fileSlug, groupInOrder, localized, roleRank, toCsv } from '../teams.util';
+import { fileSlug, groupInOrder, localized, readsRoleHistory, roleRank, toCsv } from '../teams.util';
 import { personLabel } from '@shared/person-label.util';
 import { LoadErrorComponent } from '@shared/ui/load-error/load-error.component';
 
@@ -74,6 +75,7 @@ export interface MemberRow {
 export class TeamMembersComponent {
   private readonly api = inject(TeamTabsApiService);
   private readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
 
   readonly teamId = input.required<string>();
   /** The name of the team, for the file name of the export. */
@@ -85,6 +87,8 @@ export class TeamMembersComponent {
   readonly error = signal(false);
   readonly members = signal<readonly TeamMember[]>([]);
   readonly former = signal(false);
+  /** Only a person who manages the roles reads the former members (spec 003572). */
+  readonly canReadFormer = computed(() => readsRoleHistory(this.auth, this.teamId()));
   readonly role = signal('');
   readonly query = signal('');
   private sub: Subscription | null = null;

@@ -21,7 +21,7 @@ from app.modules.auth.principal import Principal
 from app.modules.team_pages import tabs_service as svc
 from app.modules.team_pages.tabs_service import TeamTabsService
 from app.shared.config_schemas import VoteConfig
-from app.shared.errors import BadRequestError, NotFoundError, ValidationProblem
+from app.shared.errors import BadRequestError, ForbiddenError, NotFoundError, ValidationProblem
 from tests._support.auth_fakes import fake_session, result
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
@@ -117,6 +117,19 @@ def _membership() -> Any:
     return SimpleNamespace(principal_id=uuid.uuid4(), role_id=uuid.uuid4(), valid_until=None)
 
 
+def _term(
+    pid: uuid.UUID,
+    *,
+    key: str = "member",
+    name: dict[str, str] | None = None,
+    since: date = date(2020, 1, 1),
+    until: date | None = None,
+    active: bool = True,
+) -> tuple[Any, ...]:
+    """A row of ``holders.member_terms``."""
+    return (pid, key, name, since, until, active)
+
+
 def _substitute(principal_id: Any) -> Any:
     """A substitute membership of the team (spec 003524)."""
     return SimpleNamespace(principal_id=principal_id)
@@ -134,7 +147,7 @@ def _member_rows() -> list[tuple[Any, ...]]:
 
 
 async def test_members_current_by_role_and_name() -> None:
-    rows = await _svc(result(*_member_rows())).members(G1, ME, former=False)
+    rows = await _svc(result(uuid.uuid4()), result(*_member_rows())).members(G1, ME, former=False)
     assert [(r.role_key, r.display_name or r.email) for r in rows] == [
         ("vorstand", "Me"),
         ("protokoll", "Paul"),
@@ -146,9 +159,24 @@ async def test_members_current_by_role_and_name() -> None:
 
 
 async def test_members_former() -> None:
-    rows = await _svc(result(*_member_rows())).members(G1, ME, former=True)
+    rows = await _svc(result(uuid.uuid4()), result(*_member_rows())).members(G1, ADMIN, former=True)
     assert [r.display_name for r in rows] == ["Max", None]
     assert not any(r.is_self for r in rows)
+
+
+async def test_members_former_needs_a_right_to_manage_the_roles() -> None:
+    """(spec 003572): who held a role in the past is personal data."""
+    with pytest.raises(ForbiddenError):
+        await _svc(result(uuid.uuid4())).members(G1, ME, former=True)
+    manager = Principal(sub="me", team_permissions={G1: frozenset({"team.role.manage"})})
+    assert (
+        len(
+            await _svc(result(uuid.uuid4()), result(*_member_rows())).members(
+                G1, manager, former=True
+            )
+        )
+        == 2
+    )
 
 
 async def test_meetings_empty() -> None:
@@ -156,7 +184,7 @@ async def test_meetings_empty() -> None:
 
 
 async def test_meetings_counts_the_roster() -> None:
-    """Count the roster per meeting: the members plus the recorded principals.
+    """Count the roster per meeting: its members of the day plus the recorded principals.
 
     The closed meeting counts both members, the guest and the recorded former member.
     The planned meeting has no record, so it counts the two members.
@@ -180,7 +208,12 @@ async def test_meetings_counts_the_roster() -> None:
             (closed.id, guest, "present"),
             (closed.id, left, "excused"),
         ),
-        result(member, uuid.uuid4()),
+        result(
+            _term(member),
+            _term(uuid.uuid4()),
+            _term(uuid.uuid4(), until=date(2026, 5, 9)),
+            _term(uuid.uuid4(), active=False, until=date(2026, 5, 9)),
+        ),
     )
     first, second = await service.meetings(G1)
     assert (first.agenda_item_count, first.present_count, first.member_count) == (4, 2, 4)
@@ -198,7 +231,11 @@ async def test_attendance_matrix_rows() -> None:
         result((me_id, "2026-05", 2, 0, 0), (guest_id, "2026-05", 1, 1, 1)),
         result(),
         result(),
-        result((me_id, "vorstand", {"de": "Vorstand"})),
+        result(
+            _term(me_id, key="member", since=date(2025, 1, 1), until=date(2026, 5, 9)),
+            _term(me_id, key="vorstand", name={"de": "Vorstand"}, since=date(2026, 5, 10)),
+            _term(uuid.uuid4(), until=date(2026, 4, 30)),
+        ),
         result((guest_id, 2)),
         result((me_id, "Me", "me"), (guest_id, "Gast", "g")),
         gets=(SimpleNamespace(absence_limit=5),),
@@ -297,7 +334,7 @@ async def test_attendance_pool_rows() -> None:
         result((mo, "2026-05", 2, 0, 0), (sub, "2026-05", 0, 0, 0)),
         result((sub, "2026-05", 1)),
         result(_substitute(pia), _substitute(mo)),
-        result((mo, "member", {"de": "Mitglied"})),
+        result(_term(mo, name={"de": "Mitglied"}, until=date(2026, 5, 31))),
         result(),
         result((mo, "Mo", "mo"), (sub, "Sub", "sub"), (pia, "Pia", "me")),
         gets=(SimpleNamespace(absence_limit=3),),
@@ -315,6 +352,7 @@ async def test_attendance_pool_rows() -> None:
         (True, 0, 0, 0),
     ]
     assert [c.present for c in mo_pool.cells] == [0, 0]
+    assert [c.member for c in out.rows[0].cells] == [True, False]
     assert pia_row.is_self and pia_row.role_key is None and pia_row.unexcused == 0
 
 

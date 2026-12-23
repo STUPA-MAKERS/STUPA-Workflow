@@ -42,7 +42,7 @@ import { BreadcrumbsComponent } from '../../../layout/breadcrumbs.component';
 import { AdminApiService } from '../admin-api.service';
 import { NO_ROLE_TERMS, type RoleMembership, type TeamRoleOption } from '../admin.models';
 import { hitCount, listSearch, searchedRows } from '../list-search';
-import { defaultTermEnd, holderLists, roleError, termKey } from './role-terms';
+import { defaultTermEnd, hasSensitive, holderLists, roleError, termKey } from './role-terms';
 
 /** The form of a new membership (`id` null) or of the term of a membership. */
 interface TermForm {
@@ -108,12 +108,11 @@ export class RoleHoldersComponent {
     return role ? i18nLabel(role.name, this.i18n.uiLocale(), role.key) : '';
   });
   protected readonly manual = computed(() => this.terms().source === 'manual');
-  /** Only `org.admin.role.manage` assigns a role with a permission of the admin area (spec 003547). */
+  /** Only `org.admin.role.manage` assigns a role with a sensitive permission (spec 003547). */
   private readonly editable = computed(
     () =>
       this.manual() &&
-      (this.auth.can('org.admin.role.manage') ||
-        !(this.role()?.permissions ?? []).some((p) => p.startsWith('org.admin.'))),
+      (this.auth.can('org.admin.role.manage') || !hasSensitive(this.role()?.permissions ?? [])),
   );
 
   protected readonly search = listSearch();

@@ -57,6 +57,7 @@ const ERRORS: Readonly<Record<string, TranslationKey>> = {
   holder_limit_exceeded: 'admin.holders.err.limit',
   membership_overlap: 'admin.holders.err.overlap',
   membership_ended: 'admin.holders.err.ended',
+  last_role_admin: 'admin.roles.lastAdmin',
   role_source_in_use: 'admin.roleTerms.err.sourceInUse',
 };
 
@@ -66,4 +67,11 @@ export function roleError(err: unknown): TranslationKey {
   if (status === 403) return 'admin.holders.err.forbidden';
   if (status === 422) return 'admin.holders.err.invalid';
   return ERRORS[problemCode(err)] ?? 'admin.common.saveFailed';
+}
+
+const SENSITIVE = /^org\.(admin\.|privacy\.|backup\.manage$|audit\.revert$)/;
+
+/** Tell if only `org.admin.role.manage` assigns a role with these permissions (spec 003547). */
+export function hasSensitive(permissions: readonly string[]): boolean {
+  return permissions.some((p) => SENSITIVE.test(p));
 }

@@ -32,32 +32,15 @@ from app.modules.site_config.features import FeatureSwitches
 from app.modules.teams.models import (
     MAX_DELEGATIONS_PER_DELEGATE,
 )
-from app.modules.teams.role_schemas import ROLE_KEY_PATTERN
 from app.modules.webhooks.catalog import EVENTS as WEBHOOK_EVENTS
 from app.modules.webhooks.catalog import WebhookEventName
 from app.shared.config_schemas import ComparisonOffers, FlowGraph, MajorityRule
 from app.shared.i18n import I18nMap
-from app.shared.permissions import PERMISSION_CATALOGUE
 from app.shared.schemas import FrozenCamelModel, FrozenStrictCamelModel
 
 #: A CD-variant key is a slug. It is the stable handle of the variant and never
 #: changes after the create.
 CD_VARIANT_KEY_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
-
-
-def _validate_permissions(perms: list[str] | None) -> list[str] | None:
-    """Reject a key that is not in PERMISSION_CATALOGUE, keep the order, drop duplicates.
-
-    Raises:
-        ValueError: A key is unknown. Pydantic turns this into a 422.
-    """
-    if perms is None:
-        return None
-    catalogue = set(PERMISSION_CATALOGUE)
-    unknown = [p for p in perms if p not in catalogue]
-    if unknown:
-        raise ValueError(f"unknown permission(s): {', '.join(sorted(set(unknown)))}")
-    return list(dict.fromkeys(perms))
 
 
 class CdVariantLogoOut(FrozenCamelModel, frozen=True):
@@ -134,13 +117,6 @@ class CdVariantLogoReorder(FrozenCamelModel, frozen=True):
 
 #: The most signature rows of one Antragsart (spec 003005).
 MAX_SIGNATURE_ROWS = 10
-
-
-def _check_oidc_group(value: str) -> str:
-    """Refuse a group name in the ``vote:`` namespace that the RBAC resolver reserves."""
-    if value.startswith("vote:"):
-        raise ValueError("the prefix 'vote:' is reserved")
-    return value
 
 
 class SignatureRow(FrozenStrictCamelModel, frozen=True):
@@ -281,40 +257,6 @@ class FlowVersionOut(FrozenCamelModel, frozen=True):
     id: UUID
     version: int
     active: bool
-
-
-class RoleOut(FrozenCamelModel, frozen=True):
-    """A global role with its permissions."""
-
-    id: UUID
-    key: str
-    label: I18nMap
-    permissions: list[str]
-
-
-class RoleCreate(FrozenCamelModel, frozen=True):
-    """New global role."""
-
-    key: str = Field(min_length=1, pattern=ROLE_KEY_PATTERN)
-    label: I18nMap = Field(default_factory=dict)
-    permissions: list[str] = Field(default_factory=list)
-
-    @field_validator("permissions")
-    @classmethod
-    def _check_permissions(cls, value: list[str]) -> list[str]:
-        return _validate_permissions(value) or []
-
-
-class RoleUpdate(FrozenCamelModel, frozen=True):
-    """Partial update of a global role."""
-
-    label: I18nMap | None = None
-    permissions: list[str] | None = None
-
-    @field_validator("permissions")
-    @classmethod
-    def _check_permissions(cls, value: list[str] | None) -> list[str] | None:
-        return _validate_permissions(value)
 
 
 class RoleAssignmentOut(FrozenCamelModel, frozen=True):

@@ -21,82 +21,10 @@ const PERSON: AdminPrincipal = {
 function preview(over: Partial<RevokePreview> = {}): RevokePreview {
   return {
     principal: { id: 'p-12', displayName: 'Tobias Kern', email: 'tobias@x.de', lastLogin: PERSON.lastLogin ?? null, active: true },
-    teams: [
-      {
-        teamId: 'g-stupa',
-        name: 'StuPa',
-        membership: { roleKey: 'mitglied', roleLabel: { de: 'Mitglied' }, groups: ['stupa-mitglieder'] },
-        groups: ['stupa-mitglieder', 'teams-alle', 'stupa-sitzung'],
-        poolEntries: [
-          { id: 'ds-1', asSubstitute: true, teamWide: false, memberName: 'Mia', substituteName: 'Tobias Kern' },
-          { id: 'ds-2', asSubstitute: true, teamWide: true, memberName: null, substituteName: 'Tobias Kern' },
-          { id: 'ds-3', asSubstitute: false, teamWide: false, memberName: 'Tobias Kern', substituteName: null },
-        ],
-        plannedDelegations: [
-          {
-            id: 'md-1',
-            meetingId: 'm-1',
-            meetingTitle: '5. Sitzung',
-            meetingDate: null,
-            asDelegator: true,
-            otherName: 'Mia',
-            voting: true,
-          },
-        ],
-        liveDelegations: [
-          {
-            id: 'md-2',
-            meetingId: 'm-2',
-            meetingTitle: '4. Sitzung',
-            meetingDate: null,
-            asDelegator: false,
-            otherName: null,
-            voting: true,
-          },
-        ],
-        openTasks: 2,
-      },
-      {
-        teamId: 'g-asta',
-        name: 'AStA',
-        membership: null,
-        groups: ['teams-alle'],
-        poolEntries: [],
-        plannedDelegations: [],
-        liveDelegations: [],
-        openTasks: 1,
-      },
-    ],
-    globalRoles: [
-      {
-        roleId: 'r-ref',
-        roleKey: 'referent',
-        roleLabel: { de: 'Referent' },
-        groups: ['stupa-referate'],
-        assignments: [
-          { id: 'a-2', roleId: 'r-ref', roleKey: 'referent', roleLabel: { en: 'officer' }, grantedBy: 'bootstrap' },
-        ],
-      },
-      {
-        roleId: 'r-x',
-        roleKey: 'extra',
-        roleLabel: {},
-        groups: [],
-        assignments: [
-          {
-            id: 'a-3',
-            roleId: 'r-x',
-            roleKey: 'extra',
-            roleLabel: {},
-            grantedBy: 'Alex Admin',
-          },
-        ],
-      },
-    ],
-    groups: [
-      { group: 'stupa-mitglieder', teamIds: ['g-stupa'], globalRoleIds: [] },
-      { group: 'teams-alle', teamIds: ['g-stupa', 'g-asta'], globalRoleIds: [] },
-      { group: 'stupa-referate', teamIds: [], globalRoleIds: ['r-ref'] },
+    groups: ['stupa-mitglieder', 'teams-alle'],
+    memberships: [
+      { id: 'm-1', teamId: 'g-asta', teamName: 'AStA', roleId: 'r-1', roleLabel: { de: 'Mitglied' } },
+      { id: 'm-2', teamId: 'g-stupa', teamName: 'StuPa', roleId: 'r-2', roleLabel: { de: 'Vorsitz' } },
     ],
     isSelf: false,
     ...over,
@@ -104,13 +32,8 @@ function preview(over: Partial<RevokePreview> = {}): RevokePreview {
 }
 
 const RESULT: RevokeResult = {
-  teamIds: ['g-stupa', 'g-asta'],
-  globalRoleIds: ['r-ref', 'r-x'],
-  removedGroups: ['stupa-mitglieder'],
-  deletedAssignments: 1,
-  deletedPoolEntries: 2,
-  revokedDelegations: 1,
-  keptLiveDelegations: 1,
+  removedGroups: ['stupa-mitglieder', 'teams-alle'],
+  endedMemberships: 2,
   deactivated: false,
 };
 
@@ -154,165 +77,60 @@ describe('UserRevokeComponent', () => {
     expect(api.previewPrincipalRevoke).not.toHaveBeenCalled();
   });
 
-  /**
-   * A role without a German label falls back to its key; bootstrap has its own text. The shared
-   * group ties StuPa and AStA together. The note names the effects and, without deactivation, the
-   * next login.
-   */
-  it('shows the person, the Teams with their ties and the global roles', async () => {
+  /** (spec 000158): the dialog lists the memberships that end with the groups. */
+  it('shows the person and the memberships from the SSO', async () => {
     const { api } = await setup();
     expect(api.previewPrincipalRevoke).toHaveBeenCalledWith('p-12');
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getAllByText('Tobias Kern').length).toBeGreaterThan(0);
     expect(screen.getByText(/^Letzte Anmeldung .+ \(vor \d+ Monaten\)$/)).toBeInTheDocument();
-    expect(screen.getByText('Teams')).toBeInTheDocument();
-    expect(screen.getByText('Globale Rollen')).toBeInTheDocument();
-    expect(screen.getByText('Mitgliedschaft als Mitglied')).toBeInTheDocument();
-    expect(screen.getByText('über die SSO-Gruppe stupa-mitglieder')).toBeInTheDocument();
-    expect(screen.getByText('SSO-Gruppen teams-alle, stupa-sitzung')).toBeInTheDocument();
-    expect(screen.getByText('Rolle extra, direkt vergeben')).toBeInTheDocument();
-    expect(screen.getByText('vergeben von Alex Admin')).toBeInTheDocument();
-    expect(screen.getByText('Vertretung für Mia')).toBeInTheDocument();
-    expect(screen.getByText('Vertretung für das ganze Team')).toBeInTheDocument();
-    expect(screen.getByText('Vertretung durch Konto ohne Namen')).toBeInTheDocument();
-    expect(screen.getByText('Stimme an Mia in 5. Sitzung')).toBeInTheDocument();
-    expect(screen.getByText('Stimme von Konto ohne Namen in der laufenden Sitzung 4. Sitzung')).toBeInTheDocument();
-    expect(screen.getByText('Bleibt bis zum Ende der Sitzung bestehen.')).toBeInTheDocument();
-    expect(screen.getByText('2 offene Abstimmungen')).toBeInTheDocument();
-    expect(screen.getByText('1 offene Abstimmung')).toBeInTheDocument();
-    expect(screen.getByText('Rolle referent, direkt vergeben')).toBeInTheDocument();
-    expect(screen.getByText('beim Einrichten der Plattform vergeben')).toBeInTheDocument();
-    expect(screen.getByText('über die SSO-Gruppe stupa-referate')).toBeInTheDocument();
-    expect(
-      screen.getByText('Die SSO-Gruppe teams-alle gilt auch für AStA. Beides wird zusammen entzogen.'),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Sofort wirksam: Tobias Kern gehört keinem/)).toHaveTextContent(
-      'kommen nur die Teams und Rollen zurück',
-    );
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent?.trim())).toEqual([
+      'AStAMitglied',
+      'StuPaVorsitz',
+    ]);
   });
 
-  it('with the deactivation the note names the lost login, not the next one', async () => {
-    await setup();
+  it('revokes with the deactivation, reports and closes', async () => {
+    const { api, toast, closed, revoked } = await setup();
     await userEvent.click(screen.getByRole('switch', { name: /Konto zusätzlich deaktivieren/ }));
-    const note = screen.getByText(/Sofort wirksam: Tobias Kern gehört keinem/);
-    expect(note).toHaveTextContent('Das Konto ist danach deaktiviert');
-    expect(note).not.toHaveTextContent('Meldet sich');
-  });
-
-  it('warns that the admin role of a bootstrap admin comes back', async () => {
-    const base = preview();
-    const role = base.globalRoles[1];
-    const api = makeApi({
-      previewPrincipalRevoke: jest.fn(() =>
-        of(
-          preview({
-            globalRoles: [
-              base.globalRoles[0],
-              {
-                ...role,
-                assignments: [{ ...role.assignments[0], grantedBy: 'bootstrap', returnsAutomatically: true }],
-              },
-            ],
-          }),
-        ),
-      ),
-    });
-    await setup(api);
-    expect(screen.getByText(/Kommt beim nächsten Start oder bei der nächsten Anmeldung zurück/)).toBeInTheDocument();
-  });
-
-  /** AStA shares a group with StuPa, so both go off together. */
-  it('starts with everything checked and names the count on the danger button', async () => {
-    const { settle } = await setup();
-    expect(screen.getByLabelText('StuPa')).toBeChecked();
-    expect(screen.getByRole('button', { name: '2 Teams und 2 Rollen entziehen' })).toBeEnabled();
-    await userEvent.click(screen.getByLabelText('AStA'));
-    await settle();
-    expect(screen.getByLabelText('StuPa')).not.toBeChecked();
-    expect(screen.getByRole('button', { name: '2 Rollen entziehen' })).toBeEnabled();
-    await userEvent.click(screen.getByLabelText('Referent'));
-    expect(screen.getByRole('button', { name: '1 Rolle entziehen' })).toBeEnabled();
-    await userEvent.click(screen.getByLabelText('StuPa'));
-    await settle();
-    expect(screen.getByLabelText('AStA')).toBeChecked();
-    expect(screen.getByRole('button', { name: '2 Teams und 1 Rolle entziehen' })).toBeEnabled();
-  });
-
-  it('"Keine auswählen" clears the selection; the switch alone deactivates', async () => {
-    await setup();
-    await userEvent.click(screen.getByRole('button', { name: 'Keine auswählen' }));
-    expect(screen.getByRole('button', { name: 'Nichts ausgewählt' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Alle auswählen' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Keine auswählen' }));
-    await userEvent.click(screen.getByRole('switch', { name: /Konto zusätzlich deaktivieren/ }));
-    expect(screen.getByRole('button', { name: 'Konto deaktivieren' })).toBeEnabled();
-  });
-
-  it('sends the selection, reports and closes', async () => {
-    const { api, revoked, closed, toast } = await setup();
-    await userEvent.click(screen.getByLabelText('Referent'));
-    await userEvent.click(screen.getByRole('switch', { name: /Konto zusätzlich deaktivieren/ }));
-    await userEvent.click(screen.getByRole('button', { name: '2 Teams und 1 Rolle entziehen' }));
-    expect(api.revokePrincipal).toHaveBeenCalledWith('p-12', {
-      teamIds: ['g-stupa', 'g-asta'],
-      globalRoleIds: ['r-x'],
-      deactivate: true,
-    });
+    await userEvent.click(screen.getByRole('button', { name: 'Rechte entziehen' }));
+    expect(api.revokePrincipal).toHaveBeenCalledWith('p-12', { deactivate: true });
     expect(toast.success).toHaveBeenCalledWith('Rechte entzogen.');
     expect(revoked).toHaveBeenCalledWith(RESULT);
     expect(closed).toHaveBeenCalled();
   });
 
-  /**
-   * The admin narrows the choice to the role Referent. The reload keeps the narrowed choice and
-   * does not check everything again.
-   */
-  it('a stale selection loads the preview again; other errors keep it', async () => {
-    const api = makeApi({
-      revokePrincipal: jest.fn(() => throwError(() => ({ error: { code: 'revoke_incomplete' } }))),
-    });
-    const { toast, inst, settle } = await setup(api);
-    await userEvent.click(screen.getByRole('button', { name: 'Keine auswählen' }));
-    await userEvent.click(screen.getByLabelText('Referent'));
-    await settle();
-    inst.submit();
-    expect(api.previewPrincipalRevoke).toHaveBeenCalledTimes(2);
-    await settle();
-    expect(screen.getByLabelText('Referent')).toBeChecked();
-    expect(screen.getByLabelText('StuPa')).not.toBeChecked();
-    expect(toast.error).toHaveBeenCalledWith(
-      'Eine SSO-Gruppe gilt auch für etwas, das nicht ausgewählt war. Die Auswahl wurde neu geladen.',
+  it.each([
+    ['last_role_admin', 'Das ist die letzte Person, die Rollen verwaltet.'],
+    ['principal_merged', 'Dieses Konto wurde mit einem anderen zusammengeführt.'],
+    ['other', 'Die Rechte konnten nicht entzogen werden.'],
+  ])('a refusal %s has its own message', async (code, text) => {
+    const { toast, closed } = await setup(
+      makeApi({ revokePrincipal: jest.fn(() => throwError(() => ({ error: { code } }))) }),
     );
-    api.revokePrincipal.mockReturnValue(throwError(() => ({ error: { code: 'revoke_own_account' } })));
-    inst.submit();
-    expect(api.previewPrincipalRevoke).toHaveBeenCalledTimes(2);
-    expect(toast.error).toHaveBeenLastCalledWith('Deine eigenen Rechte kannst du nicht entziehen.');
-    api.revokePrincipal.mockReturnValue(throwError(() => new Error('down')));
-    inst.submit();
-    expect(toast.error).toHaveBeenLastCalledWith('Die Rechte konnten nicht entzogen werden.');
+    await userEvent.click(screen.getByRole('button', { name: 'Rechte entziehen' }));
+    expect(toast.error).toHaveBeenCalledWith(text);
+    expect(closed).not.toHaveBeenCalled();
   });
 
-  it('the own account shows the note and blocks every control', async () => {
+  it('the own account cannot be revoked', async () => {
     await setup(makeApi({ previewPrincipalRevoke: jest.fn(() => of(preview({ isSelf: true }))) }));
-    expect(
-      screen.getByText('Das ist dein eigenes Konto. Deine eigenen Rechte kannst du nicht entziehen.'),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText('StuPa')).toBeDisabled();
+    expect(screen.getByText(/Das ist dein eigenes Konto/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Rechte entziehen' })).toBeDisabled();
     expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.getByRole('button', { name: '2 Teams und 2 Rollen entziehen' })).toBeDisabled();
   });
 
-  it('a person without ties shows "nothing"; a never-logged-in person says so', async () => {
-    const empty = preview({
-      teams: [],
-      globalRoles: [],
+  it('without rights only the deactivation is left', async () => {
+    const none = preview({
       groups: [],
+      memberships: [],
       principal: { id: 'p-12', displayName: null, email: null, lastLogin: null, active: true },
     });
-    await setup(makeApi({ previewPrincipalRevoke: jest.fn(() => of(empty)) }));
-    expect(screen.getByText('Diese Person hat keine Teams und keine globalen Rollen.')).toBeInTheDocument();
+    await setup(makeApi({ previewPrincipalRevoke: jest.fn(() => of(none)) }));
+    expect(screen.getByText('Diese Person hat keine Rollen aus dem SSO.')).toBeInTheDocument();
     expect(screen.getByText('Noch nie angemeldet')).toBeInTheDocument();
-    expect(screen.queryByText(/behält das Konto/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Rechte entziehen' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('switch', { name: /Konto zusätzlich deaktivieren/ }));
+    expect(screen.getByRole('button', { name: 'Rechte entziehen' })).toBeEnabled();
   });
 
   it('a failed preview offers a retry', async () => {
@@ -321,7 +139,7 @@ describe('UserRevokeComponent', () => {
     expect(loadErrorToast()).toBe('Die Rechte der Person konnten nicht geladen werden.');
     api.previewPrincipalRevoke.mockReturnValue(of(preview()));
     await userEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
-    expect(screen.getByText('Teams')).toBeInTheDocument();
+    expect(screen.getByText('StuPa')).toBeInTheDocument();
   });
 
   it('the retry reads nothing without a person', async () => {
@@ -340,92 +158,9 @@ describe('UserRevokeComponent', () => {
     expect(inst.age('2026-02-12T08:00:00Z', now)).toBe('vor 7 Monaten');
   });
 
-  it('names a single Team on the danger button and only the Teams when no role is left', async () => {
-    const { settle } = await setup(
-      makeApi({
-        previewPrincipalRevoke: jest.fn(() =>
-          of(preview({ teams: [preview().teams[1]], groups: [], globalRoles: preview().globalRoles })),
-        ),
-      }),
-    );
-    await userEvent.click(screen.getByLabelText('Referent'));
-    await userEvent.click(screen.getByLabelText('extra'));
-    await settle();
-    expect(screen.getByRole('button', { name: '1 Team entziehen' })).toBeEnabled();
-  });
-
-  it('names the other side of a shared group: a role by its label or key, an unknown id as is', async () => {
-    const base = preview();
-    const { inst } = await setup(
-      makeApi({
-        previewPrincipalRevoke: jest.fn(() =>
-          of(
-            preview({
-              groups: [
-                { group: 'mixed', teamIds: ['g-asta', 'g-gone'], globalRoleIds: ['r-ref', 'r-x', 'r-gone'] },
-              ],
-              globalRoles: base.globalRoles,
-            }),
-          ),
-        ),
-      }),
-    );
-    expect(inst.sharedHints('g:g-asta')).toEqual([
-      'Die SSO-Gruppe mixed gilt auch für g-gone, Referent, extra, r-gone. Beides wird zusammen entzogen.',
-    ]);
-  });
-
-  it('describes the rarer ties: several groups, unnamed people, dated and reversed delegations', async () => {
-    const { inst } = await setup();
-    const lines = inst.teamLines({
-      teamId: 'g-x',
-      name: 'X',
-      membership: { roleKey: 'mitglied', roleLabel: { de: 'Mitglied' }, groups: [] },
-      groups: [],
-      poolEntries: [{ id: 'ds', asSubstitute: true, teamWide: false, memberName: null, substituteName: null }],
-      plannedDelegations: [
-        {
-          id: 'md-p',
-          meetingId: 'm',
-          meetingTitle: '6. Sitzung',
-          meetingDate: '2026-11-03T18:00:00+00:00',
-          asDelegator: false,
-          otherName: 'Mia',
-          voting: true,
-        },
-      ],
-      liveDelegations: [
-        { id: 'md-l', meetingId: 'm', meetingTitle: '4. Sitzung', meetingDate: null, asDelegator: true, otherName: 'Ben', voting: true },
-      ],
-      openTasks: 0,
-    });
-    const texts = lines.map((l: { text: string }) => l.text);
-    expect(lines[0]).toEqual({ text: 'Mitgliedschaft als Mitglied', detail: '' });
-    const unnamed = inst.roleLines({
-      roleId: 'r',
-      roleKey: 'k',
-      roleLabel: {},
-      groups: [],
-      assignments: [{ id: 'a', roleId: 'r', roleKey: 'k', roleLabel: { de: 'K' }, grantedBy: null }],
-    });
-    expect(unnamed[0].detail).toBe('vergeben von —');
-    expect(texts).toContain('Vertretung für Konto ohne Namen');
-    expect(texts.some((t: string) => /^Stimme von Mia in 6\. Sitzung \(.+2026\)$/.test(t))).toBe(true);
-    expect(texts).toContain('Stimme an Ben in der laufenden Sitzung 4. Sitzung');
-    expect(lines.find((l: { kept?: boolean }) => l.kept)?.text).toContain('Ben');
-    expect(texts.some((t: string) => /offene/.test(t))).toBe(false);
-    expect(
-      inst.roleLines({ roleId: 'r', roleKey: 'k', roleLabel: {}, groups: ['a', 'b'], assignments: [] })[0].text,
-    ).toBe('über die SSO-Gruppen a, b');
-  });
-
-  it('ignores toggles and submits while no preview is loaded', async () => {
+  it('submits nothing while no preview is loaded', async () => {
     const api = makeApi({ previewPrincipalRevoke: jest.fn(() => throwError(() => new Error('x'))) });
     const { inst } = await setup(api);
-    inst.toggle('g:g-stupa', true);
-    inst.toggleAll();
-    expect(inst.selected().size).toBe(0);
-    expect(inst.sharedHints('g:g-stupa')).toEqual([]);
     inst.submit();
     expect(api.revokePrincipal).not.toHaveBeenCalled();
   });

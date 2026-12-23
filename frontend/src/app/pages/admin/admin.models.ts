@@ -458,8 +458,8 @@ export interface AdminPrincipal {
   readonly mergedIntoName?: string | null;
   readonly mergedAt?: string | null;
   /**
-   * Revoke rights: the person still has something that "Rechte entziehen" can take
-   * away (an OIDC group, a membership, a role, a pool entry or a delegation).
+   * Revoke rights: the person still has an OIDC group or a membership that comes from
+   * one, so "Rechte entziehen" has something to take away.
    */
   readonly hasAccess?: boolean;
 }
@@ -484,94 +484,32 @@ export interface RevokePrincipal {
   readonly active: boolean;
 }
 
-/** A global role assignment. `grantedBy` is a name or `bootstrap`, never a `sub`. */
-export interface RevokeAssignment {
+/** A running membership that comes from an OIDC group. The revoke ends it. */
+export interface RevokeMembership {
   readonly id: Uuid;
-  readonly roleId: Uuid;
-  readonly roleKey: string;
-  readonly roleLabel: I18nMap;
-  readonly grantedBy: string | null;
-  /** The bootstrap `admin` of a configured bootstrap admin: it comes back by itself. */
-  readonly returnsAutomatically?: boolean;
-}
-
-/** A pool entry of the person: as substitute (for a member or the whole Team) or as member. */
-export interface RevokePoolEntry {
-  readonly id: Uuid;
-  readonly asSubstitute: boolean;
-  readonly teamWide: boolean;
-  readonly memberName: string | null;
-  readonly substituteName: string | null;
-}
-
-/** A delegation of the person in a planned or a live meeting. */
-export interface RevokeDelegation {
-  readonly id: Uuid;
-  readonly meetingId: Uuid;
-  readonly meetingTitle: string;
-  readonly meetingDate: string | null;
-  readonly asDelegator: boolean;
-  readonly otherName: string | null;
-  readonly voting: boolean;
-}
-
-/** Everything that ties the person to one Team. A revoke clears all of it. */
-export interface RevokeTeam {
   readonly teamId: Uuid;
-  readonly name: string;
-  readonly membership: {
-    readonly roleKey: string;
-    readonly roleLabel: I18nMap;
-    readonly groups: readonly string[];
-  } | null;
-  readonly groups: readonly string[];
-  readonly poolEntries: readonly RevokePoolEntry[];
-  readonly plannedDelegations: readonly RevokeDelegation[];
-  readonly liveDelegations: readonly RevokeDelegation[];
-  readonly openTasks: number;
-}
-
-/** A global role of the person and its origin. */
-export interface RevokeGlobalRole {
+  readonly teamName: string;
   readonly roleId: Uuid;
-  readonly roleKey: string;
   readonly roleLabel: I18nMap;
-  readonly groups: readonly string[];
-  readonly assignments: readonly RevokeAssignment[];
-}
-
-/** One SSO group of the person and every entry of the preview it leads to. */
-export interface RevokeGroup {
-  readonly group: string;
-  readonly teamIds: readonly Uuid[];
-  readonly globalRoleIds: readonly Uuid[];
 }
 
 /** GET /admin/principals/{id}/revoke-preview */
 export interface RevokePreview {
   readonly principal: RevokePrincipal;
-  readonly teams: readonly RevokeTeam[];
-  readonly globalRoles: readonly RevokeGlobalRole[];
-  readonly groups: readonly RevokeGroup[];
+  readonly groups: readonly string[];
+  readonly memberships: readonly RevokeMembership[];
   readonly isSelf: boolean;
 }
 
 /** Body of POST /admin/principals/{id}/revoke */
 export interface RevokeRequest {
-  readonly teamIds: readonly Uuid[];
-  readonly globalRoleIds: readonly Uuid[];
   readonly deactivate: boolean;
 }
 
 /** POST /admin/principals/{id}/revoke */
 export interface RevokeResult {
-  readonly teamIds: readonly Uuid[];
-  readonly globalRoleIds: readonly Uuid[];
   readonly removedGroups: readonly string[];
-  readonly deletedAssignments: number;
-  readonly deletedPoolEntries: number;
-  readonly revokedDelegations: number;
-  readonly keptLiveDelegations: number;
+  readonly endedMemberships: number;
   readonly deactivated: boolean;
 }
 

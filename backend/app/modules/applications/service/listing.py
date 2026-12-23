@@ -40,7 +40,7 @@ from app.modules.auth.principal import Principal
 from app.modules.budget.access import viewed_by
 from app.modules.budget.tree_models import Budget
 from app.modules.flow.models import State
-from app.modules.teams.models import Team, TeamMeetingSettings
+from app.modules.teams.models import Team
 from app.shared.i18n import I18nMap
 from app.shared.paging import Page
 from app.shared.search import dialect_of, trigram_rank
@@ -394,13 +394,7 @@ class ListingOps(ApplicationsServiceBase):
             tid: (n or {}).get(locale) or (n or {}).get("de") or (n or {}).get("en") or ""
             for tid, n in type_rows
         }
-        team_rows = (
-            await self.session.execute(
-                select(Team.id, Team.name).join(
-                    TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id
-                )
-            )
-        ).all()
+        team_rows = (await self.session.execute(select(Team.id, Team.name))).all()
         team_names = {gid: name or "" for gid, name in team_rows}
         return type_names, team_names
 

@@ -32,7 +32,8 @@ class RoleOut(FrozenCamelModel, frozen=True):
     holder_limit: int | None = Field(default=None, serialization_alias="holderLimit")
     term_end_day: int | None = Field(default=None, serialization_alias="termEndDay")
     term_end_month: int | None = Field(default=None, serialization_alias="termEndMonth")
-    permissions: list[str]
+    #: None: the caller may not read the permissions of a root role (spec 003909).
+    permissions: list[str] | None
     #: The roles ``admin`` and ``member`` of the root team are not deleted (spec 003539).
     protected: bool = False
 

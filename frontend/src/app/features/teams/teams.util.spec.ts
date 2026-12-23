@@ -24,6 +24,8 @@ import {
   sortRows,
   toCsv,
   rangeDays,
+  readsRoleHistory,
+  readsRootRoles,
 } from './teams.util';
 
 const MONTHS: TeamAttendanceMonth[] = [
@@ -207,5 +209,24 @@ describe('teamTree (spec 003527)', () => {
 
   it('starts a tree for a team whose parent is not shown', () => {
     expect(teamTree([t('x1', 'x')]).map((n) => [n.team.id, n.depth])).toEqual([['x1', 0]]);
+  });
+});
+
+describe('who reads the holders of roles (spec 003909, 003572)', () => {
+  const auth = (...held: string[]) => ({
+    can: (p: string) => held.includes(p),
+    canInTeam: (id: string, p: string) => held.includes(`${id}:${p}`),
+  });
+
+  it.each(['org.admin.role.manage', 'org.admin.office.assign'])('%s reads all of them', (key) => {
+    expect(readsRootRoles(auth(key))).toBe(true);
+    expect(readsRoleHistory(auth(key), 'g-1')).toBe(true);
+  });
+
+  it('a role manager of a team reads the history of that team only', () => {
+    const manager = auth('g-1:team.role.manage');
+    expect(readsRootRoles(manager)).toBe(false);
+    expect(readsRoleHistory(manager, 'g-1')).toBe(true);
+    expect(readsRoleHistory(manager, 'g-2')).toBe(false);
   });
 });

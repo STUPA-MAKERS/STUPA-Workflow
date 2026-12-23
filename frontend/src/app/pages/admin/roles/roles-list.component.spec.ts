@@ -2,7 +2,7 @@ import { Router, provideRouter } from '@angular/router';
 import { render, screen } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import { ToastService } from '@stupa-makers/ui-kit';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { AdminApiService } from '../admin-api.service';
 import type { RoleTerms, TeamRole } from '../admin.models';
@@ -136,6 +136,12 @@ describe('RolesListComponent (spec 003902)', () => {
     expect(screen.queryByRole('menuitem', { name: 'Rolle löschen' })).toBeNull();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Inhaber' }));
     expect(navigate).toHaveBeenCalledWith(['/admin/roles', 'root-kasse', 'holders']);
+  });
+
+  it('shows the loading rows until the roles are read', async () => {
+    const { fixture } = await setup({}, { listTeamRoles: jest.fn(() => NEVER) });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect((fixture.componentInstance as any).rows()).toEqual({ state: 'loading' });
   });
 
   it('says that a team has no role to give by hand', async () => {

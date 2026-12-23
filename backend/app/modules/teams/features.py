@@ -8,6 +8,7 @@ data (spec 003536). ``on_clause`` filters a query, ``require_on`` guards one tea
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 
 from sqlalchemy import ColumnElement, any_, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,7 +23,7 @@ BOARD = "board"
 INFO = "info"
 CALENDAR = "calendar"
 
-type _TeamColumn = ColumnElement[uuid.UUID] | InstrumentedAttribute[uuid.UUID]
+type _TeamColumn = ColumnElement[uuid.UUID | None] | InstrumentedAttribute[uuid.UUID | None]
 
 
 def has_feature(feature: str) -> ColumnElement[bool]:
@@ -38,6 +39,16 @@ def on_clause(team_id: _TeamColumn, feature: str) -> ColumnElement[bool]:
     with ``or_`` when it shows them.
     """
     return team_id.in_(select(Team.id).where(has_feature(feature)))
+
+
+async def with_feature(
+    session: AsyncSession, team_ids: Collection[uuid.UUID], feature: str
+) -> frozenset[uuid.UUID]:
+    """Return the teams of ``team_ids`` whose ``feature`` is on."""
+    if not team_ids:
+        return frozenset()
+    rows = await session.scalars(select(Team.id).where(Team.id.in_(team_ids), has_feature(feature)))
+    return frozenset(rows.all())
 
 
 async def is_on(session: AsyncSession, team_id: uuid.UUID, feature: str) -> bool:

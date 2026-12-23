@@ -2,9 +2,9 @@
 id: "003596"
 title: The migration gives each stored permission key its new name
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-17
+updated: 2026-12-23
 structures:
   - "003513"
 implementation: null
@@ -90,6 +90,7 @@ The migration must replace each old key of the table with its new key in these p
 | `admin.cd_variants` | `org.admin.cd_variant.manage` |
 | `admin.documents` | `org.admin.doc_template.manage` |
 | `admin.integrations` | `org.admin.integration.manage` |
+| `admin.calendars` | `org.admin.calendar.manage` |
 | `admin.notifications` | `org.admin.notification.manage` |
 | `webhook.manage` | `org.admin.webhook.manage` |
 | `audit.read` | `org.audit.view` |

@@ -1,7 +1,7 @@
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
-import { firstValueFrom, of, throwError } from 'rxjs';
+import { firstValueFrom, NEVER, of, throwError } from 'rxjs';
 import { ToastService } from '@stupa-makers/ui-kit';
 import { AuthService } from '@core/auth/auth.service';
 import { localToday } from '@shared/date-format';
@@ -120,8 +120,13 @@ describe('RoleHoldersComponent (spec 003549)', () => {
     expect(screen.queryByRole('button', { name: /^Amtszeit ändern: / })).toBeNull();
   });
 
-  it('is read-only for a person who gives offices when the role has a permission of the admin area (spec 003547)', async () => {
-    await setup({ permissions: ['org.admin.user.manage'] }, makeApi(), false);
+  it.each([
+    'org.admin.user.manage',
+    'org.backup.manage',
+    'org.privacy.erase',
+    'org.audit.revert',
+  ])('is read-only for a person who gives offices when the role has %s (spec 003547)', async (key) => {
+    await setup({ permissions: [key] }, makeApi(), false);
     expect(screen.queryByRole('button', { name: /Inhaber hinzufügen/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Weitere Aktionen: / })).toBeNull();
   });
@@ -146,6 +151,11 @@ describe('RoleHoldersComponent (spec 003549)', () => {
     expect(screen.queryByText('Alex Admin')).toBeNull();
     inst.setPeriod('x');
     expect(inst.period()).toBe('current');
+  });
+
+  it('shows the loading rows until the memberships are read', async () => {
+    const { inst } = await setup({}, makeApi({ listRoleMemberships: jest.fn(() => NEVER) }));
+    expect(inst.rows()).toEqual({ state: 'loading' });
   });
 
   it('names a role that cannot be read', async () => {

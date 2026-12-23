@@ -73,6 +73,7 @@ from app.modules.meetings.models import Meeting, MeetingAttendance
 from app.modules.meetings.roster import planned_start_utc
 from app.modules.teams import holders, substitutes
 from app.modules.teams.features import MEETINGS, on_clause, require_active, require_on
+from app.modules.teams.members import read_team_name
 from app.modules.teams.models import Team, TeamMeetingSettings
 from app.modules.teams.substitutes import (
     substitute_team_ids_for_sub,
@@ -325,7 +326,7 @@ class DelegationService:
         return meeting
 
     async def _team_name(self, team_id: UUID) -> str:
-        return await self.session.scalar(select(Team.name).where(Team.id == team_id)) or ""
+        return await read_team_name(self.session, team_id) or ""
 
     async def _team(self, team_id: UUID, *, write: bool = False) -> TeamMeetingSettings:
         """Load the meeting settings of a team whose meetings are on.

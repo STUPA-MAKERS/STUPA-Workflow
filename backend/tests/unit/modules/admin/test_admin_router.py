@@ -27,7 +27,6 @@ from app.modules.admin.schemas import (
     PrincipalOut,
     PublicSiteConfigOut,
     RoleAssignmentOut,
-    RoleOut,
     SiteConfigOut,
     WebhookOut,
 )
@@ -86,38 +85,12 @@ class _FakeConfig:
     async def delete_application_type(self, type_id, actor):
         return None
 
-    async def list_roles(self):
-        return [
-            RoleOut(
-                id=uuid4(),
-                key="admin",
-                label={"de": "Admin"},
-                permissions=["org.admin.team.manage"],
-            )
-        ]
-
     async def get_active_global_flow(self):
         """Return an empty flow, which is enough for the gate tests."""
         return None
 
     async def create_global_flow_version(self, payload, actor):
         return FlowVersionOut(id=uuid4(), version=2, active=True)
-
-    async def create_role(self, payload, actor):
-        return RoleOut(
-            id=uuid4(),
-            key=payload.key,
-            label=payload.label,
-            permissions=payload.permissions,
-        )
-
-    async def update_role(self, role_id, payload, actor):
-        return RoleOut(
-            id=role_id,
-            key="admin",
-            label={"de": "A"},
-            permissions=payload.permissions or [],
-        )
 
     async def list_role_assignments(self):
         return []

@@ -118,31 +118,6 @@ async def substitute_team_ids_for_sub(session: AsyncSession, sub: str) -> set[uu
     return set((await session.execute(substitute_team_ids_stmt(account))).scalars().all())
 
 
-async def substitute_memberships_of(
-    session: AsyncSession, principal_id: uuid.UUID
-) -> list[Membership]:
-    """Return the substitute memberships that name ``principal_id`` as substitute or member."""
-    represented = select(MembershipRepresents.membership_id).where(
-        MembershipRepresents.principal_id == principal_id
-    )
-    stmt = substitute_memberships_stmt().where(
-        or_(Membership.principal_id == principal_id, Membership.id.in_(represented))
-    )
-    return list((await session.execute(stmt)).scalars().all())
-
-
-def substitute_or_represented_stmt(ids: list[uuid.UUID]) -> list[Select[uuid.UUID]]:
-    """Select the accounts of ``ids`` that are a substitute or a represented member today."""
-    inner = substitute_memberships_stmt().subquery()
-    return [
-        select(inner.c.principal_id).where(inner.c.principal_id.in_(ids)),
-        select(MembershipRepresents.principal_id).where(
-            MembershipRepresents.principal_id.in_(ids),
-            MembershipRepresents.membership_id.in_(select(inner.c.id)),
-        ),
-    ]
-
-
 async def represented_by(
     session: AsyncSession, membership_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, set[uuid.UUID]]:

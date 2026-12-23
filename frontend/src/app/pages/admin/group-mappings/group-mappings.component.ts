@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { errorStatus } from '@core/api/problem';
+import { errorStatus, problemCode } from '@core/api/problem';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
@@ -233,6 +233,7 @@ export class GroupMappingsComponent {
   }
 
   private failureKey(err: unknown): TranslationKey {
+    if (problemCode(err) === 'last_role_admin') return 'admin.roles.lastAdmin';
     switch (errorStatus(err)) {
       case 409:
         return 'admin.groupMappings.conflict';

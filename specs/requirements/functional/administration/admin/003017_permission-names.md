@@ -2,9 +2,9 @@
 id: "003017"
 title: Every organisation permission has a German and an English name
 kind: functional
-status: approved
+status: draft
 owner: frederikbeimgraben
-updated: 2026-12-17
+updated: 2026-12-23
 tests:
   - "backend/tests/unit/test_permission_names.py:test_every_permission_has_a_name"
 implementation:
@@ -62,6 +62,7 @@ The names of the keys of the scope `team` are in spec 003591. The names are:
 | `org.admin.notification.manage` | Benachrichtigungen verwalten | Manage notifications |
 | `org.admin.status.manage` | Zustände verwalten | Manage statuses |
 | `org.admin.integration.manage` | Integrationen verwalten | Manage integrations |
+| `org.admin.calendar.manage` | Externe Kalender verwalten | Manage external calendars |
 | `org.admin.doc_template.manage` | Dokumentvorlagen zuordnen | Map document templates |
 | `org.admin.privacy.manage` | Datenschutz einstellen | Set up privacy |
 | `org.privacy.erase` | Daten löschen (DSGVO) | Erase data (GDPR) |

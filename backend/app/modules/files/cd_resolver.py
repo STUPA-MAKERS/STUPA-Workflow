@@ -24,13 +24,10 @@ from sqlalchemy import select
 from app.modules.files.storage import StorageError
 from app.modules.site_config.cd_logos import RENDER_SLOTS, asset_file_name
 from app.modules.site_config.models import CdVariant, CdVariantLogo
-from app.modules.teams.members import meeting_team
 from app.modules.teams.models import Team
 from app.shared.errors import ServiceUnavailableError
 
 if TYPE_CHECKING:
-    from uuid import UUID
-
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from app.modules.files.storage import ObjectStorage
@@ -67,23 +64,6 @@ async def cd_variant_key_for_team(db: AsyncSession, team: Team | None) -> str | 
     if team is None or team.cd_variant_id is None:
         return None
     return await db.scalar(select(CdVariant.key).where(CdVariant.id == team.cd_variant_id))
-
-
-async def resolve_cd_variant_of_team(
-    db: AsyncSession, storage: ObjectStorage | None, team_id: UUID | None
-) -> ResolvedCdVariant | None:
-    """Resolve the corporate design that a Team holds now.
-
-    Returns:
-        The resolved variant, or ``None`` when no Team is given or it holds none.
-
-    Raises:
-        ServiceUnavailableError: The variant holds an uploaded logo and the
-            object storage is off or unreachable.
-    """
-    team = await meeting_team(db, team_id) if team_id is not None else None
-    key = await cd_variant_key_for_team(db, team)
-    return await resolve_cd_variant_by_key(db, storage, key)
 
 
 async def resolve_cd_variant_by_key(

@@ -76,15 +76,6 @@ class Principal:
             return frozenset()
         return frozenset(tid for tid, perms in self.team_permissions.items() if perm in perms)
 
-    @property
-    def is_admin(self) -> bool:
-        """Tell if the principal holds the global `admin` role.
-
-        This flag does not apply the scope cap. Use `scope_allows` together with it,
-        or use `app.modules.auth.policy.admin_bypass`.
-        """
-        return "admin" in self.roles
-
     def scope_allows(self, perm: str) -> bool:
         """Tell if the OAuth scope cap lets `perm` through.
 

@@ -23,7 +23,8 @@ export interface RoleWire {
   readonly teamId: Uuid;
   readonly key: string;
   readonly name: I18nMap;
-  readonly permissions: readonly string[];
+  /** Null: the caller may not read the permissions of a role of the root team (spec 003909). */
+  readonly permissions: readonly string[] | null;
   readonly protected: boolean;
   readonly source: RoleTerms['source'];
   readonly holderLimit: number | null;
@@ -64,7 +65,7 @@ export function teamRow(t: TeamWire): Team {
 
 /** A role of the root team as a row of the page "Rollen": its name is the label. */
 export function globalRole(r: RoleWire): Role {
-  return { id: r.id, key: r.key, label: r.name, permissions: r.permissions, terms: termsOf(r) };
+  return { id: r.id, key: r.key, label: r.name, permissions: r.permissions ?? [], terms: termsOf(r) };
 }
 
 /** A role of a team as a row of the role pages; a protected role is a forced one. */
@@ -75,7 +76,7 @@ export function roleRow(r: RoleWire): TeamRole {
     key: r.key,
     name: r.name,
     forced: r.protected,
-    permissions: r.permissions,
+    permissions: r.permissions ?? [],
     terms: termsOf(r),
   };
 }

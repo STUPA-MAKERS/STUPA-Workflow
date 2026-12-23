@@ -9,6 +9,8 @@
   003707).
 * The revert of a membership change follows the own-account rule and needs an active
   account (spec 003548).
+* A revert gives a substitute membership its list back, and the own list follows the
+  own-account rule (specs 003563, 003548).
 * A membership write locks the row of its role (specs 003505, 003550).
 * `/auth/me` gives the union of the permissions of each role of a team (spec 003542).
 """
@@ -20,7 +22,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event, select, update
+from sqlalchemy import event, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.audit.models import AuditEntry
@@ -31,8 +33,14 @@ from app.modules.roles.schemas import MembershipCreate
 from app.modules.roles.service import RoleService
 from app.modules.teams.holders import local_today, root_team_id
 from app.modules.teams.members import ensure_meeting_team
-from app.modules.teams.models import Team
-from tests._support.teams_db import add_meeting_team, add_membership, team_role
+from app.modules.teams.models import Membership, MembershipRepresents, Team
+from tests._support.teams_db import (
+    add_meeting_team,
+    add_member,
+    add_membership,
+    add_substitute,
+    team_role,
+)
 from tests.integration.app_support import ADMIN, Api, add_principal
 
 pytestmark = pytest.mark.integration
@@ -297,3 +305,62 @@ async def test_me_gives_the_union_of_the_roles_of_a_team(
     assert me.status_code == 200, me.text
     held = set(me.json()["team_permissions"][str(team)])
     assert {"team.view", "team.board.view", "team.info.edit"} <= held
+
+
+async def test_a_revert_gives_the_represented_list_back(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """(spec 003563): without the list the substitute would represent each member."""
+    team = await _team(maker)
+    ada = await add_principal(maker, name="Ada")
+    max_ = await add_principal(maker, name="Max")
+    mia = await add_principal(maker, name="Mia")
+    async with maker() as session:
+        seat = await add_member(session, team, max_)
+        await add_member(session, team, mia)
+        substitute = await add_substitute(session, team, ada, [max_])
+        await session.execute(
+            update(Membership).where(Membership.id == substitute).values(valid_from=local_today())
+        )
+        await session.commit()
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        assert client.delete(f"/api/memberships/{substitute}").status_code == 204
+        entry = await _entry(maker, str(substitute), "deleted")
+        back = client.post(f"/api/admin/audit/{entry}/revert")
+        assert back.status_code == 200, back.text
+        async with maker() as session:
+            listed = await session.scalars(
+                select(MembershipRepresents.principal_id).where(
+                    MembershipRepresents.membership_id == substitute
+                )
+            )
+            assert listed.all() == [max_]
+
+        assert client.delete(f"/api/memberships/{substitute}").status_code == 204
+        assert client.delete(f"/api/memberships/{seat}").status_code == 204
+        async with maker() as session:
+            last = await session.scalar(
+                select(func.max(AuditEntry.id)).where(AuditEntry.target_id == str(substitute))
+            )
+        refused = client.post(f"/api/admin/audit/{last}/revert")
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["code"] == "stale_revert"
+
+
+async def test_office_assign_does_not_set_the_own_represented_list(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """(spec 003548): an emptied own list would represent each voting member."""
+    team = await _team(maker)
+    sub = f"olga-{uuid.uuid4().hex[:8]}"
+    olga = await add_principal(maker, sub=sub, name="Olga")
+    max_ = await add_principal(maker, name="Max")
+    async with maker() as session:
+        await add_member(session, team, max_)
+        own = await add_substitute(session, team, olga, [max_])
+        await session.commit()
+    api.login(Principal(sub=sub, account_id=olga, permissions={"org.admin.office.assign"}))
+    with TestClient(api.app) as client:
+        res = client.put(f"/api/memberships/{own}/represents", json={"principalIds": []})
+    assert res.status_code == 403, res.text

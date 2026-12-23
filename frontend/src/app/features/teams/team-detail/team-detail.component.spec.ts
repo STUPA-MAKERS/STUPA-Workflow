@@ -54,6 +54,8 @@ interface StartOptions {
   media?: string[];
   plan?: boolean;
   admin?: boolean;
+  /** The person manages the roles of the organisation. */
+  roles?: boolean;
   /** The own team role in g-1 holds `team.member.notify`. */
   notify?: boolean;
   overview?: jest.Mock;
@@ -70,7 +72,7 @@ async function start(url: string, opts: StartOptions = {}) {
   const boardId = opts.boards?.find((b) => b.kind === 'team' && (b.teamId ?? 'g-1') === 'g-1')?.id ?? null;
   const items = ITEMS.map((g) => (g.id === 'g-1' ? { ...g, boardId } : g));
   const auth = {
-    can: jest.fn((p: string) => (p === 'org.admin.team.manage' && opts.admin === true) || p === 'team.view'),
+    can: jest.fn((p: string) => (p === 'org.admin.team.manage' && opts.admin === true) || (p === 'org.admin.role.manage' && opts.roles === true) || p === 'team.view'),
     canInTeam: jest.fn((_id: string, p: string) => opts.plan === true && p === 'team.meeting.run'),
     teamPermissions: jest.fn(() => (opts.notify === true ? { 'g-1': ['team.member.notify'] } : {})),
   };
@@ -132,6 +134,16 @@ describe('TeamDetailComponent', () => {
     restore?.();
     restore = null;
     localStorage.clear();
+  });
+
+  /** The members of the root team are the holders of the roles of the organisation. */
+  it.each([
+    [false, false],
+    [true, true],
+  ])('root team, role manager %s: tab "Mitglieder" %s (spec 003909)', async (roles, shown) => {
+    const s = await start('/teams/g-root', { roles, teams: [team({ id: 'g-root', name: 'Organisation', isRoot: true })] });
+    restore = s.restore;
+    expect(s.detail().tabs().some((t) => t.label === 'Mitglieder')).toBe(shown);
   });
 
   it('shows the head with role, facts and actions, and the meetings tab', async () => {

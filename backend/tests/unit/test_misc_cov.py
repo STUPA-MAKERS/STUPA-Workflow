@@ -54,7 +54,6 @@ from app.modules.admin.schemas import (
     FlowVersionOut,
     PrincipalOut,
     PublicSiteConfigOut,
-    RoleOut,
     SiteConfigOut,
 )
 from app.modules.applications.router import (
@@ -459,10 +458,6 @@ class _AdminConfigFake:
 
     async def delete_role(self, role_id: Any, actor: str) -> None:
         self.deleted_role = role_id
-
-    async def list_roles(self) -> list[RoleOut]:
-        """Return no roles; the endpoint gates read them for the principal injection."""
-        return []
 
 
 class _SiteFake:

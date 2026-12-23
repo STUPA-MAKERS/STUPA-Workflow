@@ -52,7 +52,7 @@ from app.modules.notifications.texts.polls import (
     POLL_STARTED_SUBJECT,
 )
 from app.modules.teams import holders
-from app.modules.teams.models import Team, TeamMeetingSettings
+from app.modules.teams.members import read_team_name
 from app.modules.voting.models import Vote, VotedMarker
 from app.settings import Settings
 
@@ -154,11 +154,7 @@ async def send_poll_mail(
     members = [(sub, email) for sub, email in eligible if sub not in answered]
     if not members:
         return False
-    team_name = await session.scalar(
-        select(Team.name)
-        .join(TeamMeetingSettings, TeamMeetingSettings.team_id == Team.id)
-        .where(Team.id == team_id)
-    )
+    team_name = await read_team_name(session, team_id)
     key, subject, body = _MAILS[vote.kind][1 if reminder else 0]
     context: dict[str, object] = {
         "question": vote.question or "",

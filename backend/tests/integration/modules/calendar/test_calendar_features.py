@@ -20,7 +20,7 @@ from app.modules.calendar import service as feed
 from app.modules.meetings.models import Meeting
 from app.modules.site_config.features import FeatureSwitches
 from app.modules.site_config.models import SiteConfigVersion
-from app.modules.teams.models import TeamMeetingSettings
+from app.modules.teams.models import Team, TeamMeetingSettings
 from tests.integration.modules.calendar.conftest import CalendarApi
 from tests.integration.modules.todos.conftest import (
     add_member,
@@ -116,3 +116,34 @@ async def test_the_calendar_omits_the_entries_of_a_feature_that_is_off(
 
         await _switch(maker)
         assert seen() == (every, every, ["meeting"])
+
+
+async def test_a_team_without_the_calendar_is_not_invited(
+    api: CalendarApi, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """(spec 003515, 003536): no new invitation, and an old one reaches no member."""
+    anna, anna_id = await add_person(maker, "Anna")
+    mia, mia_id = await add_person(maker, "Mia")
+    stupa, _ = await add_team(maker, "StuPa")
+    team = await team_of(maker, stupa)
+    await add_member(maker, stupa, anna_id)
+    await add_member(maker, stupa, mia_id)
+    url = "/api/calendar/appointments"
+    termin = {"title": "Klausur", "startsOn": "2031-05-05", "endsOn": "2031-05-05"}
+    invited = {**termin, "teamIds": [str(team)]}
+    with TestClient(api.app) as client:
+        api.login(anna)
+        made = client.post(url, json=invited)
+        assert made.status_code == 201, made.text
+        one = f"{url}/{made.json()['id']}"
+        api.login(mia)
+        assert client.get(one).status_code == 200
+        async with maker() as session:
+            await session.execute(
+                update(Team).where(Team.id == team).values(features=["meetings", "board"])
+            )
+            await session.commit()
+        assert client.get(one).status_code == 404
+        api.login(anna)
+        assert client.post(url, json=invited).status_code == 422
+        assert client.get(one).status_code == 200

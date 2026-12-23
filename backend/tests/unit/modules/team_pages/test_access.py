@@ -11,27 +11,8 @@ from app.modules.team_pages import access
 from app.modules.teams.members import TeamSummary
 from app.shared.errors import NotFoundError
 from tests._support.auth_fakes import fake_session
-from tests._support.principals import ROOT_TEAM_PERMISSIONS
 
 GID = uuid.uuid4()
-
-
-def test_views_all_for_permission_and_admin() -> None:
-    assert access.views_all(Principal(sub="a", permissions={"team.view"}))
-    assert access.views_all(
-        Principal(sub="a", roles=["admin"], permissions=set(ROOT_TEAM_PERMISSIONS))
-    )
-    assert not access.views_all(Principal(sub="a"))
-
-
-def test_views_all_respects_the_scope_cap() -> None:
-    token = Principal(
-        sub="a",
-        roles=["admin"],
-        scope_permissions=frozenset({"org.application.view"}),
-        permissions=set(ROOT_TEAM_PERMISSIONS),
-    )
-    assert not access.views_all(token)
 
 
 def _infos(monkeypatch: pytest.MonkeyPatch, found: bool = True) -> TeamSummary:

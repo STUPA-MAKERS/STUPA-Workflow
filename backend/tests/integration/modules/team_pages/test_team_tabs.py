@@ -37,7 +37,13 @@ from app.modules.voting.models import SecretBallot, Vote, VotedMarker
 from app.settings import get_settings, load_settings
 from app.shared.config_schemas import VoteConfig
 from tests._support.principals import ROOT_TEAM_PERMISSIONS
-from tests._support.teams_db import add_meeting_team, add_membership, logged_in, meeting_team_role
+from tests._support.teams_db import (
+    add_meeting_team,
+    add_membership,
+    add_substitute,
+    logged_in,
+    meeting_team_role,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -369,7 +375,10 @@ async def test_members_and_former(
     assert [r["displayName"] for r in rows] == ["Me", "Alice"]
     assert rows[0]["isSelf"] is True and rows[0]["roleKey"] == "vorstand"
     assert rows[1]["email"].startswith("alice-")
-    former = client.get(f"/api/teams/{w.team_id}/members", params={"former": "true"}).json()
+    past = {"params": {"former": "true"}}
+    assert client.get(f"/api/teams/{w.team_id}/members", **past).status_code == 403
+    office = Principal(sub=w.me.sub, permissions={"org.admin.office.assign"})
+    former = _client(app_for, office).get(f"/api/teams/{w.team_id}/members", **past).json()
     assert [r["displayName"] for r in former] == ["Bob"]
 
 
@@ -466,6 +475,42 @@ async def test_attendance_matrix(maker: async_sessionmaker[AsyncSession], app_fo
     assert rows["Me"]["cells"][1]["excused"] == 1
     assert rows["Me"]["isSelf"] is True
     assert "note" not in str(body)
+
+
+async def test_an_ended_membership_counts_only_in_its_term(
+    maker: async_sessionmaker[AsyncSession], app_for: FastAPI
+) -> None:
+    """A person who left counts in the meetings of the own term and in no later one."""
+    w = await _world(maker)
+
+    def counts() -> dict[str, int]:
+        rows = _client(app_for, w.me).get(f"/api/teams/{w.team_id}/meetings").json()
+        return {r["id"]: r["memberCount"] for r in rows}
+
+    before = counts()
+    async with maker() as s:
+        role = await meeting_team_role(s, w.team_id, "member", ("team.vote.cast",))
+        gone, left, helper = (
+            PrincipalRow(sub=f"{n}-{uuid.uuid4().hex[:8]}", display_name=n, active=True)
+            for n in ("Gone", "Left", "Helper")
+        )
+        s.add_all([gone, left, helper])
+        await s.flush()
+        await add_membership(s, gone.id, role, valid_until=date(2025, 12, 31))
+        await add_membership(s, left.id, role, valid_until=date(2026, 5, 15))
+        await add_substitute(s, w.team_id, helper.id)
+        await s.commit()
+    after = counts()
+    assert {k: after[k] - before[k] for k in before if after[k] != before[k]} == {
+        str(w.ids["m1"]): 1
+    }
+    matrix = _client(app_for, w.me).get(
+        f"/api/teams/{w.team_id}/attendance", params={"from": "2026-05", "to": "2026-06"}
+    )
+    rows = {(r["displayName"], r["pool"]): r for r in matrix.json()["rows"]}
+    assert ("Gone", False) not in rows
+    assert ("Helper", False) not in rows and ("Helper", True) in rows
+    assert [c["member"] for c in rows["Left", False]["cells"]] == [True, False]
 
 
 async def test_attendance_range_errors(
