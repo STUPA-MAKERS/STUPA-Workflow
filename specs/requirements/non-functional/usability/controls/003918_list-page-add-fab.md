@@ -1,8 +1,8 @@
 ---
-id: "003916"
+id: "003918"
 title: "A page of the administration that is one list adds with a FAB"
 kind: non-functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-27
 tests:

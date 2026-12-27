@@ -5143,7 +5143,7 @@
   "admin.statuses.delete.list": "Verschieben nach",
   "admin.statuses.delete.empty": "Kein anderer Zustand",
   "admin.statuses.delete.submit": "Verschieben und löschen",
-  "admin.statuses.add": "Zustand",
+  "admin.statuses.add": "Zustand hinzufügen",
   "admin.statuses.inFlow": "Ein Übergang des Ablaufs nennt einen entfernten Zustand. Ändere zuerst den Ablauf.",
   "admin.statuses.inUse": "Ein entfernter Zustand wird noch genutzt. Lies die Seite neu und lösche ihn noch einmal.",
   "orders.menu.toStatus": "Als „{status}“ markieren",

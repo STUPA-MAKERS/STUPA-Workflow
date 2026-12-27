@@ -5143,7 +5143,7 @@
   "admin.statuses.delete.list": "Move to",
   "admin.statuses.delete.empty": "No other status",
   "admin.statuses.delete.submit": "Move and delete",
-  "admin.statuses.add": "Status",
+  "admin.statuses.add": "Add status",
   "admin.statuses.inFlow": "A transition of the flow names a removed status. Change the flow first.",
   "admin.statuses.inUse": "A removed status is still in use. Reload the page and delete it again.",
   "orders.menu.toStatus": "Mark as “{status}”",

@@ -69,18 +69,58 @@
         @if (missing(); as text) {
           <app-note kind="warn" icon="alert">{{ text }}</app-note>
         }
-        @if (canAdd()) {
-          <app-button-group>
-            <app-button variant="tonal" (click)="add()"
-              ><app-icon name="plus" /> {{ 'admin.statuses.add' | t }}</app-button
-            >
-          </app-button-group>
-        }
       </app-step-list>
       <button type="submit" hidden></button>
     </form>
   </ng-template>
 </app-settings-screen>
+
+@if (showFab()) {
+  <app-fab data-testid="status-add" [label]="'admin.statuses.add' | t" [loading]="form.saving()" (activate)="openDialog()" />
+}
+
+<app-dialog
+  [open]="!!dialog()"
+  [heading]="'admin.statuses.add' | t"
+  [closeLabel]="'action.close' | t"
+  (closed)="dialog.set(null)"
+  [actions]="[
+    { key: 'cancel', label: ('action.cancel' | t) },
+    { key: 'add', label: ('admin.common.add' | t), kind: 'main', disabled: !dialog()?.name.trim() },
+  ]"
+  (action)="$event.key === 'add' ? submitDialog() : dialog.set(null)"
+>
+  <ng-template dialogBody>
+    @if (dialog(); as d) {
+      <form (submit)="$event.preventDefault(); submitDialog()">
+        <app-input
+          name="newName"
+          [label]="'admin.statuses.name' | t"
+          [required]="true"
+          [ngModel]="d.name"
+          (ngModelChange)="patchDialog({ name: $event })"
+        />
+        <app-select
+          [label]="'admin.statuses.phase' | t"
+          [clearable]="false"
+          [options]="phaseOptions()"
+          [ngModel]="d.phase"
+          (ngModelChange)="patchDialog({ phase: $event })"
+          name="newPhase"
+        />
+        <app-select
+          [label]="'admin.statuses.tone' | t"
+          [clearable]="false"
+          [options]="toneOptions()"
+          [ngModel]="d.tone"
+          (ngModelChange)="patchDialog({ tone: $event })"
+          name="newTone"
+        />
+        <button type="submit" hidden></button>
+      </form>
+    }
+  </ng-template>
+</app-dialog>
 
 <app-select-sheet
   [open]="deleting() !== null"

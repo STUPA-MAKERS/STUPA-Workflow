@@ -1,6 +1,6 @@
 import { of, throwError } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
-import { render, screen } from '@testing-library/angular';
+import { fireEvent, render, screen } from '@testing-library/angular';
 import {
   DEFAULT_STATUS_LISTS,
   type StatusListKind,
@@ -112,6 +112,46 @@ describe('AdminStatusesComponent', () => {
     });
     expect(body.replacements).toEqual({});
     expect(toast.success).toHaveBeenCalled();
+  });
+
+  /** (spec 003918): the FAB opens a dialog; its add puts the status at the end and saves at once. */
+  it('adds a status through the FAB and its dialog and saves at once', async () => {
+    const { c, api, fixture, container } = await setup({ kind: 'event' });
+    expect(container.querySelector('app-fab[data-testid="status-add"]')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: /^Zustand$/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Zustand hinzufügen' }));
+    fixture.detectChanges();
+    c.submitDialog();
+    expect(api.putStatusList).not.toHaveBeenCalled();
+    c.patchDialog({ name: ' Abgesagt ', phase: 'void', tone: 'muted' });
+    fixture.detectChanges();
+    expect(screen.getByRole('button', { name: 'Hinzufügen' })).not.toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }));
+    fixture.detectChanges();
+    expect(c.dialog()).toBeNull();
+    const [, body] = api.putStatusList.mock.calls[0] as [StatusListKind, StatusListBody];
+    expect(body.statuses[3]).toEqual({
+      key: 'abgesagt',
+      name: { de: 'Abgesagt' },
+      tone: 'muted',
+      phase: 'void',
+      start: false,
+    });
+  });
+
+  it('hides the FAB while a change waits for its save, and closes the dialog on Abbrechen', async () => {
+    const { c, fixture, container } = await setup({ kind: 'event' });
+    c.openDialog();
+    fixture.detectChanges();
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    fixture.detectChanges();
+    expect(c.dialog()).toBeNull();
+    c.patchDialog({ name: 'x' });
+    expect(c.dialog()).toBeNull();
+    c.setName(0, 'Kommt');
+    fixture.detectChanges();
+    expect(container.querySelector('app-fab[data-testid="status-add"]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Speichern' })).toBeInTheDocument();
   });
 
   /** (spec 003035): the start status needs the kind open; each kind once. */

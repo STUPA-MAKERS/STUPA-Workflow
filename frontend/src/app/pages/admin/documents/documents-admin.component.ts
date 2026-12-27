@@ -23,7 +23,7 @@ export type DocumentsPart = 'forms' | 'assignments';
 /**
  * The pages of the section "Dokumente" of the Verwaltung (right `admin.documents`, spec
  * 003911). `forms` (`/admin/documents/forms`): the document forms with their ID, edition and
- * title, each opening its editor, and the FAB that makes a new form (spec 003338).
+ * title, each opening its editor, and the FAB that makes a new form (spec 003338, 003918).
  * `assignments` (`/admin/documents`): the assignments of the Antragsarten, of the protocol
  * and, while `Budget` is on, of the Haushaltsplan, each with its ID beside its title
  * (spec 003311, 003348, 003354, 003420). A deleted form is not listed (spec 003372).
