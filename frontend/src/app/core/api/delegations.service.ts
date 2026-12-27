@@ -84,21 +84,6 @@ export interface VoteDelegationStatus {
   readonly delegatedByNames?: readonly string[];
 }
 
-/**
- * A row of the substitute pool (GET /delegations/substitutes): a membership of the
- * substitute role and one member that it represents (spec 003524, 003563).
- */
-export interface DelegationSubstitute {
-  /** The id of the membership; a membership that names several members has several rows. */
-  readonly id: Uuid;
-  readonly teamId: Uuid;
-  /** `null` = Team-wide substitute that represents every member. */
-  readonly memberId: Uuid | null;
-  readonly memberName: string | null;
-  readonly substituteId: Uuid;
-  readonly substituteName: string | null;
-}
-
 @Injectable({ providedIn: 'root' })
 export class DelegationsApiService {
   private readonly http = inject(HttpClient);
@@ -160,12 +145,6 @@ export class DelegationsApiService {
   voteStatus(voteId: Uuid, opts: { detail?: boolean } = {}): Observable<VoteDelegationStatus> {
     return this.http.get<VoteDelegationStatus>(`${this.base}/delegations/votes/${voteId}/status`, {
       context: opts.detail ? detailContext() : undefined,
-    });
-  }
-
-  substitutes(teamId: Uuid): Observable<DelegationSubstitute[]> {
-    return this.http.get<DelegationSubstitute[]>(`${this.base}/delegations/substitutes`, {
-      params: new HttpParams().set('teamId', teamId),
     });
   }
 }

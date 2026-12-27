@@ -42,14 +42,6 @@ function termsOf(r: RoleWire): RoleTerms {
   };
 }
 
-/** `TeamMemberOut`. */
-export interface TeamMemberWire {
-  readonly principalId: Uuid;
-  readonly displayName: string | null;
-  readonly email: string | null;
-  readonly roleId: Uuid;
-}
-
 /** A team as a row of the admin pages. */
 export function teamRow(t: TeamWire): Team {
   return {

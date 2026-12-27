@@ -168,7 +168,9 @@ export class AdminListComponent {
       this.i18n.translate(p.desc).toLocaleLowerCase().includes(q);
     const allowed = (p: FramePage): boolean =>
       (!p.feature || this.features.isOn(p.feature)) &&
-      (p.permissions.length === 0 || this.auth.canAny(...p.permissions)) &&
+      (p.permissions.length === 0 ||
+        this.auth.canAny(...p.permissions) ||
+        !!p.teamPermissions?.some((key) => this.auth.canInAnyTeam(key))) &&
       (!p.gate || this.injector.get(p.gate)());
     return groups
       .map((g) => ({

@@ -48,14 +48,13 @@ depends_on: str | Sequence[str] | None = None
 RENAMES: dict[str, tuple[str, ...]] = {
     "admin.gremien": ("admin.teams",),
     "admin.group_mappings": ("admin.roles",),
-    "gremien.gremium_roles": ("admin.roles",),
+    "gremien.gremium_roles": ("team.roles",),
     "admin.delegations": ("admin.offices",),
     "admin.order_statuses": ("admin.statuses",),
     "admin.event_statuses": ("admin.statuses",),
     "admin.paperless": ("admin.integrations",),
     "admin.pretix": ("admin.integrations",),
     "admin.mollie": ("admin.integrations",),
-    "admin.calendars": ("admin.integrations",),
     "admin.link_hosts": ("admin.integrations",),
     "privacy.manage": ("privacy.erase", "privacy.export", "admin.privacy"),
     "todo.create_board": ("team.create",),
@@ -134,6 +133,7 @@ ORG_KEYS = [
     "admin.cd_variants",
     "admin.documents",
     "admin.integrations",
+    "admin.calendars",
     "admin.notifications",
     "webhook.manage",
     "audit.read",
@@ -701,7 +701,13 @@ def upgrade() -> None:
                 key,
                 {"de": VERTRETUNG[0], "en": VERTRETUNG[1]},
                 "manual",
-                {"delegation.substitute", "team.view", "meeting.view", "todo.read"},
+                {
+                    "delegation.substitute",
+                    "team.view",
+                    "meeting.view",
+                    "todo.read",
+                    "todo.write",
+                },
             )
         mid = _member(conn, sub, sub_roles[gid], "manual", min(c for _, c in rows))
         members = [m for m, _ in rows]

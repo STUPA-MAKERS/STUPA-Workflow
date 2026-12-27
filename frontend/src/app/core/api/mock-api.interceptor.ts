@@ -138,6 +138,7 @@ const MOCK_PRINCIPAL: Principal = {
     'org.admin.flow.manage',
     'org.admin.webhook.manage',
     'org.admin.integration.manage',
+    'org.admin.calendar.manage',
     'org.admin.status.manage',
     'org.admin.doc_template.manage',
     'org.document.view',
@@ -1174,86 +1175,18 @@ let MOCK_DELEGATIONS: readonly Delegation[] = [
   },
 ];
 
-/** The team of the substitute role of the mock (`gr-stupa-substitute`, `admin.mock.ts`). */
-const MOCK_SUBSTITUTE_TEAM = 'g0000000-0000-0000-0000-000000000001';
-
-/**
- * GET /delegations/substitutes: the substitute pool of each team, one row for each member
- * that a membership of the substitute role represents (spec 003524, 003563).
- */
-let MOCK_SUBSTITUTES = [
-  {
-    id: 'f1000000-0000-0000-0000-000000000001',
-    teamId: 'g0000000-0000-0000-0000-000000000001',
-    memberId: null as string | null,
-    memberName: null as string | null,
-    substituteId: 'p-12',
-    substituteName: 'Fabi Fachschaft',
-  },
-  {
-    id: 'f1000000-0000-0000-0000-000000000002',
-    teamId: 'g0000000-0000-0000-0000-000000000001',
-    memberId: 'p-8' as string | null,
-    memberName: 'Mika Muster' as string | null,
-    substituteId: 'p-3',
-    substituteName: 'Sam Neu',
-  },
-];
-
 /** The calendar subscription of the demo user: no link until "Abo-Link erzeugen". */
 let MOCK_CALENDAR_URL: string | null = null;
 let MOCK_CALENDAR_SEQ = 0;
 
-/**
- * The answer to the calendar subscription and to the substitute pool: its read
- * (`GET /delegations/substitutes`) and the writes of the memberships of the substitute
- * role (`POST /roles/{id}/memberships`, `PUT /memberships/{id}/represents`,
- * `DELETE /memberships/{id}`), or null for another path.
- */
-function mockSubstitutes(req: HttpRequest<unknown>, p: string): Observable<HttpEvent<unknown>> | null {
+/** The answer to the calendar subscription, or null for another path. */
+function mockCalendarLink(req: HttpRequest<unknown>, p: string): Observable<HttpEvent<unknown>> | null {
   const reply = <T>(body: T, status = 200) => of(new HttpResponse({ status, body })).pipe(delay(120));
   if (req.method === 'GET' && p.endsWith('/calendar/me')) return reply({ url: MOCK_CALENDAR_URL });
   if (req.method === 'POST' && p.endsWith('/calendar/me/rotate')) {
     MOCK_CALENDAR_SEQ += 1;
     MOCK_CALENDAR_URL = `https://stupa.example/api/calendar/demo-feed-token-${MOCK_CALENDAR_SEQ}-7f3c9a2e5b8d41f0a6c2.ics`;
     return reply({ url: MOCK_CALENDAR_URL });
-  }
-  if (req.method === 'GET' && p.endsWith('/delegations/substitutes')) {
-    const teamId = req.params.get('teamId');
-    return reply(MOCK_SUBSTITUTES.filter((s) => s.teamId === teamId));
-  }
-  if (req.method === 'POST' && p.endsWith('/roles/gr-stupa-substitute/memberships')) {
-    const body = req.body as { principalId: string };
-    const teamId = MOCK_SUBSTITUTE_TEAM;
-    if (MOCK_SUBSTITUTES.some((s) => s.teamId === teamId && s.substituteId === body.principalId)) {
-      return mockProblem(409, 'membership_exists', req.url);
-    }
-    const row = {
-      id: `f1000000-0000-0000-0000-${String(MOCK_SUBSTITUTES.length + 100).padStart(12, '0')}`,
-      teamId,
-      memberId: null,
-      memberName: null,
-      substituteId: body.principalId,
-      substituteName: body.principalId,
-    };
-    MOCK_SUBSTITUTES = [...MOCK_SUBSTITUTES, row];
-    return reply({ id: row.id, principalId: row.substituteId, represents: [] }, 201);
-  }
-  const represents = /\/memberships\/([^/]+)\/represents$/.exec(p);
-  if (req.method === 'PUT' && represents) {
-    const first = MOCK_SUBSTITUTES.find((s) => s.id === represents[1]);
-    if (!first) return mockProblem(404, 'not_found', req.url);
-    const members = (req.body as { principalIds: readonly string[] }).principalIds;
-    MOCK_SUBSTITUTES = [
-      ...MOCK_SUBSTITUTES.filter((s) => s.id !== first.id),
-      ...(members.length ? members : [null]).map((memberId) => ({ ...first, memberId, memberName: memberId })),
-    ];
-    return reply({ id: first.id, principalId: first.substituteId, represents: members });
-  }
-  const del = /\/memberships\/([^/]+)$/.exec(p);
-  if (req.method === 'DELETE' && del) {
-    MOCK_SUBSTITUTES = MOCK_SUBSTITUTES.filter((s) => s.id !== del[1]);
-    return reply(null, 204);
   }
   return null;
 }
@@ -1854,8 +1787,8 @@ export const mockApiInterceptor: HttpInterceptorFn = (req, next) => {
   const nextcloud = mockNextcloudBody(req, p);
   if (nextcloud !== undefined) return ok(nextcloud);
 
-  const substitutes = mockSubstitutes(req, p);
-  if (substitutes) return substitutes;
+  const calendarLink = mockCalendarLink(req, p);
+  if (calendarLink) return calendarLink;
 
   const teams = mockTeams(req.method, p, req.params.get('archived') === 'true', req.body);
   if (teams && 'problem' in teams) {

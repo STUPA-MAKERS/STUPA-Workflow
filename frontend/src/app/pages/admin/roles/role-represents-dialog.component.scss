@@ -1,0 +1,12 @@
+@use '../../../shared/ui/dialog-form' as df;
+
+@include df.host;
+
+.rrd {
+  @include df.form;
+}
+.rrd__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

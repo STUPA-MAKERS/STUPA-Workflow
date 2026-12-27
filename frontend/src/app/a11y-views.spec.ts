@@ -31,7 +31,7 @@ import { UsersComponent } from './pages/admin/users/users.component';
 import { FlowEditorComponent } from './pages/admin/flow/flow-editor.component';
 import { BrandingEditorComponent } from './pages/admin/branding/branding-editor.component';
 import { AdminTeamsComponent } from './pages/admin/teams/teams.component';
-import { TeamMembersComponent } from './pages/admin/teams/team-members.component';
+import { RoleHoldersComponent } from './pages/admin/roles/role-holders.component';
 import { DelegationsComponent } from './pages/admin/delegations/delegations.component';
 import { MOCK_TEAM_STUPA_ID } from './pages/admin/admin.mock';
 import { AdminApiService } from './pages/admin/admin-api.service';
@@ -371,10 +371,10 @@ describe('Kern-Views a11y (axe)', () => {
     @Component({
       changeDetection: ChangeDetectionStrategy.Eager,
       standalone: true,
-      imports: [TeamMembersComponent],
-      template: `<main><app-team-members /></main>`,
+      imports: [RoleHoldersComponent],
+      template: `<main><app-role-holders /></main>`,
     })
-    class MembersHost {}
+    class HoldersHost {}
 
     @Component({
       changeDetection: ChangeDetectionStrategy.Eager,
@@ -498,8 +498,8 @@ describe('Kern-Views a11y (axe)', () => {
       expect(await runAxe(container, { rules: { region: { enabled: true } } })).toHaveNoViolations();
     });
 
-    it('/admin/teams/:id/members (with the substitute pool) has no violations', async () => {
-      const { container, fixture } = await render(MembersHost, {
+    it('/admin/roles/:id/holders (with the represented members) has no violations', async () => {
+      const { container, fixture } = await render(HoldersHost, {
         providers: [
           provideRouter([]),
           ...adminHttp,
@@ -510,12 +510,7 @@ describe('Kern-Views a11y (axe)', () => {
             provide: ActivatedRoute,
             useValue: {
               snapshot: {
-                paramMap: convertToParamMap({ id: MOCK_TEAM_STUPA_ID }),
-                pathFromRoot: [
-                  { url: [] },
-                  { url: [{ path: 'admin' }] },
-                  { url: [{ path: 'teams' }, { path: MOCK_TEAM_STUPA_ID }, { path: 'members' }] },
-                ],
+                paramMap: convertToParamMap({ id: 'gr-stupa-substitute' }),
               },
             },
           },

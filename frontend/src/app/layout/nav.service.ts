@@ -20,8 +20,7 @@ export const ORDER_PERMISSIONS = ['org.finance.order.manage', ...BUDGET_PERMISSI
 /**
  * Every permission of an admin page. Each one opens the admin overview and shows the
  * "Verwaltung" entry. The list holds the permission of every entry of the admin
- * navigation (`ADMIN_PAGES`, a spec keeps the two in step) plus `teams.team_roles`,
- * whose pages the overview links per team.
+ * navigation (`ADMIN_PAGES`, a spec keeps the two in step).
  */
 export const ADMIN_AREA_PERMISSIONS = [
   'org.admin.site.manage',
@@ -39,6 +38,7 @@ export const ADMIN_AREA_PERMISSIONS = [
   'org.admin.privacy.manage',
   'org.admin.webhook.manage',
   'org.admin.integration.manage',
+  'org.admin.calendar.manage',
   'org.admin.status.manage',
   'org.admin.feature.manage',
   'org.admin.doc_template.manage',
@@ -48,6 +48,9 @@ export const ADMIN_AREA_PERMISSIONS = [
   'org.admin.form.manage',
   'org.admin.flow.manage',
 ];
+
+/** The team permission that opens the admin area "Rollen" for the roles of a team (spec 003902). */
+export const ROLE_MANAGE = 'team.role.manage';
 
 /** The key of a navigation entry. */
 export type NavKey =
@@ -169,7 +172,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'graph', path: '/graph', labelKey: 'nav.graph', icon: 'shapes', permissions: ['org.graph.view'], feature: 'graph', place: 'main' },
   /** The documents of the document service that the person reads (spec 003313). */
   { key: 'documents', path: '/documents', labelKey: 'nav.documents', icon: 'file', permissions: [], feature: 'documents', place: 'main' },
-  { key: 'admin', path: '/admin', labelKey: 'nav.admin', railLabelKey: 'nav.rail.admin', icon: 'shield', permissions: ADMIN_AREA_PERMISSIONS, place: 'end' },
+  { key: 'admin', path: '/admin', labelKey: 'nav.admin', railLabelKey: 'nav.rail.admin', icon: 'shield', permissions: ADMIN_AREA_PERMISSIONS, teamPermissions: [ROLE_MANAGE], place: 'end' },
 ];
 
 /** The features of an entry: none, one or several. */

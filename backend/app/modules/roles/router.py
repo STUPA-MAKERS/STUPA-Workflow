@@ -12,7 +12,6 @@ from app.deps import (
     DbSession,
     Principal,
     SettingsDep,
-    require_any_permission,
     require_principal,
 )
 from app.feature_gate import TeamId
@@ -30,7 +29,7 @@ from app.modules.roles.schemas import (
     RolePatch,
     RoleTeamOut,
 )
-from app.modules.roles.service import ADMIN_OFFICES, ADMIN_ROLES, RoleService
+from app.modules.roles.service import ADMIN_ROLES, RoleService
 from app.modules.todos.router import MailSenderDep
 from app.shared.errors import ProblemDetail
 
@@ -49,7 +48,6 @@ def get_role_service(session: DbSession) -> RoleService:
 ServiceDep = Annotated[RoleService, Depends(get_role_service)]
 Member = Annotated[Principal, Depends(require_principal())]
 RolesAdmin = Annotated[Principal, Depends(require_principal(ADMIN_ROLES))]
-RolesArea = Annotated[Principal, Depends(require_any_permission(ADMIN_ROLES, ADMIN_OFFICES))]
 
 router = APIRouter(tags=["roles"])
 
@@ -125,6 +123,31 @@ async def role_holders(
 ) -> list[HolderOut]:
     """Answer the holders of a role on a date, today without a date (spec 003510)."""
     return await service.holders_of(principal, role_id, on)
+
+
+@router.get(
+    "/roles/{role_id}/candidates",
+    response_model=list[HolderOut],
+    responses=_errors(401, 403, 404, 422),
+)
+async def candidates(
+    role_id: UUID,
+    service: ServiceDep,
+    principal: Member,
+    q: Annotated[str, Query(max_length=100)] = "",
+) -> list[HolderOut]:
+    """Search the active accounts for a new membership of a role: names, never e-mails."""
+    return await service.candidates(principal, role_id, q)
+
+
+@router.get(
+    "/roles/{role_id}/voting-members",
+    response_model=list[HolderOut],
+    responses=_errors(401, 403, 404),
+)
+async def voting_members(role_id: UUID, service: ServiceDep, principal: Member) -> list[HolderOut]:
+    """Answer the voting members of the team of a role, for the picker "Vertritt" (spec 003549)."""
+    return await service.voting_members_of(principal, role_id)
 
 
 @router.get(
@@ -217,10 +240,9 @@ async def set_represents(
 
 
 @router.get("/admin/role-teams", response_model=list[RoleTeamOut], responses=_errors(401, 403))
-async def list_role_teams(service: ServiceDep, principal: RolesArea) -> list[RoleTeamOut]:
+async def list_role_teams(service: ServiceDep, principal: Member) -> list[RoleTeamOut]:
     """List the teams of the filter of the admin area "Rollen" (spec 003902)."""
-    del principal
-    return await service.list_role_teams()
+    return await service.list_role_teams(principal)
 
 
 @router.get(

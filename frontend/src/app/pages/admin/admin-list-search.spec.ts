@@ -11,8 +11,6 @@ const PAGES = [
   'roles/roles-list.component',
   'oauth-grants/oauth-grants.component',
   'teams/teams.component',
-  'teams/team-members.component',
-  'teams/substitute-pool.component',
   'delegations/delegations.component',
   'budgets/admin-budgets.component',
   'calendars/calendars.component',

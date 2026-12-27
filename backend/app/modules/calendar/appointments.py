@@ -25,6 +25,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.models import Principal as PrincipalRow
+from app.modules.auth.people import active_people
 from app.modules.auth.principal import Principal
 from app.modules.calendar import rules
 from app.modules.calendar.models import Answer, Appointment, Invitation
@@ -40,7 +41,6 @@ from app.modules.calendar.schemas import (
 from app.modules.teams import features
 from app.modules.teams.members import meeting_teams_of, member_ids, team_infos, view_team_ids
 from app.shared.errors import ConflictError, ForbiddenError, NotFoundError, ValidationProblem
-from app.shared.search import escape_like
 
 CALENDAR_MANAGE = "org.calendar.manage"
 CALENDAR_PUBLISH = "org.calendar.publish"
@@ -269,30 +269,16 @@ class AppointmentService:
         ).all()
         return await self.load(rows)
 
-    async def people_search(
-        self, principal: Principal, q: str, limit: int = 10
-    ) -> tuple[PersonOut, ...]:
+    async def people_search(self, principal: Principal, q: str) -> tuple[PersonOut, ...]:
         """The active accounts whose name holds ``q``, for the invitation of a person.
 
-        The search needs two characters and answers the name only, never the e-mail
-        address. A scoped token finds nobody.
+        A scoped token finds nobody.
         """
-        term = q.strip()
-        viewer = await self.viewer(principal)
-        if viewer.id is None or len(term) < 2:
+        if (await self.viewer(principal)).id is None:
             return ()
-        rows = (
-            await self.session.execute(
-                select(PrincipalRow.id, PrincipalRow.display_name)
-                .where(
-                    PrincipalRow.active.is_(True),
-                    PrincipalRow.display_name.ilike(f"%{escape_like(term)}%", escape="\\"),
-                )
-                .order_by(PrincipalRow.display_name, PrincipalRow.id)
-                .limit(limit)
-            )
-        ).all()
-        return tuple(PersonOut(id=pid, name=name or "") for pid, name in rows)
+        return tuple(
+            PersonOut(id=pid, name=name) for pid, name in await active_people(self.session, q)
+        )
 
     async def _names(self, ids: Collection[UUID]) -> dict[UUID, str]:
         if not ids:

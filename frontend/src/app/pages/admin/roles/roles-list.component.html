@@ -19,7 +19,7 @@
     </div>
   </ng-template>
   <ng-template screenFilters>
-    <app-roles-team-filter [teams]="teams()" [teamId]="teamId()" />
+    <app-roles-team-filter [teams]="teams()" [teamId]="teamId() ?? ''" />
   </ng-template>
   <ng-template screenIntro>
     <app-roles-tabs place="line" />

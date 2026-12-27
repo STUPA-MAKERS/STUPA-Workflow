@@ -1,0 +1,37 @@
+<app-dialog
+  [open]="!!membership()"
+  [heading]="'admin.holders.representsAction' | t"
+  [subtitle]="membership()?.displayName ?? ''"
+  [closeLabel]="'action.close' | t"
+  (closed)="closed.emit()"
+  [actions]="[
+    { key: 'cancel', label: ('action.cancel' | t) },
+    { key: 'save', label: ('action.save' | t), kind: 'main', busy: busy() },
+  ]"
+  (action)="$event.key === 'save' ? save() : closed.emit()"
+>
+  <ng-template dialogBody>
+    <div class="rrd">
+      <div class="rrd__chips">
+        @for (p of chosen(); track p.id) {
+          <app-chip
+            removeSize="sm"
+            [removable]="true"
+            [removeLabel]="'calendar.dialog.remove' | t: { name: p.name }"
+            (remove)="remove(p.id)"
+          >
+            <app-avatar size="xs" [name]="p.name" [principalId]="p.id" [decorative]="true" /><span>{{ p.name }}</span>
+          </app-chip>
+        } @empty {
+          <app-chip><span>{{ 'admin.holders.allMembers' | t }}</span></app-chip>
+        }
+      </div>
+      <app-team-person-picker
+        [placeholder]="'admin.holders.memberSearch' | t"
+        [persons]="find"
+        [taken]="taken()"
+        (picked)="add($event)"
+      />
+    </div>
+  </ng-template>
+</app-dialog>

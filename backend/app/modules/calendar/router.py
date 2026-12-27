@@ -13,7 +13,7 @@ background task, so a mail failure never fails the write.
 
 `GET /calendar/external/{entry_id}` reads one entry of an external calendar under the
 read rule of its calendar. `admin_router` (`/admin/calendars`) manages the external
-calendars behind `org.admin.integration.manage`. No route fetches an external address: a write makes
+calendars behind `org.admin.calendar.manage`. No route fetches an external address: a write makes
 the calendar due, and the worker fetches it.
 """
 
@@ -322,7 +322,7 @@ async def calendar_external_entry(
     return await ExternalCalendarService(db).entry(principal, entry_id)
 
 
-CalendarsAdmin = Annotated[Principal, Depends(require_principal("org.admin.integration.manage"))]
+CalendarsAdmin = Annotated[Principal, Depends(require_principal("org.admin.calendar.manage"))]
 _ADMIN_ERRORS: dict[int | str, dict[str, Any]] = {401: _PROBLEM, 403: _PROBLEM}
 
 

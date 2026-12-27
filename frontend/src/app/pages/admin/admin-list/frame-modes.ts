@@ -20,6 +20,8 @@ export interface FramePage {
    * and the server stay authoritative.
    */
   readonly permissions: readonly string[];
+  /** Also visible with one of these permissions in any team. */
+  readonly teamPermissions?: readonly string[];
   /** The feature of the page. The entry does not show while the feature is off. */
   readonly feature?: FeatureKey;
   /** The line under the title while `feature` is on, in place of `desc`. */

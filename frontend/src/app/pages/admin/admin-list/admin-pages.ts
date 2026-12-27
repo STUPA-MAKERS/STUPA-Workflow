@@ -27,6 +27,8 @@ export interface AdminPage {
    * 403 page. This is UX only; the server stays authoritative.
    */
   readonly permissions: readonly string[];
+  /** Also visible with one of these permissions in any team. */
+  readonly teamPermissions?: readonly string[];
   /** The feature of the page. The page does not show while the feature is off. */
   readonly feature?: FeatureKey;
 }
@@ -56,11 +58,11 @@ export const ADMIN_GROUPS: readonly {
  */
 export const ADMIN_PAGES: readonly AdminPage[] = [
   { link: 'users', title: 'admin.nav.users', desc: 'admin.nav.usersDesc', icon: 'users', group: 'people', permissions: ['org.admin.user.manage'] },
-  { link: 'roles', title: 'admin.nav.roles', desc: 'admin.nav.rolesDesc', icon: 'shield', group: 'people', permissions: ['org.admin.role.manage', 'org.admin.office.assign'] },
+  { link: 'roles', title: 'admin.nav.roles', desc: 'admin.nav.rolesDesc', icon: 'shield', group: 'people', permissions: ['org.admin.role.manage', 'org.admin.office.assign'], teamPermissions: ['team.role.manage'] },
   { link: 'oauth-grants', title: 'admin.nav.oauthGrants', desc: 'admin.nav.oauthGrantsDesc', icon: 'handshake', group: 'people', permissions: ['org.admin.user.manage'] },
   { link: 'teams', title: 'admin.nav.teams', desc: 'admin.nav.teamsDesc', icon: 'landmark', group: 'teams', permissions: ['org.admin.team.manage'] },
   { link: 'delegations', title: 'admin.nav.delegations', desc: 'admin.nav.delegationsDesc', icon: 'repeat', group: 'teams', permissions: ['org.admin.office.assign'], feature: 'meetings' },
-  { link: 'calendars', title: 'admin.nav.calendars', desc: 'admin.nav.calendarsDesc', icon: 'cal', group: 'teams', permissions: ['org.admin.integration.manage'], feature: 'calendar' },
+  { link: 'calendars', title: 'admin.nav.calendars', desc: 'admin.nav.calendarsDesc', icon: 'cal', group: 'teams', permissions: ['org.admin.calendar.manage'], feature: 'calendar' },
   { link: 'forms', title: 'admin.nav.forms', desc: 'admin.nav.formsDesc', icon: 'form', group: 'applications', permissions: ['org.admin.form.manage'] },
   { link: 'flow', title: 'admin.nav.flow', desc: 'admin.nav.flowDesc', icon: 'flow', group: 'applications', permissions: ['org.admin.flow.manage', 'org.admin.type.manage'] },
   { link: 'forced-status', title: 'admin.nav.forced', desc: 'admin.nav.forcedDesc', icon: 'bolt', group: 'applications', permissions: ['org.audit.view'] },

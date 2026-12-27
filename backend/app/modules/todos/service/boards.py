@@ -7,7 +7,7 @@ from collections.abc import Set as AbstractSet
 
 from sqlalchemy import func, select
 
-from app.modules.auth.models import Principal as PrincipalRow
+from app.modules.auth.people import active_people
 from app.modules.auth.principal import Principal
 from app.modules.site_config.square_logos import logo_url_of, square_logo_variants
 from app.modules.teams import features
@@ -32,7 +32,6 @@ from app.modules.todos.schemas import (
 )
 from app.modules.todos.service.base import TodoServiceBase
 from app.modules.todos.service.common import (
-    _PICKER_PEOPLE,
     _board_order,
 )
 from app.shared.errors import ForbiddenError
@@ -147,24 +146,6 @@ class BoardOps(TodoServiceBase):
         pattern = f"%{escape_like(term)}%"
         teams = await team_infos(self.session, pattern=pattern if term else None)
         logos = await square_logo_variants(self.session, (t.cd_variant_id for t in teams))
-        persons = (
-            (
-                await self.session.execute(
-                    select(PrincipalRow.id, PrincipalRow.display_name)
-                    .where(
-                        PrincipalRow.active.is_(True),
-                        PrincipalRow.merged_into.is_(None),
-                        PrincipalRow.display_name.ilike(pattern, escape="\\"),
-                    )
-                    .order_by(PrincipalRow.display_name, PrincipalRow.id)
-                    .limit(_PICKER_PEOPLE)
-                )
-            )
-            .tuples()
-            .all()
-            if len(term) >= 2
-            else []
-        )
         return EntryOptionsOut(
             teams=[
                 EntryTeamOption(
@@ -176,7 +157,10 @@ class BoardOps(TodoServiceBase):
                 )
                 for t in teams
             ],
-            persons=[EntryPersonOption(id=pid, name=name or "") for pid, name in persons],
+            persons=[
+                EntryPersonOption(id=pid, name=name)
+                for pid, name in await active_people(self.session, q)
+            ],
         )
 
     async def archive(

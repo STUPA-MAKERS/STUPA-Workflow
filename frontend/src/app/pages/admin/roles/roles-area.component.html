@@ -1,5 +1,5 @@
 @if (mappings()) {
   <app-group-mappings />
 } @else {
-  <app-roles-list [teams]="teams()" [teamId]="team()?.id ?? ''" [office]="office" />
+  <app-roles-list [teams]="teams() ?? []" [teamId]="teamId()" [office]="office()" />
 }

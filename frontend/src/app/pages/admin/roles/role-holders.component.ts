@@ -42,7 +42,8 @@ import { BreadcrumbsComponent } from '../../../layout/breadcrumbs.component';
 import { AdminApiService } from '../admin-api.service';
 import { NO_ROLE_TERMS, type RoleMembership, type TeamRoleOption } from '../admin.models';
 import { hitCount, listSearch, searchedRows } from '../list-search';
-import { defaultTermEnd, hasSensitive, holderLists, roleError, termKey } from './role-terms';
+import { RoleRepresentsDialogComponent } from './role-represents-dialog.component';
+import { defaultTermEnd, hasSensitive, holderLists, holdsVote, roleError, termKey } from './role-terms';
 
 /** The form of a new membership (`id` null) or of the term of a membership. */
 interface TermForm {
@@ -58,7 +59,8 @@ const SEARCH_MIN = 2;
 /**
  * The page "Inhaber" of a role (spec 003549): the memberships that are valid today or start
  * later, or the ended ones. A person who can assign the role adds a membership, changes its
- * term and removes it; a role with the source `oidc` is read-only.
+ * term and removes it; a role with the source `oidc` is read-only. A person who gives offices
+ * sets the members that a substitute represents (spec 003563), for a role of each source.
  */
 @Component({
   selector: 'app-role-holders',
@@ -85,6 +87,7 @@ const SEARCH_MIN = 2;
     ScreenRecordDirective,
     ScreenSearchDirective,
     SearchPillComponent,
+    RoleRepresentsDialogComponent,
     SectionComponent,
   ],
   templateUrl: './role-holders.component.html',
@@ -108,12 +111,20 @@ export class RoleHoldersComponent {
     return role ? i18nLabel(role.name, this.i18n.uiLocale(), role.key) : '';
   });
   protected readonly manual = computed(() => this.terms().source === 'manual');
-  /** Only `org.admin.role.manage` assigns a role with a sensitive permission (spec 003547). */
-  private readonly editable = computed(
-    () =>
-      this.manual() &&
-      (this.auth.can('org.admin.role.manage') || !hasSensitive(this.role()?.permissions ?? [])),
-  );
+  private readonly admin = this.auth.can('org.admin.role.manage');
+  private readonly office = this.auth.can('org.admin.office.assign');
+  /**
+   * The person assigns the role (specs 003506, 003547): only `org.admin.role.manage` a role
+   * with a sensitive permission, `team.role.manage` a role of its team without a vote.
+   */
+  private readonly editable = computed(() => {
+    const role = this.role();
+    if (!role || !this.manual()) return false;
+    const perms = role.permissions ?? [];
+    if (this.admin) return true;
+    if (hasSensitive(perms)) return false;
+    return this.office || (this.auth.canInTeam(role.teamId, 'team.role.manage') && !holdsVote(perms));
+  });
 
   protected readonly search = listSearch();
   /** The chip "Zeitraum": the memberships of today and later, or the ended ones. */
@@ -153,9 +164,31 @@ export class RoleHoldersComponent {
   protected readonly actions = computed<readonly Action[]>(() =>
     this.editable() ? [{ key: 'add', label: this.i18n.translate('admin.holders.add'), priority: 'fab' }] : [],
   );
-  protected readonly menu = computed<readonly RowMenuSection[]>(() => [
-    { items: [{ id: 'remove', label: this.i18n.translate('action.remove'), icon: 'trash', danger: true }] },
-  ]);
+  /** The holders of the role are the substitutes of its team (spec 003563). */
+  protected readonly substitutes = computed(() => !!this.role()?.permissions?.includes('team.vote.substitute'));
+  /** The membership of the open dialog "Vertritt". */
+  protected readonly editing = signal<RoleMembership | null>(null);
+
+  protected menu(m: RoleMembership): readonly RowMenuSection[] {
+    const represents =
+      this.substitutes() && this.office && this.lists().current.includes(m);
+    return [
+      ...(represents
+        ? [{ items: [{ id: 'represents', label: this.i18n.translate('admin.holders.representsAction'), icon: 'users' as const }] }]
+        : []),
+      ...(this.changeable(m)
+        ? [{ items: [{ id: 'remove', label: this.i18n.translate('action.remove'), icon: 'trash' as const, danger: true }] }]
+        : []),
+    ];
+  }
+
+  /** The term, and for a substitute of today or later the persons that it represents. */
+  protected sub(m: RoleMembership): string {
+    if (!this.substitutes() || !this.lists().current.includes(m)) return this.term(m);
+    const names =
+      m.represents.map((p) => this.name(p)).join(', ') || this.i18n.translate('admin.holders.allMembers');
+    return `${this.term(m)} · ${this.i18n.translate('admin.holders.represents', { names })}`;
+  }
 
   protected readonly form = signal<TermForm | null>(null);
   protected readonly saving = signal(false);
@@ -168,22 +201,30 @@ export class RoleHoldersComponent {
     () => this.datesValid() && (this.form()?.id !== null || !!this.form()?.person),
   );
 
-  /** The active accounts by name or e-mail, from two characters on. */
-  protected readonly persons: LookupSearch = (q) =>
-    q.trim().length < SEARCH_MIN
-      ? (of([]) as Observable<readonly LookupOption[]>)
-      : this.api.listPrincipals(q).pipe(
-          map((hits) =>
-            hits
-              .filter((p) => p.active !== false && !p.mergedIntoId)
-              .map((p) => ({
-                value: p.id,
-                label: p.displayName || p.email || p.sub,
-                detail: p.displayName ? (p.email ?? undefined) : undefined,
-              })),
-          ),
-          catchError(() => of([] as readonly LookupOption[])),
-        );
+  /**
+   * The active accounts from two characters on: by name or e-mail for a person who reads the
+   * accounts, else by name.
+   */
+  protected readonly persons: LookupSearch = (q) => {
+    if (q.trim().length < SEARCH_MIN) return of([]);
+    const hits: Observable<readonly LookupOption[]> =
+      this.admin || this.office
+        ? this.api.listPrincipals(q).pipe(
+            map((list) =>
+              list
+                .filter((p) => p.active !== false && !p.mergedIntoId)
+                .map((p) => ({
+                  value: p.id,
+                  label: p.displayName || p.email || p.sub,
+                  detail: p.displayName ? (p.email ?? undefined) : undefined,
+                })),
+            ),
+          )
+        : this.api
+            .searchCandidates(this.roleId, q)
+            .pipe(map((list) => list.map((p) => ({ value: p.principalId, label: this.name(p) }))));
+    return hits.pipe(catchError(() => of([])));
+  };
 
   constructor() {
     this.load();
@@ -214,7 +255,7 @@ export class RoleHoldersComponent {
     return this.memberships().find((m) => m.id === id)!;
   }
 
-  protected name(m: RoleMembership): string {
+  protected name(m: Pick<RoleMembership, 'displayName'>): string {
     return m.displayName || this.i18n.translate('admin.holders.noName');
   }
 

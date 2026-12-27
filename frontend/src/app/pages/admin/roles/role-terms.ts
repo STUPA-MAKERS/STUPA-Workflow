@@ -69,6 +69,11 @@ export function roleError(err: unknown): TranslationKey {
   return ERRORS[problemCode(err)] ?? 'admin.common.saveFailed';
 }
 
+/** Tell if the permissions give a vote in the team, own or for a member (spec 003547). */
+export function holdsVote(permissions: readonly string[]): boolean {
+  return permissions.includes('team.vote.cast') || permissions.includes('team.vote.substitute');
+}
+
 const SENSITIVE = /^org\.(admin\.|privacy\.|backup\.manage$|audit\.revert$)/;
 
 /** Tell if only `org.admin.role.manage` assigns a role with these permissions (spec 003547). */

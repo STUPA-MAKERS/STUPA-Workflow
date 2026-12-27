@@ -54,7 +54,7 @@ SUMMARY:Vorlesungsfrei
 END:VEVENT
 END:VCALENDAR
 """
-ADMIN = Principal(sub="admin-x", permissions={"org.admin.integration.manage"})
+ADMIN = Principal(sub="admin-x", permissions={"org.admin.calendar.manage"})
 
 
 @pytest.fixture(autouse=True)

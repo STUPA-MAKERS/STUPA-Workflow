@@ -26,6 +26,7 @@ NEVER = {
     "org.admin.role.manage",
     "org.admin.office.assign",
     "org.admin.integration.manage",
+    "org.admin.calendar.manage",
     "org.privacy.erase",
     "org.privacy.export",
     "org.admin.privacy.manage",

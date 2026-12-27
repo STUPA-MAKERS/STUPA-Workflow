@@ -10,6 +10,7 @@ import { eventAddress } from './pages/events/event-address.guard';
 import { orderAddress } from './pages/orders/order-address.guard';
 import {
   ADMIN_AREA_PERMISSIONS,
+  ROLE_MANAGE,
   BUDGET_PERMISSIONS,
   ORDER_PERMISSIONS,
   VOTING_TEAM_PERMISSIONS,
@@ -19,7 +20,10 @@ import {
 const INTEGRATION_MANAGE = 'org.admin.integration.manage';
 const TEAM_ADMIN = 'org.admin.team.manage';
 /** The area "Rollen" opens for a person who changes roles or gives offices (spec 003528). */
-const ROLES_AREA = ['org.admin.role.manage', 'org.admin.office.assign'];
+const ROLES_AREA = {
+  permission: ['org.admin.role.manage', 'org.admin.office.assign'],
+  teamPermission: ROLE_MANAGE,
+};
 const MEETING_RUN = 'team.meeting.run';
 
 /**
@@ -586,6 +590,7 @@ export const routes: Routes = [
             data: {
               title: 'nav.admin',
               permission: ADMIN_AREA_PERMISSIONS,
+              teamPermission: ROLE_MANAGE,
             },
             canActivate: [authGuard],
             loadComponent: () =>
@@ -602,7 +607,7 @@ export const routes: Routes = [
             path: 'roles',
             data: {
               title: 'admin.roles.title',
-              permission: ROLES_AREA,
+              ...ROLES_AREA,
               parent: ['admin'],
             },
             canActivate: [authGuard],
@@ -615,6 +620,7 @@ export const routes: Routes = [
               data: {
                 title: path === 'roles/new' ? 'admin.roles.new' : 'admin.roles.edit',
                 permission: 'org.admin.role.manage',
+                teamPermission: ROLE_MANAGE,
                 parent: ['admin', 'admin/roles'],
               },
               canActivate: [authGuard],
@@ -627,7 +633,7 @@ export const routes: Routes = [
             path: 'roles/:id/holders',
             data: {
               title: 'admin.holders.action',
-              permission: ROLES_AREA,
+              ...ROLES_AREA,
               parent: ['admin', 'admin/roles'],
             },
             canActivate: [authGuard],
@@ -722,25 +728,6 @@ export const routes: Routes = [
             }),
           ),
           {
-            path: 'teams/:id/members',
-            data: { title: 'admin.teams.membersOf', permission: TEAM_ADMIN, parent: ['admin', 'admin/teams'] },
-            canActivate: [authGuard],
-            loadComponent: () =>
-              import('./pages/admin/teams/team-members.component').then(
-                (m) => m.TeamMembersComponent,
-              ),
-          },
-          {
-            path: 'teams/:id/substitutes',
-            canMatch: [featureMatch('meetings')],
-            data: { title: 'admin.substitutes.title', permission: 'org.admin.office.assign', parent: ['admin', 'admin/teams'] },
-            canActivate: [authGuard],
-            loadComponent: () =>
-              import('./pages/admin/teams/substitute-pool.component').then(
-                (m) => m.SubstitutePoolComponent,
-              ),
-          },
-          {
             path: 'branding',
             data: { title: 'admin.brand.title', permission: 'org.admin.site.manage', parent: ['admin'], section: 'branding' },
             canActivate: [authGuard],
@@ -779,7 +766,7 @@ export const routes: Routes = [
           {
             path: 'calendars',
             canMatch: [featureMatch('calendar')],
-            data: { title: 'admin.calendars.title', permission: INTEGRATION_MANAGE, parent: ['admin'] },
+            data: { title: 'admin.calendars.title', permission: 'org.admin.calendar.manage', parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/calendars/calendars.component').then(

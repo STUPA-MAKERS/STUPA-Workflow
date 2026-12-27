@@ -39,20 +39,23 @@
   <ng-template screenRecord let-row>
     @let m = membershipOf(row.id);
     <li>
-      <app-list-item [title]="name(m)" [sub]="term(m)">
-        @if (changeable(m)) {
+      <app-list-item [title]="name(m)" [sub]="sub(m)" subWrap>
+        @let sections = menu(m);
+        @if (sections.length) {
           <app-button-group ngProjectAs="[trail]">
-            <app-edit-button
-              trail
-              [label]="('admin.holders.editTerm' | t) + ': ' + name(m)"
-              [text]="'admin.holders.editTerm' | t"
-              (pressed)="openEdit(m)"
-            />
+            @if (changeable(m)) {
+              <app-edit-button
+                trail
+                [label]="('admin.holders.editTerm' | t) + ': ' + name(m)"
+                [text]="'admin.holders.editTerm' | t"
+                (pressed)="openEdit(m)"
+              />
+            }
             <app-row-menu
               trail
-              [sections]="menu()"
+              [sections]="sections"
               [label]="('ui.rowMenu.trigger' | t) + ': ' + name(m)"
-              (selected)="removing.set(m)"
+              (selected)="$event.id === 'represents' ? editing.set(m) : removing.set(m)"
             />
           </app-button-group>
         }
@@ -118,3 +121,5 @@
   (confirm)="remove()"
   (cancel)="removing.set(null)"
 />
+
+<app-role-represents-dialog [membership]="editing()" (closed)="editing.set(null)" (saved)="load()" />

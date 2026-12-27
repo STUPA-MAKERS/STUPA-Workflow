@@ -174,25 +174,4 @@ describe('DelegationsApiService', () => {
     http.expectOne((r) => r.url === '/api/delegations').flush([]);
     http.expectOne('/api/delegations/votes/v-1/status').flush({});
   });
-
-  it('lists substitutes filtered by teamId', (done) => {
-    const subs: DelegationSubstitute[] = [
-      {
-        id: 'sub-1',
-        teamId: 'g-1',
-        memberId: null,
-        memberName: null,
-        substituteId: 'p-3',
-        substituteName: 'Erika',
-      },
-    ];
-    svc.substitutes('g-1').subscribe((s) => {
-      expect(s).toEqual(subs);
-      done();
-    });
-    const req = http.expectOne((r) => r.url === '/api/delegations/substitutes');
-    expect(req.request.method).toBe('GET');
-    expect(req.request.params.get('teamId')).toBe('g-1');
-    req.flush(subs);
-  });
 });

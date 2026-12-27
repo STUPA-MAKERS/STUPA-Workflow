@@ -255,6 +255,15 @@ OBJECT_CHECK_ROUTES: Final[dict[tuple[str, str], str]] = {
     ("PATCH", "/api/roles/{role_id}"): _ROLE_EDIT,
     ("DELETE", "/api/roles/{role_id}"): _ROLE_EDIT,
     ("GET", "/api/roles/{role_id}/holders"): "RoleService.holders_of (team.view in the team)",
+    ("GET", "/api/roles/{role_id}/candidates"): _ROLE_ASSIGN,
+    (
+        "GET",
+        "/api/roles/{role_id}/voting-members",
+    ): "RoleService.voting_members_of (org.admin.office.assign)",
+    ("GET", "/api/admin/role-teams"): (
+        "RoleService.list_role_teams (org.admin.role.manage, org.admin.office.assign, "
+        "team.role.manage)"
+    ),
     ("GET", "/api/roles/{role_id}/memberships"): "RoleService.memberships_of (team.view)",
     ("POST", "/api/roles/{role_id}/memberships"): _ROLE_ASSIGN,
     ("PATCH", "/api/memberships/{membership_id}"): _ROLE_ASSIGN,

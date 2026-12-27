@@ -461,6 +461,56 @@ async def test_the_roles_area_lists_each_team_that_is_not_archived(
         assert client.get("/api/admin/role-teams").status_code == 403
 
 
+async def test_a_manager_of_team_roles_finds_only_the_teams_that_it_changes(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """(spec 003902): with ``team.role.manage`` in one team only this team is in the filter."""
+    team, other = await _team(maker), await _team(maker)
+    api.login(ADMIN)
+    with TestClient(api.app) as client:
+        role = _role(client, team, "vorsitz")
+        api.login(Principal(sub="eins", team_permissions={team: frozenset({"team.role.manage"})}))
+        teams = client.get("/api/admin/role-teams").json()
+        assert [(t["id"], t["isRoot"]) for t in teams] == [(str(team), False)]
+        shown = client.get("/api/roles", params={"teamId": str(team)}).json()
+        assert "vorsitz" in {r["key"] for r in shown}
+        assert client.get(f"/api/roles/{role}").status_code == 200
+        await add_principal(maker, name="Quirin Kandidat")
+        hits = client.get(f"/api/roles/{role}/candidates", params={"q": "quirin"}).json()
+        assert {h["displayName"] for h in hits} == {"Quirin Kandidat"}
+        api.login(
+            Principal(sub="woanders", team_permissions={other: frozenset({"team.role.manage"})})
+        )
+        assert client.get(f"/api/roles/{role}/candidates", params={"q": "qu"}).status_code == 403
+        api.login(Principal(sub="alle", permissions={"team.role.manage"}))
+        every = client.get("/api/admin/role-teams").json()
+        assert {str(team), str(other)} <= {t["id"] for t in every}
+        assert not any(t["isRoot"] for t in every)
+
+
+async def test_the_choices_of_a_substitute_are_the_voting_members_of_the_team(
+    api: Api, maker: async_sessionmaker[AsyncSession]
+) -> None:
+    """(spec 003549, 003563): the picker lists the voters, the membership names the chosen."""
+    team = await _team(maker)
+    max_ = await add_principal(maker, name="Max")
+    sub = await add_principal(maker, name="Sina")
+    async with maker() as session:
+        await add_member(session, team, max_)
+        seat = await add_substitute(session, team, sub, [max_])
+        role = await session.scalar(select(Membership.role_id).where(Membership.id == seat))
+        await session.commit()
+    api.login(Principal(sub="amt", permissions={"org.admin.office.assign"}))
+    with TestClient(api.app) as client:
+        assert client.get(f"/api/roles/{role}/voting-members").json() == [
+            {"principalId": str(max_), "displayName": "Max"}
+        ]
+        rows = client.get(f"/api/roles/{role}/memberships").json()
+        assert rows[0]["represents"] == [{"principalId": str(max_), "displayName": "Max"}]
+        api.login(Principal(sub="rolle", team_permissions={team: frozenset({"team.role.manage"})}))
+        assert client.get(f"/api/roles/{role}/voting-members").status_code == 403
+
+
 async def test_membership_changes_are_audited_and_revert(
     api: Api, maker: async_sessionmaker[AsyncSession]
 ) -> None:

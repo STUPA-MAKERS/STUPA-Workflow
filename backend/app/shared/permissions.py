@@ -87,6 +87,7 @@ ORGANISATION_PERMISSIONS: tuple[str, ...] = (
     "org.admin.cd_variant.manage",
     "org.admin.doc_template.manage",
     "org.admin.integration.manage",
+    "org.admin.calendar.manage",
     "org.admin.notification.manage",
     "org.admin.webhook.manage",
     "org.admin.staff.manage",

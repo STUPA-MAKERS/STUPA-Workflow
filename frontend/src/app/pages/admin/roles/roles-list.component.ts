@@ -77,8 +77,8 @@ export class RolesListComponent {
 
   /** The teams of the filter by team. */
   readonly teams = input<readonly RoleTeam[]>([]);
-  /** The id of the chosen team; empty for the root team. */
-  readonly teamId = input('');
+  /** The id of the chosen team; empty for the root team, `null` while it is not known. */
+  readonly teamId = input<string | null>('');
   /** The person gives offices and does not change roles. */
   readonly office = input(false);
 
@@ -131,9 +131,10 @@ export class RolesListComponent {
   }
 
   /** Read the roles of the team; also the retry of the load error. */
-  private load(teamId: string): void {
+  private load(teamId: string | null): void {
     this.loading.set(true);
     this.loadError.set(false);
+    if (teamId === null) return;
     this.api
       .rootTeamId()
       .pipe(

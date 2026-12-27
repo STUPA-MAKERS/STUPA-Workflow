@@ -832,6 +832,12 @@ export interface PermissionEntry {
   readonly scope: 'team' | 'organisation';
 }
 
+/** A person of a role by id and name (`HolderOut`). */
+export interface RolePerson {
+  readonly principalId: Uuid;
+  readonly displayName: string | null;
+}
+
 /** A membership of a role with its term (`MembershipOut`). */
 export interface RoleMembership {
   readonly id: Uuid;
@@ -842,7 +848,7 @@ export interface RoleMembership {
   readonly validUntil: string | null;
   readonly source: 'oidc' | 'manual' | 'bootstrap';
   /** The voting members that a substitute membership represents; empty: each one. */
-  readonly represents: readonly Uuid[];
+  readonly represents: readonly RolePerson[];
 }
 
 /**
@@ -901,34 +907,6 @@ export interface OAuthGrantQuery {
   readonly principalId?: Uuid | null;
   /** The search over name, e-mail, client and scope (spec 002691). */
   readonly q?: string | null;
-}
-
-/**
- * Team membership (read-only).
- *
- * The backend derives it from the OIDC groups of the principal: the membership
- * mappings give the membership, the team role mappings give the role. It syncs
- * at each login and after each mapping change.
- */
-export interface TeamMembership {
-  readonly id: Uuid;
-  readonly principalId: Uuid;
-  readonly teamId: Uuid;
-  readonly teamRoleId: Uuid;
-  /** The display name of the member. `null` when the IdP gives none. */
-  readonly displayName?: string | null;
-  /** The e-mail address of the member. `null` when the IdP gives none. */
-  readonly email?: string | null;
-  /**
-   * The principal is active and the membership is valid now, the rule of the member
-   * count in the teams list. A missing value counts as active.
-   */
-  readonly active?: boolean;
-}
-
-/** True when a membership counts as a current member (see `TeamMembership.active`). */
-export function isActiveMembership(m: TeamMembership): boolean {
-  return m.active !== false;
 }
 
 /**

@@ -22,7 +22,7 @@ Each write goes into the audit log. No method commits; the router commits.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from datetime import date, timedelta
 
 from sqlalchemy import delete, func, or_, select
@@ -34,6 +34,7 @@ from app.modules.audit.service import record as audit_record
 from app.modules.auth import policy
 from app.modules.auth.membership_sync import sync_all_memberships
 from app.modules.auth.models import Principal as PrincipalRow
+from app.modules.auth.people import active_people
 from app.modules.auth.policy import ADMIN_OFFICES, ADMIN_ROLES, TEAM_ROLES
 from app.modules.auth.principal import Principal
 from app.modules.flow.models import FlowVersion, Transition
@@ -188,10 +189,16 @@ class RoleService:
             not team.is_root and principal.has_in(team.id, TEAM_ROLES)
         )
 
-    async def _reads_team(self, principal: Principal, team_id: uuid.UUID) -> bool:
-        """Tell if the principal reads the team of a role (specs 003574, 003568)."""
+    async def _reads_roles(self, principal: Principal, team_id: uuid.UUID) -> bool:
+        """Tell if the principal reads the roles of a team.
+
+        A person who reads the team reads its roles (specs 003574, 003568), and so does a
+        person who changes them (spec 003902).
+        """
         team = await self._team(team_id)
-        return await policy.reads_team(self.session, principal, team.id, team.archived_at)
+        return self._can_edit_roles(principal, team) or await policy.reads_team(
+            self.session, principal, team.id, team.archived_at
+        )
 
     async def _is_root_role(self, role: Role) -> bool:
         return (await self._team(role.team_id)).is_root
@@ -216,7 +223,8 @@ class RoleService:
 
         ``org.admin.role.manage`` reads each role; ``org.admin.office.assign`` each role with the
         source ``manual`` (spec 003549); a reader of a team the roles of that team, also
-        with ``org.admin.team.manage`` and of an archived team (specs 003574, 003568).
+        with ``org.admin.team.manage`` and of an archived team (specs 003574, 003568);
+        ``team.role.manage`` the roles of its teams (spec 003902).
         """
         stmt = (
             select(Role)
@@ -225,7 +233,7 @@ class RoleService:
         )
         roles = (await self.session.scalars(stmt)).all()
         readable = {
-            tid: await self._reads_team(principal, tid) for tid in {r.team_id for r in roles}
+            tid: await self._reads_roles(principal, tid) for tid in {r.team_id for r in roles}
         }
         return [
             await self._out(principal, r)
@@ -241,7 +249,7 @@ class RoleService:
         if not (
             principal.has(ADMIN_ROLES)
             or (principal.has(ADMIN_OFFICES) and role.source == "manual")
-            or await self._reads_team(principal, role.team_id)
+            or await self._reads_roles(principal, role.team_id)
         ):
             raise NotFoundError(f"role {role_id} not found")
         return await self._out(principal, role)
@@ -544,48 +552,27 @@ class RoleService:
 
     async def _membership_out(self, rows: Iterable[Membership]) -> list[MembershipOut]:
         items = list(rows)
-        ids = {m.principal_id for m in items}
-        names = (
-            dict(
-                (
-                    await self.session.execute(
-                        select(
-                            PrincipalRow.id,
-                            func.coalesce(PrincipalRow.display_name, PrincipalRow.email),
-                        ).where(PrincipalRow.id.in_(ids))
-                    )
-                )
-                .tuples()
-                .all()
+        found = await self.session.execute(
+            select(MembershipRepresents.membership_id, MembershipRepresents.principal_id).where(
+                MembershipRepresents.membership_id.in_([m.id for m in items])
             )
-            if ids
-            else {}
         )
-        pairs = (
-            (
-                await self.session.execute(
-                    select(
-                        MembershipRepresents.membership_id, MembershipRepresents.principal_id
-                    ).where(MembershipRepresents.membership_id.in_([m.id for m in items]))
-                )
-            )
-            .tuples()
-            .all()
-            if items
-            else []
-        )
-        reps = {mid: [pid for m, pid in pairs if m == mid] for mid in {m for m, _ in pairs}}
+        pairs = {(mid, pid) for mid, pid in found.tuples()}
+        people = {
+            p.principal_id: p
+            for p in await self._people({m.principal_id for m in items} | {pid for _, pid in pairs})
+        }
         return [
             MembershipOut(
                 id=m.id,
                 role_id=m.role_id,
                 principal_id=m.principal_id,
-                display_name=names.get(m.principal_id),
+                display_name=people[m.principal_id].display_name,
                 valid_from=m.valid_from,
                 valid_until=m.valid_until,
                 source=m.source,  # type: ignore[arg-type]
                 granted_by=m.granted_by,
-                represents=sorted(reps.get(m.id, []), key=str),
+                represents=[p for p in people.values() if (m.id, p.principal_id) in pairs],
                 sync_stopped=m.sync_stopped,
             )
             for m in items
@@ -598,31 +585,45 @@ class RoleService:
         role = await self._role(role_id)
         root = await self._is_root_role(role)
         history = policy.reads_role_history(principal, role.team_id, root=root)
-        if not (history or (not root and await self._reads_team(principal, role.team_id))):
+        if not (history or (not root and await self._reads_roles(principal, role.team_id))):
             raise NotFoundError(f"role {role_id} not found")
         today = holders.local_today()
         if on is not None and on < today and not history:
             raise ForbiddenError("Only the managers of the roles read an earlier date.")
         if await self._is_root_member_role(role):
             return []
-        ids = await holders.role_holder_ids(self.session, role_id, on=on)
-        rows = (
-            (
-                await self.session.execute(
-                    select(
-                        PrincipalRow.id,
-                        func.coalesce(PrincipalRow.display_name, PrincipalRow.email),
-                    )
-                    .where(PrincipalRow.id.in_(ids))
-                    .order_by(PrincipalRow.display_name)
-                )
-            )
-            .tuples()
-            .all()
-            if ids
-            else []
+        return await self._people(await holders.role_holder_ids(self.session, role_id, on=on))
+
+    async def _people(self, ids: Collection[uuid.UUID]) -> list[HolderOut]:
+        """Return the accounts of ``ids`` with their names, by name."""
+        if not ids:
+            return []
+        name = func.coalesce(PrincipalRow.display_name, PrincipalRow.email)
+        rows = await self.session.execute(
+            select(PrincipalRow.id, name).where(PrincipalRow.id.in_(ids)).order_by(name)
         )
-        return [HolderOut(principal_id=pid, display_name=name) for pid, name in rows]
+        return [HolderOut(principal_id=pid, display_name=label) for pid, label in rows.tuples()]
+
+    async def candidates(self, principal: Principal, role_id: uuid.UUID, q: str) -> list[HolderOut]:
+        """Search the active accounts by name, for a new membership of a role (spec 003549)."""
+        await self._may_assign(principal, await self._role(role_id))
+        return [
+            HolderOut(principal_id=pid, display_name=name)
+            for pid, name in await active_people(self.session, q)
+        ]
+
+    async def voting_members_of(self, principal: Principal, role_id: uuid.UUID) -> list[HolderOut]:
+        """Return the voting members of today of the team of a role (spec 003549).
+
+        They are the choices of the persons that a substitute of the role represents.
+        """
+        role = await self._role(role_id)
+        if not principal.has(ADMIN_OFFICES):
+            raise ForbiddenError("Only org.admin.office.assign sets the represented members.")
+        return await self._people(await self._voter_ids(role.team_id))
+
+    async def _voter_ids(self, team_id: uuid.UUID) -> set[uuid.UUID]:
+        return set((await self.session.scalars(holders.voting_member_ids_stmt(team_id))).all())
 
     async def memberships_of(self, principal: Principal, role_id: uuid.UUID) -> list[MembershipOut]:
         """Return the memberships of a role with the history, current ones first."""
@@ -878,9 +879,7 @@ class RoleService:
         """
         if not isinstance(listed, list):
             return
-        voters = set(
-            (await self.session.scalars(holders.voting_member_ids_stmt(role.team_id))).all()
-        )
+        voters = await self._voter_ids(role.team_id)
         kept = voters & {uuid.UUID(str(raw)) for raw in listed}
         if not kept:
             raise ConflictError("No represented person votes in the team.", code="stale_revert")
@@ -900,9 +899,7 @@ class RoleService:
         await features.require_active(self.session, role.team_id)
         if SUBSTITUTE not in await self._perms(role.id):
             raise _invalid("membershipId", "the role holds no team.vote.substitute")
-        voters = set(
-            (await self.session.scalars(holders.voting_member_ids_stmt(role.team_id))).all()
-        )
+        voters = await self._voter_ids(role.team_id)
         strangers = [pid for pid in member_ids if pid not in voters]
         if strangers:
             raise _invalid("principalIds", "a represented person is no voting member today")
@@ -950,9 +947,20 @@ class RoleService:
 
     # ----- teams of the admin area -----
 
-    async def list_role_teams(self) -> list[RoleTeamOut]:
-        """List each team that is not archived, the root team first (spec 003528)."""
-        teams = [t for t in await team_infos(self.session) if not t.archived]
+    async def list_role_teams(self, principal: Principal) -> list[RoleTeamOut]:
+        """List the teams of the filter of the area "Rollen", the root team first (spec 003902).
+
+        ``org.admin.role.manage`` and ``org.admin.office.assign`` find each team that is not
+        archived, ``team.role.manage`` the teams whose roles it changes (403 for none).
+        """
+        every = principal.has(ADMIN_ROLES) or principal.has(ADMIN_OFFICES)
+        teams = [
+            t
+            for t in await team_infos(self.session)
+            if not t.archived and (every or (not t.is_root and principal.has_in(t.id, TEAM_ROLES)))
+        ]
+        if not (teams or every):
+            raise ForbiddenError("Only the managers of the roles read the teams of the filter.")
         return [
             RoleTeamOut(id=t.id, name=t.name, is_root=t.is_root)
             for t in sorted(teams, key=lambda t: not t.is_root)

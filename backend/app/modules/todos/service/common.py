@@ -39,10 +39,6 @@ MailKind = Literal["assigned", "mentioned", "board_added"]
 _KIND_ORDER = {"personal": 0, "team": 1}
 
 
-#: The most persons that the shared picker answers for one query.
-_PICKER_PEOPLE = 10
-
-
 def _now() -> datetime:
     return datetime.now(UTC)
 

@@ -3091,7 +3091,8 @@ def test_team_model(alembic_cfg: Config, engine: Engine) -> None:
         conn.execute(
             text(
                 "INSERT INTO role_permission (role_id, permission) "
-                "VALUES (:r, 'budget.book'), (:r, 'privacy.manage'), (:r, 'todo.all')"
+                "VALUES (:r, 'budget.book'), (:r, 'privacy.manage'), (:r, 'todo.all'), "
+                "(:r, 'gremien.gremium_roles'), (:r, 'admin.calendars')"
             ),
             {"r": role},
         )
@@ -3159,6 +3160,16 @@ def test_team_model(alembic_cfg: Config, engine: Engine) -> None:
             ),
             {"p": bob, "g": gremium},
         ).one()
+        pool_perms = set(
+            conn.execute(
+                text(
+                    "SELECT p.permission FROM team_role_permission p "
+                    "JOIN team_role r ON r.id = p.role_id "
+                    "WHERE r.team_id = :g AND r.key = 'vertretung'"
+                ),
+                {"g": gremium},
+            ).scalars()
+        )
         global_role = conn.execute(
             text(
                 "SELECT t.is_root, t.slug FROM team_role r JOIN team t ON t.id = r.team_id "
@@ -3215,6 +3226,13 @@ def test_team_model(alembic_cfg: Config, engine: Engine) -> None:
     }
     assert member == "oidc"
     assert tuple(pool) == ("vertretung", "manual", alice)
+    assert pool_perms == {
+        "delegation.substitute",
+        "team.view",
+        "meeting.view",
+        "todo.read",
+        "todo.write",
+    }
     assert tuple(global_role) == (True, "organisation")
     assert global_perms == {
         "budget.book",
@@ -3224,6 +3242,8 @@ def test_team_model(alembic_cfg: Config, engine: Engine) -> None:
         "admin.privacy",
         "todo.read",
         "todo.write",
+        "team.roles",
+        "admin.calendars",
     }
     assert bootstrap == "bootstrap"
     assert mapping == 1
@@ -3734,6 +3754,7 @@ _KEY_NAMES: tuple[tuple[str, str], ...] = (
     ("admin.cd_variants", "org.admin.cd_variant.manage"),
     ("admin.documents", "org.admin.doc_template.manage"),
     ("admin.integrations", "org.admin.integration.manage"),
+    ("admin.calendars", "org.admin.calendar.manage"),
     ("admin.notifications", "org.admin.notification.manage"),
     ("webhook.manage", "org.admin.webhook.manage"),
     ("audit.read", "org.audit.view"),

@@ -41,6 +41,8 @@ EXCLUDED: frozenset[tuple[str, str]] = frozenset(
         ("PATCH", "/memberships/{}"),
         ("DELETE", "/memberships/{}"),
         ("PUT", "/memberships/{}/represents"),
+        ("GET", "/roles/{}/candidates"),
+        ("GET", "/roles/{}/voting-members"),
         # No scope carries org.admin.role.manage (spec 003590), so no tool reads them.
         ("GET", "/admin/role-teams"),
         ("GET", "/admin/oidc-mappings"),

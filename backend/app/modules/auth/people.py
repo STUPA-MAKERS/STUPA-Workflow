@@ -19,9 +19,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.auth.models import Principal as PrincipalRow
 from app.modules.teams import holders
 from app.shared.schemas import FrozenCamelModel
+from app.shared.search import escape_like
 
 #: The key of the admin role. It holds every permission, so it counts as a holder.
 ADMIN_ROLE_KEY = "admin"
+
+#: The most persons that a picker shows.
+PICKER_PEOPLE = 10
 
 
 class PersonRef(FrozenCamelModel, frozen=True):
@@ -60,6 +64,27 @@ async def person_refs(session: AsyncSession, ids: Iterable[UUID | None]) -> dict
     ).all()
     found = {pid: person_of(pid, name, email) for pid, name, email in rows}
     return {pid: found.get(pid, DELETED_PERSON) for pid in wanted}
+
+
+async def active_people(session: AsyncSession, q: str) -> list[tuple[UUID, str]]:
+    """Search the active accounts by name, for a picker of persons.
+
+    The search needs two characters and answers at most ten names, never an e-mail address.
+    """
+    term = q.strip()
+    if len(term) < 2:
+        return []
+    rows = await session.execute(
+        select(PrincipalRow.id, PrincipalRow.display_name)
+        .where(
+            PrincipalRow.active.is_(True),
+            PrincipalRow.merged_into.is_(None),
+            PrincipalRow.display_name.ilike(f"%{escape_like(term)}%", escape="\\"),
+        )
+        .order_by(PrincipalRow.display_name, PrincipalRow.id)
+        .limit(PICKER_PEOPLE)
+    )
+    return [(pid, name or "") for pid, name in rows]
 
 
 async def permission_holders(

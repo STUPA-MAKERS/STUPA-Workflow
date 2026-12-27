@@ -22,7 +22,6 @@ import {
   roleRow,
   teamRow,
   type RoleWire,
-  type TeamMemberWire,
   type TeamWire,
 } from './admin-team-wire';
 import { API_BASE_URL, USE_MOCK_API } from '@core/api/api.config';
@@ -84,9 +83,9 @@ import {
   type FormOverviewItem,
   type FormStatus,
   type Team,
-  type TeamMembership,
   type PermissionEntry,
   type RoleMembership,
+  type RolePerson,
   type TeamMembershipMapping,
   type TeamRoleMapping,
   type OidcMapping,
@@ -136,7 +135,6 @@ import {
   MOCK_FORMS,
   MOCK_TEAMS,
   MOCK_TEAM_MEMBERSHIP_MAPPINGS,
-  MOCK_TEAM_MEMBERSHIPS,
   MOCK_TEAM_ROLE_MAPPINGS,
   MOCK_TEAM_ROLES,
   MOCK_GROUP_MAPPINGS,
@@ -324,7 +322,7 @@ export class AdminApiService {
       .pipe(map((teams) => teams.map((t) => teamRow(t))));
   }
 
-  /** Each team that is not archived, the root team first; only `org.admin.role.manage` (spec 003528). */
+  /** The teams whose roles the person reads in the area "Rollen", the root team first (spec 003902). */
   listRoleTeams(): Observable<RoleTeam[]> {
     if (this.mock) return of(this.store.teams.map((t) => ({ id: t.id, name: t.name, isRoot: t.isRoot })));
     return this.http.get<RoleTeam[]>(`${this.base}/admin/role-teams`);
@@ -416,13 +414,16 @@ export class AdminApiService {
     );
   }
 
-  /** The id of the root team, read once: its roles hold the organisation permissions. */
+  /**
+   * The id of the root team, read once: its roles hold the organisation permissions. Empty for
+   * a person who does not read the root team.
+   */
   rootTeamId(): Observable<Uuid> {
     if (this.mock) return of('');
     this.rootTeam$ ??= this.http
       .get<readonly { readonly id: Uuid; readonly isRoot: boolean }[]>(`${this.base}/teams`)
       .pipe(
-        map((teams) => teams.find((t) => t.isRoot)!.id),
+        map((teams) => teams.find((t) => t.isRoot)?.id ?? ''),
         shareReplay(1),
       );
     return this.rootTeam$;
@@ -753,9 +754,40 @@ export class AdminApiService {
    * /memberships/{id}/represents`, spec 003563); an empty list: each voting member.
    */
   setRepresents(id: Uuid, principalIds: readonly Uuid[]): Observable<RoleMembership> {
+    if (this.mock) {
+      const represents = this.mockPeople().filter((p) => principalIds.includes(p.principalId));
+      this.mockMemberships.update((list) => list.map((m) => (m.id === id ? { ...m, represents } : m)));
+      return of(this.mockMemberships().find((m) => m.id === id)!);
+    }
     return this.http.put<RoleMembership>(`${this.base}/memberships/${id}/represents`, {
       principalIds,
     });
+  }
+
+  /** The voting members of the team of a role (`GET /roles/{id}/voting-members`, spec 003549). */
+  listVotingMembers(roleId: Uuid): Observable<readonly RolePerson[]> {
+    if (this.mock) return of(this.mockPeople());
+    return this.http.get<readonly RolePerson[]>(`${this.base}/roles/${roleId}/voting-members`, {
+      context: skipLoading(),
+    });
+  }
+
+  /** The active accounts by name for a new membership of a role (`GET /roles/{id}/candidates`). */
+  searchCandidates(roleId: Uuid, q: string): Observable<readonly RolePerson[]> {
+    if (this.mock) {
+      const needle = q.trim().toLocaleLowerCase();
+      return of(this.mockPeople().filter((p) => p.displayName?.toLocaleLowerCase().includes(needle)));
+    }
+    return this.http.get<readonly RolePerson[]>(`${this.base}/roles/${roleId}/candidates`, {
+      params: new HttpParams().set('q', q),
+      context: skipLoading(),
+    });
+  }
+
+  private mockPeople(): readonly RolePerson[] {
+    return this.store.principals
+      .filter((p) => p.active !== false && !p.mergedIntoId)
+      .map((p) => ({ principalId: p.id, displayName: p.displayName ?? null }));
   }
 
   /** Catalog of selectable permission keys (GET /admin/permissions). */
@@ -1254,33 +1286,6 @@ export class AdminApiService {
       return of(void 0);
     }
     return this.http.delete<void>(`${this.base}/roles/${id}`);
-  }
-
-  /** Memberships of one team (read-only). The OIDC group sync writes them. */
-  listTeamMemberships(teamId: Uuid): Observable<TeamMembership[]> {
-    if (this.mock) {
-      const byId = new Map(this.store.principals.map((p) => [p.id, p]));
-      return of(
-        structuredCopy(MOCK_TEAM_MEMBERSHIPS.filter((m) => m.teamId === teamId)).map((m) => ({
-          ...m,
-          displayName: byId.get(m.principalId)?.displayName ?? null,
-          email: byId.get(m.principalId)?.email ?? null,
-        })),
-      );
-    }
-    return this.http.get<readonly TeamMemberWire[]>(`${this.base}/teams/${teamId}/members`).pipe(
-      map((rows) =>
-        rows.map((m) => ({
-          id: `${m.roleId}:${m.principalId}`,
-          principalId: m.principalId,
-          teamId,
-          teamRoleId: m.roleId,
-          displayName: m.displayName,
-          email: m.email,
-          active: true,
-        })),
-      ),
-    );
   }
 
   /**

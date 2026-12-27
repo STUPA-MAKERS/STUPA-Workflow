@@ -32,7 +32,7 @@ _TEAM = {
     "team.vote.substitute",
 }
 
-#: The 58 keys of the scope ``organisation`` (spec 003537).
+#: The 59 keys of the scope ``organisation`` (spec 003537).
 _ORGANISATION = {
     "org.application.view",
     "org.application.view_all",
@@ -80,6 +80,7 @@ _ORGANISATION = {
     "org.admin.cd_variant.manage",
     "org.admin.doc_template.manage",
     "org.admin.integration.manage",
+    "org.admin.calendar.manage",
     "org.admin.notification.manage",
     "org.admin.webhook.manage",
     "org.admin.staff.manage",
@@ -138,14 +139,14 @@ _VERBS = {
 
 
 def test_the_catalogue_holds_the_keys_of_the_two_tables() -> None:
-    """(spec 003537): 16 keys of the scope team, 58 of the scope organisation, no other."""
+    """(spec 003537): 16 keys of the scope team, 59 of the scope organisation, no other."""
     assert len(_TEAM) == 16
-    assert len(_ORGANISATION) == 58
+    assert len(_ORGANISATION) == 59
     assert len(TEAM_PERMISSIONS) == 16
-    assert len(ORGANISATION_PERMISSIONS) == 58
+    assert len(ORGANISATION_PERMISSIONS) == 59
     assert set(TEAM_PERMISSIONS) == _TEAM
     assert set(ORGANISATION_PERMISSIONS) == _ORGANISATION
-    assert len(PERMISSION_CATALOGUE) == 74
+    assert len(PERMISSION_CATALOGUE) == 75
     assert set(PERMISSION_CATALOGUE) == _TEAM | _ORGANISATION
     assert "team.create" not in PERMISSION_CATALOGUE
     assert "team.manage" not in PERMISSION_CATALOGUE
