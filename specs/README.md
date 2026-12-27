@@ -1006,7 +1006,7 @@ specs/
 | [000718](requirements/functional/meetings/calendar/000718_termin-visibility.md) | Only the creator and the invited persons read a Termin | approved |
 | [000719](requirements/functional/meetings/calendar/000719_termin-answers.md) | An invited person answers a Termin | approved |
 | [000720](requirements/functional/meetings/calendar/000720_termin-mails.md) | An invited person gets a mail | approved |
-| [000721](requirements/functional/meetings/calendar/000721_external-calendars.md) | An admin subscribes an external calendar | draft |
+| [000721](requirements/functional/meetings/calendar/000721_external-calendars.md) | An admin subscribes an external calendar | approved |
 | [000722](requirements/functional/meetings/calendar/000722_external-fetch.md) | The worker fetches external calendars | approved |
 | [000723](requirements/functional/meetings/calendar/000723_external-entries.md) | External entries are plain and read-only | approved |
 | [000724](requirements/functional/meetings/calendar/000724_feed-termine-external.md) | The personal feed holds Termine and external entries | approved |
