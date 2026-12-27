@@ -2,7 +2,7 @@
 id: "003549"
 title: The row menu of a role opens the page of its holders
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-23
 tests:
