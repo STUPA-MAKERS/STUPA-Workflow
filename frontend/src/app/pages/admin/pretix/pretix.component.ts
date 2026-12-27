@@ -11,7 +11,6 @@ import {
   ScreenGroupDirective,
   SettingsScreenComponent,
   type SettingsGroup,
-  type SettingsNotice,
   type SettingsState,
 } from '@stupa-makers/ui-kit/screens';
 import { type Observable, tap } from 'rxjs';
@@ -74,7 +73,6 @@ export class PretixComponent {
     loadError: 'admin.pretix.loadError',
     test: 'admin.pretix.test',
     testOk: 'admin.pretix.testOk',
-    failed: 'admin.pretix.failed',
   });
 
   /** The server refused the host of this address at the last save. */
@@ -175,9 +173,6 @@ export class PretixComponent {
     this.shared.screenState(this.form.state(), () => this.form.reload()),
   );
 
-  protected readonly notice = computed<SettingsNotice | null>(() =>
-    this.shared.failedError() ? { kind: 'error', text: this.i18n.translate('admin.pretix.failedLoadError') } : null,
-  );
 
   protected readonly groups = computed<SettingsGroup[]>(() => {
     const d = this.draft();
@@ -197,13 +192,8 @@ export class PretixComponent {
       },
       { key: 'texts', label: this.i18n.translate('admin.bookingTexts.group'), rows: [] },
       { key: 'actions', rows: [this.shared.testRow(idle)] },
-      ...this.shared.failedGroups(),
     ];
   });
-
-  constructor() {
-    if (this.auth.can('admin.pretix')) this.shared.loadFailed(this.api.pretixFailed());
-  }
 
   private put(body: PretixConnectionIn): Observable<PretixConnection> {
     return this.api.putPretix(body).pipe(

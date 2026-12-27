@@ -2,7 +2,6 @@
   [head]="{ title: 'admin.mollie.title' | t }"
   [groups]="groups()"
   [state]="screenState()"
-  [notice]="notice()"
   [save]="{ dirty: dirty(), busy: saving(), disabled: textsInvalid() }"
   (action)="act($event.key)"
   (save)="save()"

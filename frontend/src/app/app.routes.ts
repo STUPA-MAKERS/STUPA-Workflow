@@ -734,7 +734,21 @@ export const routes: Routes = [
           },
           {
             path: 'translations',
-            data: { title: 'admin.translations.title', permission: 'admin.translations', parent: ['admin'] },
+            data: { title: 'admin.translations.texts', permission: 'admin.translations', parent: ['admin'], part: 'texts' },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/translations/translations.component').then(
+                (m) => m.AdminTranslationsComponent,
+              ),
+          },
+          {
+            path: 'translations/languages',
+            data: {
+              title: 'admin.translations.languages',
+              permission: 'admin.translations',
+              parent: ['admin'],
+              part: 'languages',
+            },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/translations/translations.component').then(
@@ -779,7 +793,22 @@ export const routes: Routes = [
           {
             path: 'documents',
             canMatch: [featureMatch('documents')],
-            data: { title: 'admin.documents.title', permission: ['admin.documents'], parent: ['admin'] },
+            data: {
+              title: 'admin.documents.assignments',
+              permission: ['admin.documents'],
+              parent: ['admin'],
+              part: 'assignments',
+            },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/documents/documents-admin.component').then(
+                (m) => m.DocumentsAdminComponent,
+              ),
+          },
+          {
+            path: 'documents/forms',
+            canMatch: [featureMatch('documents')],
+            data: { title: 'admin.documents.forms', permission: ['admin.documents'], parent: ['admin'], part: 'forms' },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/documents/documents-admin.component').then(
@@ -792,7 +821,7 @@ export const routes: Routes = [
             data: {
               title: 'admin.documents.formTitle',
               permission: ['admin.documents'],
-              parent: ['admin', 'admin/documents'],
+              parent: ['admin', 'admin/documents/forms'],
             },
             canActivate: [authGuard],
             loadComponent: () =>
@@ -825,6 +854,16 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'paperless/refused',
+            canMatch: [featureMatch('paperless')],
+            data: { title: 'admin.paperless.refusals', permission: ['admin.paperless'], parent: ['admin'] },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/paperless/paperless-refused.component').then(
+                (m) => m.PaperlessRefusedComponent,
+              ),
+          },
+          {
             path: 'pretix',
             canMatch: [featureMatch('pretix')],
             data: { title: 'admin.pretix.title', permission: ['admin.pretix'], parent: ['admin'] },
@@ -833,12 +872,28 @@ export const routes: Routes = [
               import('./pages/admin/pretix/pretix.component').then((m) => m.PretixComponent),
           },
           {
+            path: 'pretix/failed',
+            canMatch: [featureMatch('pretix')],
+            data: { title: 'admin.pretix.failed', permission: ['admin.pretix'], parent: ['admin'], source: 'pretix' },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/sales-failed/sales-failed.component').then((m) => m.SalesFailedComponent),
+          },
+          {
             path: 'mollie',
             canMatch: [featureMatch('mollie')],
             data: { title: 'admin.mollie.title', permission: ['admin.mollie'], parent: ['admin'] },
             canActivate: [authGuard],
             loadComponent: () =>
               import('./pages/admin/mollie/mollie.component').then((m) => m.MollieComponent),
+          },
+          {
+            path: 'mollie/failed',
+            canMatch: [featureMatch('mollie')],
+            data: { title: 'admin.mollie.failed', permission: ['admin.mollie'], parent: ['admin'], source: 'mollie' },
+            canActivate: [authGuard],
+            loadComponent: () =>
+              import('./pages/admin/sales-failed/sales-failed.component').then((m) => m.SalesFailedComponent),
           },
           {
             path: 'link-hosts',

@@ -2,7 +2,6 @@
   [head]="{ title: 'admin.pretix.title' | t }"
   [groups]="groups()"
   [state]="screenState()"
-  [notice]="notice()"
   [save]="{ dirty: dirty(), busy: saving(), disabled: !!urlError() || !!tokenError() || textsInvalid() }"
   (change)="set($event.key, $event.value)"
   (action)="act($event.key)"

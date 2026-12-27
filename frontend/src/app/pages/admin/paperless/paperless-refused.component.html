@@ -1,0 +1,19 @@
+<app-settings-screen
+  [head]="{ title: 'admin.paperless.refusals' | t }"
+  [groups]="groups()"
+  [state]="state()"
+  [empty]="empty()"
+>
+  <ng-template screenGroup="refusals">
+    <app-field-group role="list" [attr.aria-label]="'admin.paperless.refusals' | t">
+      @for (r of refusals(); track r.paperlessId) {
+        <app-list-item
+          role="listitem"
+          [title]="'admin.paperless.refusalTitle' | t: { id: r.paperlessId }"
+          [sub]="refusalSub(r.code, r.processedAt)"
+          [href]="r.url"
+        />
+      }
+    </app-field-group>
+  </ng-template>
+</app-settings-screen>

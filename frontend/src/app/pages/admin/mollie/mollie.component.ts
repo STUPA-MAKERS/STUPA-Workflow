@@ -13,7 +13,6 @@ import {
   ScreenGroupDirective,
   SettingsScreenComponent,
   type SettingsGroup,
-  type SettingsNotice,
   type SettingsRow,
   type SettingsState,
 } from '@stupa-makers/ui-kit/screens';
@@ -89,7 +88,6 @@ export class MollieComponent {
     loadError: 'admin.mollie.loadError',
     test: 'admin.mollie.test',
     testOk: 'admin.mollie.testOk',
-    failed: 'admin.mollie.failed',
   });
 
   protected readonly tree = signal<readonly BudgetTreeNode[]>([]);
@@ -166,9 +164,6 @@ export class MollieComponent {
     this.shared.screenState(this.form.state(), () => this.form.reload()),
   );
 
-  protected readonly notice = computed<SettingsNotice | null>(() =>
-    this.shared.failedError() ? { kind: 'error', text: this.i18n.translate('admin.mollie.failedLoadError') } : null,
-  );
 
   protected readonly groups = computed<SettingsGroup[]>(() => {
     const s = this.form.saved();
@@ -199,13 +194,11 @@ export class MollieComponent {
       },
       { key: 'texts', label: t('admin.bookingTexts.group'), rows: [] },
       { key: 'actions', rows: [this.shared.testRow(!s?.tokenSet || this.dirty())] },
-      ...this.shared.failedGroups(),
     ];
   });
 
   constructor() {
     if (!this.auth.can('admin.mollie')) return;
-    this.shared.loadFailed(this.api.mollieFailed());
     if (this.canBook) this.budgets.tree().subscribe({ next: (tree) => this.tree.set(tree), error: () => undefined });
   }
 

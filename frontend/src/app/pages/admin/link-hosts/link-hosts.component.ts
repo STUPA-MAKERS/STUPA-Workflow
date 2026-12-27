@@ -8,6 +8,9 @@ import { type SettingsForm, settingsForm } from '@shared/forms/settings-form';
 import {
   ButtonComponent,
   ButtonGroupComponent,
+  DialogBodyDirective,
+  DialogComponent,
+  FabComponent,
   FieldGroupComponent,
   FieldRowComponent,
   IconComponent,
@@ -61,6 +64,7 @@ export function hostEntry(raw: string): string | null {
  * "Link-Hosts" (permission `admin.link_hosts`, spec 003394): the hosts that a web link
  * may lead to. `GET/PUT /admin/link-hosts` saves a new active site-config version. While
  * the list is empty, the kind Web-Link does not show in "Verknüpfen" (spec 003395).
+ * The FAB opens a dialog for a new host; the add and the remove save at once (spec 003918).
  */
 @Component({
   selector: 'app-link-hosts',
@@ -77,6 +81,9 @@ export function hostEntry(raw: string): string | null {
     IconComponent,
     FieldGroupComponent,
     FieldRowComponent,
+    FabComponent,
+    DialogComponent,
+    DialogBodyDirective,
   ],
   templateUrl: './link-hosts.component.html',
 })
@@ -93,7 +100,14 @@ export class LinkHostsComponent {
   >({
     allowed: () => this.auth.can('admin.link_hosts'),
     load: () => this.api.getLinkHosts(),
-    put: (body) => this.api.putLinkHosts(body).pipe(tap((s) => this.branding.setWebLinks(s.hosts.length > 0))),
+    put: (body) =>
+      this.api.putLinkHosts(body).pipe(
+        tap({
+          next: (s) => this.branding.setWebLinks(s.hosts.length > 0),
+          // A failed save sets the list back to the stored one: the page has no save button.
+          error: () => this.form.reset(),
+        }),
+      ),
     draftOf: (s) => ({ hosts: [...s.hosts] }),
     initial: { hosts: [] },
     body: () => this.body(),
@@ -101,9 +115,11 @@ export class LinkHostsComponent {
   });
   protected readonly saving = this.form.saving;
   protected readonly draft = this.form.draft;
-  protected readonly dirty = this.form.dirty;
 
-  /** The entry that the person types before "Host hinzufügen". */
+  /** Whether the dialog for a new host is open. */
+  protected readonly dialogOpen = signal(false);
+
+  /** The entry that the person types in the dialog. */
   protected readonly newHost = signal('');
 
   /** The typed entry in normal form, or null while it is empty, no host name or in the list. */
@@ -123,10 +139,8 @@ export class LinkHostsComponent {
   /** The body of the PUT: the entries are in normal form when they are added. */
   protected readonly body = computed<LinkHostsSettings | null>(() => this.draft());
 
-  protected readonly groups = computed<SettingsGroup[]>(() => [
-    { key: 'hosts', label: this.i18n.translate('admin.linkHosts.hosts'), rows: [] },
-    { key: 'add', rows: [] },
-  ]);
+  /** The list without a heading (spec 003915). */
+  protected readonly groups = computed<SettingsGroup[]>(() => [{ key: 'hosts', rows: [] }]);
 
   /** The state of the settings screen (spec github.com/STUPA-MAKERS/ui-kit:002244). */
   protected readonly screenState = computed<SettingsState>(() => {
@@ -146,22 +160,21 @@ export class LinkHostsComponent {
     }
   });
 
+  protected openDialog(): void {
+    this.newHost.set('');
+    this.dialogOpen.set(true);
+  }
+
   protected add(): void {
     const entry = this.newEntry();
     if (entry === null) return;
     this.form.patch({ hosts: [...this.draft().hosts, entry] });
-    this.newHost.set('');
+    this.form.save();
+    this.dialogOpen.set(false);
   }
 
   protected remove(host: string): void {
     this.form.patch({ hosts: this.draft().hosts.filter((h) => h !== host) });
-  }
-
-  protected discard(): void {
-    this.form.reset();
-  }
-
-  protected save(): void {
     this.form.save();
   }
 }

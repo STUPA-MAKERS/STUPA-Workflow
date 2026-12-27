@@ -163,7 +163,7 @@ describe('DocumentFormEditorComponent', () => {
     cmp.remove();
     expect(api.deleteForm).toHaveBeenCalledWith('f-1');
     expect(cmp.confirming()).toBe(false);
-    expect(router.navigate).toHaveBeenCalledWith(['/admin/documents']);
+    expect(router.navigate).toHaveBeenCalledWith(['/admin/documents/forms']);
     cmp.saving.set(true);
     api.deleteForm.mockClear();
     cmp.remove();

@@ -8,9 +8,7 @@ import { TranslatePipe } from '@core/i18n/translate.pipe';
 import type { TranslationKey } from '@core/i18n/translations';
 import { type SettingsForm, settingsForm } from '@shared/forms/settings-form';
 import {
-  FieldGroupComponent,
   InputComponent,
-  ListItemComponent,
   SelectFieldComponent,
   type SelectFieldOption,
   ToastService,
@@ -141,8 +139,6 @@ export function isPaperlessUrl(text: string): boolean {
     ScreenGroupDirective,
     InputComponent,
     SelectFieldComponent,
-    FieldGroupComponent,
-    ListItemComponent,
   ],
   templateUrl: './paperless.component.html',
 })
@@ -283,7 +279,7 @@ export class PaperlessComponent {
     { initialValue: null },
   );
 
-  /** The last run of the import and its refused scans (spec 003473); `null`: not loaded. */
+  /** The last run of the import (spec 003473); `null`: not loaded. The refused scans have a page of their own (spec 003912). */
   protected readonly importState = toSignal<PaperlessImportState | null, null>(
     this.allowed() ? this.api.getPaperlessImport().pipe(catchError(() => of(null))) : of(null),
     { initialValue: null },
@@ -376,13 +372,6 @@ export class PaperlessComponent {
     ];
   });
 
-  /** The last refused scans, newest first, as the server sends them (spec 003473). */
-  protected readonly refusals = computed(() => this.importState()?.refusals ?? []);
-
-  protected refusalSub(code: string | null, at: string): string {
-    return [code, formatMoment(at, this.i18n.formatLocale())].filter(Boolean).join(' · ');
-  }
-
   protected readonly screenState = computed<SettingsState>(() => {
     switch (this.form.state()) {
       case 'loading':
@@ -430,9 +419,6 @@ export class PaperlessComponent {
     { key: 'importFields', label: this.i18n.translate('admin.paperless.importSettings'), rows: [] },
     ...(this.importState()
       ? [{ key: 'run', label: this.i18n.translate('admin.paperless.run'), rows: this.runRows() }]
-      : []),
-    ...(this.refusals().length
-      ? [{ key: 'refusals', label: this.i18n.translate('admin.paperless.refusals'), rows: [] }]
       : []),
     {
       key: 'actions',

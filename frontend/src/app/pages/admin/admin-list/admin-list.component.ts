@@ -162,10 +162,11 @@ export class AdminListComponent {
     const { groups } = this.mode();
     const pages = this.mode().pages.map((p) => ({ ...p, desc: this.descOf(p) }));
     const q = this.query().trim().toLocaleLowerCase();
+    const has = (key: TranslationKey | null | undefined): boolean =>
+      !!key && this.i18n.translate(key).toLocaleLowerCase().includes(q);
+    // A search for the name of a section ("Paperless") finds its entries ("Einstellungen").
     const hit = (p: FramePage): boolean =>
-      !q ||
-      this.i18n.translate(p.title).toLocaleLowerCase().includes(q) ||
-      this.i18n.translate(p.desc).toLocaleLowerCase().includes(q);
+      !q || has(p.title) || has(p.desc) || has(groups.find((g) => g.key === p.group)?.title);
     const allowed = (p: FramePage): boolean =>
       (!p.feature || this.features.isOn(p.feature)) &&
       (p.permissions.length === 0 || this.auth.canAny(...p.permissions)) &&
@@ -212,11 +213,17 @@ export class AdminListComponent {
     return `${this.mode().home}/${page.link}`;
   }
 
-  /** The entry is the open page, or a page below it. */
+  /**
+   * The entry is the open page, or a page below it. Of two entries with the same start
+   * (`paperless`, `paperless/refused`), only the one with the longest link is open.
+   */
   protected isOpen(page: FramePage): boolean {
-    const link = this.linkOf(page);
     const path = this.path();
-    return path === link || path.startsWith(`${link}/`);
+    const covers = (p: FramePage): boolean => {
+      const link = this.linkOf(p);
+      return path === link || path.startsWith(`${link}/`);
+    };
+    return covers(page) && !this.mode().pages.some((p) => p.link.length > page.link.length && covers(p));
   }
 
   /** "Zur Liste" or a swipe back: the parent page, else the home path of the area. */

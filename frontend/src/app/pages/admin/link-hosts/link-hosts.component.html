@@ -1,11 +1,4 @@
-<app-settings-screen
-  [head]="{ title: 'admin.linkHosts.title' | t }"
-  [groups]="groups()"
-  [state]="screenState()"
-  [save]="{ dirty: dirty(), busy: saving(), disabled: !body() }"
-  (save)="save()"
-  (discard)="discard()"
->
+<app-settings-screen [head]="{ title: 'admin.linkHosts.title' | t }" [groups]="groups()" [state]="screenState()">
   <ng-template screenGroup="hosts">
     @if (draft().hosts.length) {
       <app-field-group>
@@ -16,6 +9,7 @@
                 variant="text"
                 size="sm"
                 [iconOnly]="true"
+                [disabled]="saving()"
                 [ariaLabel]="('admin.common.remove' | t) + ': ' + host"
                 (click)="remove(host)"
               ><app-icon name="trash" /></app-button>
@@ -25,19 +19,34 @@
       </app-field-group>
     }
   </ng-template>
-  <ng-template screenGroup="add">
-    <app-input
-      name="newHost"
-      [label]="'admin.linkHosts.host' | t"
-      [error]="newError()"
-      [ngModel]="newHost()"
-      (ngModelChange)="newHost.set($event)"
-      (keydown.enter)="add()"
-    />
-    <app-button-group>
-      <app-button variant="secondary" [disabled]="!newEntry()" (click)="add()">
-        <app-icon name="plus" /> {{ 'admin.linkHosts.add' | t }}
-      </app-button>
-    </app-button-group>
-  </ng-template>
 </app-settings-screen>
+
+@if (screenState().state === 'ready') {
+  <app-fab data-testid="lh-add" [label]="'admin.linkHosts.add' | t" [loading]="saving()" (activate)="openDialog()" />
+}
+
+<app-dialog
+  [open]="dialogOpen()"
+  [heading]="'admin.linkHosts.add' | t"
+  [closeLabel]="'action.close' | t"
+  (closed)="dialogOpen.set(false)"
+  [actions]="[
+    { key: 'cancel', label: ('action.cancel' | t) },
+    { key: 'add', label: ('admin.common.add' | t), kind: 'main', disabled: !newEntry() },
+  ]"
+  (action)="$event.key === 'add' ? add() : dialogOpen.set(false)"
+>
+  <ng-template dialogBody>
+    <form (submit)="$event.preventDefault(); add()">
+      <app-input
+        name="newHost"
+        [label]="'admin.linkHosts.host' | t"
+        [required]="true"
+        [error]="newError()"
+        [ngModel]="newHost()"
+        (ngModelChange)="newHost.set($event)"
+      />
+      <button type="submit" hidden></button>
+    </form>
+  </ng-template>
+</app-dialog>

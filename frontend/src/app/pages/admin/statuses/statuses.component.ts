@@ -8,6 +8,8 @@ import {
   STATUS_TONES,
   type StatusDef,
   type StatusListKind,
+  type StatusPhase,
+  type StatusTone,
   StatusCatalog,
 } from '@core/api/statuses.service';
 import { AuthService } from '@core/auth/auth.service';
@@ -18,6 +20,9 @@ import { type SettingsForm, settingsForm } from '@shared/forms/settings-form';
 import {
   ButtonComponent,
   ButtonGroupComponent,
+  DialogBodyDirective,
+  DialogComponent,
+  FabComponent,
   IconComponent,
   InputComponent,
   NoteComponent,
@@ -63,6 +68,13 @@ export const STATUS_LIST_PERMISSION: Readonly<Record<StatusListKind, string>> = 
 /** The route data that names the list of the page. */
 export const STATUS_LIST_DATA = 'statusList';
 
+/** The values of the dialog "Zustand hinzufügen". */
+interface NewStatus {
+  readonly name: string;
+  readonly phase: StatusPhase;
+  readonly tone: StatusTone;
+}
+
 /** A delete that waits for the pick of a replacement. */
 interface Deleting {
   readonly index: number;
@@ -79,7 +91,9 @@ interface Deleting {
  * Above the list the field "Startzustand" picks the start status of a new element among the
  * statuses of the kind `open`. The list is the kit step list without numbers, because the
  * statuses have no sequence (spec 003040): per row the name and the delete, under it the selects of
- * the kind (`open`, `done`, `void`) and the color; the add button under the list. A new status goes to the end.
+ * the kind (`open`, `done`, `void`) and the color. The FAB "Zustand hinzufügen" opens a dialog for the
+ * name, the kind and the color; its add puts the new status at the end and saves the list at once
+ * (spec 003918). While the list has changes that are not saved, the save button takes the place of the FAB.
  *
  * The delete of a stored row that elements have opens a select sheet: the admin picks the
  * row that takes the elements, and only the pick removes the row (spec 003038). "Speichern" sends
@@ -103,6 +117,9 @@ interface Deleting {
     SelectSheetComponent,
     StepListComponent,
     StepRowComponent,
+    FabComponent,
+    DialogComponent,
+    DialogBodyDirective,
   ],
   templateUrl: './statuses.component.html',
 })
@@ -203,6 +220,14 @@ export class AdminStatusesComponent {
 
   protected readonly canAdd = computed(() => this.rows().length < MAX_STATUSES);
 
+  /** The FAB shows on the ready page while nothing waits for its save. */
+  protected readonly showFab = computed(
+    () => this.form.state() === 'ok' && !this.form.dirty() && this.canAdd(),
+  );
+
+  /** The values of the dialog for a new status; `null` while it is closed. */
+  protected readonly dialog = signal<NewStatus | null>(null);
+
   /** The delete that waits for its replacement; `null` while the sheet is closed. */
   protected readonly deleting = signal<Deleting | null>(null);
 
@@ -264,6 +289,26 @@ export class AdminStatusesComponent {
 
   protected add(): void {
     this.draft.update((list) => ({ ...list, rows: [...list.rows, newRow()] }));
+  }
+
+  protected openDialog(): void {
+    this.dialog.set({ name: '', phase: 'open', tone: 'neutral' });
+  }
+
+  protected patchDialog(change: Partial<NewStatus>): void {
+    this.dialog.update((d) => (d ? { ...d, ...change } : d));
+  }
+
+  /** "Hinzufügen" of the dialog: the new status goes to the end, and the list is saved. */
+  protected submitDialog(): void {
+    const d = this.dialog();
+    if (!d?.name.trim()) return;
+    const index = this.rows().length;
+    this.add();
+    this.setName(index, d.name.trim());
+    this.patch(index, { phase: d.phase, tone: d.tone });
+    this.dialog.set(null);
+    this.form.save();
   }
 
   /** Delete a row; a stored row that elements have asks for its replacement first (spec 003038). */
