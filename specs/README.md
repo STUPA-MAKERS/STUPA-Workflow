@@ -551,7 +551,7 @@ specs/
 | [003585](requirements/functional/collaboration/todos/003585_free-board-is-team.md) | A free board is a team with only the feature board | approved |
 | [003586](requirements/functional/collaboration/todos/003586_new-board-makes-team.md) | The Boards tab has no action that makes a board | approved |
 | [003587](requirements/functional/collaboration/todos/003587_board-rights.md) | The to-do permissions of a team give the rights on its board | approved |
-| [003588](requirements/functional/collaboration/todos/003588_free-board-migration.md) | The migration makes a team of each free board and keeps the share entries | draft |
+| [003588](requirements/functional/collaboration/todos/003588_free-board-migration.md) | The migration makes a team of each free board and keeps the share entries | approved |
 | [003589](requirements/functional/collaboration/todos/003589_board-picker-groups.md) | The board picker has the groups Persönlich and Teams | approved |
 | [003917](requirements/functional/collaboration/todos/003917_board-shares.md) | A team shares its board with other teams and persons | approved |
 | [003390](requirements/functional/collaboration/web-links/003390_web-link-kind.md) | A web address is a kind of link end | approved |

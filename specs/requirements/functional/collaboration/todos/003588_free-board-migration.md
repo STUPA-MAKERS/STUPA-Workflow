@@ -2,7 +2,7 @@
 id: "003588"
 title: The migration makes a team of each free board and keeps the share entries
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-23
 structures:
