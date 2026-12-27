@@ -1012,7 +1012,7 @@ specs/
 | [000724](requirements/functional/meetings/calendar/000724_feed-termine-external.md) | The personal feed holds Termine and external entries | approved |
 | [000725](requirements/functional/meetings/calendar/000725_termin-privacy.md) | Termine are part of the privacy export and erasure | approved |
 | [000727](requirements/functional/meetings/calendar/000727_calendar-search.md) | The Kalender search jumps to the hit | approved |
-| [000729](requirements/functional/meetings/calendar/000729_external-calendars-admin-page.md) | The admin page Kalender lists and edits the external calendars | draft |
+| [000729](requirements/functional/meetings/calendar/000729_external-calendars-admin-page.md) | The admin page Kalender lists and edits the external calendars | approved |
 | [000730](requirements/functional/meetings/calendar/000730_public-termin.md) | A Termin can be public | approved |
 | [000731](requirements/functional/meetings/calendar/000731_public-calendar-page.md) | The public calendar page shows the public entries | approved |
 | [000732](requirements/functional/meetings/calendar/000732_public-meetings.md) | The public calendar shows the meetings of teams with public protocols | approved |
