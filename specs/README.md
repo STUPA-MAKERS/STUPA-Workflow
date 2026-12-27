@@ -548,7 +548,7 @@ specs/
 | [003292](requirements/functional/collaboration/todos/003292_readers-are-assignees.md) | Every member of a team who reads its board can be assigned | draft |
 | [003293](requirements/functional/collaboration/todos/003293_readers-comment.md) | Every member of a board writes comments | approved |
 | [003294](requirements/functional/collaboration/todos/003294_assignee-edits-own-card.md) | An assigned reader works on the own card | approved |
-| [003585](requirements/functional/collaboration/todos/003585_free-board-is-team.md) | A free board is a team with only the feature board | draft |
+| [003585](requirements/functional/collaboration/todos/003585_free-board-is-team.md) | A free board is a team with only the feature board | approved |
 | [003586](requirements/functional/collaboration/todos/003586_new-board-makes-team.md) | The Boards tab has no action that makes a board | approved |
 | [003587](requirements/functional/collaboration/todos/003587_board-rights.md) | The to-do permissions of a team give the rights on its board | approved |
 | [003588](requirements/functional/collaboration/todos/003588_free-board-migration.md) | The migration makes a team of each free board and keeps the share entries | draft |
