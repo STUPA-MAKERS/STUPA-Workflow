@@ -74,7 +74,7 @@ describe('AdminTranslationsComponent', () => {
 
   it('lists the first page of keys with their overrides on the page Texte, without the languages', async () => {
     const { inst } = await setup();
-    expect(screen.getByRole('heading', { level: 1, name: 'Texte' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Oberflächentexte' })).toBeInTheDocument();
     expect(screen.queryByText('Eingebaut')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sprache anlegen' })).toBeNull();
     expect(inst.rows()).toHaveLength(PAGE_SIZE);

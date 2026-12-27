@@ -8,10 +8,10 @@ import {
 } from '@core/api/documents.service';
 import { I18nService } from '@core/i18n/i18n.service';
 import { TranslatePipe } from '@core/i18n/translate.pipe';
-import { AddRowComponent } from '@stupa-makers/ui-kit';
+import { FabComponent } from '@stupa-makers/ui-kit';
 import {
-  ScreenGroupDirective,
   SettingsScreenComponent,
+  type SettingsEmpty,
   type SettingsGroup,
   type SettingsRow,
   type SettingsState,
@@ -23,7 +23,7 @@ export type DocumentsPart = 'forms' | 'assignments';
 /**
  * The pages of the section "Dokumente" of the Verwaltung (right `admin.documents`, spec
  * 003911). `forms` (`/admin/documents/forms`): the document forms with their ID, edition and
- * title, each opening its editor, and a row that makes a new form (spec 003338).
+ * title, each opening its editor, and the FAB that makes a new form (spec 003338).
  * `assignments` (`/admin/documents`): the assignments of the Antragsarten, of the protocol
  * and, while `Budget` is on, of the Haushaltsplan, each with its ID beside its title
  * (spec 003311, 003348, 003354, 003420). A deleted form is not listed (spec 003372).
@@ -32,7 +32,7 @@ export type DocumentsPart = 'forms' | 'assignments';
   selector: 'app-documents-admin',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, AddRowComponent, ScreenGroupDirective, SettingsScreenComponent],
+  imports: [TranslatePipe, FabComponent, SettingsScreenComponent],
   templateUrl: './documents-admin.component.html',
 })
 export class DocumentsAdminComponent {
@@ -62,7 +62,7 @@ export class DocumentsAdminComponent {
     return this.forms() && this.assignments() ? { state: 'ready' } : { state: 'loading' };
   });
 
-  /** The forms page: the forms, then the row that makes a new one. */
+  /** The forms page: the forms in one list without a heading. */
   private readonly formGroups = computed<readonly SettingsGroup[]>(() => {
     const rows = (this.forms() ?? []).map(
       (form): SettingsRow => ({
@@ -75,7 +75,7 @@ export class DocumentsAdminComponent {
         link: { commands: ['/admin/documents/forms', form.id] },
       }),
     );
-    return [...(rows.length ? [{ key: 'forms', rows }] : []), { key: 'add', rows: [] }];
+    return rows.length ? [{ key: 'forms', rows }] : [];
   });
 
   /** The assignments page: one list without a heading. */
@@ -95,6 +95,12 @@ export class DocumentsAdminComponent {
       ),
     },
   ]);
+
+  /** The forms page without a form; the assignments page always has its list. */
+  protected readonly empty = computed<SettingsEmpty>(() => ({
+    icon: 'template',
+    heading: this.i18n.translate('admin.documents.noForms'),
+  }));
 
   protected readonly groups = computed(() =>
     this.part() === 'forms' ? this.formGroups() : this.assignmentGroups(),

@@ -86,7 +86,7 @@ specs/
 | [000371](requirements/functional/administration/admin/000371_repin-by-key.md) | A flow save moves Anträge by state key | approved |
 | [000383](requirements/functional/administration/admin/000383_revert-forward.md) | A config revert goes forward | approved |
 | [000405](requirements/functional/administration/admin/000405_revert-permissions.md) | A revert needs the right of the original change | approved |
-| [000638](requirements/functional/administration/admin/000638_admin-menu-icons.md) | Each entry of the admin menu has its own icon | draft |
+| [000638](requirements/functional/administration/admin/000638_admin-menu-icons.md) | Each entry of the admin menu has its own icon | approved |
 | [000756](requirements/functional/administration/admin/000756_feature-switches.md) | An admin switches each feature on and off | approved |
 | [000757](requirements/functional/administration/admin/000757_feature-off-server.md) | A feature that is off is closed on the server | approved |
 | [000758](requirements/functional/administration/admin/000758_feature-off-ui.md) | A feature that is off does not show in the UI | approved |
@@ -127,7 +127,7 @@ specs/
 | [003911](requirements/functional/administration/admin/003911_documents-section.md) | The section Dokumente has the pages Formulare and Zuordnungen | approved |
 | [003912](requirements/functional/administration/admin/003912_paperless-section.md) | The section Paperless has the pages Einstellungen and Abgelehnte Scans | approved |
 | [003913](requirements/functional/administration/admin/003913_pretix-mollie-sections.md) | The sections pretix and Mollie have the pages Einstellungen and Fehlgeschlagene Buchungen | approved |
-| [003914](requirements/functional/administration/admin/003914_translations-section.md) | The section Übersetzungen has the pages Sprachen and Texte | approved |
+| [003914](requirements/functional/administration/admin/003914_translations-section.md) | The section Übersetzungen has the pages Sprachen and Oberflächentexte | approved |
 | [003915](requirements/functional/administration/admin/003915_link-hosts-no-heading.md) | The page Link-Hosts has no heading above its list | approved |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |

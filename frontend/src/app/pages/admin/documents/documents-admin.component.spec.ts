@@ -40,14 +40,15 @@ async function setup(fail = false, part: 'forms' | 'assignments' = 'forms') {
 }
 
 describe('DocumentsAdminComponent (spec 003911)', () => {
-  it('lists the forms as link rows without a heading, then the row that adds a form', async () => {
+  it('lists the forms as link rows without a heading, with the FAB that adds a form', async () => {
     const { cmp, container } = await setup();
     expect(cmp.state()).toEqual({ state: 'ready' });
     expect(container.querySelector('h1')?.textContent?.trim()).toBe('Formulare');
-    const [forms, add, ...rest] = cmp.groups();
+    expect(container.querySelector('app-fab[data-testid="da-add"]')).not.toBeNull();
+    expect(container.querySelector('app-add-row')).toBeNull();
+    const [forms, ...rest] = cmp.groups();
     expect(rest).toEqual([]);
     expect(forms.label).toBeUndefined();
-    expect(add).toEqual({ key: 'add', rows: [] });
     expect(forms.rows.map((r: { label: string; meta: string }) => [r.label, r.meta])).toEqual([
       ['Ausgabe Handkasse', 'VS-FIN-KAS-01 · 2026-12.1'],
       ['Ausgabe Handkasse', 'VS-FIN-KAS-01 · Inaktiv'],
@@ -55,10 +56,13 @@ describe('DocumentsAdminComponent (spec 003911)', () => {
     expect(forms.rows[0].link).toEqual({ commands: ['/admin/documents/forms', 'f-1'] });
   });
 
-  it('shows only the row that adds a form while there is no form', async () => {
-    const { cmp } = await setup();
+  it('shows the empty state while there is no form', async () => {
+    const { cmp, fixture, container } = await setup();
     cmp.forms.set([]);
-    expect(cmp.groups()).toEqual([{ key: 'add', rows: [] }]);
+    fixture.detectChanges();
+    expect(cmp.groups()).toEqual([]);
+    expect(container.textContent).toContain('Keine Formulare');
+    expect(container.querySelector('app-fab[data-testid="da-add"]')).not.toBeNull();
   });
 
   it('lists the assignments as link rows without a heading on their own page', async () => {
@@ -97,7 +101,7 @@ describe('DocumentsAdminComponent (spec 003911)', () => {
     expect(cmp.state()).toEqual({ state: 'ready' });
     cmp.forms.set(null);
     expect(cmp.state()).toEqual({ state: 'loading' });
-    expect(cmp.groups()).toEqual([{ key: 'add', rows: [] }]);
+    expect(cmp.groups()).toEqual([]);
   });
 
   it('reads no assignment rows while they load', async () => {

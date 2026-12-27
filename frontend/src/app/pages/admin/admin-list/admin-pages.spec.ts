@@ -59,9 +59,14 @@ describe('ADMIN_PAGES', () => {
     expect(ADMIN_PAGES.map((p) => p.link)).not.toContain('gremien');
   });
 
-  it('gives every entry its own icon (spec 000638)', () => {
-    const icons = ADMIN_PAGES.map((p) => p.icon);
+  it('gives every entry its own icon, except alert for the lists of failures (spec 000638)', () => {
+    const icons = ADMIN_PAGES.filter((p) => p.icon !== 'alert').map((p) => p.icon);
     expect(icons.filter((icon, i) => icons.indexOf(icon) !== i)).toEqual([]);
+    expect(ADMIN_PAGES.filter((p) => p.icon === 'alert').map((p) => p.link)).toEqual([
+      'paperless/refused',
+      'pretix/failed',
+      'mollie/failed',
+    ]);
   });
 
   it('keeps the component of an admin route in the folder of its route segment (spec 000639)', () => {

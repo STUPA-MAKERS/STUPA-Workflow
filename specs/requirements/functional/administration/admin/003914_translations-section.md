@@ -1,10 +1,10 @@
 ---
 id: "003914"
-title: "The section Übersetzungen has the pages Sprachen and Texte"
+title: "The section Übersetzungen has the pages Sprachen and Oberflächentexte"
 kind: functional
 status: approved
 owner: frederikbeimgraben
-updated: 2026-12-22
+updated: 2026-12-27
 tests:
   - "frontend/src/app/pages/admin/translations/translations.component.spec.ts:AdminTranslationsComponent"
 implementation:
@@ -13,14 +13,14 @@ scope:
   - frontend/src/app/
 ---
 
-# The section Übersetzungen has the pages Sprachen and Texte
+# The section Übersetzungen has the pages Sprachen and Oberflächentexte
 
 The list of the administration must have the section "Übersetzungen" directly after the section "Erscheinungsbild", in place of the entry "Übersetzungen". The section must hold these entries in this order:
 
 | Entry | Address | Page |
 | --- | --- | --- |
 | Sprachen | `/admin/translations/languages` | The list of the UI languages, with the action to add a language |
-| Texte | `/admin/translations` | The list of the UI texts, with their search and filters |
+| Oberflächentexte | `/admin/translations` | The list of the UI texts, with their search and filters |
 
 Each entry must need the permission `admin.translations`.
 
