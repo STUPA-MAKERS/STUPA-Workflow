@@ -2,7 +2,7 @@
 id: "003581"
 title: org.admin.integration.manage opens each page of a connection to a different system
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-23
 implementation: null

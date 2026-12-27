@@ -126,7 +126,7 @@ specs/
 | [003394](requirements/functional/administration/admin/003394_link-hosts-page.md) | The admin page Link-Hosts holds the allowed hosts of web links | approved |
 | [003440](requirements/functional/administration/admin/003440_status-chip.md) | The chip Status of a list shows the statuses of its status list | approved |
 | [003580](requirements/functional/administration/admin/003580_admin-statuses.md) | org.admin.status.manage edits each status list | approved |
-| [003581](requirements/functional/administration/admin/003581_admin-integrations.md) | org.admin.integration.manage opens each page of a connection to a different system | draft |
+| [003581](requirements/functional/administration/admin/003581_admin-integrations.md) | org.admin.integration.manage opens each page of a connection to a different system | approved |
 | [003591](requirements/functional/administration/admin/003591_team-permission-names.md) | Every team permission has a German and an English name | approved |
 | [000291](requirements/functional/administration/audit/000291_record-in-tx.md) | An audit entry is written in the same transaction | approved |
 | [000292](requirements/functional/administration/audit/000292_chain-check.md) | The audit chain is checked every night | approved |
