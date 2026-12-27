@@ -2,7 +2,7 @@
 id: "003917"
 title: A team shares its board with other teams and persons
 kind: functional
-status: draft
+status: approved
 owner: frederikbeimgraben
 updated: 2026-12-23
 implementation: null

@@ -553,7 +553,7 @@ specs/
 | [003587](requirements/functional/collaboration/todos/003587_board-rights.md) | The to-do permissions of a team give the rights on its board | approved |
 | [003588](requirements/functional/collaboration/todos/003588_free-board-migration.md) | The migration makes a team of each free board and keeps the share entries | draft |
 | [003589](requirements/functional/collaboration/todos/003589_board-picker-groups.md) | The board picker has the groups Persönlich and Teams | approved |
-| [003917](requirements/functional/collaboration/todos/003917_board-shares.md) | A team shares its board with other teams and persons | draft |
+| [003917](requirements/functional/collaboration/todos/003917_board-shares.md) | A team shares its board with other teams and persons | approved |
 | [003390](requirements/functional/collaboration/web-links/003390_web-link-kind.md) | A web address is a kind of link end | approved |
 | [003395](requirements/functional/collaboration/web-links/003395_paste-address.md) | Verknüpfen takes a pasted web address | approved |
 | [003396](requirements/functional/collaboration/web-links/003396_web-link-rights.md) | A web link shows to each reader of the other element | approved |
