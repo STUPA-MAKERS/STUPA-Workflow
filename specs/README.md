@@ -545,7 +545,7 @@ specs/
 | [001078](requirements/functional/collaboration/todos/001078_board-rights.md) | Board rights depend on the board kind and its entries | replaced |
 | [001096](requirements/functional/collaboration/todos/001096_system-entry-name.md) | A system entry names the short name | approved |
 | [003130](requirements/functional/collaboration/todos/003130_team-boards-group.md) | The board picker calls the group of the team boards Teams | approved |
-| [003292](requirements/functional/collaboration/todos/003292_readers-are-assignees.md) | Every member of a team who reads its board can be assigned | draft |
+| [003292](requirements/functional/collaboration/todos/003292_readers-are-assignees.md) | Every member of a team who reads its board can be assigned | approved |
 | [003293](requirements/functional/collaboration/todos/003293_readers-comment.md) | Every member of a board writes comments | approved |
 | [003294](requirements/functional/collaboration/todos/003294_assignee-edits-own-card.md) | An assigned reader works on the own card | approved |
 | [003585](requirements/functional/collaboration/todos/003585_free-board-is-team.md) | A free board is a team with only the feature board | approved |
