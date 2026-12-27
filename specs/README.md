@@ -1260,7 +1260,7 @@ specs/
 | [003578](requirements/functional/organisation/model/003578_root-role-no-vote.md) | A role of the root team holds neither team.vote.cast nor team.vote.substitute | approved |
 | [003583](requirements/functional/organisation/model/003583_team-manage-and-roles.md) | The permission team.manage does not exist and team.role.manage changes the roles of a team | approved |
 | [003593](requirements/functional/organisation/model/003593_permission-key-form.md) | A permission key names its scope, its object and its action | approved |
-| [003596](requirements/functional/organisation/model/003596_migration-key-names.md) | The migration gives each stored permission key its new name | draft |
+| [003596](requirements/functional/organisation/model/003596_migration-key-names.md) | The migration gives each stored permission key its new name | approved |
 | [003597](requirements/functional/organisation/model/003597_admin-teams-page.md) | The Verwaltung has the page Teams | approved |
 | [003598](requirements/functional/organisation/model/003598_admin-teams-settings.md) | The own page of a team in the Verwaltung changes each setting of the team | approved |
 | [003599](requirements/functional/organisation/model/003599_admin-teams-make-archive-delete.md) | The page Teams of the Verwaltung makes, archives and deletes a team | approved |
