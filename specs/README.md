@@ -112,7 +112,7 @@ specs/
 | [002620](requirements/functional/administration/admin/002620_users-no-group-mapping-link.md) | Benutzer and Teams have no link to the tab Zuordnungen | approved |
 | [002691](requirements/functional/administration/admin/002691_admin-list-search.md) | The search of a Verwaltung list finds the text of a row | approved |
 | [002693](requirements/functional/administration/admin/002693_audit-log-search.md) | The Audit-Log searches on the server | approved |
-| [003017](requirements/functional/administration/admin/003017_permission-names.md) | Every organisation permission has a German and an English name | draft |
+| [003017](requirements/functional/administration/admin/003017_permission-names.md) | Every organisation permission has a German and an English name | approved |
 | [003018](requirements/functional/administration/admin/003018_roles-page-permission-names.md) | The page of a role shows the name of a permission with its key | approved |
 | [003035](requirements/functional/administration/admin/003035_status-lists.md) | The statuses of an element are a list in the admin configuration | approved |
 | [003036](requirements/functional/administration/admin/003036_status-phases.md) | Each status has the kind open, done or void | approved |
