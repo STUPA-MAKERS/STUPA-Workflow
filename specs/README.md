@@ -86,7 +86,7 @@ specs/
 | [000371](requirements/functional/administration/admin/000371_repin-by-key.md) | A flow save moves Anträge by state key | approved |
 | [000383](requirements/functional/administration/admin/000383_revert-forward.md) | A config revert goes forward | approved |
 | [000405](requirements/functional/administration/admin/000405_revert-permissions.md) | A revert needs the right of the original change | approved |
-| [000638](requirements/functional/administration/admin/000638_admin-menu-icons.md) | Each entry of the admin menu has its own icon | approved |
+| [000638](requirements/functional/administration/admin/000638_admin-menu-icons.md) | Each entry of the admin menu has its own icon | draft |
 | [000756](requirements/functional/administration/admin/000756_feature-switches.md) | An admin switches each feature on and off | approved |
 | [000757](requirements/functional/administration/admin/000757_feature-off-server.md) | A feature that is off is closed on the server | approved |
 | [000758](requirements/functional/administration/admin/000758_feature-off-ui.md) | A feature that is off does not show in the UI | approved |
