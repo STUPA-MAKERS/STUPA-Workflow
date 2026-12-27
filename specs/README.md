@@ -446,7 +446,7 @@ specs/
 | [003064](requirements/functional/collaboration/teams/003064_sub-team-members-separate.md) | A sub-team does not add its members to the parent team | replaced |
 | [003065](requirements/functional/collaboration/teams/003065_create-team.md) | team.create creates a team and a team manager creates a sub-team | replaced |
 | [003066](requirements/functional/collaboration/teams/003066_gremium-team-managers.md) | team.manage in a Gremium role manages the inherent team | replaced |
-| [003067](requirements/functional/collaboration/teams/003067_team-board.md) | Every team with the feature board has its own board | draft |
+| [003067](requirements/functional/collaboration/teams/003067_team-board.md) | Every team with the feature board has its own board | approved |
 | [003068](requirements/functional/collaboration/teams/003068_board-entry-team.md) | A board entry names a team or a person | replaced |
 | [003069](requirements/functional/collaboration/teams/003069_termin-invite-team.md) | A Termin invites teams and persons | approved |
 | [003070](requirements/functional/collaboration/teams/003070_external-calendar-team.md) | An external calendar belongs to a team | approved |
