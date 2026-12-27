@@ -1313,6 +1313,7 @@ specs/
 | [002582](requirements/non-functional/usability/controls/002582_webhook-needs-name.md) | The webhook dialog saves only with a name and a valid URL | approved |
 | [003284](requirements/non-functional/usability/controls/003284_multi-select-lists.md) | The lists with a multiple selection | approved |
 | [003297](requirements/non-functional/usability/controls/003297_todo-rename-in-place.md) | A to-do title and a checklist item are renamed in place | approved |
+| [003916](requirements/non-functional/usability/controls/003916_list-page-add-fab.md) | A page of the administration that is one list adds with a FAB | draft |
 | [000199](requirements/non-functional/usability/layout/000199_footer.md) | The footer shows only on start and public pages | replaced |
 | [000530](requirements/non-functional/usability/layout/000530_phone-start-search-pinned.md) | The search bar of the start page stays at the top on the phone | replaced |
 | [000624](requirements/non-functional/usability/layout/000624_start-work-list-sticky-head.md) | The work list on Start keeps its column header and cuts at the window edge | replaced |
